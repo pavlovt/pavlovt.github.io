@@ -271,6 +271,18 @@ def database(cx, cy, w, h, fill, line):
             f'<path d="M{cx - rx} {cy} A{rx} {ry} 0 0 0 {cx + rx} {cy}" fill="none" stroke="{line}" stroke-width="{w * 0.06:.0f}"/>')
 
 
+def padlock(cx, cy, w, fill, line):
+    """A closed padlock centred on (cx, cy): w wide, with a shackle above the body."""
+    bh = w * 0.8
+    body_top = cy - bh * 0.3
+    r = w * 0.32
+    sw = w * 0.14
+    return (f'<path d="M{cx - r} {body_top + 2} V{body_top - r * 0.7} a{r} {r} 0 0 1 {2 * r} 0 V{body_top + 2}" fill="none" stroke="{line}" stroke-width="{sw:.0f}" stroke-linecap="round"/>'
+            f'<rect x="{cx - w / 2}" y="{body_top}" width="{w}" height="{bh}" rx="{w * 0.14:.0f}" fill="{fill}"/>'
+            f'<circle cx="{cx}" cy="{body_top + bh * 0.38}" r="{w * 0.09:.0f}" fill="{line}"/>'
+            f'<rect x="{cx - w * 0.035:.0f}" y="{body_top + bh * 0.38}" width="{w * 0.07:.0f}" height="{bh * 0.28:.0f}" rx="{w * 0.03:.0f}" fill="{line}"/>')
+
+
 # brace-cms: the BraceML braces around a database, over a faint content model
 def brace_cms_art(accent):
     cx, cy = 800, 820
@@ -290,6 +302,27 @@ def brace_cms_art(accent):
             p.append(f'<text x="{x}" y="{cy}" text-anchor="middle" dominant-baseline="central" font-family="S3" font-weight="400" font-size="{size}" fill="{fill}" opacity="{op:.2f}">{ch}</text>')
     p.append(f'<circle cx="{cx}" cy="{cy}" r="150" fill="{accent}" opacity=".16"/>')
     p.append(database(cx, cy, 150, 170, accent, "#ffffff"))
+    return "\n".join(p), (cx, cy)
+
+
+# brace-auth: the braces around a padlock, over a faint sign-in
+def brace_auth_art(accent):
+    cx, cy = 800, 820
+    code = ["const auth = createAuth(db, {", "  issuer: 'My App',", "  me: (user) => ({ role: user.role }),", "  newAccount: (how) => ({ role: 'editor' }),", "});", "",
+            "POST /auth/login", "POST /auth/login/code", "POST /auth/two-factor/enable", "GET  /auth/me", "POST /auth/invite/:token", ""]
+    p = [f'<linearGradient id="brace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0dd"/><stop offset="1" stop-color="{accent}"/></linearGradient>']
+    for i, line in enumerate(code * 2):
+        p.append(f'<text x="90" y="{140 + i * 62}" font-family="Consolas, monospace" font-size="38" fill="#9aa0ad" opacity=".11" xml:space="preserve">{line.replace(">", "&gt;")}</text>')
+    levels = 6
+    for k in range(levels):
+        size = 1500 - k * 210
+        half = 620 - k * 95
+        op = 0.18 + 0.82 * (k + 1) / levels
+        fill = "url(#brace)" if k >= levels - 3 else accent
+        for ch, x in (("{", cx - half), ("}", cx + half)):
+            p.append(f'<text x="{x}" y="{cy}" text-anchor="middle" dominant-baseline="central" font-family="S3" font-weight="400" font-size="{size}" fill="{fill}" opacity="{op:.2f}">{ch}</text>')
+    p.append(f'<circle cx="{cx}" cy="{cy}" r="150" fill="{accent}" opacity=".16"/>')
+    p.append(padlock(cx, cy + 10, 150, accent, "#ffffff"))
     return "\n".join(p), (cx, cy)
 
 
@@ -354,6 +387,8 @@ def braces_banner_art(accent, light, centre="dot", cx=1720, cy=400):
                  f'<circle cx="{cx - 18}" cy="{cy + 4}" r="6" fill="#fff"/><circle cx="{cx + 18}" cy="{cy + 4}" r="6" fill="#fff"/>')
     elif centre == "db":
         p.append(database(cx, cy, 90, 104, accent, "#ffffff"))
+    elif centre == "lock":
+        p.append(padlock(cx, cy + 6, 90, accent, "#ffffff"))
     else:
         p.append(f'<circle cx="{cx}" cy="{cy}" r="24" fill="{accent}"/><circle cx="{cx}" cy="{cy}" r="8" fill="#fff"/>')
     return code_backdrop() + "".join(p)
@@ -413,6 +448,8 @@ def banners():
                                  "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags"),
         "brace-cms-banner": banner(BRACE_CMS, braces_banner_art(BRACE_CMS, "#c9dcff", centre="db", cx=1880),
                                    "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", title_size=220, glow_x=1880),
+        "brace-auth-banner": banner(BRACE_AUTH, braces_banner_art(BRACE_AUTH, "#ffd0dd", centre="lock", cx=1880),
+                                    "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", title_size=220, glow_x=1880),
         "brace-store-banner": banner("#f5b942", braces_banner_art("#f5b942", "#ffe7b0", centre="bag", cx=1880),
                                      "A SVELTEKIT STORE · BRACEML VS HTML", "brace-store", "One store, two templates", title_size=220, glow_x=1880),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 460, 760, cx=1860),
@@ -423,6 +460,7 @@ def banners():
 
 NOTE = "Not affiliated with or endorsed by Anthropic."
 BRACE_CMS = "#5b9dff"
+BRACE_AUTH = "#ff5c8a"
 CCDV = "#7c8cff"
 
 
@@ -438,6 +476,7 @@ def build(only=()):
         ("ccdv-f-vol3", lambda a: ccdv_art(a, 3), CCDV, "STUDY HANDBOOK · VOLUME III", "CCDV-F", "Twelve Advanced Mock Exams", "Claude Certified Developer – Foundations", {"note": NOTE, "size2": 112}),
         ("braceml", braceml_art, "#3ddc97", "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags", "Compiles to HTML, Svelte 5 and React", {"size2": 150}),
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
+        ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
     ]
     full = HERE / "full"
