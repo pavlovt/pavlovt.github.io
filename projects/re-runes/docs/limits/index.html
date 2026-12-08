@@ -48,7 +48,7 @@
 <li><a href="../derived/">$derived</a></li>
 <li><a href="../effect/">$effect</a></li>
 <li><a href="../inspect/">$inspect</a></li>
-<li><a href="../reactivity/">Reactive Map, Set, Date, URL</a></li>
+<li><a href="../reactivity/">Reactive Map, Set, Date, URL, media queries, window values, persisted state, state in the URL and in the history entry</a></li>
 <li><a href="../props-bindable-host/">$props, $bindable, $host</a></li>
 </ul>
 <p>Guides</p>
@@ -81,7 +81,7 @@
 <li><a href="../derived/">$derived</a></li>
 <li><a href="../effect/">$effect</a></li>
 <li><a href="../inspect/">$inspect</a></li>
-<li><a href="../reactivity/">Reactive Map, Set, Date, URL</a></li>
+<li><a href="../reactivity/">Reactive Map, Set, Date, URL, media queries, window values, persisted state, state in the URL and in the history entry</a></li>
 <li><a href="../props-bindable-host/">$props, $bindable, $host</a></li>
 </ul>
 <p>Guides</p>
@@ -104,19 +104,13 @@
 <main>
 <h1 id="known-limits">Known limits</h1>
 <p>What re-runes does not do, or does differently from what you might expect. Items marked <strong>silent</strong> give no error.</p>
-<h2 id="not-supported-yet">Not supported yet</h2>
-<ul>
-<li><code>$inspect.trace</code></li>
-</ul>
 <h2 id="components-that-do-not-update-silent">Components that do not update (silent)</h2>
 <ul>
-<li>A plain call that reads shared state: <code>{getTotal()}</code>, or a method such as <code>{counter.count()}</code>. Use getters.</li>
+<li>A call inside a function given to a hook, such as <code>useMemo(() =&gt; getTotal(), [])</code>: the hook&#39;s deps decide, as in React.</li>
 <li>State reached only through a <code>.tsx</code> or <code>.jsx</code> file, a package, <code>import()</code> or <code>require()</code>.</li>
-<li>An array of state objects exported as is, or a getter nested more than one object deep.</li>
-<li>State inside a built-in <code>Map</code> or <code>Set</code> (use the <a href="../reactivity/">reactive ones</a>), a <code>$state.raw</code> value or an instance of a class without runes.</li>
+<li>A <code>$state.raw</code> value or an instance of a class without runes, changed inside.</li>
+<li>A built-in <code>Map</code> or <code>Set</code> changed inside (development warns once; use the <a href="../reactivity/">reactive ones</a>).</li>
 <li>A plain object held in a reactive <code>Map</code> or <code>Set</code> and changed inside.</li>
-<li>A reactive <code>Map</code>, <code>Set</code> and the like in a plain field of a class: declare the field with <code>$state</code>.</li>
-<li>A component that is not declared at the top level of its file and reads shared state.</li>
 <li>A getter, or a <code>$derived</code> field going through a function, that reads state outside its instance.</li>
 <li>An instance of a class that reaches a component through <code>useState</code>, <code>useRef</code>, <code>useMemo</code> or a parent without runes.</li>
 <li>Plain fields of an instance.</li>
@@ -124,18 +118,18 @@
 <h2 id="snapshots-during-render">Snapshots during render</h2>
 <ul>
 <li>Writing to a value taken during render throws, for example <code>todo.done = true</code> inside <code>todos.map(…)</code>.</li>
-<li><code>array.indexOf(value)</code> and <code>===</code> with a value from render can be wrong.</li>
+<li><code>===</code> with a value from render can be wrong. <code>indexOf</code>, <code>includes</code> and the keys of a reactive <code>Map</code> or <code>Set</code> find the item it stands for.</li>
 <li>In development, <code>structuredClone</code> of a value read during render throws. Use <code>$state.snapshot</code>.</li>
 <li>In a component, <code>$state(cart)</code> shares the object, while <code>$state(cart.items)</code> starts from a copy of what render saw.</li>
-<li>A write during render is not blocked.</li>
+<li>In development, a write to shared state during render throws. A component&#39;s own state can still be written then.</li>
 <li>A render prop that a component without runes calls on its own can get live state instead of a snapshot (<strong>silent</strong>).</li>
 <li>If a child without runes suspends or throws, state can stay frozen until the next microtask, so a write made in that moment throws.</li>
 </ul>
 <h2 id="rendering">Rendering</h2>
 <ul>
 <li>A component re-renders for state it declares even if it only reads it in handlers.</li>
-<li>A change anywhere inside a shared object re-renders every component that uses it. <code>memo</code> children skip unchanged parts.</li>
-<li>Without React Compiler, a <code>$derived</code> in a component is computed on every render.</li>
+<li>A change anywhere inside a key of a shared object re-renders every component that reads that key; one that passes the object on, spreads it or reads a getter of it re-renders for any change. <code>memo</code> children skip unchanged parts.</li>
+<li>A <code>$derived</code> in a component that uses a value declared below it is computed again on every render, unless it is assigned somewhere (then that is a compile error).</li>
 </ul>
 <h2 id="effects">Effects</h2>
 <ul>
@@ -153,6 +147,10 @@
 <h2 id="server">Server</h2>
 <ul>
 <li>See <a href="../server-components/#module-state-is-shared-by-every-request">Server Components</a> for the writes that are not caught.</li>
+</ul>
+<h2 id="browser-values">Browser values</h2>
+<ul>
+<li>A <code>$derived</code> that reads a <code>MediaQuery</code> or a window value, read only in a handler while nothing shows or follows that value, can give an old result (<strong>silent</strong>).</li>
 </ul>
 <h2 id="build-tools">Build tools</h2>
 <ul>
