@@ -326,6 +326,44 @@ def brace_auth_art(accent):
     return "\n".join(p), (cx, cy)
 
 
+# re-runes: a ring of runes around $state
+# Elder Futhark letters as strokes on a 0.8 x 2 grid, so that no font is needed
+FUTHARK = [
+    [[(0, 0), (0, 2)], [(0, 0), (.8, .5), (0, 1), (.8, 2)]],                  # raido, the R
+    [[(0, 0), (0, 2)], [(0, .7), (.8, 0)], [(0, 1.25), (.8, .55)]],           # fehu
+    [[(0, 2), (0, 0), (.8, .65), (.8, 2)]],                                   # uruz
+    [[(0, 0), (0, 2)], [(0, 0), (.8, .55)], [(0, .65), (.8, 1.2)]],           # ansuz
+    [[(.75, .35), (.05, 1), (.75, 1.65)]],                                    # kenaz
+    [[(.4, 0), (.4, 2)], [(0, .1), (.4, .8), (.8, .1)]],                      # algiz
+    [[(.75, 0), (.05, .7), (.75, 1.3), (.05, 2)]],                            # sowilo
+    [[(.4, 0), (.4, 2)], [(0, .6), (.4, 0), (.8, .6)]],                       # tiwaz
+    [[(0, .25), (0, 1.75), (.8, .25), (.8, 1.75), (0, .25)]],                 # dagaz
+    [[(0, 2), (.8, .8), (.4, .15), (0, .8), (.8, 2)]],                        # othala
+    [[(0, 2), (0, 0), (.4, .65), (.8, 0), (.8, 2)]],                          # ehwaz
+    [[(.4, 0), (.4, 2)], [(0, .65), (.8, 1.3)]],                              # nauthiz
+]
+
+
+def re_runes_art(accent):
+    cx, cy = 800, 750
+    p = [f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{accent}" stroke-width="{w}" opacity="{op}"/>'
+         for r, w, op in ((640, 8, .85), (440, 5, .6), (400, 2, .35))]
+    for i, strokes in enumerate(FUTHARK):
+        angle = -90 + i * 360 / len(FUTHARK)
+        x, y = pt(cx, cy, 540, angle)
+        d = "".join("M" + " L".join(f"{x + (u - .4) * 65:.1f} {y + (v - 1) * 65:.1f}" for u, v in line)
+                    for line in strokes)
+        p.append(f'<path d="{d}" fill="none" stroke="{accent}" stroke-width="18" stroke-linecap="round" '
+                 f'stroke-linejoin="round" transform="rotate({angle + 90:.1f} {x:.1f} {y:.1f})"/>')
+        x0, y0 = pt(cx, cy, 440, angle + 15)
+        x1, y1 = pt(cx, cy, 640, angle + 15)
+        p.append(f'<line x1="{x0:.0f}" y1="{y0:.0f}" x2="{x1:.0f}" y2="{y1:.0f}" stroke="{accent}" stroke-width="3" opacity=".3"/>')
+    p.append(f'<circle cx="{cx}" cy="{cy}" r="330" fill="{accent}" opacity=".10"/>')
+    p.append(f'<text x="{cx}" y="{cy + 62}" text-anchor="middle" font-family="Consolas, monospace" '
+             f'font-weight="700" font-size="210" fill="#ffffff">$state</text>')
+    return "\n".join(p), (cx, cy)
+
+
 def kvesto_art(accent):
     """A survey card: questions with radio buttons and checkboxes, and result bars."""
     cx, cy = 800, 800
@@ -478,6 +516,7 @@ def build(only=()):
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
         ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
+        ("re-runes", re_runes_art, "#a3e635", "SVELTE 5 RUNES FOR REACT", "re-runes", "State is a variable", "$state, $derived and $effect in React", {"size2": 150}),
     ]
     full = HERE / "full"
     full.mkdir(exist_ok=True)
