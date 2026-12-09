@@ -58,8 +58,13 @@
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../eslint/">ESLint plugin</a></li>
-<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
+</ul>
+<p>Migrations</p>
+<ul>
+<li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
+<li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
+<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -91,8 +96,13 @@
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../eslint/">ESLint plugin</a></li>
-<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
+</ul>
+<p>Migrations</p>
+<ul>
+<li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
+<li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
+<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -105,15 +115,17 @@
 <h1 id="known-limits">Known limits</h1>
 <p>What re-runes does not do, or does differently from what you might expect. Items marked <strong>silent</strong> give no error.</p>
 <h2 id="components-that-do-not-update-silent">Components that do not update (silent)</h2>
+<p>In development, re-runes warns once for each state and key when a component reads shared state that it does not follow, so it will not update when it changes. It sees this only while a component with runes is rendering: a component from a package, or from a file with no runes, that renders under one and reads shared state; and an instance that reaches a component through props, <code>useState</code> or <code>useRef</code>. A component with no runes component around it, and the cases below that do not say that development warns, give no warning. There is no check in production.</p>
 <ul>
 <li>A call inside a function given to a hook, such as <code>useMemo(() =&gt; getTotal(), [])</code>: the hook&#39;s deps decide, as in React.</li>
-<li>State reached only through a <code>.tsx</code> or <code>.jsx</code> file, a package, <code>import()</code> or <code>require()</code>.</li>
+<li>State reached only through a <code>.tsx</code> or <code>.jsx</code> file, a package, <code>import()</code> or <code>require()</code>. Development warns when a component with runes renders around the one that reads it.</li>
 <li>A <code>$state.raw</code> value or an instance of a class without runes, changed inside.</li>
 <li>A built-in <code>Map</code> or <code>Set</code> changed inside (development warns once; use the <a href="../reactivity/">reactive ones</a>).</li>
 <li>A plain object held in a reactive <code>Map</code> or <code>Set</code> and changed inside.</li>
 <li>A getter, or a <code>$derived</code> field going through a function, that reads state outside its instance.</li>
-<li>An instance of a class that reaches a component through <code>useState</code>, <code>useRef</code>, <code>useMemo</code> or a parent without runes.</li>
+<li>An instance of a class that reaches a component through <code>useState</code>, <code>useRef</code>, <code>useMemo</code> or a parent without runes. Development warns when the component has runes.</li>
 <li>Plain fields of an instance.</li>
+<li>A plain object that is mutated after it was put into state: <code>const m = { text: &#39;&#39; }; list.push(m); m.text = &#39;x&#39;</code> changes the raw object, not the state. Change the one in the state, for example by its id (<strong>silent</strong>).</li>
 </ul>
 <h2 id="snapshots-during-render">Snapshots during render</h2>
 <ul>
@@ -124,6 +136,7 @@
 <li>In development, a write to shared state during render throws. A component&#39;s own state can still be written then.</li>
 <li>A render prop that a component without runes calls on its own can get live state instead of a snapshot (<strong>silent</strong>).</li>
 <li>If a child without runes suspends or throws, state can stay frozen until the next microtask, so a write made in that moment throws.</li>
+<li>A value from render, such as <code>inner</code>, put into new state, such as <code>$state({ outer: { inner } })</code>, is a copy: later changes to <code>inner</code> do not reach it. Make both where the state is live, in a <code>*.rune</code> file, or put <code>inner</code> there.</li>
 </ul>
 <h2 id="rendering">Rendering</h2>
 <ul>
@@ -137,6 +150,8 @@
 <li>Only what is read before the first <code>await</code> is tracked.</li>
 <li><code>ref.current</code>, <code>window</code> and other changeable values that are not state never re-run an effect.</li>
 <li>The loop limit does not see a loop that goes through a parent&#39;s state and comes back as a prop.</li>
+<li>A <code>useEffect</code> whose deps hold a value from render, and which writes to the state that value came from, runs again after every write, because each write gives the value a new identity. In production this ends in React&#39;s &quot;Maximum update depth exceeded&quot; (error #185). Use an id or another primitive in the deps.</li>
+<li>Under <code>$effect.root</code>, an effect runs once for each write, so many writes in a row run it that many times. Put them in <code>batch(() =&gt; { ... })</code> or make them in one assignment.</li>
 </ul>
 <h2 id="classes-and-factories">Classes and factories</h2>
 <ul>
