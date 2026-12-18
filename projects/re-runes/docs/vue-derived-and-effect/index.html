@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>$derived and $effect in Vue · re-runes · pavlovt</title>
+<meta name="description" content="re-runes $derived and $effect in Vue: $derived is Vue's computed, and $effect is a watchEffect. This page says where they differ from writing those by hand. The table of what every rune becomes…">
+<link rel="canonical" href="https://pavlovt.github.io/projects/re-runes/docs/vue-derived-and-effect/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="$derived and $effect in Vue · re-runes · pavlovt">
+<meta property="og:description" content="re-runes $derived and $effect in Vue: $derived is Vue's computed, and $effect is a watchEffect. This page says where they differ from writing those by hand. The table of what every rune becomes…">
+<meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/vue-derived-and-effect/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../projects/re-runes/docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/" aria-current="page">re-runes</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<p>Choose a framework</p>
+<ul>
+<li><a href="../frameworks/">React, Vue and Angular</a></li>
+</ul>
+<p>React</p>
+<ul>
+<li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
+<li><a href="../getting-started-vite/">Getting started with Vite</a></li>
+<li><a href="../what-are-runes/">What are runes?</a></li>
+<li><a href="../state/">$state</a></li>
+<li><a href="../derived/">$derived</a></li>
+<li><a href="../effect/">$effect</a></li>
+<li><a href="../inspect/">$inspect</a></li>
+<li><a href="../reactivity/">Reactive Map, Set, Date, URL, media queries, window values, persisted state, state in the URL and in the history entry</a></li>
+<li><a href="../props-bindable-host/">$props, $bindable, $host</a></li>
+<li><a href="../shared-modules/">Shared modules</a></li>
+<li><a href="../use-factory/">useFactory</a></li>
+<li><a href="../classes/">Classes and app-wide stores</a></li>
+<li><a href="../server-components/">Server Components</a></li>
+<li><a href="../react-compiler/">React Compiler</a></li>
+<li><a href="../tanstack-query/">TanStack Query</a></li>
+<li><a href="../recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../eslint/">ESLint plugin</a></li>
+</ul>
+<p>Vue</p>
+<ul>
+<li><a href="../vue-getting-started/">Getting started with Vue</a></li>
+<li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
+<li><a href="../vue-derived-and-effect/" aria-current="page">$derived and $effect</a></li>
+<li><a href="../vue-recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../vue-server-rendering/">Server rendering with Vue</a></li>
+<li><a href="../vue-limits/">Vue limits</a></li>
+</ul>
+<p>Angular</p>
+<ul>
+<li><a href="../angular-getting-started/">Getting started with Angular</a></li>
+<li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
+<li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
+<li><a href="../angular-recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../angular-server-rendering/">Server rendering with Angular</a></li>
+<li><a href="../angular-limits/">Angular limits</a></li>
+</ul>
+<p>Migrations</p>
+<ul>
+<li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
+<li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
+<li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
+<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../comparison/">Compared with other libraries</a></li>
+<li><a href="../faq/">FAQ</a></li>
+<li><a href="../limits/">Known limits (React)</a></li>
+</ul>
+</details>
+<nav class="docs-side" aria-label="Documentation">
+<p>Choose a framework</p>
+<ul>
+<li><a href="../frameworks/">React, Vue and Angular</a></li>
+</ul>
+<p>React</p>
+<ul>
+<li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
+<li><a href="../getting-started-vite/">Getting started with Vite</a></li>
+<li><a href="../what-are-runes/">What are runes?</a></li>
+<li><a href="../state/">$state</a></li>
+<li><a href="../derived/">$derived</a></li>
+<li><a href="../effect/">$effect</a></li>
+<li><a href="../inspect/">$inspect</a></li>
+<li><a href="../reactivity/">Reactive Map, Set, Date, URL, media queries, window values, persisted state, state in the URL and in the history entry</a></li>
+<li><a href="../props-bindable-host/">$props, $bindable, $host</a></li>
+<li><a href="../shared-modules/">Shared modules</a></li>
+<li><a href="../use-factory/">useFactory</a></li>
+<li><a href="../classes/">Classes and app-wide stores</a></li>
+<li><a href="../server-components/">Server Components</a></li>
+<li><a href="../react-compiler/">React Compiler</a></li>
+<li><a href="../tanstack-query/">TanStack Query</a></li>
+<li><a href="../recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../eslint/">ESLint plugin</a></li>
+</ul>
+<p>Vue</p>
+<ul>
+<li><a href="../vue-getting-started/">Getting started with Vue</a></li>
+<li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
+<li><a href="../vue-derived-and-effect/" aria-current="page">$derived and $effect</a></li>
+<li><a href="../vue-recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../vue-server-rendering/">Server rendering with Vue</a></li>
+<li><a href="../vue-limits/">Vue limits</a></li>
+</ul>
+<p>Angular</p>
+<ul>
+<li><a href="../angular-getting-started/">Getting started with Angular</a></li>
+<li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
+<li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
+<li><a href="../angular-recipes/">Recipes: undo and redo, reaction</a></li>
+<li><a href="../angular-server-rendering/">Server rendering with Angular</a></li>
+<li><a href="../angular-limits/">Angular limits</a></li>
+</ul>
+<p>Migrations</p>
+<ul>
+<li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
+<li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
+<li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
+<li><a href="../coming-from-svelte/">Coming from Svelte</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../comparison/">Compared with other libraries</a></li>
+<li><a href="../faq/">FAQ</a></li>
+<li><a href="../limits/">Known limits (React)</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="derived-and-effect-in-vue"><code>$derived</code> and <code>$effect</code> in Vue</h1>
+<p><code>$derived</code> is Vue&#39;s <code>computed</code>, and <code>$effect</code> is a <code>watchEffect</code>. This page says where they differ from writing those by hand. The table of what every rune becomes is in <a href="../vue-coming-from-ref-reactive/">Coming from <code>ref</code> and <code>reactive</code></a>.</p>
+<h2 id="derived"><code>$derived</code></h2>
+<figure class="sample"><figcaption>Cart.vue</figcaption><pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">script</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> setup</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> lang</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">=</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"ts"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { $derived, $state } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@re-runes/vue'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">let</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> items </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> $state</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">([{ name: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'tea'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, price: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }]);</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> total</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> $derived</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(items.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">reduce</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">((</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">sum</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">item</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> sum </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">+</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> item.price, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">));</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> label</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $derived.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">by</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (items.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">length</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> ?</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> `${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">items</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">length</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">} items, ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">total</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> :</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'empty'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">));</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">script</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">template</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  &#x3C;</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">button</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> @click</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">=</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"items.push({ name: 'cake', price: 5 })"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>Add&#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">button</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  &#x3C;</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">p</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>{{ label }}&#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">p</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">template</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span></code></pre></figure>
+<ul>
+<li><strong>It is lazy and cached</strong>, as a <code>computed</code> is: it runs when it is read after what it reads has changed.</li>
+<li><strong><code>$derived(expression)</code> is an expression</strong>, so it cannot refer to a <code>const</code> that is declared later in the file. Move the declaration up, or write <code>$derived.by(() =&gt; …)</code>, which reads its variables when it runs.</li>
+<li><strong>It can be assigned.</strong> <code>total = 0</code> keeps <code>0</code> until something that the derived reads changes, and then the computed value wins again (an optimistic update). The sample above would need <code>let total</code>.</li>
+<li><strong>A derived in a class</strong> is a field of the class with a getter, as <code>label</code> in the class of <a href="../vue-getting-started/">Getting started</a>.</li>
+<li><strong>To hand one to an API that wants a <code>ref</code></strong>, pass a getter: <code>useFetch(() =&gt; url)</code>, <code>watch(() =&gt; total, ...)</code>.</li>
+</ul>
+<h2 id="effect"><code>$effect</code></h2>
+<figure class="sample"><figcaption>title.rune.ts</figcaption><pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { $effect, $state, getAbortSignal } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@re-runes/vue'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> page</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> $state</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ title: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Home'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">$effect.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">root</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">  // Runs after the DOM has changed, and again when `page.title` does.</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  $effect</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    document.title </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> page.title;</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  });</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  $effect</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> signal</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> getAbortSignal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">();</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">    fetch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`/api/pages?title=${</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">encodeURIComponent</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">(</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">page</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">title</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">)</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { signal }).</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">catch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {});</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> console.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">log</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'the next run, or a stop'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  });</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">});</span></span></code></pre></figure>
+<ul>
+<li><strong><code>$effect(fn)</code></strong> is <code>watchEffect(fn, { flush: &#39;post&#39; })</code>: it runs after Vue has updated the DOM, once per flush however many writes there were, and it follows what it reads. A function it returns is its cleanup. <code>getAbortSignal()</code> gives a signal that aborts before the cleanup, when the effect runs again or stops; call it before the first <code>await</code>.</li>
+<li><strong><code>$effect.pre(fn)</code></strong> is the same with <code>flush: &#39;pre&#39;</code>, before the DOM changes.</li>
+<li><strong>In a component</strong> an effect belongs to the component and stops with it. <strong>At module level</strong> use <code>$effect.root</code>, which returns the function that stops its effects.</li>
+<li><strong>On the server</strong> a component&#39;s effects do not run, as in Vue.</li>
+<li><strong>It is not <code>watch</code>.</strong> <code>watch(() =&gt; x, (value, previous) =&gt; …)</code> runs only on a change and gives the previous value, and it is still the right call when you need that. <code>$effect</code> runs once at the start, and has no previous value. <a href="../vue-recipes/">A recipe</a> makes a <code>reaction</code> of it.</li>
+<li><strong><code>untrack(fn)</code></strong> reads inside <code>fn</code> without being followed. Wrap the work of an effect that writes state it also reads.</li>
+<li><strong><code>$effect.tracking()</code> is not available</strong> in Vue: it is a compile error.</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="../vue-recipes/">Recipes (Vue)</a></li>
+<li><a href="../vue-limits/">Vue limits</a></li>
+</ul>
+<nav class="turns"><a href="../vue-coming-from-ref-reactive/">← Coming from ref and reactive</a><a href="../vue-recipes/">Next: Recipes: undo and redo, reaction</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>
