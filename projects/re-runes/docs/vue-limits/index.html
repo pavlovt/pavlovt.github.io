@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Vue limits · re-runes · pavlovt</title>
-<meta name="description" content="re-runes Vue limits: What @re-runes/vue does not do, or does differently from what you might expect. It is version 0.7, the newest of the three packages; the React package has…">
+<meta name="description" content="re-runes Vue limits: What @re-runes/vue does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has…">
 <link rel="canonical" href="https://pavlovt.github.io/projects/re-runes/docs/vue-limits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Vue limits · re-runes · pavlovt">
-<meta property="og:description" content="re-runes Vue limits: What @re-runes/vue does not do, or does differently from what you might expect. It is version 0.7, the newest of the three packages; the React package has…">
+<meta property="og:description" content="re-runes Vue limits: What @re-runes/vue does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has…">
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/vue-limits/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -159,17 +159,16 @@
 </nav>
 <main>
 <h1 id="vue-limits">Vue limits</h1>
-<p>What <code>@re-runes/vue</code> does not do, or does differently from what you might expect. It is version 0.7, the newest of the three packages; the React package has had much more use.</p>
+<p>What <code>@re-runes/vue</code> does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has had much more use.</p>
 <h2 id="not-available">Not available</h2>
 <ul>
-<li><strong>No request guard.</strong> A write to module state during a server render is not caught. See <a href="../vue-server-rendering/#what-is-missing-the-request-guard">Server rendering with Vue</a>.</li>
-<li><strong><code>$effect.tracking</code> and <code>$inspect.trace</code></strong> are compile errors.</li>
+<li><strong><code>$inspect.trace</code></strong> is a compile error. <code>$effect.tracking()</code> works: it is <code>true</code> while an effect, a <code>$derived</code>, a <code>watch</code> source or a render reads it, and <code>false</code> elsewhere and inside <code>untrack</code>. It reads an internal of Vue 3.5 (the link that a tracked read leaves on a ref), so a later Vue may need a change here.</li>
 <li><strong><code>entryState</code> and the Redux DevTools bridge</strong> are not available.</li>
 <li><strong>No ESLint plugin.</strong> None of the React rules apply, and no Vue rule has been found to be needed.</li>
 </ul>
 <h2 id="build-tools">Build tools</h2>
 <ul>
-<li><strong>Vite only.</strong> Nuxt and webpack are not tried.</li>
+<li><strong>Vite only.</strong> The request guard needs the plugin to know that it builds for the server (Vite&#39;s <code>ssr</code>, which Nuxt sets). Nuxt 4 is tried (see <a href="../vue-server-rendering/#nuxt">Server rendering</a>); webpack is not.</li>
 <li>A file is changed only if it imports from <code>@re-runes/vue</code>.</li>
 <li>Source maps are produced and have not been checked in a browser.</li>
 </ul>
@@ -178,12 +177,12 @@
 <li><strong><code>vue-tsc</code> and literals.</strong> A <code>let</code> declared with a literal, <code>let on = $state(true)</code>, is a constant <code>true</code> in a template, as for a plain <code>let</code>. Write <code>$state&lt;boolean&gt;(true)</code>.</li>
 <li><strong>A rune cannot be destructured</strong>, and a <code>$state</code> that is assigned in its file, or a <code>$derived</code>, cannot be exported as a variable.</li>
 <li><strong>Effects</strong> run in the browser only, after the DOM changes. <code>$effect.pre</code> runs before.</li>
+<li><strong>Where it differs from Svelte</strong> (from the port of Svelte&#39;s rune samples): two <code>$state</code> of one object are one state, because that is Vue&#39;s <code>reactive</code>; <code>$effect.pre</code> is batched; a class cannot have a public rune field <code>n</code> and a private <code>#n</code> together.</li>
 <li><strong>Vue devtools.</strong> Accessors on a class prototype may show as nothing in the devtools.</li>
 </ul>
 <h2 id="not-tried">Not tried</h2>
 <ul>
-<li>The conformance samples from Svelte&#39;s rune tests have not been ported.</li>
-<li>A real server render with the package. The prototype did one, and hydration is tested in jsdom.</li>
+<li>Nuxt beyond a small app, and webpack. The request guard is tested with <code>renderToString</code> and in a Nuxt build, and hydration in jsdom.</li>
 </ul>
 <nav class="turns"><a href="../vue-server-rendering/">← Server rendering with Vue</a><a href="../angular-getting-started/">Next: Getting started with Angular</a></nav>
 </main>

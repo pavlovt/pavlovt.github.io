@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Angular limits · re-runes · pavlovt</title>
-<meta name="description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.8, together with @re-runes/vue the newest of the packages.">
+<meta name="description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.10, together with @re-runes/vue the newest of the packages.">
 <link rel="canonical" href="https://pavlovt.github.io/projects/re-runes/docs/angular-limits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Angular limits · re-runes · pavlovt">
-<meta property="og:description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.8, together with @re-runes/vue the newest of the packages.">
+<meta property="og:description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.10, together with @re-runes/vue the newest of the packages.">
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/angular-limits/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -159,13 +159,13 @@
 </nav>
 <main>
 <h1 id="angular-limits">Angular limits</h1>
-<p>What <code>@re-runes/angular</code> does not do, or does differently from what you might expect. It is version 0.8, together with <code>@re-runes/vue</code> the newest of the packages.</p>
+<p>What <code>@re-runes/angular</code> does not do, or does differently from what you might expect. It is version 0.10, together with <code>@re-runes/vue</code> the newest of the packages.</p>
 <h2 id="the-build">The build</h2>
 <ul>
-<li><strong>Four builders.</strong> <code>application</code>, <code>dev-server</code>, <code>karma</code> and <code>unit-test</code> are wrapped. <code>ng extract-i18n</code> needs no wrapper: it extracts from templates, and runs as it is. The webpack-based builders of <code>@angular-devkit/build-angular</code> are not wrapped; move to <code>@angular/build</code> (the output is the same) and run <code>ng add @re-runes/angular</code>. The test builders are tried with a full <code>karma</code> run of a large app and with the <code>unit-test</code> builder on Vitest; watch mode and coverage are not tried.</li>
+<li><strong>Seven builders.</strong> <code>application</code>, <code>dev-server</code>, <code>karma</code> and <code>unit-test</code> (of <code>@angular/build</code>) and <code>browser</code>, <code>webpack-dev-server</code> and <code>webpack-karma</code> (the webpack builders of <code>@angular-devkit/build-angular</code>, which Angular has deprecated) are wrapped. <code>ng add</code> maps each one. <code>ng extract-i18n</code> needs no wrapper: it extracts from templates, and runs as it is. The test builders are tried with a full <code>karma</code> run of a large app and with the <code>unit-test</code> builder on Vitest, the webpack ones with a small app (a <code>browser</code> build, <code>ng serve</code> in a browser, a <code>karma</code> run); watch mode and coverage are not tried.</li>
 <li><strong><code>unit-test</code> prints a warning</strong> that its <code>buildTarget</code> uses <code>@re-runes/angular:application</code>, a builder it does not list. It runs, and the files are compiled.</li>
 <li><strong>A spec sees what a component is after the compiler</strong>, so <code>readonly</code> on a rune field is fine in a spec, but a spec that mocks a field as a signal (<code>{ count: { set: spy } }</code>) has to follow a field that became <code>$state</code>.</li>
-<li><strong>It patches TypeScript.</strong> The builders patch <code>ts.sys.readFile</code> of your app&#39;s own <code>typescript</code> to run the compiler on what Angular reads, and set <code>NG_BUILD_PARALLEL_TS=0</code>, an environment variable that <code>@angular/build</code> reads, so that the compilation runs in the patched thread. Compiling in parallel is turned off.</li>
+<li><strong>It patches TypeScript.</strong> The builders patch <code>ts.sys.readFile</code> of your app&#39;s own <code>typescript</code> to run the compiler on what Angular reads. Angular compiles in a worker thread with a copy of <code>typescript</code> of its own, so each worker that is made after that is started with <code>--require worker-hook.cjs</code>, which makes the same patch when <code>typescript</code> is first loaded there; parallel compilation stays on. The webpack builders read through a system of their own, which is wrapped. A file with a mistake is a TypeScript error (<code>Type &#39;&quot;re-runes: …&quot;&#39; is not assignable to type &#39;never&#39;</code>) in a build that compiles in a worker, with the message and the code frame in it.</li>
 <li><strong><code>ng add @angular/ssr</code></strong> cannot read a project whose builders have other names. Add <code>@angular/ssr</code> first, then <code>ng add @re-runes/angular</code>.</li>
 <li><strong>A mistake in a file</strong> fails the build with its message, location and code frame, not as a TypeScript error.</li>
 <li><strong>Type errors and the debugger show the compiled text.</strong> No source map reaches TypeScript. Edits are inline, so lines mostly match.</li>
@@ -186,6 +186,7 @@
 <h2 id="checked">Checked</h2>
 <ul>
 <li><strong>A fresh <code>ng new</code> app (Angular 22, zoneless)</strong>, with <code>ng add @re-runes/angular</code> from the packed package: it maps <code>application</code>, <code>dev-server</code> and <code>unit-test</code>. In it: a rune field as the target of <code>[(value)]</code> on a child that has <code>model()</code>, a <code>@defer (on timer)</code> block that reads runes, <code>i18n</code> attributes with <code>ng extract-i18n</code> and a build with <code>localize</code> (the translation is in the bundle), a signal form around a <code>signal</code> model with a <code>$derived</code> over its value, and a spec under <code>ng test</code> (Vitest) that checks all of it.</li>
+<li><strong>A lazy route</strong> (<code>loadComponent</code> with a component that uses runes): the lazy chunk is compiled.</li>
 <li><strong>Apps with <code>zone.js</code> and NgModules</strong>: a large app, with components that use runes beside <code>signal()</code>.</li>
 <li><strong>A real <code>ng add</code></strong> on two apps (one zoneless, one with <code>zone.js</code>).</li>
 </ul>
@@ -193,8 +194,8 @@
 <p><code>form()</code> takes a <code>WritableSignal</code>, and a rune field is not one. Keep the model as a <code>signal({...})</code> and read the form from runes: <code>greeting = $derived(this.f.name().value())</code>. The rest of a signal form works as it does without re-runes.</p>
 <h2 id="not-tried">Not tried</h2>
 <ul>
-<li>Lazy routes, the Angular language service and Nx.</li>
-<li>A very large app: the build time without parallel compilation was 27 s against 21 s on one app and 69 s against 39 s on another.</li>
+<li>The Angular language service and Nx.</li>
+<li>The speed on a very large app: Super Productivity (a development build) takes 19.7 s with parallel compilation, 27 s without and 21 s without re-runes.</li>
 </ul>
 <nav class="turns"><a href="../angular-server-rendering/">← Server rendering with Angular</a><a href="../coming-from-zustand/">Next: Coming from Zustand</a></nav>
 </main>
