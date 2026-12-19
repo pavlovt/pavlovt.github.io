@@ -1,0 +1,31 @@
+# Vue limits
+
+What `@re-runes/vue` does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has had much more use.
+
+## Not available
+
+- **`$inspect.trace` in a `$derived.by`** is a compile error: Vue tells a watcher what triggered it, and a `computed` has no such hook here. It works in `$effect` and `$effect.pre` (see [`$derived` and `$effect`](vue-derived-and-effect.md#inspecttrace)), and it needs the development build of Vue. `$effect.tracking()` works: it is `true` while an effect, a `$derived`, a `watch` source or a render reads it, and `false` elsewhere and inside `untrack`. It reads an internal of Vue 3.5 (the link that a tracked read leaves on a ref), so a later Vue may need a change here.
+- **Redux DevTools** shows an object or an array made by `$state`, not a class instance (its fields are accessors that Vue's snapshot does not list). `entryState` works.
+- **No ESLint plugin.** None of the React rules apply, and no Vue rule has been found to be needed.
+
+## Build tools
+
+- **Vite only.** The request guard needs the plugin to know that it builds for the server (Vite's `ssr`, which Nuxt sets). Nuxt 4 is tried (see [Server rendering](vue-server-rendering.md#nuxt)); webpack is not.
+- A file is changed only if it imports from `@re-runes/vue`.
+- Source maps are produced and have not been checked in a browser.
+
+## In code
+
+- **`vue-tsc` and literal unions.** A `let` with a union type that is given a value of one member, `let mode: 'a' | 'b' = $state('a')`, is the constant `'a'` in a template, as for a plain `let`, so `@click="mode = 'b'"` is a type error in the editor. Write `$state<'a' | 'b'>('a')`. `$state(true)` and `$state(false)` need nothing: they are a `boolean`.
+- **A rune cannot be destructured**, and a `$state` that is assigned in its file, or a `$derived`, cannot be exported as a variable.
+- **A `$derived` field can be assigned only inside its class.** The compiler gives it a setter when the class writes `this.name`. An assignment from outside (`instance.total = 5`) throws, where Svelte allows it. Give the class a method that assigns.
+- **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
+- **A component with both `<script>` and `<script setup>`** has only `<script setup>` compiled. Runes in the plain `<script>` are a compile error: move them into `<script setup>` or a `*.rune.ts` file.
+- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
+- **Where it differs from Svelte** (from the port of Svelte's rune samples): two `$state` of one object are one state, because that is Vue's `reactive`; `$effect.pre` is batched; a class cannot have a public rune field `n` and a private `#n` together.
+- **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.
+
+## Not tried
+
+- Nuxt beyond a small app, and webpack. The request guard is tested with `renderToString` and in a Nuxt build, and hydration in jsdom.

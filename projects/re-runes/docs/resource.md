@@ -1,0 +1,485 @@
+# `resource`
+
+`resource` is server data as state. Give it what to fetch for, and read `current`, `loading` and `error` where you show them. It keeps the answer of each value it was asked for, so going back to an earlier filter shows that list at once.
+
+- [What it is](#what-it-is)
+- [Quick start](#quick-start)
+- [The two forms](#the-two-forms)
+- [Reading the result](#reading-the-result)
+- [Options](#options)
+- [Caching in practice](#caching-in-practice)
+- [Writing data](#writing-data)
+- [Dependent and conditional fetches](#dependent-and-conditional-fetches)
+- [Lists, search and pagination](#lists-search-and-pagination)
+- [Errors and retries](#errors-and-retries)
+- [Server rendering](#server-rendering)
+- [Lifetime and the frameworks](#lifetime-and-the-frameworks)
+- [When to use `resource`](#when-to-use-resource)
+- [When to use TanStack Query instead](#when-to-use-tanstack-query-instead)
+- [`resource` and TanStack Query compared](#resource-and-tanstack-query-compared)
+
+The quick start is the demo of the Vite example app, which is tested in the browser with React Compiler on. The Vue and Angular example apps have the same demo, with a source that reads Vue's and Angular's state. The other samples are type-checked with the docs, not run in a browser.
+
+## What it is
+
+`resource()` is a plain function that gives back an object, as [`persisted`](reactivity.md#kept-in-the-browser-persisted) and `createSubscriber` do. There is no `$resource`, because it needs nothing from the transform. It is in `@re-runes/react/reactivity`, `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, and works the same in the three.
+
+It is a fetch that follows state, with a cache. There is no client, no provider and no key to write: the value that your first function gives is the key. It is small on purpose. It does not retry, page, poll or send writes. [When to use TanStack Query instead](#when-to-use-tanstack-query-instead) lists what it leaves to that library, which works beside it.
+
+## Quick start
+
+The filter is shared state. The resource in the rune file reads it in its first function, so a change of the filter fetches the other list, and every component that reads the resource shows it.
+
+```ts file=api.ts
+export type Todo = { id: number; title: string; done: boolean };
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  return response.json() as Promise<T>;
+}
+
+export const fetchTodos = (status: 'all' | 'open', signal?: AbortSignal) =>
+  request<Todo[]>(`/api/todos?status=${status}`, { signal });
+export const fetchTodo = (id: number, signal?: AbortSignal) => request<Todo>(`/api/todos/${id}`, { signal });
+export const addTodo = (todo: { title: string }) =>
+  request<Todo>('/api/todos', { method: 'POST', body: JSON.stringify(todo) });
+export const updateTodo = (id: number, change: Partial<Todo>) =>
+  request<Todo>(`/api/todos/${id}`, { method: 'PATCH', body: JSON.stringify(change) });
+```
+
+```ts file=todos.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const filter = $state({ status: 'all' as 'all' | 'open' });
+
+export const todos = resource(
+  () => filter.status,
+  (status, { signal }) => fetchTodos(status, signal),
+  { staleTime: 5000 },
+);
+```
+
+```tsx file=todo-list.tsx
+import { filter, todos } from './todos.rune';
+
+export function TodoList() {
+  if (todos.loading && !todos.current) return <p>loading</p>;
+  return (
+    <section>
+      <button onClick={() => (filter.status = filter.status === 'all' ? 'open' : 'all')}>showing {filter.status}</button>
+      {todos.error ? (
+        <p>
+          failed <button onClick={() => todos.refetch()}>retry</button>
+        </p>
+      ) : null}
+      <ul>
+        {todos.current?.map((todo) => (
+          <li key={todo.id}>{todo.title}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+Nothing is fetched until a component reads the resource. Reading it never throws: a failed request is in `error`. Switching the filter back and forth shows each list from the cache for five seconds, with no request.
+
+## The two forms
+
+With a **source**, only the source is followed, and its value is the key of the answer. Prefer this form. The source is read in an effect, and so is the plain copy of its value that makes the key (as `$state.snapshot` makes it), so a source that gives an object follows changes deep inside it. What the fetcher reads is not followed.
+
+```ts file=details.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodo } from './api';
+
+export const picked = $state({ id: undefined as number | undefined });
+
+// `undefined`, `null` and `false` mean "do not fetch yet": nothing is requested, and `loading` is false.
+export const details = resource(
+  () => picked.id,
+  (id, { signal }) => fetchTodo(id, signal),
+);
+```
+
+With a **fetcher alone**, nothing is followed, and there is one answer, kept in one slot. It is the short form for a fetch that has no arguments. It fetches when it is first read, and again for `refetch`, `invalidate`, a stale answer when a reader comes, or `refetchOnFocus`. State that the fetcher reads is not followed; in development, reading it warns, once a fetch runs. Give that state as the source instead: `resource(() => page.n, (n, { signal }) => fetchPage(n, signal))`.
+
+```ts file=everything.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const everything = resource((context) => fetchTodos('all', context.signal));
+```
+
+The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It aborts when the source changes or the last reader goes. A fetcher that ignores it is still safe: only the answer of the newest request is kept.
+
+## Reading the result
+
+| Member | What it is |
+|---|---|
+| `current` | The data of the current source value. Before the first answer, and for a value that has no answer yet, it is `initial` (`undefined` without it). It is held as it is, not made reactive: an object that the fetcher returned is not a proxy. With `initial`, its type is `T`, not `T` or `undefined`, as long as the `initial` that you give cannot be `undefined`. A field typed `Resource<T>` keeps the `undefined`: write `Resource<T, T>`. |
+| `loading` | A request is running, or one will start because the answer is stale. It can be `true` with `error` set: a request runs again after one failed. With no reader, it is what the first reader will see. |
+| `error` | What the last request threw, until a later one succeeds or the source changes. The data stays when a refetch fails. A request that rejects with `undefined` gives an `Error` that says so, so `error` is set whenever a request failed. |
+| `refetch()` | Fetches again for the source as it is now. The promise ends with the answer, and never rejects. |
+| `invalidate()` | Marks every kept answer stale. If something reads the resource, the current one is fetched again at once. |
+| `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again at once. Call it on sign-out: see [Data that belongs to a user](#data-that-belongs-to-a-user). |
+| `set(value)` | Writes `current` for the current source value, and drops a request that is running. |
+| `load()` | Fetches on the server too: see [Server rendering](#server-rendering). |
+| `dehydrate()` | The answer as plain data for the page: see [Server rendering](#server-rendering). |
+
+The three reads are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. The three share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it".
+
+## Options
+
+| Option | Default | What it does |
+|---|---|---|
+| `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). |
+| `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
+| `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
+| `max` | `50` | How many source values are kept. The least recently used go first. |
+| `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
+| `hydrate` | | What `dehydrate()` gave on the server. |
+| `name` | the name of the source function | Names the resource in a message. |
+
+## Caching in practice
+
+The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
+
+- **A change of source** aborts the request that runs, and shows the answer kept for the new value at once, in the same render. If that answer is stale, it is fetched again behind it, with `loading` true. The `error` of the old value is not shown for the new one.
+- **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
+- **`staleTime`.** With `0` an answer is stale as soon as it comes: it is shown when its value is read again, and fetched again behind it. A number is a time in milliseconds, and `Infinity` never fetches again unless `refetch` or `invalidate` says so. Reading it again with the same value changes nothing, whatever the time is.
+- **`max`** limits the kept values. The least recently used go first. The default `50` is enough for a filter or a page number; lower it for large answers.
+- **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again at once if something reads the resource, and the others when their value is read.
+- **`refetchOnFocus`** fetches again, if the answer is stale, when the tab becomes visible and when the browser comes back online. It listens only while something reads the resource.
+- **One request per value.** A start that finds a request running for the same value joins it, instead of making another.
+- **StrictMode and swaps.** When the last reader goes, the request is aborted only after a microtask. A reader that comes in the same commit keeps it, so StrictMode mounting twice, or one component replacing another that shows the same resource, makes one request.
+
+```ts file=search.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const view = $state({ status: 'all' as 'all' | 'open' });
+
+export const searched = resource(
+  () => view.status,
+  (status, { signal }) => fetchTodos(status, signal),
+  { staleTime: 30_000, keepPrevious: true, max: 20, refetchOnFocus: true, name: 'todos' },
+);
+```
+
+## Data that belongs to a user
+
+The answers are kept by the source value only. If the data is one user's, a second user who signs in on the same page, within `staleTime`, finds the first user's answer under the same key and sees it. Two things prevent that:
+
+- **Put the user's id in the source**, so that another user is another key: `() => session.userId`, or `() => ({ userId, page })`. While nobody is signed in the source is `undefined`, and nothing is fetched.
+- **Call `clear()` on sign-out.** It drops every kept answer and the request that is running, so that the data of the user who left is neither shown nor kept in memory.
+
+```ts file=orders.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+
+export const session = $state({ userId: undefined as number | undefined });
+
+export const orders = resource(
+  () => session.userId,
+  (userId, { signal }) => fetch(`/api/users/${userId}/orders`, { signal }).then((r) => r.json() as Promise<string[]>),
+  { staleTime: 60_000, name: 'orders' },
+);
+
+export function signOut() {
+  session.userId = undefined;
+  orders.clear();
+}
+```
+
+`clear()` also forgets `initial` as the answer for the first source value and what `load()` or `hydrate` gave. If something reads the resource when it is called, the current source value is fetched again at once; with the source `undefined` there is nothing to fetch. On the server it empties the cache and fetches nothing.
+
+## Writing data
+
+A write is a plain async function. Send it, and then tell the resource. `invalidate()` fetches the lists again, `refetch()` the current one, and `set()` shows what you already know. Nothing else is needed: there is no mutation object.
+
+An **optimistic update** is `set()` before the request. The rollback is yours: keep what was there, and put it back if the request fails.
+
+```ts file=toggle.ts
+import { updateTodo, type Todo } from './api';
+import { todos } from './todos.rune';
+
+export async function toggle(todo: Todo) {
+  const before = todos.current;
+  // Shown at once.
+  todos.set((before ?? []).map((item) => (item.id === todo.id ? { ...item, done: !item.done } : item)));
+  try {
+    await updateTodo(todo.id, { done: !todo.done });
+  } catch (error) {
+    // The request failed: put back what was shown before.
+    if (before) todos.set(before);
+    throw error;
+  } finally {
+    // Either way, fetch the lists again: the server is right.
+    await todos.invalidate();
+  }
+}
+```
+
+When you need no rollback, it is shorter: add the item, send it, and fetch again.
+
+```ts file=add-todo.ts
+import { addTodo } from './api';
+import { todos } from './todos.rune';
+
+export async function add(title: string) {
+  todos.set([...(todos.current ?? []), { id: -1, title, done: false }]);
+  await addTodo({ title });
+  await todos.invalidate();
+}
+```
+
+If the write is a form, keep a `pending` flag in your own `$state`. There is no mutation lifecycle (`onMutate`, `onError`, `onSettled`): the function above is all of it.
+
+## Dependent and conditional fetches
+
+A source that gives `undefined`, `null` or `false` means "do not fetch yet". It replaces an `enabled` option. Nothing is requested, and `loading` is false.
+
+A second resource can wait for a first one by reading its `current` in its source.
+
+```ts file=owner.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+import { details as todo } from './details.rune';
+
+// Waits until the todo is there, then asks for what depends on it.
+export const related = resource(
+  () => (todo.current ? { title: todo.current.title } : undefined),
+  ({ title }, { signal }) => fetch(`/api/related?title=${encodeURIComponent(title)}`, { signal }).then((r) => r.json() as Promise<string[]>),
+);
+```
+
+`details` is the resource of the page above, shared: reading `related` starts it too, so nothing runs for the two until a component reads `related`.
+
+## Lists, search and pagination
+
+Put the page and the search in the source, as one object. Each page and query is a key of its own, so a page you have seen is shown at once when you go back.
+
+```ts file=paged.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import type { Todo } from './api';
+
+export const query = $state({ page: 1, text: '' });
+
+export const page = resource(
+  () => ({ page: query.page, text: query.text }),
+  async (params, { signal }) => {
+    const response = await fetch(`/api/todos?page=${params.page}&q=${encodeURIComponent(params.text)}`, { signal });
+    return (await response.json()) as { items: Todo[]; pages: number };
+  },
+  // Keep the page that is shown while the next one loads.
+  { keepPrevious: true, staleTime: 10_000 },
+);
+```
+
+To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](#when-to-use-tanstack-query-instead).
+
+## Errors and retries
+
+A failed request sets `error` and keeps the data. The next successful answer clears it. `refetch()` is the retry button. A retry with backoff is a function that wraps the fetcher:
+
+```ts file=retrying.ts
+export async function retrying<T>(attempt: () => Promise<T>, signal: AbortSignal, tries = 3): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (n >= tries || signal.aborted) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2 ** n * 250));
+    }
+  }
+}
+```
+
+```ts file=reliable.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+import { retrying } from './retrying';
+
+export const reliable = resource((context) => retrying(() => fetchTodos('all', context.signal), context.signal));
+```
+
+An abort that the resource does not cause, such as a timeout of your own, is an error like any other.
+
+## Server rendering
+
+A resource never fetches on the server, and while a component hydrates it shows what the server showed, so that the HTML matches. By default that is `initial` and `loading`: the browser fetches after the page is hydrated. The server is whatever has no `document`: in a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a resource never fetches either, and stays `loading`. Give the test a DOM, or call `load()`.
+
+To have the data in the HTML, **fetch it on the server and send it to the browser**:
+
+- `load()` fetches for the current source value, on the server too, keeps the answer, and gives the data. It gives `undefined` if the source is idle or the request failed, and never rejects. What is rendered after it shows the data, with `loading` false. If a later `load()`, `refetch()` or change of source replaced its request, it waits for the newest one and gives its data, so a `refetch()` on a timer that is faster than the request keeps `load()` waiting: call it where nothing else refetches (a loader, a Server Component).
+- `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data.
+- The browser gives it back as the `hydrate` option.
+
+```tsx file=server-page.tsx
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+import { TodoView } from './todo-view';
+
+// A Server Component: the resource is made for this request.
+export default async function Page() {
+  const todos = resource(
+    () => 'all' as const,
+    (status, { signal }) => fetchTodos(status, signal),
+  );
+  await todos.load();
+  return <TodoView hydrate={todos.dehydrate()} />;
+}
+```
+
+```tsx file=todo-view.tsx
+'use client';
+import { useFactory } from '@re-runes/react';
+import { resource, type ResourceDehydrated } from '@re-runes/react/reactivity';
+import { fetchTodos, type Todo } from './api';
+
+export function TodoView({ hydrate }: { hydrate?: ResourceDehydrated<Todo[]> }) {
+  const todos = useFactory(() =>
+    resource(
+      () => 'all' as const,
+      (status, { signal }) => fetchTodos(status, signal),
+      { hydrate },
+    ),
+  );
+  return (
+    <ul>
+      {todos.current?.map((todo) => (
+        <li key={todo.id}>{todo.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+The server rendered the list, the browser shows the same list while it hydrates, and **makes no request** for it: data from `hydrate` counts as fresh for the first start, whatever `staleTime` is. After that the resource is like any other: a change of source, `refetch()` and `invalidate()` fetch. A `hydrate` for another source value than the one the resource starts with is ignored, and development warns, naming the resource.
+
+- **Make the resource for the request.** A resource at module level on the server is shared by every request, so what one user loaded would be shown to another. `load()` of such a resource in a Server Component is refused, as any write to shared state while rendering is. **A module-level resource that a loader or a route handler loads is not caught: never do that.** A resource in a rune file stays a browser resource: it fetches in the browser, as above. Make the one that you `load()` in the Server Component, the loader or the route's handler, as above.
+- **The data must be JSON.** `dehydrate()` gives what the fetcher returned. A `Date` becomes text if the data goes through JSON, and stays a `Date` as a Next.js prop.
+- **How to carry it** depends on the framework: a prop, as above, in Next.js; the payload of `useAsyncData` in Nuxt; `TransferState` in Angular; or JSON in a script tag, with `<` written as `\u003c` so that the data cannot close the tag (or use the serializer of the framework).
+- **Vue and Angular** have the same three members. Make the resource in `setup` or in a resolver for the request, call `load()`, put `dehydrate()` in the payload or the transfer state, and pass it back as `hydrate` in the browser.
+
+## Lifetime and the frameworks
+
+It is lazy. Nothing is fetched until something reads it: a component, a `$derived`, an `$effect`. When the last reader goes, the request that runs is aborted and the answers are kept. `loading` stays `true` if the last reader left while a request ran, until a reader starts it again.
+
+A resource in a rune file is shared by every component that reads it. One made with [`useFactory`](use-factory.md) belongs to its component, and stops with it.
+
+```tsx file=todo-details.tsx
+import { $state, useFactory } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodo } from './api';
+
+export function TodoDetails() {
+  const view = $state({ id: 1 });
+  const todo = useFactory(() => resource(() => view.id, (id, { signal }) => fetchTodo(id, signal)));
+  return (
+    <p>
+      <button onClick={() => view.id++}>next</button> {todo.loading ? 'loading' : todo.current?.title}
+    </p>
+  );
+}
+```
+
+Do not write `resource(...)` in a component's body, as for any state: it would be made again on every render. The [ESLint plugin](eslint.md) reports it.
+
+- **React.** The source reads `$state` and anything else that runes follow. A module-level resource stops with its last reader.
+- **Vue.** The source may read `$state`, refs and `reactive` objects: Vue's own `watch` tells the resource when the source may have a new value, while the resource runs. A resource made in `setup` stops with the component.
+- **Angular.** The source may read signals and `$state`. A resource made in a component or a service stops with it. `@angular/core` has a `resource()` of its own, with another meaning: check that your editor imports it from `@re-runes/angular/reactivity`.
+- **A resource in a class is started through the class, with two limits.** A component that reads a class instance also starts the resources that the instance holds in rune fields (`$state` or `$state.raw`), and those that they hold in turn, though it reads them only through it. A resource in a `#private` field, or in an array or a plain object, is not found this way: it starts when a component reads it, as `products.current`.
+- **A resource made at module level in Vue or Angular is never stopped.** Nothing tells it that its last reader has gone, so it keeps following its source, and keeps its last request running, for as long as the page lives. Make the resource in `setup` or in a service if you need it to stop.
+
+## When to use `resource`
+
+Use it when:
+
+- the data comes from a request that depends on state you already have: a filter, a page, an id, a search;
+- you want it to show in several components without a provider or a client;
+- loading, error, a cache for what was seen and a refetch after a write are all you need;
+- you want the same code in React, Vue and Angular.
+
+## When to use TanStack Query instead
+
+[TanStack Query](tanstack-query.md) works beside runes, and is the one to use when you need:
+
+- **Infinite and paged queries** that load one page after another and keep them together (`useInfiniteQuery`).
+- **Retries with backoff** as an option, with a default of three retries (four attempts), backing off exponentially up to 30 seconds. With `resource` it is a function that you write, as above.
+- **Offline support and a persisted cache** that survives a reload.
+- **Suspense and transitions**, with `useSuspenseQuery`.
+- **A cache that several components share by key**, with `setQueryData` and `invalidateQueries` from anywhere. A resource shares by being the same object.
+- **Prefetching on the server with a cache for each request** for modules that are shared, with `dehydrate` and `HydrationBoundary`. A resource is made for the request instead.
+- **Devtools** of its own.
+- **Mutations with a lifecycle** and helpers for rollback (`useMutation`, with `onMutate`, `onError` and `onSettled`).
+- **Polling** as an option (`refetchInterval`). With `resource` it is a timer in an `$effect` that calls `refetch()`.
+
+The two work together in one app. Use `resource` for the lists that follow a filter, and TanStack Query where you need one of the above. To move a `resource` to TanStack Query, the source becomes the `queryKey`, the fetcher becomes the `queryFn`, `staleTime` and `keepPrevious` (as `placeholderData`) carry over, and `set` and `invalidate` become `setQueryData` and `invalidateQueries`. To move the other way, do the same backwards.
+
+To see both in one place, [the online shop, twice](shop-comparison.md) is the same app built with each, with the same browser tests: [`examples/shop-resource`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource) and [`examples/shop-tanstack`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-tanstack). The first is also built for [Vue](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [Angular](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular).
+
+## `resource` and TanStack Query compared
+
+| | `resource` | TanStack Query |
+|---|---|---|
+| Setup | None | A client and a provider |
+| Cache key | The value of the source, as JSON | An array that you write |
+| Sharing | Share the resource: one in a rune file is shared by every component | By key, from anywhere |
+| Loading states | `loading` and `error` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
+| Mutations | A plain async function with `set` and `invalidate` | `useMutation` with its own state and rollback helpers |
+| Server rendering | `load()`, `dehydrate()` and `hydrate`, for a resource made per request | A client for each request, `dehydrate` and `HydrationBoundary` |
+| Retries | By hand | An option, three retries with exponential backoff |
+| Infinite and paged | By hand, with the page in the source | `useInfiniteQuery` |
+| Devtools | None of its own | A panel of its own |
+| Frameworks | React, Vue and Angular, with the same code | One adapter for each (`@tanstack/react-query`, `@tanstack/vue-query`, `@tanstack/angular-query-experimental`); `@re-runes/react/query` for a query read like state in React |
+
+The same todo list, with the filter in state. With `resource`, it is the sample above:
+
+```ts file=compare-resource.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const filter = $state({ status: 'all' as 'all' | 'open' });
+export const todos = resource(
+  () => filter.status,
+  (status, { signal }) => fetchTodos(status, signal),
+);
+// In a component: `todos.current`, `todos.loading` and `todos.error`.
+```
+
+With TanStack Query's hook, in a component, under a `QueryClientProvider`:
+
+```tsx file=compare-query.tsx
+import { useQuery } from '@tanstack/react-query';
+import { $state } from '@re-runes/react';
+import { fetchTodos } from './api';
+
+export function TodoListQuery() {
+  const view = $state({ status: 'all' as 'all' | 'open' });
+  const todos = useQuery({
+    queryKey: ['todos', view.status],
+    queryFn: ({ signal }) => fetchTodos(view.status, signal),
+  });
+  return (
+    <section>
+      <button onClick={() => (view.status = view.status === 'all' ? 'open' : 'all')}>showing {view.status}</button>
+      {todos.isPending ? <p>loading</p> : null}
+      {todos.error ? <p>{todos.error.message}</p> : null}
+      <ul>
+        {todos.data?.map((todo) => (
+          <li key={todo.id}>{todo.title}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+The `resource` list is state in a rune file that every component can read. The query is a hook in one component, and is shared through the client. Pick the first when the data follows state that your app holds, and the second when you need what is in the list above.

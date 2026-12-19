@@ -50,6 +50,7 @@
 </ul>
 <p>React</p>
 <ul>
+<li><a href="../ai-rules/">Rules for AI coding assistants (React)</a></li>
 <li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
 <li><a href="../getting-started-vite/">Getting started with Vite</a></li>
 <li><a href="../what-are-runes/">What are runes?</a></li>
@@ -73,6 +74,7 @@
 </ul>
 <p>Vue</p>
 <ul>
+<li><a href="../vue-ai-rules/">Rules for AI coding assistants (Vue)</a></li>
 <li><a href="../vue-getting-started/">Getting started with Vue</a></li>
 <li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
 <li><a href="../vue-derived-and-effect/">$derived and $effect</a></li>
@@ -83,6 +85,7 @@
 </ul>
 <p>Angular</p>
 <ul>
+<li><a href="../angular-ai-rules/">Rules for AI coding assistants (Angular)</a></li>
 <li><a href="../angular-getting-started/">Getting started with Angular</a></li>
 <li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
 <li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
@@ -113,6 +116,7 @@
 </ul>
 <p>React</p>
 <ul>
+<li><a href="../ai-rules/">Rules for AI coding assistants (React)</a></li>
 <li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
 <li><a href="../getting-started-vite/">Getting started with Vite</a></li>
 <li><a href="../what-are-runes/">What are runes?</a></li>
@@ -136,6 +140,7 @@
 </ul>
 <p>Vue</p>
 <ul>
+<li><a href="../vue-ai-rules/">Rules for AI coding assistants (Vue)</a></li>
 <li><a href="../vue-getting-started/">Getting started with Vue</a></li>
 <li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
 <li><a href="../vue-derived-and-effect/">$derived and $effect</a></li>
@@ -146,6 +151,7 @@
 </ul>
 <p>Angular</p>
 <ul>
+<li><a href="../angular-ai-rules/">Rules for AI coding assistants (Angular)</a></li>
 <li><a href="../angular-getting-started/">Getting started with Angular</a></li>
 <li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
 <li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
@@ -172,6 +178,18 @@
 <main>
 <h1 id="changelog">Changelog</h1>
 <p>What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the <code>CHANGELOG.md</code> of every package.</p>
+<h2 id="0130">0.13.0</h2>
+<ul>
+<li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code>, <code>@re-runes/core</code></strong>: <code>resource</code> before the freeze. <code>current</code> is typed <code>T</code>, not <code>T | undefined</code>, when <code>initial</code> is given: <code>resource()</code> then returns <code>Resource&lt;T, T&gt;</code>; <code>Resource</code> has a second type parameter, the type of <code>current</code>, which defaults to <code>T | undefined</code>, so <code>Resource&lt;T&gt;</code> still compiles. The types use <code>NoInfer</code>, so TypeScript 5.4 or later. Breaking: a fetcher that rejects with <code>undefined</code> now sets <code>error</code> to an <code>Error</code> that says so, where it read as a success; <code>load()</code> gives <code>undefined</code> for it. Breaking: <code>load()</code> whose request a later <code>load()</code>, <code>refetch()</code> or change of source replaced now waits for the newest request and gives its data, where it gave <code>undefined</code> or older data. Documented, not changed: one version for <code>current</code>, <code>loading</code> and <code>error</code> (read <code>current</code> through a <code>$derived</code> to skip changes of <code>loading</code>), and <code>loading</code> with no reader is what the first reader will see, <code>true</code> with <code>error</code> after a failure.</li>
+<li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code>, <code>@re-runes/core</code></strong>: Breaking: <code>resource</code> with a fetcher alone follows nothing. Before, in React and core, the state that the fetcher read before its first <code>await</code> was followed, but not after a start that found a fresh answer (<code>initial</code> with a <code>staleTime</code>, <code>hydrate</code>, or a reader that came back within <code>staleTime</code>), and never in Vue and Angular. Now a change of that state never fetches, in every framework, and in development the resource warns once that its fetcher read state. To move, give that state as the source: <code>resource((ctx) =&gt; fetchPage(page.n, ctx.signal))</code> becomes <code>resource(() =&gt; page.n, (n, { signal }) =&gt; fetchPage(n, signal))</code>. A fetcher alone that calls <code>getAbortSignal()</code> now fails with an error: use the <code>signal</code> of its context.</li>
+<li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code>, <code>@re-runes/core</code></strong>: <code>resource</code>: keys and the cache. A source value that has no JSON form (a <code>Map</code>, a <code>Set</code>, a function, a symbol, a <code>BigInt</code>) is refused in production and development; before, production gave it a key that other values shared, and a symbol was dropped silently in both. Values that JSON writes the same no longer share a key: <code>NaN</code>, <code>Infinity</code> and <code>null</code> are three keys, and so are <code>{ a: undefined }</code> and <code>{}</code>. The cache keys of source values that contain <code>undefined</code>, <code>NaN</code> or <code>Infinity</code> change, so a <code>dehydrate()</code> payload from an older server does not match a newer client for those values (the client fetches instead). New <code>clear()</code> drops every kept answer and the request that is running, and fetches again at once if something reads the resource; call it on sign-out, with the user&#39;s id in the source, so that the next user never finds the data of the last. <code>clear()</code> and <code>invalidate()</code> called while the last reader is going now fetch for a reader that comes in the same task. ### Patch Changes</li>
+<li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code></strong>: Docs for AI coding assistants: a &quot;Rules for AI coding assistants&quot; page for each framework (<code>ai-rules.md</code>, <code>vue-ai-rules.md</code>, <code>angular-ai-rules.md</code>), shipped in the package as <code>docs/</code>, so that it can be read at <code>node_modules/@re-runes/&lt;framework&gt;/docs/</code>. Each getting-started page and package README has a block to paste into <code>AGENTS.md</code> or <code>CLAUDE.md</code>. The runes have JSDoc with an example and a link to their page. No change of behavior.</li>
+<li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code></strong>: The adapters now depend on <code>@re-runes/core</code> (and, for Vue and Angular, <code>@re-runes/transform</code>) with an exact version, not <code>^</code>. The packages are released together and share state through core, so an install can no longer pair an adapter with a core of another version. <code>changeset version</code> keeps the pins in step.</li>
+<li><strong><code>@re-runes/vue</code>, <code>@re-runes/angular</code>, <code>@re-runes/transform</code></strong>: Vue and Angular: <code>typeof n</code> in a type is the type of the value, not of its handle. For a <code>let n = $state(0)</code> that is assigned somewhere, <code>type N = typeof n</code> is now <code>typeof n.value</code> in the output, so <code>const m: N = 3</code> type-checks. <code>typeof n.a</code> becomes <code>typeof n.value.a</code>.</li>
+<li><strong><code>@re-runes/vue</code></strong>: Vue: in development, an <code>$effect</code> or <code>$effect.pre</code> that is made where no component or scope owns it (at module level outside <code>$effect.root</code>, in an event handler, or after an <code>await</code>) warns that it never stops. Svelte throws <code>effect_orphan</code> for the same case.</li>
+<li><strong><code>@re-runes/angular</code></strong>: The <code>typescript</code> peer range is <code>&gt;=5.9 &lt;7</code>. It was <code>&gt;=5.9</code>, with no upper bound, but the build hook depends on the shape of <code>ts.sys</code>, and it is tested with TypeScript 5.9 and 6.0 only.</li>
+<li><strong><code>@re-runes/angular</code>, <code>@re-runes/core</code></strong>: The errors that re-runes throws about a cache key that is not JSON (<code>resource()</code>), and about <code>devtools(state)</code> without state, now carry the original error as <code>cause</code>.</li>
+</ul>
 <h2 id="0120">0.12.0</h2>
 <ul>
 <li><strong><code>@re-runes/react</code>, <code>@re-runes/vue</code>, <code>@re-runes/angular</code></strong>: New: <code>resource()</code>, server data as state: a fetch that follows state, with a cache (<code>staleTime</code>, <code>max</code>, <code>keepPrevious</code>, <code>invalidate</code>, <code>refetchOnFocus</code>), <code>load()</code>, <code>dehydrate()</code> and a <code>hydrate</code> option so a page rendered on the server hydrates without a second request. Vue and Angular: a source that reads a ref or a signal is followed. ESLint: <code>resource</code> is a state factory. See docs/resource.md. ### Patch Changes</li>

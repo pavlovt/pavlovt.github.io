@@ -50,6 +50,7 @@
 </ul>
 <p>React</p>
 <ul>
+<li><a href="../ai-rules/">Rules for AI coding assistants (React)</a></li>
 <li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
 <li><a href="../getting-started-vite/">Getting started with Vite</a></li>
 <li><a href="../what-are-runes/">What are runes?</a></li>
@@ -73,6 +74,7 @@
 </ul>
 <p>Vue</p>
 <ul>
+<li><a href="../vue-ai-rules/">Rules for AI coding assistants (Vue)</a></li>
 <li><a href="../vue-getting-started/">Getting started with Vue</a></li>
 <li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
 <li><a href="../vue-derived-and-effect/">$derived and $effect</a></li>
@@ -83,6 +85,7 @@
 </ul>
 <p>Angular</p>
 <ul>
+<li><a href="../angular-ai-rules/">Rules for AI coding assistants (Angular)</a></li>
 <li><a href="../angular-getting-started/">Getting started with Angular</a></li>
 <li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
 <li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
@@ -113,6 +116,7 @@
 </ul>
 <p>React</p>
 <ul>
+<li><a href="../ai-rules/">Rules for AI coding assistants (React)</a></li>
 <li><a href="../getting-started-nextjs/">Getting started with Next.js</a></li>
 <li><a href="../getting-started-vite/">Getting started with Vite</a></li>
 <li><a href="../what-are-runes/">What are runes?</a></li>
@@ -136,6 +140,7 @@
 </ul>
 <p>Vue</p>
 <ul>
+<li><a href="../vue-ai-rules/">Rules for AI coding assistants (Vue)</a></li>
 <li><a href="../vue-getting-started/">Getting started with Vue</a></li>
 <li><a href="../vue-coming-from-ref-reactive/">Coming from ref and reactive</a></li>
 <li><a href="../vue-derived-and-effect/">$derived and $effect</a></li>
@@ -146,6 +151,7 @@
 </ul>
 <p>Angular</p>
 <ul>
+<li><a href="../angular-ai-rules/">Rules for AI coding assistants (Angular)</a></li>
 <li><a href="../angular-getting-started/">Getting started with Angular</a></li>
 <li><a href="../angular-coming-from-signals/">Coming from signals</a></li>
 <li><a href="../angular-derived-and-effect/">$derived and $effect</a></li>
@@ -306,14 +312,14 @@
 <span class="line"><span>const canPlace = cart.count > 0 &#x26;&#x26; checkout.filled &#x26;&#x26; !place.isPending;</span></span></code></pre>
 <p>This is the place where TanStack Query is plainly shorter: the three states of a write come with it, and <code>invalidateQueries</code> finds every list of orders by the start of the key. What it costs, with the hooks, is that the rule &quot;can the order be placed&quot; is in the component now, next to the mutation, and a test of it needs React. With <code>resource</code> the rule is a <code>$derived</code> field of <code>Checkout</code>, and the test of the <a href="../classes/#testing-a-store">Classes page</a> needs no component. (<code>createMutation</code> would let <code>Checkout</code> own the mutation and the rule, in React only.)</p>
 <h3 id="who-is-signed-in">Who is signed in</h3>
-<p><code>Session</code> is a class with a <code>user</code> field in the <code>resource</code> shop, because the customer signs in and out, and the Order history reads <code>session.signedIn</code> in its source to wait. In the TanStack shop it is a query with two mutations (<code>useSession</code> in <code>queries.ts</code>), and every component that needs to know calls the hook; the <code>enabled</code> option of the orders query does the waiting:</p>
+<p><code>Session</code> is a class with a <code>user</code> field in the <code>resource</code> shop, because the customer signs in and out, and the Order history reads <code>session.user</code> in its source, to wait and to key the list by user (<code>Shop.signOut</code> calls <code>clear()</code>). In the TanStack shop it is a query with two mutations (<code>useSession</code> in <code>queries.ts</code>), and every component that needs to know calls the hook; the <code>enabled</code> option of the orders query does the waiting:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-tanstack: components/OrderHistory.tsx</span></span>
 <span class="line"><span>const { user } = useSession();</span></span>
 <span class="line"><span>const history = useQuery({ ...ordersQuery(orders.filter), enabled: user !== null });</span></span></code></pre>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-resource: shop/orders.rune.ts</span></span>
 <span class="line"><span>resource(</span></span>
-<span class="line"><span>  () => (this.session.signedIn ? this.filter : undefined),</span></span>
-<span class="line"><span>  (filter, { signal }) => api.orders(filter, signal),</span></span>
+<span class="line"><span>  () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),</span></span>
+<span class="line"><span>  ({ filter }, { signal }) => api.orders(filter, signal),</span></span>
 <span class="line"><span>  { staleTime: 30_000, name: 'orders' },</span></span>
 <span class="line"><span>);</span></span></code></pre>
 <h2 id="what-is-easier-with-which">What is easier with which</h2>
