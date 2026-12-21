@@ -394,6 +394,40 @@ def kvesto_art(accent):
     return "\n".join(p), (cx + 300, cy - 200)
 
 
+def novel_review_shelf(accent, x0=1490, base=660):
+    """Books on a shelf, drawn in banner coordinates: most are passed over, three are picked."""
+    dim, card = "#6c707c", "#1b1e27"
+    p = []
+    x = x0
+    for w, h, picked in ((86, 380, 0), (70, 450, 0), (96, 340, 1), (74, 420, 0), (90, 470, 0),
+                         (80, 360, 1), (100, 430, 0), (72, 395, 0), (88, 455, 1)):
+        y = base - h
+        if picked:
+            p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{accent}" opacity=".92"/>')
+            p.append(f'<rect x="{x + 14}" y="{y + 40}" width="{w - 28}" height="10" rx="5" fill="#121318" opacity=".55"/>')
+            p.append(f'<rect x="{x + 14}" y="{y + 66}" width="{w - 28}" height="10" rx="5" fill="#121318" opacity=".35"/>')
+            cx, cy = x + w / 2, y - 52
+            p.append(f'<circle cx="{cx}" cy="{cy}" r="34" fill="{accent}"/>')
+            p.append(f'<path d="M{cx - 15} {cy} l11 12 l22 -25" fill="none" stroke="#121318" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>')
+        else:
+            p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{card}" stroke="{dim}" stroke-width="4" opacity=".8"/>')
+            p.append(f'<rect x="{x + 16}" y="{y + 40}" width="{w - 32}" height="9" rx="4" fill="{dim}" opacity=".6"/>')
+        x += w + 12
+    p.append(f'<rect x="{x0 - 20}" y="{base + 6}" width="{x - x0 + 28}" height="14" rx="7" fill="{accent}" opacity=".7"/>')
+    return "\n".join(p)
+
+
+def novel_review_art(accent):
+    """The shelf, scaled up and centred for the cover."""
+    s = 1.1
+    return (f'<g transform="translate({800 - 1916 * s:.0f} {1180 - 660 * s:.0f}) scale({s})">'
+            f'{novel_review_shelf(accent)}</g>'), (800, 850)
+
+
+def novel_review_banner_art(accent):
+    return novel_review_shelf(accent)
+
+
 BANNER_CODE = ["nav.menu > ul {", "  li > a href=/ 'Home'", "  li > a href=/shop 'Shop'", "}",
                "if users.length == 0 {", "  p.muted 'No users yet'", "} else {", "  ul {",
                "    each users as user (user.id) {", "      li > a '{user.name}'", "    }", "  }", "}"]
@@ -490,6 +524,8 @@ def banners():
                                     "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", title_size=220, glow_x=1880),
         "brace-store-banner": banner("#f5b942", braces_banner_art("#f5b942", "#ffe7b0", centre="bag", cx=1880),
                                      "A SVELTEKIT STORE · BRACEML VS HTML", "brace-store", "One store, two templates", title_size=220, glow_x=1880),
+        "novel-review-banner": banner(NOVEL_REVIEW, novel_review_banner_art(NOVEL_REVIEW),
+                                      "WEB NOVELS · AI REVIEW · EPUB", "novel-review", "Read the good ones", title_size=220, glow_x=1880),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 460, 760, cx=1860),
                                         "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, SvelteKit, Astro", title_size=165, glow_x=1860),
         "ccdv-f-handbook-banner": banner(CCDV, covers_fan_art(["ccdv-f-vol1", "ccdv-f-vol2", "ccdv-f-vol3"], 600, 640),
@@ -499,6 +535,7 @@ def banners():
 NOTE = "Not affiliated with or endorsed by Anthropic."
 BRACE_CMS = "#5b9dff"
 BRACE_AUTH = "#ff5c8a"
+NOVEL_REVIEW = "#facc15"
 CCDV = "#7c8cff"
 
 
@@ -516,6 +553,7 @@ def build(only=()):
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
         ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
+        ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("re-runes", re_runes_art, "#a3e635", "SVELTE 5 RUNES FOR REACT", "re-runes", "State is a variable", "$state, $derived and $effect in React", {"size2": 150}),
     ]
     full = HERE / "full"
