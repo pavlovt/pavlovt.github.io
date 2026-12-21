@@ -419,9 +419,9 @@ def novel_review_shelf(accent, x0=1490, base=660):
 
 def novel_review_art(accent):
     """The shelf, scaled up and centred for the cover."""
-    s = 1.1
-    return (f'<g transform="translate({800 - 1916 * s:.0f} {1180 - 660 * s:.0f}) scale({s})">'
-            f'{novel_review_shelf(accent)}</g>'), (800, 850)
+    s = 1.6
+    return (f'<g transform="translate({800 - 1916 * s:.0f} {1270 - 660 * s:.0f}) scale({s})">'
+            f'{novel_review_shelf(accent)}</g>'), (800, 800)
 
 
 def novel_review_banner_art(accent):
