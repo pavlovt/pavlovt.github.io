@@ -206,6 +206,49 @@ def diabetes_art(accent):
     return "\n".join(p), (800, 1300)
 
 
+PY_BLUE = "#4b9fe0"
+
+
+# Python 3.15: indentation as structure; one block is running
+def indent_art(accent):
+    rows = [(0, 620, 0), (1, 520, 0), (1, 700, 0), (2, 460, 1), (2, 640, 1), (3, 380, 1),
+            (2, 300, 1), (1, 560, 0), (0, 480, 0), (1, 620, 0), (2, 420, 0), (1, 340, 0)]
+    p = []
+    for i, (level, width, lit) in enumerate(rows):
+        x, y = 190 + level * 150, 230 + i * 118
+        for k in range(level):
+            gx = 190 + k * 150 + 20
+            p.append(f'<line x1="{gx}" y1="{y - 50}" x2="{gx}" y2="{y + 68}" stroke="{DIM}" stroke-width="4"/>')
+        if lit:
+            p.append(f'<rect x="{x - 14}" y="{y - 14}" width="{width + 28}" height="74" rx="37" fill="{accent}" opacity=".16"/>')
+        p.append(f'<rect x="{x}" y="{y}" width="{width}" height="46" rx="23" fill="{accent if lit else "#2c3040"}"/>')
+        if not lit:
+            p.append(f'<rect x="{x}" y="{y}" width="{width * .3:.0f}" height="46" rx="23" fill="{PY_BLUE}" opacity=".75"/>')
+    p.append(f'<text x="1180" y="520" font-family="Consolas, monospace" font-size="230" font-weight="700" fill="{accent}" opacity=".9">:</text>')
+    return "\n".join(p), (760, 640)
+
+
+# Python for AI and ML: gradient descent down the contours of a loss surface
+def descent_art(accent):
+    cx, cy = 980, 980
+    p = [f'<linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="{accent}"/></linearGradient>']
+    for i in range(16):
+        r = 70 + i * 92
+        pts = []
+        for s in range(0, 181):
+            t = s / 180 * math.tau
+            wob = 1 + .10 * math.sin(3 * t + i * .5) + .06 * math.sin(5 * t - i * .3)
+            pts.append(f"{cx + r * 1.25 * wob * math.cos(t - .5):.0f},{cy + r * .78 * wob * math.sin(t - .5):.0f}")
+        p.append(f'<polygon points="{" ".join(pts)}" fill="none" stroke="url(#hill)" stroke-width="{max(2, 8 - i * .4):.1f}" opacity="{max(.12, .95 - i * .055):.2f}"/>')
+    steps = [(250, 300), (520, 380), (700, 560), (810, 720), (880, 840), (930, 920), (962, 962), (cx, cy)]
+    path = " ".join(f"{x},{y}" for x, y in steps)
+    p.append(f'<polyline points="{path}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-dasharray="2 22" stroke-linecap="round"/>')
+    for i, (x, y) in enumerate(steps[:-1]):
+        p.append(f'<circle cx="{x}" cy="{y}" r="{26 - i * 2}" fill="{BG}" stroke="#fff" stroke-width="7"/>')
+    p.append(f'<circle cx="{cx}" cy="{cy}" r="90" fill="{accent}" opacity=".25"/><circle cx="{cx}" cy="{cy}" r="44" fill="{accent}"/><circle cx="{cx}" cy="{cy}" r="14" fill="#fff"/>')
+    return "\n".join(p), (cx, cy)
+
+
 # CCDV-F handbook: the eight exam domains as a ring, one look per volume
 def ccdv_art(accent, vol):
     cx, cy = 800, 820
@@ -514,7 +557,7 @@ def banner(accent, art, label, title, line2, title_size=250, note="", glow_x=172
 
 def banners():
     """README banners for the repos on the site; each is copied into its repo by hand."""
-    books = ["svelte-5-in-depth", "sveltekit-3-in-depth", "astro-7-in-depth", "sveltekit-interview-prep", "living-well-with-type-2-diabetes"]
+    books = ["svelte-5-in-depth", "sveltekit-3-in-depth", "astro-7-in-depth", "python-in-depth", "python-ai-ml-in-depth", "sveltekit-interview-prep", "living-well-with-type-2-diabetes"]
     return {
         "braceml-banner": banner("#3ddc97", braces_banner_art("#3ddc97", "#b8f5dc"),
                                  "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags"),
@@ -526,8 +569,8 @@ def banners():
                                      "A SVELTEKIT STORE · BRACEML VS HTML", "brace-store", "One store, two templates", title_size=220, glow_x=1880),
         "novel-review-banner": banner(NOVEL_REVIEW, novel_review_banner_art(NOVEL_REVIEW),
                                       "WEB NOVELS · AI REVIEW · EPUB", "novel-review", "Read the good ones", title_size=220, glow_x=1880),
-        "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 460, 760, cx=1860),
-                                        "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, SvelteKit, Astro", title_size=165, glow_x=1860),
+        "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
+                                        "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, Astro, Python", title_size=165, glow_x=1860),
         "ccdv-f-handbook-banner": banner(CCDV, covers_fan_art(["ccdv-f-vol1", "ccdv-f-vol2", "ccdv-f-vol3"], 600, 640),
                                          "THREE VOLUMES · 1,007 QUESTIONS", "CCDV-F", "Study Handbook", note=NOTE, glow_x=1760),
     }
@@ -544,6 +587,8 @@ def build(only=()):
         ("svelte-5-in-depth", svelte_art, "#ff3e00", "A SENIOR ENGINEER'S GUIDE", "Svelte 5", "in Depth", "Runes, the compiler and reactivity internals", {}),
         ("sveltekit-3-in-depth", sveltekit_art, "#ff9a1f", "A SENIOR ENGINEER'S GUIDE", "SvelteKit 3", "in Depth", "Routing, data, remote functions and deployment", {}),
         ("astro-7-in-depth", astro_art, "#b45cff", "A SENIOR ENGINEER'S GUIDE", "Astro 7", "in Depth", "Islands, content and the server with Svelte 5", {}),
+        ("python-in-depth", indent_art, "#ffd43b", "A SENIOR ENGINEER'S GUIDE", "Python 3.15", "in Depth", "Scripting, automation and web backends", {}),
+        ("python-ai-ml-in-depth", descent_art, "#f472b6", "NUMPY TO AGENTS", "Python for", "AI and ML in Depth", "scikit-learn, PyTorch and the Claude API", {"size2": 150}),
         ("sveltekit-interview-prep", prep_art, "#3d9bff", "NINE DAYS · TWO HOURS A DAY", "SvelteKit", "Interview Prep", "Svelte 5, SvelteKit 3 and testing", {}),
         ("living-well-with-type-2-diabetes", diabetes_art, "#2bc4a6", "A PRACTICAL GUIDE", "Living Well", "with Type 2 Diabetes", "The things that matter most", {"size2": 140}),
         ("ccdv-f-vol1", lambda a: ccdv_art(a, 1), CCDV, "STUDY HANDBOOK · VOLUME I", "CCDV-F", "A Study Handbook", "Claude Certified Developer – Foundations", {"note": NOTE, "size2": 130}),
