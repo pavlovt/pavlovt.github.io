@@ -46,9 +46,13 @@ await app.close()
 Run it when routes change, or in the build. A method that is missing from the manifest
 fails with an error that says so.
 
+With [API versions](controllers.md#api-versions) the manifest also holds what selects the
+version of each route: the path for path versioning, or the header to send for the other
+two kinds. A call needs nothing extra: `client.usersV2.list()` asks for version 2.
+
 ## Inputs
 
-A call takes the same parts as the route: `params`, `query`, `headers`, `body`.
+A call takes the same parts as the route: `params`, `query`, `headers`, `cookies`, `body`.
 
 - For a handler typed with `Input<typeof schemas>`, each part has the type its schema
   *accepts*. With `z.coerce.number().default(1)` the client may pass a number, a string or
@@ -58,7 +62,9 @@ A call takes the same parts as the route: `params`, `query`, `headers`, `body`.
 - For a handler with a hand-typed input, the declared parts are used as they are.
 
 Path parameters are encoded, arrays in `query` become repeated keys, and `body` is sent as
-JSON.
+JSON. `cookies` are sent as a `Cookie` header. A browser ignores that header and sends its
+own cookies, so in a browser leave the part out when its schema allows it, or pass the
+values only to satisfy the type.
 
 ## Results
 
@@ -69,7 +75,41 @@ The type is the handler's return type. If a `response` schema removes fields tha
 handler returns, type the handler's return value as the response type so the client does
 not see them: `get(...): z.infer<typeof User> { ... }`.
 
+A route with [`responses`](validation.md#more-than-one-response) resolves to the status
+together with the data, typed from the schemas, so a check of the status narrows the data:
+
+```ts
+const result = await client.reports.create({ body: { rows: 50_000 } })
+if (result.status === 202) {
+  console.log(result.data.jobId)
+} else if (result.status === 201) {
+  console.log(result.data.url)
+}
+```
+
+A status of 400 or above is still thrown as a `ClientError`.
+
+## Streams
+
+A call to an [`@Sse()` route](streaming.md) resolves, once the status has arrived, to an
+async iterable of the events' data:
+
+```ts
+for await (const { text } of await client.posts.summary({ params: { id: 7 } })) {
+  output.append(text)
+}
+```
+
+The type of `text` comes from what the handler yields. Leaving the loop early closes the
+connection, and so does the `signal` option. An error before the first event rejects the
+call; an error inside the stream is thrown by the loop. Both are a `ClientError`. The names
+and ids of events are not passed on: where they matter, read the response yourself.
+
 ## Errors
+
+A call throws a plain `Error`, before any request is made, when a path parameter is missing,
+or is `.` or `..` (in a URL those would name another route). Header names have no case: a
+header of a call replaces the default one of the same name, however each is written.
 
 Any response outside 200 to 299 throws a `ClientError`:
 
@@ -116,6 +156,7 @@ expect(await client.users.get({ params: { id: 7 } })).toMatchObject({ id: 7 })
 - The client project must be able to type-check the server's controller files: one
   repository, compatible TypeScript settings.
 - Every public method of a controller appears on the client type; only routes work.
-- `@All` routes, and a second route on the same method, are not in the manifest.
+- `@All` routes, and a second route on the same method, are not in the manifest. A route
+  with several versions is in it with the first.
 - For other languages, or clients outside the repository, generate one from the
   [OpenAPI document](openapi.md) instead.

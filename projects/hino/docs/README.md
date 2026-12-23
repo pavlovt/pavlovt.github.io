@@ -4,10 +4,15 @@ Hino is an application layer for [Hono](https://hono.dev): controllers, dependen
 injection, validation, guards, lifecycle and jobs, with Nest's decorator names on standard
 decorators. These pages describe what is implemented today.
 
+The same pages are in the npm package, in `node_modules/hino/docs`, next to one small app
+per feature in [`examples`](../examples/README.md). `llms.txt` in this folder lists both
+for a coding agent.
+
 ## Start
 
 - [Getting started](getting-started.md)
 - [Coming from Nest](coming-from-nest.md)
+- [Hino for agents](for-agents.md)
 
 ## Guides
 
@@ -15,15 +20,26 @@ decorators. These pages describe what is implemented today.
 - [Dependency injection](dependency-injection.md)
 - [Validation and contracts](validation.md)
 - [Guards and access rules](guards.md)
+- [Authentication: who the caller is](auth.md)
+- [Sign-in with better-auth](better-auth.md)
 - [Errors](errors.md)
+- [Middleware](middleware.md)
+- [Streaming](streaming.md)
+- [Views: pages with BraceML](views.md)
+- [MCP: routes as tools for AI agents](mcp.md)
 - [Configuration](configuration.md)
+- [Database: Drizzle and Drizzle Kit](database.md)
+- [Repositories: a layer over Drizzle](repositories.md)
+- [Concurrency: two requests and one row](concurrency.md)
 - [Lifecycle, health and shutdown](lifecycle.md)
 - [Scheduled jobs](jobs.md)
 - [Events](events.md)
 - [Queues](queues.md)
+- [More than one instance](instances.md)
 - [OpenAPI](openapi.md)
 - [Typed client](client.md)
 - [Testing](testing.md)
+- [Writing a plugin](plugins.md)
 
 ## Reference
 

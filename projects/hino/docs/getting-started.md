@@ -6,6 +6,25 @@ helper and deployment guide keeps working.
 
 Hino is in development and not on npm yet. This page shows the setup as it will be once it is.
 
+## A new project
+
+```powershell
+pnpm create hino my-app
+```
+
+This copies a small project to `my-app`: a controller, a service and a test, with
+TypeScript and Vitest set up for standard decorators, and a note for coding agents. It
+asks nothing and generates nothing more: it is a template to change. `npm create hino`,
+`yarn create hino` and `bun create hino` do the same. Then:
+
+```powershell
+cd my-app
+pnpm install
+pnpm dev
+```
+
+The rest of this page is the same setup by hand, for an existing project.
+
 ## Install
 
 ```powershell
@@ -14,6 +33,8 @@ pnpm add hino hono @hono/node-server zod
 
 `hono` is a peer dependency. `@hono/node-server` is only needed for `hino/node`. Any
 [Standard Schema](https://standardschema.dev) library works in place of zod.
+
+Hino needs Hono 5 and Node 22.12 or later.
 
 ## TypeScript settings
 
@@ -90,8 +111,35 @@ const app = await createApp({ controllers: [HelloController] })
 export default app.hono
 ```
 
+## With a coding agent
+
+A coding agent knows Nest and has not seen Hino, and Hino uses Nest's names. Without a
+hint it writes `@Body()`, constructor injection and `@Module`, and none of them work.
+Put this in the project's `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+## Hino
+
+This project uses Hino (the npm package `hino`), not NestJS. The decorator names are
+Nest's, but the API is not:
+
+- No `@Body()`, `@Param()` or `@Query()`: a route takes schemas, `@Post('', { body })`, and
+  the handler receives `({ params, query, body }, c)`.
+- No constructor injection: `private users = inject(UserService)` as a field.
+- No `@Module`: `createApp({ controllers: [...] })`.
+- No pipes, interceptors or exception filters: schemas, middleware and `mapError`.
+- No `experimentalDecorators`, `emitDecoratorMetadata` or `reflect-metadata`.
+
+Before writing Hino code, read `node_modules/hino/docs/for-agents.md`. The guides are in
+`node_modules/hino/docs` (`llms.txt` lists them), and `node_modules/hino/examples` has one
+small tested app per feature (`README.md` there is an index by task). Copy from an example.
+```
+
+[Hino for agents](for-agents.md) is the page it points to.
+
 ## Next
 
 - [Controllers and routes](controllers.md)
 - [Validation and contracts](validation.md)
 - [Coming from Nest](coming-from-nest.md)
+- [Middleware](middleware.md)

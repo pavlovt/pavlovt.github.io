@@ -1,0 +1,146 @@
+# Example: testing
+
+Testing: the test file next to this one is the example. This file is an ordinary small app with the things a test wants to replace: a service that talks to the outside, a value behind a token, and the configuration.
+
+## examples/testing/app.ts
+
+```ts
+/**
+ * Testing: the test file next to this one is the example. This file is an ordinary small
+ * app with the things a test wants to replace: a service that talks to the outside, a
+ * value behind a token, and the configuration.
+ *
+ * Guide: docs/testing.md
+ *
+ * Not like Nest: no `Test.createTestingModule({ ... }).overrideProvider(X).useValue(y).compile()`
+ * and no supertest. `createTestApp({ overrides })` builds the app with replacements, and
+ * `app.request()` sends a request to it without a server.
+ */
+import {
+  type AppOptions,
+  Controller,
+  createApp,
+  createConfig,
+  createToken,
+  Injectable,
+  type Input,
+  inject,
+  Post,
+} from 'hino'
+import { z } from 'zod'
+
+export const Env = createConfig(z.object({ INVITE_FROM: z.email() }), { name: 'environment' })
+
+// A value that changes: a test wants to fix it.
+export const NOW = createToken<() => Date>('NOW', { factory: () => () => new Date() })
+
+// Talks to the outside world: a test must never run the real one.
+@Injectable()
+export class Mailer {
+  async send(_from: string, _to: string, _text: string): Promise<void> {
+    throw new Error('This would send a real email')
+  }
+}
+
+@Injectable()
+export class InviteService {
+  private mailer = inject(Mailer)
+  private env = inject(Env)
+  private now = inject(NOW)
+
+  async invite(email: string) {
+    const expires = new Date(this.now().getTime() + 24 * 60 * 60 * 1000)
+    await this.mailer.send(
+      this.env.INVITE_FROM,
+      email,
+      `Your invitation is valid until ${expires.toISOString()}`,
+    )
+    return { email, expires: expires.toISOString() }
+  }
+}
+
+const invite = { body: z.object({ email: z.email() }) }
+
+@Controller('invites')
+export class InviteController {
+  private invites = inject(InviteService)
+
+  @Post('', invite)
+  create({ body }: Input<typeof invite>) {
+    return this.invites.invite(body.email)
+  }
+}
+
+export const options = { controllers: [InviteController] } satisfies AppOptions
+
+export const buildApp = () => createApp(options)
+```
+
+## examples/testing/main.ts
+
+```ts
+import { listen } from 'hino/node'
+import { buildApp } from './app.js'
+
+await listen(await buildApp(), { port: 3000 })
+```
+
+## examples/testing/app.test.ts
+
+```ts
+import type { Provider } from 'hino'
+import { createTestApp } from 'hino/testing'
+import { expect, test } from 'vitest'
+import { Env, InviteService, Mailer, NOW, options } from './app.js'
+
+// One fake for each thing the app must not really do. `overrides` win over every provider.
+function fakes() {
+  const sent: Array<{ from: string; to: string }> = []
+  const overrides: Provider[] = [
+    { provide: Mailer, useValue: { send: async (from: string, to: string) => void sent.push({ from, to }) } },
+    { provide: NOW, useValue: () => new Date('2030-01-01T00:00:00Z') },
+    { provide: Env, useValue: { INVITE_FROM: 'team@example.com' } },
+  ]
+  return { sent, overrides }
+}
+
+// 1. Through HTTP: the route, its validation and the services behind it. No server, no port.
+test('POST /invites sends an invitation', async () => {
+  const { sent, overrides } = fakes()
+  const app = await createTestApp({ ...options, overrides })
+
+  const response = await app.request('/invites', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'ada@example.com' }),
+  })
+
+  expect(response.status).toBe(201)
+  expect(await response.json()).toEqual({ email: 'ada@example.com', expires: '2030-01-02T00:00:00.000Z' })
+  expect(sent).toEqual([{ from: 'team@example.com', to: 'ada@example.com' }])
+  await app.close()
+})
+
+test('POST /invites refuses a body that is not an email', async () => {
+  const { sent, overrides } = fakes()
+  const app = await createTestApp({ ...options, overrides })
+
+  const response = await app.request('/invites', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'not an email' }),
+  })
+
+  expect(response.status).toBe(400)
+  expect(sent).toEqual([])
+})
+
+// 2. One service, without HTTP: an app with only that provider, and app.get() to reach it.
+test('InviteService sets the expiry one day ahead', async () => {
+  const { overrides } = fakes()
+  const app = await createTestApp({ providers: [InviteService], overrides })
+
+  const invitation = await app.get(InviteService).invite('bob@example.com')
+  expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
+})
+```

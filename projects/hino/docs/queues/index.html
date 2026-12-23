@@ -50,6 +50,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
 </ul>
 <p>Guides</p>
 <ul>
@@ -57,15 +58,26 @@
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
 <li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/" aria-current="page">Queues</a></li>
+<li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -79,6 +91,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
 </ul>
 <p>Guides</p>
 <ul>
@@ -86,15 +99,26 @@
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
 <li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/" aria-current="page">Queues</a></li>
+<li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -148,7 +172,9 @@ and consumers the same injected services as controllers.</p>
 <li><code>queues.add</code> checks the payload before storing it. An invalid payload throws
 <code>QueuePayloadError</code> in the producer, where the bug is.</li>
 <li>The consumer&#39;s payload is checked again, because a job may have been stored by an older
-version of the app. An invalid stored job fails without retries.</li>
+version of the app. An invalid stored job fails without retries. A schema that throws for
+another reason, such as a check that asks a database that is down, is an attempt that
+failed: the job is tried again.</li>
 <li>The compiler checks both sides. Producers pass the schema&#39;s input type and consumers
 receive its output type, so <code>z.coerce.date()</code> is a string when added and a <code>Date</code> when
 consumed.</li>
@@ -195,6 +221,21 @@ consumed.</li>
 attempt, as a warning while retries remain and as an error on the last one. Throw
 <code>UnrecoverableJobError</code> when trying again cannot help:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">if</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">blocked</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(email.to)) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">throw</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> new</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> UnrecoverableJobError</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'address is blocked'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<p>When a job has failed for the last time, and the app has the <a href="../events/"><code>events()</code></a>
+plugin, the event <code>JobFailed</code> is emitted with the queue, the job&#39;s id and payload, the
+attempt and the error. Listen to it to alert someone or to store the job for a retry by
+hand:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { OnEvent } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hino/events'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> FailedJobEvent, JobFailed } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hino/queue'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Injectable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Alerts</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  @</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">OnEvent</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(JobFailed)</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  onFailed</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">job</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> FailedJobEvent</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    console.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">error</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">job</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">queue</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">} job ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">job</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">id</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">} failed after ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">job</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">attempt</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">} attempts`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>List <code>Alerts</code> in <code>providers</code>. Without <code>events()</code> the failure is only logged.</p>
 <h2 id="shutdown">Shutdown</h2>
 <p>On <code>app.close()</code>, consumers stop taking jobs and the running ones are awaited before
 shutdown hooks run. Jobs that have not started stay in the queue.</p>
@@ -218,7 +259,10 @@ acceptable for a single process that can lose queued work on a restart.</p>
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">queues</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ adapter: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">bullmq</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ connection: { host: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'localhost'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">6379</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } }) })</span></span></code></pre>
 <p>Options: <code>connection</code>, <code>prefix</code>, <code>keepFailed</code> (failed jobs kept in Redis, default 1000),
-and <code>queue</code> and <code>worker</code> for BullMQ&#39;s own options.</p>
+<code>readyTimeout</code> and <code>queue</code> and <code>worker</code> for BullMQ&#39;s own options. When a consumer cannot
+reach Redis in <code>readyTimeout</code> milliseconds (default 10000) the boot fails with the reason;
+BullMQ itself would keep trying for ever. A connection that is lost later is logged as
+<code>Queue worker error</code> and BullMQ connects again by itself.</p>
 <p>A web process and a worker process are two apps that share the queue definitions: the web
 app lists no consumers and only adds jobs; the worker app lists the consumer providers.</p>
 <h3 id="your-own">Your own</h3>
@@ -226,7 +270,7 @@ app lists no consumers and only adds jobs; the worker app lists the consumer pro
 <h2 id="one-consumer-per-queue">One consumer per queue</h2>
 <p>A queue has one consumer per app; a second <code>@Consume</code> for the same queue stops the boot.
 To react to one thing in several places, use <a href="../events/">events</a>.</p>
-<nav class="turns"><a href="../events/">← Events</a><a href="../openapi/">Next: OpenAPI</a></nav>
+<nav class="turns"><a href="../events/">← Events</a><a href="../instances/">Next: More than one instance</a></nav>
 </main>
 </div>
 

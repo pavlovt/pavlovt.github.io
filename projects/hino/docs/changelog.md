@@ -2,6 +2,392 @@
 
 Nothing is published to npm yet; the versions below mark the state of the repository.
 
+## 0.23.0
+
+Database additions in `hino/drizzle`, after a comparison with Prisma, Active Record and
+others. New guide: [Concurrency](concurrency.md). Still experimental, for PostgreSQL.
+
+- `transaction(fn, { retry: 3 })` runs the transaction again when PostgreSQL refuses it for
+  a concurrent one: a serialization failure (`40001`) or a deadlock (`40P01`). The
+  `afterCommit` callbacks of a failed attempt are dropped. Only the outermost transaction
+  is run again.
+- Row locks: `getById(id, { lock: 'update' })` and `findById(id, { lock })`. Outside a
+  transaction it is an error.
+- A version column: `Repository('accounts', { version: 'version' })`. Every write through
+  the repository adds one, and `update(id, patch, { version })` throws a `StaleRowError`
+  when someone else changed the row first.
+- `updateMany(where, patch)` and `deleteMany(where)`, with the filter of `findMany`. They
+  return how many rows they wrote. An empty filter, and one with `undefined` in it, is
+  refused.
+- A patch of `update()` and `updateMany()` may hold SQL for a column.
+- `batches({ where, orderBy, size })`: an async iterator over a table, by key.
+- `paginateByOffset({ page, limit })` with `pageNumberQuery()` and `pagesOf()` in
+  `hino/drizzle/zod`, for a screen with page numbers.
+- `queryLogger()`: a value for Drizzle's `logger` option that writes queries to Hino's
+  logger at debug level, without their parameters unless `{ params: true }`.
+- `databaseErrors()`: a `StaleRowError` and a refused transaction are a `409`; a statement
+  that a timeout stopped (`57014`) and a lock that was not given (`55P03`) are a `503`.
+  They were a `500`.
+- `inject(Database).inTransaction`.
+- [Repositories](repositories.md) has new parts on seeds, test data, tenants by
+  row-level security, soft delete and query logging.
+- `examples/repository`: a note has a version, and `PATCH /notes/:id` uses it.
+- Tests that need two connections run against a PostgreSQL server when `POSTGRES_URL` is
+  set; CI has a job for them.
+
+## 0.22.0
+
+Fixes from an audit of the whole project. Each has a test.
+
+Stricter, so an app that booted may now be told of a mistake:
+
+- Two routes that differ only in the name of a parameter, `/users/:id` and `/users/:userId`,
+  stop the boot: the second could never answer.
+- `@Cron`, `@Interval`, `@Timeout`, `@OnEvent` and `@Consume` on a request-scoped or transient
+  provider stop the boot. They were ignored without a word. A singleton that is first created
+  after the boot, because only a request-scoped provider injects it, logs a warning that its
+  jobs, listeners, consumers and `onApplicationBootstrap()` will not run.
+- An async `useFactory` with `scope: Scope.REQUEST` or `Scope.TRANSIENT` is an error: it
+  injected a promise.
+- A health check that takes longer than five seconds is down. `health: { timeout }` sets the limit.
+
+Fixed:
+
+- `@HttpCode(204)` on a handler that returns a value sends no body. It was a `500`.
+- A form that cannot be read (multipart without a boundary) is a `400`, not a `500`.
+- `jwtAuth()`: a token whose payload is not an object means no caller. It was a `500` that
+  anyone could cause, with an error in the log each time.
+- One plugin object of `events()`, `schedule()` or `queues()` can be given to more than one
+  app, as a shared `plugins` array of tests does. Listeners were called twice, and the other
+  two refused to boot.
+- `hino/queue/bullmq`: when a consumer cannot reach Redis, the boot fails after `readyTimeout`
+  (default 10 seconds) with the reason. It waited for ever, and logged nothing. Errors of the
+  worker's and the queue's connections are logged.
+- Queues: the adapter is closed also when a consumer fails to stop, and a payload schema
+  that throws for another reason than the payload is an attempt that failed, not the end of
+  the job.
+- `redisTransport()`: an error of the subscriber's connection is logged, and the connection
+  is closed when it cannot subscribe.
+- The console logger no longer throws for a `BigInt` or for an object that contains itself,
+  writes an error's own fields (`code`, `constraint`) and the errors of an `AggregateError`,
+  and writes a field named `level`, `time` or `message` as `_level`, `_time`, `_message`.
+- The client: a header of a call replaces a default one whose name is written in another case.
+  Both were sent.
+- An `HTTPException` of Hono with a 5xx status is logged, as Hino's own exceptions are.
+- Health: two indicators with one class name are both in the report, the second as `Name#2`.
+- `paginate()`: a cursor whose values are not of the columns' types is an
+  `InvalidCursorError`. It reached the database and came back as a `500`.
+- `?__proto__=a&__proto__=b` no longer makes a validated query fail.
+- OpenAPI: a route with an optional parameter is two paths; a validation problem can be
+  `in: cookies`; the warning for a schema without JSON Schema gives the library's reason.
+  `@Tool()` gives it too.
+- `create-hino` says in one line that the folder is a file or cannot be written.
+
+New:
+
+- `health: { timeout }`, `bullmq({ readyTimeout })`, `QueueAdapter.bind()` for the app's
+  logger, a second argument `onError` of `EventTransport.subscribe()`, and `app.collects()`
+  for a plugin that collects decorated methods.
+
+Project:
+
+- The tests have 20 seconds each: the first one of a file that starts the in-process
+  database took more than five on CI. A failed CI job no longer cancels the others.
+- `package.json` has `repository`, `homepage` and `bugs`, and the source maps carry their sources.
+- Guides: the numbers in Performance are measured again; corrections in Repositories,
+  Dependency injection, Client, Plugins, Controllers, Streaming, Lifecycle, OpenAPI and MCP.
+
+## 0.21.2
+
+Fixes from a security review of the whole project. Each has a test.
+
+- `hino/mcp`: a tool call with `.` or `..` as a path argument is answered as a `400`. In a
+  URL it named another route, so a caller that has the tools could send a request to a route
+  that is not a tool: `/orgs/:org/members` with `..` reached `/members`.
+- The client throws for `.` and `..` as a path parameter, and as a segment of a `*`
+  parameter, for the same reason.
+- The health endpoint no longer sends the message of a check that threw: a driver's message
+  names hosts, ports and users, and the endpoint is open. The check is `down` in the answer
+  and the error is logged as `Health check failed`. An object that a check returns is sent
+  as `detail`, as before.
+- CI: the workflow's token can only read the repository, and the actions are pinned to a
+  commit.
+- Guides: `jwtAuth({ cookie })` needs `csrf()`.
+
+## 0.21.1
+
+Fixes from a review of the whole project. Each has a test.
+
+- Error pages: an error on a JSON route is a problem document again when a `@Render()` route
+  matches the same path (`/posts/:slug` beside `/posts/feed`), or shares a middleware
+  function with it. The page is for the route that would have answered the request.
+- `paginate()` ordered by a timestamp no longer repeats the last row of a page on the next
+  one: the cursor holds the database's own text for the value, with its microseconds. A
+  cursor made before this version still works.
+- `paginate()` throws for an `orderBy` column that can be `NULL`, where it left the rows
+  without a value out.
+- `onRequestEnd` is called also when the result does not match the response schema, or a
+  view fails to render, on a route with no middleware in front of it.
+- A handler that a decorator wrapped gets its input and the context on a route without
+  guards and schemas too. Hino no longer reads the number of parameters a handler declares.
+- A `useValue` provider that another provider replaces takes no part in the lifecycle: no
+  hooks, health checks, jobs, listeners or consumers of the replaced object run.
+- `close()` and `endStreams()` abort `input.signal` of an `@Sse()` handler that has not sent
+  its first event yet. It waited for the server's shutdown timeout before.
+- The client: a group, `client.users`, can be awaited and returned from an async function.
+- `tools()` and `mcp()` list the tools of two controllers that have the same class name.
+
+## 0.21.0
+
+Sign-in with better-auth. New guide: [Sign-in with better-auth](better-auth.md).
+Example: `examples/better-auth`, now on the plugin.
+
+- `hino/better-auth`: `betterAuthPlugin({ auth, roles, bodyLimit })` puts
+  [better-auth](https://www.better-auth.com) in an application. `auth` is a function that
+  returns the result of `betterAuth()`; it runs at boot and can `inject()` the database.
+  `better-auth` is an optional peer dependency, `>=1.7.0 <2.0.0`.
+- The plugin serves better-auth's own routes under the instance's base path, outside the
+  application's prefix, guards and route table, with a body limit of 1 MB in front.
+- It is the authenticator of `hino/auth`: `SignedIn`, `RolesGuard`, `@Public()` and
+  `@Roles()` work with better-auth's session, which is read when a guard asks and once for
+  a request. Cookies that better-auth renews are added to the response.
+- `@Roles()` reads `user.role` of better-auth's `admin()` plugin by default.
+- `sessionKey<AuthInstance>()`: the typed key for `{ user, session }`, with the fields of
+  the instance's plugins. `betterAuthToken<AuthInstance>()`: the token of the instance, for
+  a service that calls `auth.api.*`.
+- An `APIError` of an `auth.api.*` call is answered as a problem with its status, message
+  and `code`.
+
+## 0.20.0
+
+Who the caller is. New guide: [Authentication](auth.md). Example: `examples/auth-jwt`,
+rewritten on it.
+
+- `hino/auth`: an authenticator says who sent a request, and two guards use the answer.
+  `auth({ authenticator, roles })` registers it; the function that returns the
+  authenticator runs at boot and can `inject()`. Hino still stores no users and issues no
+  tokens.
+- `SignedIn`: a guard that answers `401` without a caller, with the authenticator's
+  `WWW-Authenticate` challenge.
+- `RolesGuard`: the guard that reads `@Roles()`. A caller without the role is a `403`.
+  `RolesGuard` without the `roles` option stops the boot, and so does `@Roles()` on a
+  route that `RolesGuard` does not guard.
+- `callerKey<T>()`: the typed key a handler reads the caller with. On a `@Public()` route,
+  `inject(Auth).find(c, Caller)`.
+- The authenticator is asked when a guard asks and once for a request. There is no
+  middleware, so a public route, the health endpoint and a `404` read no credentials.
+- `hino/auth/jwt`: `jwtAuth({ secret, alg, cookie, verify, roles })`, an authenticator over
+  `verify()` of `hono/jwt`. It reads tokens from the `Authorization` header or a cookie.
+- `signedInAs(caller)`: an override for `createTestApp` that puts a caller in the
+  authenticator's place.
+
+Also since 0.19.0, with no version of its own: `examples/better-auth`, sign-in with
+[better-auth](https://www.better-auth.com) as a small project.
+
+## 0.19.0
+
+Tools for AI agents. New guide: [MCP](mcp.md). Example: `examples/mcp`.
+
+- `hino/mcp`: `@Tool({ description })` makes a route a tool, and
+  `mcp({ name, version })` serves the tools over the Model Context Protocol (Streamable
+  HTTP) at `/mcp`. `@modelcontextprotocol/sdk` is an optional peer dependency.
+- A tool call is a request to the route with the caller's `Authorization` header, so
+  middleware, guards, validation and the response schema run as over HTTP. An error comes
+  back as a tool error with the problem document.
+- The arguments are the route's `params`, `query` and `body` as one object; the
+  `response` schema is the result schema; the hints come from the HTTP method.
+- `tools(app)` returns the same list with an `execute`, for code that calls a model
+  itself.
+- Options: `path`, `instructions`, `forward`, `middleware`, `allowedOrigins`,
+  `allowedHosts`, `toJsonSchema`.
+
+## 0.18.0
+
+Pages. New guide: [Views](views.md). Example: `examples/site`.
+
+- `@Render('home')`: the handler's result is the data of a view, and the response is the
+  view's HTML. A page is a `200` unless `@HttpCode()` says otherwise, and a handler can
+  still return a `Response`, such as a redirect.
+- `hino/braceml`: `braceml({ views, components, globals, errorViews })` renders the views
+  with [BraceML](https://github.com/pavlovt/braceml). `globals` may be a function of the
+  request. `@braceml/html` is an optional peer dependency.
+- Every view that a `@Render()` or `errorViews` names is compiled at boot: a missing view
+  or a syntax error stops the boot.
+- Error pages: an error on the way to a `@Render()` route, and a request that matches no
+  route and accepts `text/html`, are shown with the view for the status. API routes keep
+  the problem document.
+- `ViewRenderer` and `VIEW_RENDERER`, for another template engine.
+- `RouteInfo.kind` can be `'view'`, with `RouteInfo.view`. Pages are left out of the
+  OpenAPI document and the typed client.
+- `resolveError()`: what `renderError()` decides, before it is made a response.
+
+## 0.17.0
+
+`hino/drizzle`, a repository layer over Drizzle for PostgreSQL. New guide:
+[Repositories](repositories.md). Example: `examples/repository`. Experimental while
+Drizzle 1.0 is a release candidate. `drizzle-orm`, `zod` and `@electric-sql/pglite` are
+optional peer dependencies, needed only by an app that imports it.
+
+- `defineDatabase(relations, connect)` returns the `Database` provider (connection, health
+  check, shutdown, `transaction()`) and the `Repository` base class, with the types of the
+  schema bound once.
+- `class UserService extends Repository('users')` has `findMany`, `findFirst`,
+  `findOrThrow`, `findById`, `getById`, `count`, `exists`, `insert`, `insertMany`,
+  `update`, `upsert`, `delete` and `paginate` for its table. Reads keep Drizzle's
+  inference. `{ key }` names a primary key that is not `id`, or one of several columns.
+- `transaction(fn)`: while `fn` runs, `this.db` is the transaction in every repository, so
+  no `tx` argument is passed on. One inside another is a savepoint. `afterCommit(fn)` runs
+  after the outermost commit, never after a rollback: the place to emit an event.
+- `paginate()` pages by key with an opaque cursor. `pageQuery()` and `pageOf()` from
+  `hino/drizzle/zod` make the page a route contract.
+- `databaseErrors()`, an error mapper: a unique or foreign-key violation is a `409`, a
+  constraint can have its own error by name, a cursor that is not one is a `400`.
+- `testDatabase(Database, { migrations })`: an override that puts PGlite in memory in the
+  place of the connection, with the committed migrations applied.
+- Fixed: a handler that returns a thenable that is not a promise, such as a Drizzle query
+  that was not awaited, is now waited for. Before, its response was the JSON of the query
+  builder with a `200`.
+
+## 0.16.0
+
+- `create-hino`, a second package in the repository: `pnpm create hino my-app` copies a
+  small project with a controller, a service and a test, TypeScript and Vitest set up for
+  standard decorators, and a note for coding agents. A template only: it asks nothing and
+  has no generators. Its version is that of `hino`, and the project it makes asks for
+  that version.
+- `pnpm check:starter` makes a project from it, installs it with the packed `hino`, and
+  runs its type check, tests, build and the built app.
+
+## 0.15.0
+
+For an app that runs as more than one instance. New guide:
+[More than one instance](instances.md).
+
+- `@Cron(expression, { lock: true })`: each tick of the schedule is run by one instance,
+  the one that takes the tick's lock. `schedule({ lock })` takes the lock the instances
+  share: `redisLock(redis)` for an ioredis instance, `memoryLock()` for one process and
+  for tests, or a `LockAdapter` of your own, which is one function. `Scheduler.jobs()`
+  counts the ticks left to another instance in `elsewhere`.
+- `EventBus.broadcast(event, payload)`: `emit`, and the same event in every other
+  instance. `events({ transport })` takes what carries it: `redisTransport(redis)`,
+  `memoryTransport()` for tests, or an `EventTransport` of your own. Without a transport
+  `broadcast` is `emit`.
+- A `ScheduleAdapter`'s `cron` may pass its `tick` the moment the schedule named.
+- New example: `examples/instances`.
+
+## 0.14.0
+
+- A plugin can bring middleware (`Plugin.middleware`): Hono middleware or classes with
+  `use(c, next)`. It runs after the application's own middleware, in the order of
+  `plugins`, and before a route's `@Use()` middleware and its guards. A middleware that
+  the application also lists runs where the application put it, and only once.
+
+## 0.13.0
+
+- A plugin can bring controllers (`Plugin.controllers`), which are part of the app's route
+  table, and an error mapper (`Plugin.mapError`).
+- `createApp({ mapError })` takes an array: each mapper is asked in turn, the plugins' after
+  the application's, and the first that returns something wins.
+- **Changed:** two plugins that provide the same token stop the boot, with an error that
+  names both. Before, the second replaced the first without a word, so a plugin listed
+  twice ran twice with one of the two unused. Providers with `multi: true` are exempt, and
+  the application's own `providers` still replace a plugin's.
+- `app.versioning` is public: the app's `versioning` option, for a plugin that reads the
+  route table.
+- `hino/queue` exports the event `JobFailed` and emits it when a job has failed for the
+  last time, in an app that has `events()`.
+- New guide "Writing a plugin" and the example `examples/plugin`.
+
+## 0.12.0
+
+- Lists of providers: `{ provide, useValue | useClass | useFactory | useExisting, multi: true }`
+  adds to a token's list, and `injectAll(Token)` and `app.getAll(Token)` return it.
+- `inject.lazy(Token)` returns a getter that looks the provider up when it is first
+  called, for two services that need each other. A missing provider is still a boot error.
+
+## 0.11.0
+
+- `health: { live, ready }`: a liveness endpoint that runs no check, and a readiness
+  endpoint that runs every `checkHealth()` and answers `503` from the moment the app
+  starts to close. `app.closing` and `app.beginShutdown()` are new.
+- `listen(app, { shutdownDelay })`: a wait between "not ready" and the moment the server
+  stops taking connections, so a load balancer stops sending requests first.
+- `logger.child(fields)`, and `logger.forRequest(c)`, whose lines carry the request id of
+  `hono/request-id`. The lines Hino writes for a failed request carry it too.
+- `createApp({ accessLog: true })`: one line per request with method, path, status and
+  duration. `{ skip }` leaves requests out.
+- **Changed:** the `logger` option takes any object with `debug`, `info`, `warn` and
+  `error` (`LoggerLike`), and `inject(Logger)` returns a `Logger` around it. A plain object
+  typed as `Logger` no longer compiles, because `Logger` has `child` and `forRequest`:
+  type it as `LoggerLike`, or extend `Logger`.
+
+## 0.10.0
+
+- **Changed:** a route with a `body` schema answers `415 Unsupported Media Type` to a
+  request whose `Content-Type` is neither JSON nor a form. Before, any body was parsed as
+  JSON, so `text/plain` with JSON in it was accepted. A body without a `Content-Type` is
+  still read as JSON.
+- A `cookies` schema next to `params`, `query`, `headers` and `body`, and `input.cookies`
+  on every route. A validation issue can have `in: 'cookies'`.
+- `responses: { 201: A, 202: B, 204: null }` for a route with more than one answer, and
+  `reply(status, value)`. The compiler checks each reply against the schema of its status.
+  `reply()` also sets the status on any other route.
+- `createApp({ bodyLimit })` and `@BodyLimit(bytes)`: a larger request body is a `413`
+  problem document.
+- API versions: `@Controller({ path, version })`, `@Version()` and
+  `createApp({ versioning })` with the version in the path, in a header or in the `Accept`
+  header. `RouteInfo.version` and `RouteInfo.bodyLimit` are new.
+- OpenAPI: cookie parameters, one response for each status of `responses`, `413` and `415`
+  responses, `x-api-version`, and `apiVersion` (or `/openapi.json?version=2`) for the
+  document of one version.
+- Typed client: a `cookies` part, `{ status, data }` for a route with `responses`, and the
+  version header of each route in the manifest.
+
+## 0.9.0
+
+- The npm package now holds the guides (`docs/`) and one small tested app per feature
+  (`examples/`), with `docs/llms.txt` and `docs/llms-full.txt` for coding agents.
+- New guides: "Hino for agents" (each Nest habit, the error it gets, the code to write)
+  and "Middleware" (which Hono middleware covers which need, and why `cors()` goes on the
+  app). The getting-started guide has a block for a project's `AGENTS.md` or `CLAUDE.md`.
+- Mistakes that a Nest habit causes are reported with what to write in their place:
+  - A class whose constructor takes parameters now stops the boot. Before, it was created
+    with `undefined` for each of them.
+  - A class with `@Controller()` that is listed in `providers` and not in `controllers` now
+    stops the boot. Before, its routes were silently missing.
+  - A missing provider, `inject()` outside construction and legacy decorators
+    (`experimentalDecorators`) have longer messages.
+- The TypeScript blocks of the guides are compiled by `pnpm check:guides`, which `pnpm test`
+  runs.
+
+## 0.8.0
+
+- `@Sse()`: a route whose handler returns an async iterable answers with server-sent
+  events, one JSON event for each value, and `sse()` for a named event. The `response`
+  schema is applied to each event.
+- `input.signal`: aborts when the client goes away or the app starts to close.
+- `createApp({ streamGrace })` and `app.endStreams()`: open streams are told to finish when
+  the app closes, and ended after the grace period. `listen()` no longer waits the whole
+  `shutdownTimeout` for an open stream or for a connection that went idle during shutdown.
+- The typed client returns an async iterable for a stream, and the OpenAPI document
+  describes one as `text/event-stream`.
+- `RouteInfo.kind` says whether a route sends JSON or a stream.
+
+## 0.7.0
+
+- `createApp({ mapError })`: one function that turns an application's own errors into HTTP
+  errors.
+- Middleware classes: `@Use()` and `createApp({ middleware })` take a class with
+  `use(c, next)`, which can `inject()` services. `RouteInfo.middleware` lists them as given.
+- `createContextKey<T>(name)`: a typed request value with `set`, `get` and `find`.
+- `onRequestEnd(error?)` on request-scoped providers, called last created first when the
+  request is over.
+
+## 0.6.0
+
+- Hino now needs Hono 5 (`hono ^5.0.0`) and Node 22.12 or later, which is Hono 5's own minimum.
+  An application on Hono 4 stays on Hino 0.5. Nothing in Hino's API changed.
+
 ## 0.5.0
 
 - `hino/client`: `createClient` calls routes through the controllers' methods, with input and

@@ -42,13 +42,42 @@ const app = await createApp({
 | `@Timeout(ms, options)` | once, `ms` milliseconds after boot |
 
 Jobs can live on any singleton provider or controller. They start after
-`onApplicationBootstrap`, so everything they use is ready.
+`onApplicationBootstrap`, so everything they use is ready. A job on a request-scoped or
+transient provider stops the boot: jobs are collected once, from the singletons. List the
+provider in `providers`: one that is first created by a request is created too late, and
+logs a warning that its jobs will not run.
 
 ## Overlap
 
 If a run is still going when the next one is due, the next one is skipped and a warning is
 logged. This is what you want for a job that occasionally takes longer than its interval.
 Allow parallel runs with `{ overlap: true }`.
+
+## More than one instance
+
+Every instance of the app has the timers, so a job runs once in each. For a cron job that
+one instance should run, ask for a lock, and give the plugin a lock that the instances
+share:
+
+```ts
+import { Cron, redisLock, schedule } from 'hino/schedule'
+
+@Injectable()
+export class Reports {
+  @Cron('0 7 * * *', { lock: true })
+  async sendDaily() {}
+}
+
+const app = await createApp({
+  plugins: [schedule({ lock: redisLock(redis) })],
+  providers: [Reports],
+})
+```
+
+Each tick is run by the instance that takes the tick's lock first.
+[More than one instance](instances.md#a-cron-job-that-one-instance-runs) has the rules:
+what happens without a shared lock, when Redis is down, and how to write a lock for another
+store.
 
 ## Errors
 
@@ -69,7 +98,7 @@ connection until it finishes.
 import { Scheduler } from 'hino/schedule'
 
 const scheduler = app.get(Scheduler)
-scheduler.jobs() // [{ name: 'Maintenance.purgeExpiredSessions', kind: 'cron', schedule: '0 3 * * *', runs, skipped, running, lastError }]
+scheduler.jobs() // [{ name: 'Maintenance.purgeExpiredSessions', kind: 'cron', schedule: '0 3 * * *', runs, skipped, elsewhere, running, lastError }]
 await scheduler.run('Maintenance.purgeExpiredSessions')
 ```
 
@@ -94,4 +123,6 @@ Vitest's fake timers also work with cron expressions.
 ## Other runtimes
 
 Timers are behind a small `ScheduleAdapter` interface (`cron`, `interval`, `timeout`).
-`schedule({ adapter })` replaces the default, which uses croner and Node timers.
+`schedule({ adapter })` replaces the default, which uses croner and Node timers. An
+adapter's `cron` can pass its `tick` the moment the schedule named; a job with `lock`
+names the tick by it.

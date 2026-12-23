@@ -48,7 +48,9 @@ const app = await createApp({
 - `queues.add` checks the payload before storing it. An invalid payload throws
   `QueuePayloadError` in the producer, where the bug is.
 - The consumer's payload is checked again, because a job may have been stored by an older
-  version of the app. An invalid stored job fails without retries.
+  version of the app. An invalid stored job fails without retries. A schema that throws for
+  another reason, such as a check that asks a database that is down, is an attempt that
+  failed: the job is tried again.
 - The compiler checks both sides. Producers pass the schema's input type and consumers
   receive its output type, so `z.coerce.date()` is a string when added and a `Date` when
   consumed.
@@ -76,6 +78,26 @@ attempt, as a warning while retries remain and as an error on the last one. Thro
 ```ts
 if (blocked(email.to)) throw new UnrecoverableJobError('address is blocked')
 ```
+
+When a job has failed for the last time, and the app has the [`events()`](events.md)
+plugin, the event `JobFailed` is emitted with the queue, the job's id and payload, the
+attempt and the error. Listen to it to alert someone or to store the job for a retry by
+hand:
+
+```ts
+import { OnEvent } from 'hino/events'
+import { type FailedJobEvent, JobFailed } from 'hino/queue'
+
+@Injectable()
+class Alerts {
+  @OnEvent(JobFailed)
+  onFailed(job: FailedJobEvent) {
+    console.error(`${job.queue} job ${job.id} failed after ${job.attempt} attempts`)
+  }
+}
+```
+
+List `Alerts` in `providers`. Without `events()` the failure is only logged.
 
 ## Shutdown
 
@@ -116,7 +138,10 @@ queues({ adapter: bullmq({ connection: { host: 'localhost', port: 6379 } }) })
 ```
 
 Options: `connection`, `prefix`, `keepFailed` (failed jobs kept in Redis, default 1000),
-and `queue` and `worker` for BullMQ's own options.
+`readyTimeout` and `queue` and `worker` for BullMQ's own options. When a consumer cannot
+reach Redis in `readyTimeout` milliseconds (default 10000) the boot fails with the reason;
+BullMQ itself would keep trying for ever. A connection that is lost later is logged as
+`Queue worker error` and BullMQ connects again by itself.
 
 A web process and a worker process are two apps that share the queue definitions: the web
 app lists no consumers and only adds jobs; the worker app lists the consumer providers.

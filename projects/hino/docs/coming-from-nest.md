@@ -1,7 +1,9 @@
 # Coming from Nest
 
 Hino keeps Nest's names where the idea is the same, and differs where standard decorators
-or Hono make another shape better. This page lists both.
+or Hono make another shape better. This page lists both. [Hino for agents](for-agents.md)
+has the same differences as mistakes: the code a Nest habit writes, the error it gets, and
+the code to write.
 
 ## The same
 
@@ -16,6 +18,8 @@ or Hono make another shape better. This page lists both.
 | `@SetMetadata()`, `Reflector.createDecorator()` | `@SetMetadata()`, `createDecorator()` |
 | `HttpException`, `NotFoundException`, `BadRequestException`, ... | the same |
 | `OnApplicationBootstrap`, `OnApplicationShutdown` | the same |
+| `@Sse()` | the same name; the handler returns an async iterable, not an Observable |
+| `@Version()`, `@Controller({ path, version })` | the same; `createApp({ versioning })` instead of `app.enableVersioning()` |
 
 ## Different
 
@@ -25,16 +29,21 @@ Standard decorators have no parameter decorators, so there is no `@Body()` or `@
 The route decorator takes the schemas, and the handler receives one `input` object and the
 Hono context.
 
-```ts
+```ts no-check
 // Nest
 @Post(':id/notes')
 create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateNoteDto) {}
+```
 
+```ts
 // Hino
 const createNote = { params: z.object({ id: z.coerce.number() }), body: CreateNote }
 
-@Post(':id/notes', createNote)
-create({ params, body }: Input<typeof createNote>, c: Context) {}
+@Controller('users')
+class NoteController {
+  @Post(':id/notes', createNote)
+  create({ params, body }: Input<typeof createNote>, c: Context) {}
+}
 ```
 
 The types of `params` and `body` come from the schemas, and the compiler rejects a handler
@@ -45,10 +54,12 @@ that disagrees with them. See [Validation and contracts](validation.md).
 Constructor injection by type needs `emitDecoratorMetadata`. Hino uses a function instead,
 in a field initialiser or in the constructor.
 
-```ts
+```ts no-check
 // Nest
 constructor(private readonly users: UserService) {}
+```
 
+```ts
 // Hino
 private users = inject(UserService)
 ```
@@ -64,10 +75,42 @@ factories, replacements, and classes that must exist even though nothing injects
 | Nest | Hino |
 |---|---|
 | `ValidationPipe`, `ParseIntPipe` | the route's schemas |
-| Interceptors | Hono middleware with `@Use()` |
+| `helmet`, `app.enableCors()`, `@nestjs/throttler` | Hono's middleware: see [Middleware](middleware.md) |
+| Interceptors | middleware with `@Use()`: a Hono function, or a class with `use(c, next)` that can `inject()` |
 | `ClassSerializerInterceptor` | the route's `response` schema |
-| Exception filters | every error is rendered as `application/problem+json` |
-| Middleware configured in a module | `@Use()` or `createApp({ middleware })` |
+| Exception filters | every error is rendered as `application/problem+json`; `createApp({ mapError })` turns your own errors into HTTP errors |
+| `@Render()` with a view engine set on the app | `@Render()` with the `braceml()` plugin; an error on a page is a page, from `errorViews`: see [Views](views.md) |
+| `NestMiddleware` classes, configured in a module | a class that implements `Middleware`, in `@Use()` or `createApp({ middleware })` |
+| `request.user`, `@Req()` | `createContextKey<User>('user')`: `set(c, user)` in the guard, `get(c)` in the handler |
+| `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hino/auth`; for tokens `jwtAuth()` from `hino/auth/jwt` |
+| `@nestjs/jwt`, `JwtModule`, `JwtService` | `sign()` and `verify()` from `hono/jwt` |
+| a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hino/auth`, with `roles: (user) => user.roles` |
+| `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
+| `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hino/better-auth`, and `SignedIn` |
+| its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](better-auth.md) |
+| `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
+| `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
+| `@Res()`, `res.status(202).json(value)` | `return reply(202, value)`; with `responses` on the route each status has its schema |
+| the body parser's `limit` | `createApp({ bodyLimit })` and `@BodyLimit()` |
+
+### The database
+
+There is no `TypeOrmModule` and nothing like it. A database is one provider that you write,
+and [Database](database.md) shows it with Drizzle. For `find()`, `save()` and a transaction
+that needs no `manager`, a service can extend a base class for its table:
+[Repositories](repositories.md).
+
+| Nest | Hino |
+|---|---|
+| `TypeOrmModule.forRoot()`, `forFeature()` | one `Database` provider; nothing to register for a table |
+| `@InjectRepository(User)` | `inject(Database).db` and the table from `schema.ts` |
+| `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hino/drizzle` |
+| `@VersionColumn()`, `setLock('pessimistic_write')` | `Repository('users', { version: 'version' })`, `getById(id, { lock: 'update' })`: see [Concurrency](concurrency.md) |
+| `dataSource.transaction((manager) => ...)` | `this.transaction(() => ...)`; nothing is passed on |
+| entity classes with decorators | tables in `schema.ts`, with no decorators |
+| a DTO class next to the entity | `createInsertSchema(users)` |
+| `synchronize: true` | `drizzle-kit push`, on a local database only |
+| TypeORM's migration commands | `drizzle-kit generate` and `drizzle-kit migrate` |
 
 ### `ExecutionContext`
 

@@ -9,6 +9,8 @@ import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } f
 
 @Injectable()
 class Database implements OnApplicationBootstrap, OnApplicationShutdown {
+  private pool = new Pool()
+
   async onApplicationBootstrap() {
     await this.pool.connect()
   }
@@ -26,6 +28,9 @@ class Database implements OnApplicationBootstrap, OnApplicationShutdown {
 - If boot fails part-way, what was already created is shut down before the error is
   reported.
 
+A request-scoped provider has a hook of its own, `onRequestEnd`, for the end of its
+request. See [Dependency injection](dependency-injection.md#the-end-of-a-request).
+
 ## Serving on Node
 
 ```ts
@@ -36,12 +41,28 @@ const server = await listen(app, { port: 3000 })
 
 On `SIGTERM` or `SIGINT`, `listen`:
 
-1. stops accepting connections,
-2. lets requests that are running finish, up to `shutdownTimeout` (10 seconds by default),
-3. calls `app.close(signal)`, which runs the shutdown hooks.
+1. marks the app as closing, so the [readiness endpoint](#liveness-and-readiness) answers
+   `503`, and waits `shutdownDelay` (0 by default) while requests are served as usual,
+2. stops accepting connections,
+3. tells open [streams](streaming.md) to finish, and ends those that are still open after
+   `streamGrace`,
+4. lets requests that are running finish, up to `shutdownTimeout` (10 seconds by default),
+5. calls `app.close(signal)`, which runs the shutdown hooks.
 
 `server.close()` does the same from code. Options: `port`, `hostname`, `signals`
-(`false` to install none) and `shutdownTimeout`.
+(`false` to install none), `shutdownTimeout` and `shutdownDelay`.
+
+Behind a load balancer or in Kubernetes, set `shutdownDelay`. The balancer learns that an
+instance is going away from the readiness endpoint, or from the orchestrator, and that
+takes a moment. Without the delay, requests it sends in that moment reach a server that
+no longer accepts them.
+
+```ts
+const server = await listen(app, { port: 3000, shutdownDelay: 5_000 })
+```
+
+A little more than the period of the readiness probe is enough. A second `SIGINT` during
+the delay ends the process at once, which is what Ctrl+C twice should do.
 
 A request that arrives on a kept-alive connection at the very moment the server stops can
 still be cut off; clients should retry idempotent requests. This is true of every HTTP
@@ -54,11 +75,16 @@ const app = await createApp({ controllers, health: true }) // GET /health
 ```
 
 Every provider with a `checkHealth()` method is asked. Throwing or returning `false` means
-down; anything else is up, and a returned object is included as detail.
+down; anything else is up, and a returned object is included as detail. What a check throws
+is logged as `Health check failed` and is not in the answer: the endpoint is open, and a
+driver's message names hosts, ports and users. Put in the returned object only what anyone
+who can reach the endpoint may read.
 
 ```ts
 @Injectable()
 class Database implements HealthIndicator {
+  private pool = new Pool()
+
   async checkHealth() {
     await this.pool.query('select 1')
     return { pool: this.pool.totalCount }
@@ -70,8 +96,44 @@ class Database implements HealthIndicator {
 { "status": "ok", "checks": { "Database": { "status": "up", "detail": { "pool": 4 } } } }
 ```
 
-The endpoint answers `503` when any check is down. Use `health: { path: 'healthz' }` for
-another path, or call `app.health()` yourself.
+The endpoint answers `503` when any check is down, and says which:
+
+```json
+{ "status": "error", "checks": { "Database": { "status": "down" } } }
+```
+
+A check that takes longer than five seconds is down, so a store that does not answer cannot
+keep the endpoint from answering; `health: { timeout: 2000 }` sets another limit. Two
+indicators with one class name are `Database` and `Database#2`. Use
+`health: { path: 'healthz' }` for another path, or call `app.health()` yourself.
+
+### Liveness and readiness
+
+An orchestrator asks two questions. "Is the process alive?" decides whether to restart it.
+"Can it take requests?" decides whether to send it any. One endpoint for both restarts a
+healthy process because its database had a bad minute.
+
+```ts
+const app = await createApp({
+  controllers,
+  health: { live: true, ready: true }, // GET /health/live and GET /health/ready
+})
+```
+
+| Endpoint | Answers | Use it for |
+|---|---|---|
+| `live` | `200` whenever the process can answer; runs no check | the liveness probe |
+| `ready` | the result of every `checkHealth()`; `503` when one is down, and from the moment the app starts to close | the readiness probe, the load balancer's health check |
+
+A string in place of `true` is the path: `health: { live: 'livez', ready: 'readyz' }`. With
+`live` or `ready` the single `/health` endpoint is not added, unless you also give `path`.
+
+The app starts to close when `listen()` gets a signal or `app.close()` is called.
+`app.closing` says so, and `app.beginShutdown()` sets it without closing anything, for
+when you serve the app another way and stop the server yourself. From then on the readiness
+endpoint answers `503` with `{ "status": "closing", "checks": {} }`. `app.endStreams()` ends
+the open `@Sse()` streams: call it before you stop such a server, which would otherwise wait
+for them. `app.close()` calls both.
 
 ## Logging
 
@@ -84,8 +146,88 @@ const app = await createApp({ controllers, logger: new ConsoleLogger({ level: 'd
 const quiet = await createApp({ controllers, logger: false })
 ```
 
-To use pino or another library, extend `Logger` with its four methods (`debug`, `info`,
-`warn`, `error`) and pass an instance.
+The console logger writes an error with its own fields (the `code` of a database error), a
+`BigInt` as a string and an object that contains itself as `[Circular]`. A field named
+`level`, `time` or `message` is written as `_level`, `_time` or `_message`: those three are
+the line's own.
 
-Request ids come from Hono: `createApp({ middleware: [requestId()] })` with
-`hono/request-id`.
+To use pino or another library, pass an object with the four methods `debug`, `info`,
+`warn` and `error`, each taking a message and optional fields. A class that extends
+`Logger` works too.
+
+```ts
+import pino from 'pino'
+
+const log = pino()
+const app = await createApp({
+  controllers,
+  logger: {
+    debug: (message, fields) => log.debug(fields ?? {}, message),
+    info: (message, fields) => log.info(fields ?? {}, message),
+    warn: (message, fields) => log.warn(fields ?? {}, message),
+    error: (message, fields) => log.error(fields ?? {}, message),
+  },
+})
+```
+
+### Fields on every line
+
+`logger.child(fields)` returns a logger that adds the fields to each line it writes:
+
+```ts
+@Injectable()
+class ImportService {
+  private log = inject(Logger).child({ part: 'import' })
+
+  run(file: string) {
+    this.log.info('Import started', { file }) // { part: 'import', file: '...' }
+  }
+}
+```
+
+### The request id
+
+With `requestId()` from `hono/request-id` in the app's middleware, every request has an id,
+taken from the `X-Request-Id` header or made up. `logger.forRequest(c)` returns a logger
+whose lines carry it as `requestId`, so the lines of one request can be found together:
+
+```ts
+import { requestId } from 'hono/request-id'
+
+@Controller('orders')
+class OrderController {
+  private log = inject(Logger)
+
+  @Post()
+  create(_input: Input, c: Context) {
+    this.log.forRequest(c).info('Order created') // { requestId: '...' }
+  }
+}
+
+const app = await createApp({ controllers: [OrderController], middleware: [requestId()] })
+```
+
+The lines Hino writes for a request itself, such as an unhandled error, carry the id too.
+A service that has no `c` gets the logger, or the id, as an argument: Hino does not keep
+the current request in a global.
+
+### Access log
+
+```ts
+const app = await createApp({ controllers, middleware: [requestId()], accessLog: true })
+```
+
+```json
+{"level":"info","time":"2026-12-23T10:00:00.000Z","message":"Request","requestId":"7f3c…","method":"GET","path":"/orders/5","status":200,"duration":3.42}
+```
+
+One line for each request the app answers, written when the handler has answered:
+`duration` is in milliseconds, and `path` has no query string, because query strings hold
+tokens. A stream's line is written when the stream starts. Leave requests out with `skip`:
+
+```ts
+const app = await createApp({
+  controllers,
+  accessLog: { skip: (c) => c.req.path.startsWith('/health') },
+})
+```

@@ -41,8 +41,8 @@ answers `HEAD` from the `GET` route.
 
 A handler receives `(input, c)`:
 
-- `input.params`, `input.query` and `input.headers` are what Hono parsed, read on first
-  access. With a schema they hold the validated value instead.
+- `input.params`, `input.query`, `input.headers` and `input.cookies` are what Hono parsed,
+  read on first access. With a schema they hold the validated value instead.
 - `input.body` is only read when the route declares a body schema. Without one, read the
   body from `c.req` yourself.
 - `c` is the Hono `Context`.
@@ -58,8 +58,11 @@ use `Input<typeof schemas>`; see [Validation and contracts](validation.md).
 | an object or array | JSON |
 | a string | `text/plain` |
 | nothing | `204 No Content` |
+| `reply(status, value)` | the value as above, with that status; see [More than one response](validation.md#more-than-one-response) |
+| an async iterable, on a route with `@Sse()` | a stream of events; see [Streaming](streaming.md) |
 
-The status is `201` for `@Post` and `200` otherwise. Change it with `@HttpCode`:
+The status is `201` for `@Post` and `200` otherwise. Change it with `@HttpCode`. A status
+that has no body, such as `@HttpCode(204)`, sends none, whatever the handler returns:
 
 ```ts
 @Post('imports')
@@ -89,19 +92,54 @@ moved() {}
 middleware, controller, route, then guards and the handler.
 
 ```ts
-import { cors } from 'hono/cors'
+import { etag } from 'hono/etag'
 import { requestId } from 'hono/request-id'
+import { timeout } from 'hono/timeout'
 
 @Controller('public')
-@Use(cors())
+@Use(etag()) // every route of this controller
 class PublicController {
   @Get('feed')
-  @Use(cache)
+  @Use(timeout(5_000)) // this route only
   feed() {}
 }
 
 const app = await createApp({ controllers: [PublicController], middleware: [requestId()] })
 ```
+
+[Middleware](middleware.md) says which Hono middleware covers which need, and why `cors()`
+goes on the app and not on a controller.
+
+### Middleware that uses a service
+
+A Hono middleware is a function, so it cannot `inject()`. Where middleware needs a
+service, write a class with `use(c, next)`. Hino creates it the way it creates a guard,
+and it goes wherever a function goes: `@Use()` and `createApp({ middleware })`.
+
+```ts
+import type { Context, Next } from 'hono'
+import { Injectable, inject, type Middleware, Use } from 'hino'
+
+@Injectable()
+class Audit implements Middleware {
+  private log = inject(AuditLog)
+
+  async use(c: Context, next: Next) {
+    const started = performance.now()
+    await next()
+    this.log.write(c.req.method, c.req.path, c.res.status, performance.now() - started)
+  }
+}
+
+@Controller('accounts')
+@Use(Audit)
+class AccountController {}
+```
+
+Call `next()` to go on, or return a `Response` to answer at once. A singleton class is
+created at boot; a request-scoped one is created for each request it runs in. This is what
+Nest's interceptors and middleware classes become. To decide whether a request may pass,
+use a [guard](guards.md): `requireGuards` and the route table see guards, not middleware.
 
 ## Plain Hono routes
 
@@ -135,8 +173,67 @@ class CatController extends CrudController {
 }
 ```
 
+## API versions
+
+Turn versions on with `versioning`, and say which version a controller or a route is:
+
+```ts
+import { Controller, createApp, Get, Version } from 'hino'
+
+@Controller({ path: 'users', version: '1' })
+class UsersV1Controller {
+  @Get()
+  list() {
+    return [{ name: 'Ada Lovelace' }]
+  }
+}
+
+@Controller({ path: 'users', version: '2' })
+class UsersV2Controller {
+  @Get()
+  list() {
+    return [{ firstName: 'Ada', lastName: 'Lovelace' }]
+  }
+
+  @Get('export')
+  @Version(['2', '3']) // replaces the controller's version for this route
+  export() {}
+}
+
+const app = await createApp({
+  controllers: [UsersV1Controller, UsersV2Controller],
+  versioning: { type: 'path' }, // GET /v1/users and GET /v2/users
+})
+```
+
+| `versioning` | The request names the version | Options |
+|---|---|---|
+| `{ type: 'path' }` | in the path, after the app's `prefix`: `/api/v2/users` | `prefix`, default `'v'` |
+| `{ type: 'header', header: 'x-api-version' }` | in that header: `x-api-version: 2` | |
+| `{ type: 'media-type' }` | in the `Accept` header: `application/json;v=2` | `key`, default `'v='` |
+
+What you need to know:
+
+- A version is a string that is compared exactly: `'2'` is not `'2.0'`.
+- A route without a version is not versioned. With `path` it has no version in its path.
+  With the other two kinds it answers every request for its path that no versioned route
+  takes, so it also serves as the fallback for a request that names no version.
+- `versioning: { type: 'path', defaultVersion: '1' }` gives every route without a version
+  that one.
+- With `header` and `media-type`, a request that names no version, or one that no route
+  has, gets a `404` unless a route without a version is there.
+- A version on a controller or a route without `versioning` in `createApp` stops the boot.
+- Path versions cost nothing per request: they are part of the route's path. With the
+  other two kinds, the routes of a path are tried in the order of declaration, and each
+  reads the header once for the route and once for each `@Use()` middleware it has.
+
+The version is in the route table (`route.version`), in the
+[OpenAPI document](openapi.md#api-versions) and in the manifest of the
+[typed client](client.md#the-manifest), which then sends the right header by itself.
+
 ## The route table
 
 `app.routes()` returns every controller route: method, path, controller, handler name,
-schemas, guards, whether it is public, and metadata. Two handlers for the same method and
-path stop the boot.
+schemas, guards, whether it is public, its version, its body limit and metadata. A route
+with several versions has one row for each. Two handlers for the same method, path and
+version stop the boot.

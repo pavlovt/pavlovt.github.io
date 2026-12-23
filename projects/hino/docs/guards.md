@@ -22,6 +22,47 @@ class AuthGuard implements CanActivate {
 `context.c` is the Hono context. A guard may be a class (created by Hino, so it can
 `inject()`), an object with `canActivate`, or a plain function.
 
+The two guards that most applications write, "is there a caller" and "does the caller
+have the role", are in `hino/auth`, with a typed key for the caller and an authenticator
+for JSON Web Tokens: see [Authentication](auth.md). This page is about guards themselves.
+
+## Passing the user to the handler
+
+`c.set('user', user)` has no type: the handler's `c.get('user')` is `any`, and nothing
+checks what the guard stored. A context key gives both sides one type:
+
+```ts
+import { createContextKey } from 'hino'
+
+export const CurrentUser = createContextKey<User>('user')
+
+class AuthGuard implements CanActivate {
+  private sessions = inject(SessionService)
+
+  async canActivate(context: ExecutionContext) {
+    const user = await this.sessions.userOf(context.c.req.header('authorization'))
+    if (!user) return false
+    CurrentUser.set(context.c, user)
+    return true
+  }
+}
+
+@Controller('account')
+class AccountController {
+  @Get('me')
+  me(_input: Input, c: Context) {
+    return CurrentUser.get(c) // User
+  }
+}
+```
+
+- `get(c)` throws when nothing set the value for this request. That happens on a
+  `@Public()` route, where the guard does not run, and it is a `500` whose log names the
+  key. On such a route use `find(c)`, which returns `User | undefined`.
+- The value is the Hono variable with the key's name, so a key also reads what Hono
+  middleware stored: `createContextKey<JwtPayload>('jwtPayload')` after `jwt()`.
+- A request-scoped provider reads it from `inject(CONTEXT)`.
+
 ## Where guards apply
 
 ```ts
@@ -51,8 +92,9 @@ login() {}
 
 ## Roles and other metadata
 
-`@Roles()` records what a route needs. Hino does not know your users, so the check is a
-guard of yours:
+`@Roles()` records what a route needs. `RolesGuard` of [`hino/auth`](auth.md#roles) checks
+it against the caller's roles. The core does not know your users, so without `hino/auth`
+the check is a guard of yours:
 
 ```ts
 import { ROLES_KEY, Roles } from 'hino'
@@ -82,12 +124,19 @@ value:
 ```ts
 const Plan = createDecorator<'free' | 'pro'>()
 
-@Plan('pro')
-@Get('export')
-export() {}
+@Controller('reports')
+class ReportController {
+  @Plan('pro')
+  @Get('export')
+  export() {}
+}
 
-// in a guard
-context.getMetadata(Plan.KEY) // 'pro'
+class PlanGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const plan = context.getMetadata(Plan.KEY) // 'pro' on the route above, undefined without @Plan()
+    return plan !== 'pro' || CurrentUser.get(context.c).plan === 'pro'
+  }
+}
 ```
 
 ## Refuse to boot with an undeclared route

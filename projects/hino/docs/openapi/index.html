@@ -50,6 +50,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
 </ul>
 <p>Guides</p>
 <ul>
@@ -57,15 +58,26 @@
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
 <li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/" aria-current="page">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -79,6 +91,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
 </ul>
 <p>Guides</p>
 <ul>
@@ -86,15 +99,26 @@
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
 <li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/" aria-current="page">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
 </ul>
 <p>Reference</p>
 <ul>
@@ -133,8 +157,8 @@
 <td>the route; <code>:id</code> becomes <code>{id}</code></td>
 </tr>
 <tr>
-<td>path, query and header parameters</td>
-<td>the <code>params</code>, <code>query</code> and <code>headers</code> schemas</td>
+<td>path, query, header and cookie parameters</td>
+<td>the <code>params</code>, <code>query</code>, <code>headers</code> and <code>cookies</code> schemas</td>
 </tr>
 <tr>
 <td>request body</td>
@@ -145,8 +169,20 @@
 <td>the <code>response</code> schema, with the route&#39;s status (<code>201</code> for <code>@Post</code>, or <code>@HttpCode</code>)</td>
 </tr>
 <tr>
+<td>one response for each status</td>
+<td>the <code>responses</code> map; a <code>null</code> entry is a response without a body</td>
+</tr>
+<tr>
 <td><code>400</code> response</td>
 <td>added when the route validates anything</td>
+</tr>
+<tr>
+<td><code>413</code> response</td>
+<td>added when the route has a body limit</td>
+</tr>
+<tr>
+<td><code>415</code> response</td>
+<td>added when the route has a <code>body</code> schema</td>
 </tr>
 <tr>
 <td><code>403</code> response</td>
@@ -167,6 +203,22 @@
 </tbody></table></div>
 <p>Routes marked <code>@Public()</code> get no security requirement. Error responses refer to a shared
 <code>Problem</code> schema, the <a href="../errors/">problem document</a> Hino sends.</p>
+<h3 id="streams">Streams</h3>
+<p>A route with <code>@Sse()</code> is documented with a <code>text/event-stream</code> response. OpenAPI 3.1 has no
+way to describe the events of a stream, so the <code>response</code> schema, which describes one
+event&#39;s data, is given as the extension <code>x-event-schema</code> of that response.</p>
+<h2 id="api-versions">API versions</h2>
+<p>With <a href="../controllers/#api-versions">API versions</a>, each operation has its version as the
+extension <code>x-api-version</code>.</p>
+<ul>
+<li>With path versioning every version has its own path, so one document holds them all.</li>
+<li>With header and media-type versioning two versions of a route share a path and a method,
+and a document has room for one. Ask for the document of one version with
+<code>GET /openapi.json?version=2</code>, or build it with
+<code>createOpenApiDocument(app, { info, apiVersion: &#39;2&#39; })</code>. It holds the routes of that
+version and the routes without a version. With header versioning the version header is a
+required parameter of each versioned operation.</li>
+</ul>
 <h2 id="security-schemes">Security schemes</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">openapi</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  info,</span></span>
@@ -226,7 +278,10 @@ supports it. For a library that does not, pass a converter:</p>
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">openapi</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ info, </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">toJsonSchema</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">schema</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> toJsonSchema</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(schema </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> never</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) })</span></span></code></pre>
 <p>A schema that cannot be converted is documented as &quot;any value&quot;, and the plugin logs which
-route parts those are.</p>
+route parts those are, with the library&#39;s reason when it gave one (Zod says so for a date
+and for a transform). <code>onUnconverted(where, reason)</code> is called for each.</p>
+<p>A path parameter is always required in OpenAPI, so a route with an optional one,
+<code>/files/:id?</code>, is two paths in the document: <code>/files</code> and <code>/files/{id}</code>.</p>
 <h2 id="protecting-the-document">Protecting the document</h2>
 <p>The document and the page are plain Hono routes, so guards do not apply to them. Put
 middleware in front when they should not be public:</p>
@@ -242,7 +297,7 @@ middleware in front when they should not be public:</p>
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">writeFileSync</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'openapi.json'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">JSON</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">stringify</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(document, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">null</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">2</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">))</span></span></code></pre>
 <p>Plain Hono routes added on <code>app.hono</code> are not in the route table, so they are not in the
 document.</p>
-<nav class="turns"><a href="../queues/">← Queues</a><a href="../client/">Next: Typed client</a></nav>
+<nav class="turns"><a href="../instances/">← More than one instance</a><a href="../client/">Next: Typed client</a></nav>
 </main>
 </div>
 
