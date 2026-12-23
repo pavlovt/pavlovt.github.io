@@ -59,3 +59,10 @@ const app = await createTestApp({
   overrides: [{ provide: Env, useValue: { DATABASE_URL: 'postgres://test', PORT: 0, LOG_LEVEL: 'error' } }],
 })
 ```
+
+## Example
+
+The [config example](https://pavlovt.github.io/projects/hino/examples/config.md) has a schema, a service that injects the values and a test
+that replaces them.
+
+All the examples are described in [Examples](examples.md).

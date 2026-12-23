@@ -160,3 +160,10 @@ expect(await client.users.get({ params: { id: 7 } })).toMatchObject({ id: 7 })
   with several versions is in it with the first.
 - For other languages, or clients outside the repository, generate one from the
   [OpenAPI document](openapi.md) instead.
+
+## Example
+
+The [client example](https://pavlovt.github.io/projects/hino/examples/client.md) has a server and a client that calls it through the
+controller's types, with a test.
+
+All the examples are described in [Examples](examples.md).

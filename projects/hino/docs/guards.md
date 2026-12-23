@@ -165,3 +165,10 @@ for (const route of app.routes()) {
   console.log(route.method, route.path, rule, route.metadata.get(ROLES_KEY) ?? '')
 }
 ```
+
+## Example
+
+The [guards example](https://pavlovt.github.io/projects/hino/examples/guards.md) has a guard, public routes, roles and a typed key for the
+user, with a test. The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) does the same with the guards of `hino/auth`.
+
+All the examples are described in [Examples](examples.md).
