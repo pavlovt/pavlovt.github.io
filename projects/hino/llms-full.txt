@@ -14,7 +14,7 @@ Hino adds structure to a [Hono](https://hono.dev) app: controllers, services, va
 guards and lifecycle. The result is still a plain Hono instance, so every Hono middleware,
 helper and deployment guide keeps working.
 
-Hino is in development and not on npm yet. This page shows the setup as it will be for 0.1.0.
+Hino is in development and not on npm yet. This page shows the setup as it will be once it is.
 
 ## Install
 
@@ -1076,7 +1076,394 @@ off() // stop listening
 
 Events stay inside one process and are not stored: if the process stops before a listener
 runs, the event is gone. For work that must survive a restart or run on another machine,
-use a queue.
+use a [queue](https://pavlovt.github.io/projects/hino/docs/queues.md).
+
+---
+
+# Queues
+
+URL: https://pavlovt.github.io/projects/hino/docs/queues.md
+
+A queue moves work out of the request: the handler stores a job and answers, and a
+consumer runs the job afterwards, with retries. `hino/queue` gives queues typed payloads
+and consumers the same injected services as controllers.
+
+```ts
+import { createApp, Controller, Injectable, inject, Post } from 'hino'
+import { Consume, createQueue, type JobContext, Queues, queues } from 'hino/queue'
+import { z } from 'zod'
+
+export const Emails = createQueue('emails', z.object({ to: z.email(), template: z.string() }), {
+  attempts: 3,
+})
+
+@Controller('invites')
+class InviteController {
+  private queues = inject(Queues)
+
+  @Post()
+  async invite() {
+    await this.queues.add(Emails, { to: 'ada@example.com', template: 'invite' })
+    return { queued: true }
+  }
+}
+
+@Injectable()
+class Mailer {
+  private smtp = inject(Smtp)
+
+  @Consume(Emails, { concurrency: 5 })
+  async send(email: { to: string; template: string }, job: JobContext) {
+    await this.smtp.send(email.to, email.template)
+  }
+}
+
+const app = await createApp({
+  controllers: [InviteController],
+  plugins: [queues()],
+  providers: [Mailer], // nothing injects a consumer, so list it
+})
+```
+
+## Payloads
+
+`createQueue(name, schema, defaults)` ties a payload type to the queue name.
+
+- `queues.add` checks the payload before storing it. An invalid payload throws
+  `QueuePayloadError` in the producer, where the bug is.
+- The consumer's payload is checked again, because a job may have been stored by an older
+  version of the app. An invalid stored job fails without retries.
+- The compiler checks both sides. Producers pass the schema's input type and consumers
+  receive its output type, so `z.coerce.date()` is a string when added and a `Date` when
+  consumed.
+
+Without a schema, give the type yourself: `createQueue<{ id: number }>('reports')`.
+
+Payloads must be JSON values.
+
+## Options
+
+| Where | Option | Meaning |
+|---|---|---|
+| `createQueue`, `add` | `attempts` | tries before the job counts as failed; default `1` |
+| `createQueue`, `add` | `backoff` | wait before the second try, in ms; doubles each time; default `1000` |
+| `add` | `delay` | wait before the first try, in ms |
+| `add` | `id` | your own job id; adding an id that is still queued does nothing |
+| `@Consume` | `concurrency` | jobs of this queue running at once in this process; default `1` |
+
+## Failures
+
+A consumer that throws fails the attempt. Hino logs it with the queue, the job id and the
+attempt, as a warning while retries remain and as an error on the last one. Throw
+`UnrecoverableJobError` when trying again cannot help:
+
+```ts
+if (blocked(email.to)) throw new UnrecoverableJobError('address is blocked')
+```
+
+## Shutdown
+
+On `app.close()`, consumers stop taking jobs and the running ones are awaited before
+shutdown hooks run. Jobs that have not started stay in the queue.
+
+## Adapters
+
+### Memory
+
+The default. Jobs live in the process's memory: right for development and tests, and
+acceptable for a single process that can lose queued work on a restart.
+
+```ts
+import { memoryQueue, queues } from 'hino/queue'
+
+const adapter = memoryQueue()
+const app = await createTestApp({ plugins: [queues({ adapter })], providers: [Mailer] })
+
+await app.get(Queues).add(Emails, { to: 'ada@example.com', template: 'invite' })
+await adapter.idle() // every job has run
+expect(adapter.failed).toEqual([])
+```
+
+### BullMQ
+
+Jobs live in Redis, survive restarts and can be consumed by other processes.
+
+```powershell
+pnpm add bullmq ioredis
+```
+
+```ts
+import { queues } from 'hino/queue'
+import { bullmq } from 'hino/queue/bullmq'
+
+queues({ adapter: bullmq({ connection: { host: 'localhost', port: 6379 } }) })
+```
+
+Options: `connection`, `prefix`, `keepFailed` (failed jobs kept in Redis, default 1000),
+and `queue` and `worker` for BullMQ's own options.
+
+A web process and a worker process are two apps that share the queue definitions: the web
+app lists no consumers and only adds jobs; the worker app lists the consumer providers.
+
+### Your own
+
+An adapter implements `add`, `consume` and optionally `close`; see `QueueAdapter`.
+
+## One consumer per queue
+
+A queue has one consumer per app; a second `@Consume` for the same queue stops the boot.
+To react to one thing in several places, use [events](https://pavlovt.github.io/projects/hino/docs/events.md).
+
+---
+
+# OpenAPI
+
+URL: https://pavlovt.github.io/projects/hino/docs/openapi.md
+
+Routes already carry their schemas, so the API description is generated, not written.
+`hino/openapi` builds an OpenAPI 3.1 document from the route table.
+
+```ts
+import { createApp } from 'hino'
+import { openapi } from 'hino/openapi'
+
+const app = await createApp({
+  controllers,
+  plugins: [
+    openapi({
+      info: { title: 'Shop API', version: '1.0.0' },
+      ui: 'docs', // Swagger UI at /docs; needs @hono/swagger-ui
+    }),
+  ],
+})
+```
+
+`GET /openapi.json` returns the document. It is built on the first request and kept.
+
+## What comes from the routes
+
+| In the document | Taken from |
+|---|---|
+| path and method | the route; `:id` becomes `{id}` |
+| path, query and header parameters | the `params`, `query` and `headers` schemas |
+| request body | the `body` schema |
+| success response | the `response` schema, with the route's status (`201` for `@Post`, or `@HttpCode`) |
+| `400` response | added when the route validates anything |
+| `403` response | added when the route has guards |
+| `401` response and `security` | added to guarded routes when you pass `security` |
+| tag | the controller's name without `Controller` |
+| `operationId` | `ControllerName_method` |
+
+Routes marked `@Public()` get no security requirement. Error responses refer to a shared
+`Problem` schema, the [problem document](https://pavlovt.github.io/projects/hino/docs/errors.md) Hino sends.
+
+## Security schemes
+
+```ts
+openapi({
+  info,
+  securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
+  security: [{ bearer: [] }], // for every guarded route
+})
+```
+
+## Decorators
+
+For what the schemas cannot say:
+
+```ts
+import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hino/openapi'
+
+@Controller('users')
+@ApiTags('Accounts')
+@ApiResponse({ status: 429, description: 'Too many requests' }) // every route of the controller
+class UserController {
+  @Get(':id', getUser)
+  @ApiOperation({ summary: 'One user', description: 'Looks a user up by id.', operationId: 'getUser' })
+  @ApiResponse({ status: 404, description: 'No such user' })
+  get({ params }: Input<typeof getUser>) {}
+
+  @Delete(':id')
+  @ApiSecurity('apiKey')
+  @ApiResponse({ status: 204, description: 'Deleted' })
+  remove() {}
+}
+```
+
+| Decorator | Use |
+|---|---|
+| `@ApiTags(...names)` | on a controller or a route; both apply |
+| `@ApiOperation({ summary, description, operationId, deprecated })` | on a route |
+| `@ApiResponse({ status, description, schema, contentType })` | on a controller or a route; `schema` is a Standard Schema or a JSON Schema object |
+| `@ApiSecurity(scheme, scopes)` | replaces the default requirement |
+| `@ApiExcludeEndpoint()`, `@ApiExcludeController()` | leave routes out |
+
+## Schema libraries
+
+The JSON Schema comes from the schema library itself, through Standard JSON Schema. Zod 4
+supports it. For a library that does not, pass a converter:
+
+```ts
+import { toJsonSchema } from '@valibot/to-json-schema'
+
+openapi({ info, toJsonSchema: (schema) => toJsonSchema(schema as never) })
+```
+
+A schema that cannot be converted is documented as "any value", and the plugin logs which
+route parts those are.
+
+## Protecting the document
+
+The document and the page are plain Hono routes, so guards do not apply to them. Put
+middleware in front when they should not be public:
+
+```ts
+import { basicAuth } from 'hono/basic-auth'
+
+openapi({ info, ui: 'docs', middleware: [basicAuth({ username, password })] })
+```
+
+Options: `path` (default `openapi.json`), `ui`, `middleware`, `servers`, `tags`.
+
+## Without the plugin
+
+`createOpenApiDocument` returns the document, for example to write it to a file in CI:
+
+```ts
+import { createOpenApiDocument } from 'hino/openapi'
+
+const document = createOpenApiDocument(app, { info: { title: 'Shop API', version: '1.0.0' } })
+writeFileSync('openapi.json', JSON.stringify(document, null, 2))
+```
+
+Plain Hono routes added on `app.hono` are not in the route table, so they are not in the
+document.
+
+---
+
+# Typed client
+
+URL: https://pavlovt.github.io/projects/hino/docs/client.md
+
+`hino/client` calls your API through the controllers' own methods. The input and result
+types come from the controller classes, so a change on the server is a compile error in
+the code that calls it. There is no code generation step for the types.
+
+```ts
+// server/api.ts
+import { OrderController } from './orders.controller.js'
+import { UserController } from './users.controller.js'
+
+export const api = { users: UserController, orders: OrderController }
+export type Api = typeof api
+```
+
+```ts
+// web/client.ts
+import { createClient } from 'hino/client'
+import type { Api } from '../server/api.js'
+import manifest from './api-manifest.json' with { type: 'json' }
+
+export const client = createClient<Api>(manifest, { baseUrl: 'https://api.example.com' })
+
+const user = await client.users.get({ params: { id: 7 } }) // typed from UserController.get
+const made = await client.users.create({ body: { email: 'ada@example.com' } })
+```
+
+The client module imports only types from the server, so no server code reaches the
+browser bundle.
+
+## The manifest
+
+Types disappear when the code is compiled, so the client also needs to know that
+`users.get` means `GET /users/:id`. That is the manifest: a small JSON object, made from
+the route table.
+
+```ts
+// server/scripts/write-manifest.ts
+import { createClientManifest } from 'hino/client/manifest'
+
+const app = await createApp({ controllers: Object.values(api), logger: false })
+writeFileSync('web/api-manifest.json', JSON.stringify(createClientManifest(app, api), null, 2))
+await app.close()
+```
+
+Run it when routes change, or in the build. A method that is missing from the manifest
+fails with an error that says so.
+
+## Inputs
+
+A call takes the same parts as the route: `params`, `query`, `headers`, `body`.
+
+- For a handler typed with `Input<typeof schemas>`, each part has the type its schema
+  *accepts*. With `z.coerce.number().default(1)` the client may pass a number, a string or
+  nothing.
+- A part is required when its schema requires something. A route with no required part can
+  be called without arguments: `client.users.list()`.
+- For a handler with a hand-typed input, the declared parts are used as they are.
+
+Path parameters are encoded, arrays in `query` become repeated keys, and `body` is sent as
+JSON.
+
+## Results
+
+A call resolves to the handler's return value as it arrives through JSON: a `Date` is a
+`string`. A handler that returns nothing resolves to `undefined`.
+
+The type is the handler's return type. If a `response` schema removes fields that the
+handler returns, type the handler's return value as the response type so the client does
+not see them: `get(...): z.infer<typeof User> { ... }`.
+
+## Errors
+
+Any response outside 200 to 299 throws a `ClientError`:
+
+```ts
+import { ClientError } from 'hino/client'
+
+try {
+  await client.users.create({ body: { email: 'taken@example.com' } })
+} catch (error) {
+  if (error instanceof ClientError && error.status === 409) {
+    error.problem // the problem document: { title, status, detail, ... }
+  }
+}
+```
+
+## Options
+
+```ts
+createClient<Api>(manifest, {
+  baseUrl: 'https://api.example.com', // default: relative URLs, the page's own origin
+  headers: async () => ({ authorization: `Bearer ${await getToken()}` }),
+  fetch: customFetch,
+})
+
+await client.users.get({ params: { id: 7 } }, { signal, headers: { 'x-trace': id } })
+```
+
+## In tests
+
+The same client can call an app in-process, which gives typed integration tests:
+
+```ts
+const app = await createTestApp({ controllers: [UserController] })
+const client = createClient<{ users: typeof UserController }>(
+  createClientManifest(app, { users: UserController }),
+  { baseUrl: 'http://test', fetch: (url, init) => app.request(url, init) },
+)
+
+expect(await client.users.get({ params: { id: 7 } })).toMatchObject({ id: 7 })
+```
+
+## Limits
+
+- The client project must be able to type-check the server's controller files: one
+  repository, compatible TypeScript settings.
+- Every public method of a controller appears on the client type; only routes work.
+- `@All` routes, and a second route on the same method, are not in the manifest.
+- For other languages, or clients outside the repository, generate one from the
+  [OpenAPI document](https://pavlovt.github.io/projects/hino/docs/openapi.md) instead.
 
 ---
 
@@ -1131,6 +1518,11 @@ const app = await createTestApp({
 })
 const users = app.get(UserService)
 ```
+
+## A typed client in tests
+
+[`hino/client`](https://pavlovt.github.io/projects/hino/docs/client.md) can call the app in-process, so requests and results in a test are
+checked against the controllers.
 
 ## Vitest and Vite
 
@@ -1268,7 +1660,34 @@ difference disappears.
 
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
-## 0.1.0 (unreleased)
+Nothing is published to npm yet; the versions below mark the state of the repository.
+
+## 0.5.0
+
+- `hino/client`: `createClient` calls routes through the controllers' methods, with input and
+  result types taken from the controller classes, and `ClientError` with the problem document.
+- `hino/client/manifest`: `createClientManifest` writes the paths and methods the client needs.
+- `Input<S>` carries its schemas as a type, which the client reads.
+
+## 0.4.0
+
+- `hino/queue`: typed queues with `createQueue`, `Queues.add` and `@Consume`, payload
+  validation on both sides, retries with backoff, and an in-memory adapter.
+- `hino/queue/bullmq`: adapter that stores jobs in Redis with BullMQ.
+
+## 0.3.0
+
+- `hino/openapi`: an OpenAPI 3.1 document generated from the route table, the `@ApiTags`,
+  `@ApiOperation`, `@ApiResponse`, `@ApiSecurity` and `@ApiExclude...` decorators, and a plugin
+  that serves the document and a Swagger UI page.
+
+## 0.2.0
+
+- `hino/schedule`: `@Cron`, `@Interval`, `@Timeout`, overlap protection, and a `Scheduler` to
+  list and run jobs. Running jobs are awaited on shutdown.
+- `hino/events`: `EventBus`, `@OnEvent` and typed events with `createEvent`.
+
+## 0.1.0
 
 - Controllers and routes on a plain Hono instance: `@Controller`, `@Get`, `@Post`, `@Put`,
   `@Patch`, `@Delete`, `@Options`, `@All`, `@Use`, `@HttpCode`, `@Header`, `@Redirect`.
@@ -1282,9 +1701,6 @@ URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 - Errors as RFC 9457 `application/problem+json`, with the `HttpException` family.
 - `createConfig`: schema-validated configuration as an injectable token.
 - Lifecycle hooks, a health endpoint, a `Logger`, and a route table from `app.routes()`.
-- `hino/schedule`: `@Cron`, `@Interval`, `@Timeout`, overlap protection, and a `Scheduler` to
-  list and run jobs. Running jobs are awaited on shutdown.
-- `hino/events`: `EventBus`, `@OnEvent` and typed events with `createEvent`.
 - `hino/node`: `listen()` with graceful shutdown.
 - `hino/testing`: `createTestApp` with provider overrides.
 - `hino/vite`: plugin that compiles standard decorators under Vite 8 and Vitest 5.

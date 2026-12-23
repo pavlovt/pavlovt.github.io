@@ -20,6 +20,9 @@ decorators. These pages describe what is implemented today.
 - [Lifecycle, health and shutdown](lifecycle.md)
 - [Scheduled jobs](jobs.md)
 - [Events](events.md)
+- [Queues](queues.md)
+- [OpenAPI](openapi.md)
+- [Typed client](client.md)
 - [Testing](testing.md)
 
 ## Reference
