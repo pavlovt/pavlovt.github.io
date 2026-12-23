@@ -15,7 +15,7 @@ Configuration: environment variables checked against a schema at boot, then inje
  * with a type you promise by hand. `createConfig(schema)` returns a token; `inject(Env)`
  * gives the validated object, and a wrong variable stops the boot with every problem listed.
  */
-import { type AppOptions, Controller, createApp, createConfig, Get, Injectable, inject } from 'hino'
+import { type AppOptions, Controller, createApp, createConfig, Get, Injectable, inject } from 'hinojs'
 import { z } from 'zod'
 
 export const EnvSchema = z.object({
@@ -56,8 +56,8 @@ export const buildApp = () => createApp(options)
 ## examples/config/main.ts
 
 ```ts
-import { parseConfig } from 'hino'
-import { listen } from 'hino/node'
+import { parseConfig } from 'hinojs'
+import { listen } from 'hinojs/node'
 import { buildApp, EnvSchema } from './app.js'
 
 // Start it with: PUBLIC_URL=http://localhost:3000 pnpm tsx examples/config/main.ts
@@ -71,8 +71,8 @@ await listen(app, { port: parseConfig(EnvSchema).PORT })
 ## examples/config/app.test.ts
 
 ```ts
-import { ConfigError, parseConfig } from 'hino'
-import { createTestApp } from 'hino/testing'
+import { ConfigError, parseConfig } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, EnvSchema, options } from './app.js'
 

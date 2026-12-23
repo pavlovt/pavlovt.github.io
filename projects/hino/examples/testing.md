@@ -26,7 +26,7 @@ import {
   type Input,
   inject,
   Post,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 export const Env = createConfig(z.object({ INVITE_FROM: z.email() }), { name: 'environment' })
@@ -79,7 +79,7 @@ export const buildApp = () => createApp(options)
 ## examples/testing/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -88,8 +88,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/testing/app.test.ts
 
 ```ts
-import type { Provider } from 'hino'
-import { createTestApp } from 'hino/testing'
+import type { Provider } from 'hinojs'
+import { createService, createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, InviteService, Mailer, NOW, options } from './app.js'
 
@@ -135,12 +135,24 @@ test('POST /invites refuses a body that is not an email', async () => {
   expect(sent).toEqual([])
 })
 
-// 2. One service, without HTTP: an app with only that provider, and app.get() to reach it.
+// 2. One service, without HTTP and without an app: the service and what it injects.
 test('InviteService sets the expiry one day ahead', async () => {
+  const { sent, overrides } = fakes()
+  const invites = createService(InviteService, { overrides })
+
+  const invitation = await invites.invite('bob@example.com')
+  expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
+  expect(sent).toEqual([{ from: 'team@example.com', to: 'bob@example.com' }])
+})
+
+// 3. The same through an app with only that provider, for a service that needs the boot:
+// lifecycle hooks, a plugin, or a provider with an async factory.
+test('InviteService in an app of its own', async () => {
   const { overrides } = fakes()
   const app = await createTestApp({ providers: [InviteService], overrides })
 
   const invitation = await app.get(InviteService).invite('bob@example.com')
   expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
+  await app.close()
 })
 ```

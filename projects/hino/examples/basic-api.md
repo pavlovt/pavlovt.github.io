@@ -36,8 +36,8 @@ import {
   Post,
   Public,
   UnauthorizedException,
-} from 'hino'
-import { openapi } from 'hino/openapi'
+} from 'hinojs'
+import { openapi } from 'hinojs/openapi'
 import { requestId } from 'hono/request-id'
 import { z } from 'zod'
 
@@ -169,7 +169,7 @@ export const buildApp = (extra: Partial<AppOptions> = {}) => createApp({ ...opti
 ## examples/basic-api/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp, Env } from './app.js'
 
 const app = await buildApp()
@@ -179,7 +179,7 @@ await listen(app, { port: app.get(Env).PORT })
 ## examples/basic-api/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, options } from './app.js'
 

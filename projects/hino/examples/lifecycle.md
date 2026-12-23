@@ -29,7 +29,7 @@ import {
   Logger,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 import { requestId } from 'hono/request-id'
 
@@ -102,7 +102,7 @@ export const buildApp = () => createApp(options)
 ## examples/lifecycle/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // On SIGTERM or SIGINT, listen() first makes GET /health/ready answer 503 and waits
@@ -115,8 +115,8 @@ await listen(await buildApp(), { port: 3000, shutdownDelay: 5_000, shutdownTimeo
 ## examples/lifecycle/app.test.ts
 
 ```ts
-import { type LogFields, Logger } from 'hino'
-import { createTestApp } from 'hino/testing'
+import { type LogFields, Logger } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Cache, Database, options } from './app.js'
 

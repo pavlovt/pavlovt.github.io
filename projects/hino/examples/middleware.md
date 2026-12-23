@@ -28,7 +28,7 @@ import {
   type Middleware,
   Post,
   Use,
-} from 'hino'
+} from 'hinojs'
 import type { Context, Next } from 'hono'
 import { cors } from 'hono/cors'
 import { etag } from 'hono/etag'
@@ -81,7 +81,7 @@ export const buildApp = () => createApp(options)
 ## examples/middleware/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -90,7 +90,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/middleware/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { AuditLog, options } from './app.js'
 

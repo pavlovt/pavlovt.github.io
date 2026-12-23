@@ -1,6 +1,6 @@
 # Authentication: who the caller is
 
-`hino/auth` answers one question, "who sent this request?", and has the two guards that
+`hinojs/auth` answers one question, "who sent this request?", and has the two guards that
 use the answer. It stores no users, checks no passwords and issues no tokens: an
 **authenticator** is the place where a token check, or a library that keeps users, comes in.
 
@@ -17,7 +17,7 @@ use the answer. It stores no users, checks no passwords and issues no tokens: an
 
 ## JSON Web Tokens
 
-`jwtAuth()` from `hino/auth/jwt` is an authenticator over Hono's own `verify()`. The caller
+`jwtAuth()` from `hinojs/auth/jwt` is an authenticator over Hono's own `verify()`. The caller
 is the token's payload.
 
 ```ts
@@ -84,6 +84,43 @@ const app = await createApp({
 
 The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) is this as a tested app.
 
+### Tokens of an identity provider
+
+A provider such as Auth0, Clerk, Cognito, Keycloak or Entra ID signs its tokens with a
+private key and publishes the public ones as a JWKS, a list of keys that each have a
+`kid`. Give `jwks` in the place of `secret` and `alg`:
+
+```ts
+jwtAuth<Claims>({
+  jwks: {
+    url: () => inject(Env).JWKS_URL, // https://issuer.example/.well-known/jwks.json
+    algorithms: ['RS256'],
+  },
+  verify: { iss: 'https://issuer.example/', aud: 'my-api' },
+  roles: (claims) => claims.roles,
+})
+```
+
+The key is the one with the token's `kid`. The keys are fetched with the first token, not
+at boot, and kept for ten minutes. A `kid` that the list does not have fetches it again, so
+a key that the provider rotated in is found at once.
+
+| `jwks` | |
+|---|---|
+| `url` | where the keys are published. A function runs once at boot and can `inject()` |
+| `keys` | keys you have already, beside those of `url` or in their place |
+| `algorithms` | the algorithms a token may be signed with. Required. Only asymmetric ones: a token signed with `HS256` is refused |
+| `cacheFor` | milliseconds the fetched keys are used. Default 10 minutes |
+| `cooldown` | milliseconds between two fetches for an unknown `kid`, so that made-up tokens do not become requests to the provider. Default 30 seconds |
+| `timeout` | milliseconds a fetch may take. Default 5000 |
+| `fetch` | the `fetch` to use, for a proxy or a test |
+
+- A provider that does not answer: the keys it gave before are still used, and a warning
+  is logged. With no keys yet, the request is a `500`, since nobody can be told from
+  anybody.
+- Set `verify.iss` and `verify.aud`. Without them a token that the same provider signed
+  for another application is a caller here.
+
 ## Your own authenticator
 
 An authenticator has one method. It returns the caller, or `null` when there is none.
@@ -124,7 +161,7 @@ const app = await createApp({
 
 The authenticator is asked **when a guard asks, and once for a request**, however many
 guards ask. There is no middleware. So a `@Public()` route, the health endpoint and a `404`
-read no token and make no query, and an application without `hino/auth` pays nothing.
+read no token and make no query, and an application without `hinojs/auth` pays nothing.
 
 ## The caller in a handler
 
@@ -190,7 +227,7 @@ checked at boot.
 signs no token and needs no user in a database.
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('an admin reads the audit log', async () => {
@@ -236,12 +273,12 @@ openapi({
 
 ## With better-auth
 
-`betterAuthPlugin()` of `hino/better-auth` is an authenticator over better-auth's session.
+`betterAuthPlugin()` of `hinojs/better-auth` is an authenticator over better-auth's session.
 It also serves better-auth's routes for sign-up, sign-in and the rest, so the application
 has users and sessions without writing them.
 
 ```ts no-check
-import { betterAuthPlugin, sessionKey } from 'hino/better-auth'
+import { betterAuthPlugin, sessionKey } from 'hinojs/better-auth'
 
 export const Session = sessionKey<ReturnType<typeof makeAuth>>() // { user, session }
 

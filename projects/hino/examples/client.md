@@ -25,9 +25,9 @@ import {
   type Input,
   NotFoundException,
   Post,
-} from 'hino'
-import { type ClientOptions, createClient } from 'hino/client'
-import { createClientManifest } from 'hino/client/manifest'
+} from 'hinojs'
+import { type ClientOptions, createClient } from 'hinojs/client'
+import { createClientManifest } from 'hinojs/client/manifest'
 import { z } from 'zod'
 
 const Todo = z.object({ id: z.number(), title: z.string(), done: z.boolean() })
@@ -83,7 +83,7 @@ export const clientFor = (app: App, clientOptions: ClientOptions = {}) =>
 ## examples/client/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -92,8 +92,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/client/app.test.ts
 
 ```ts
-import { ClientError } from 'hino/client'
-import { createTestApp } from 'hino/testing'
+import { ClientError } from 'hinojs/client'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { clientFor, manifestOf, options } from './app.js'
 

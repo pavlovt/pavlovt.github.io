@@ -27,7 +27,7 @@ import {
   Post,
   Sse,
   sse,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 @Injectable()
@@ -93,7 +93,7 @@ export const buildApp = () => createApp(options)
 ## examples/streaming/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -102,7 +102,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/streaming/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Writer } from './app.js'
 

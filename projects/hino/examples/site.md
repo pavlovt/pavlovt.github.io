@@ -27,8 +27,8 @@ import {
   NotFoundException,
   Post,
   Render,
-} from 'hino'
-import { braceml } from 'hino/braceml'
+} from 'hinojs'
+import { braceml } from 'hinojs/braceml'
 import type { Context } from 'hono'
 import { z } from 'zod'
 
@@ -131,7 +131,7 @@ export const buildApp = () => createApp(options)
 ## examples/site/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -140,7 +140,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/site/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Articles, options } from './app.js'
 

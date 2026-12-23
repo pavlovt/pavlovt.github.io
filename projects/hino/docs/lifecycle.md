@@ -5,7 +5,7 @@
 A provider can take part in startup and shutdown by implementing a method.
 
 ```ts
-import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from 'hino'
+import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from 'hinojs'
 
 @Injectable()
 class Database implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -34,7 +34,7 @@ request. See [Dependency injection](dependency-injection.md#the-end-of-a-request
 ## Serving on Node
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 
 const server = await listen(app, { port: 3000 })
 ```
@@ -50,7 +50,12 @@ On `SIGTERM` or `SIGINT`, `listen`:
 5. calls `app.close(signal)`, which runs the shutdown hooks.
 
 `server.close()` does the same from code. Options: `port`, `hostname`, `signals`
-(`false` to install none), `shutdownTimeout` and `shutdownDelay`.
+(`false` to install none), `shutdownTimeout`, `shutdownDelay` and `closeTimeout`.
+
+After a signal, a shutdown that does not end is cut: the process exits with code 1 once
+`shutdownDelay`, `shutdownTimeout` and `closeTimeout` (10 seconds by default, the time step 5
+has) have passed. Raise `closeTimeout` for an app whose hooks take longer, a queue consumer
+that finishes long jobs for example.
 
 Behind a load balancer or in Kubernetes, set `shutdownDelay`. The balancer learns that an
 instance is going away from the readiness endpoint, or from the orchestrator, and that
@@ -140,7 +145,7 @@ for them. `app.close()` calls both.
 `inject(Logger)` gives the app's logger. The default writes one JSON object per line.
 
 ```ts
-import { ConsoleLogger, Logger } from 'hino'
+import { ConsoleLogger, Logger } from 'hinojs'
 
 const app = await createApp({ controllers, logger: new ConsoleLogger({ level: 'debug' }) })
 const quiet = await createApp({ controllers, logger: false })

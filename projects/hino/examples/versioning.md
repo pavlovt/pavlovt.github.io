@@ -24,7 +24,7 @@ import {
   inject,
   Version,
   type Versioning,
-} from 'hino'
+} from 'hinojs'
 
 @Injectable()
 export class UserStore {
@@ -82,7 +82,7 @@ export const buildApp = (versioning: Versioning = { type: 'path' }) => createApp
 ## examples/versioning/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // Try: curl localhost:3000/v1/users, then curl localhost:3000/v2/users
@@ -92,7 +92,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/versioning/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 

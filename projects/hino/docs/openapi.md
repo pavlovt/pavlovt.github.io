@@ -1,11 +1,11 @@
 # OpenAPI
 
 Routes already carry their schemas, so the API description is generated, not written.
-`hino/openapi` builds an OpenAPI 3.1 document from the route table.
+`hinojs/openapi` builds an OpenAPI 3.1 document from the route table.
 
 ```ts
-import { createApp } from 'hino'
-import { openapi } from 'hino/openapi'
+import { createApp } from 'hinojs'
+import { openapi } from 'hinojs/openapi'
 
 const app = await createApp({
   controllers,
@@ -26,7 +26,7 @@ const app = await createApp({
 |---|---|
 | path and method | the route; `:id` becomes `{id}` |
 | path, query, header and cookie parameters | the `params`, `query`, `headers` and `cookies` schemas |
-| request body | the `body` schema |
+| request body | the `body` schema, as `application/json`. As `multipart/form-data` when the schema has a file in it (`z.file()`). Not required when the schema takes a request without a body |
 | success response | the `response` schema, with the route's status (`201` for `@Post`, or `@HttpCode`) |
 | one response for each status | the `responses` map; a `null` entry is a response without a body |
 | `400` response | added when the route validates anything |
@@ -34,6 +34,7 @@ const app = await createApp({
 | `415` response | added when the route has a `body` schema |
 | `403` response | added when the route has guards |
 | `401` response and `security` | added to guarded routes when you pass `security` |
+| | a status that the route declares in `responses` keeps its own schema |
 | tag | the controller's name without `Controller` |
 | `operationId` | `ControllerName_method` |
 
@@ -74,7 +75,7 @@ openapi({
 For what the schemas cannot say:
 
 ```ts
-import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hino/openapi'
+import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hinojs/openapi'
 
 @Controller('users')
 @ApiTags('Accounts')
@@ -136,7 +137,7 @@ Options: `path` (default `openapi.json`), `ui`, `middleware`, `servers`, `tags`.
 `createOpenApiDocument` returns the document, for example to write it to a file in CI:
 
 ```ts
-import { createOpenApiDocument } from 'hino/openapi'
+import { createOpenApiDocument } from 'hinojs/openapi'
 
 const document = createOpenApiDocument(app, { info: { title: 'Shop API', version: '1.0.0' } })
 writeFileSync('openapi.json', JSON.stringify(document, null, 2))

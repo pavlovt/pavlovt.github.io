@@ -26,7 +26,7 @@ import {
   NotFoundException,
   Post,
   UnprocessableEntityException,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 // Services throw errors that say what went wrong in their own terms. They know no HTTP.
@@ -109,7 +109,7 @@ export const buildApp = () => createApp(options)
 ## examples/errors/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -118,7 +118,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/errors/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 

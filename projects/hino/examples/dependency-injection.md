@@ -29,7 +29,7 @@ import {
   inject,
   injectAll,
   Scope,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 // A class is its own token. Nothing registers it: it is created when something injects it.
@@ -137,7 +137,7 @@ export const buildApp = () => createApp(options)
 ## examples/dependency-injection/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -146,7 +146,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/dependency-injection/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { CHANNELS, Clock, Greeter, History, Mailer, NOTIFIER, options, STARTED_AT } from './app.js'
 

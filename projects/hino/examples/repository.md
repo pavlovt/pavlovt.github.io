@@ -1,12 +1,12 @@
 # Example: repository
 
-Repositories: hino/drizzle, a layer over Drizzle. A service extends Repository('users') and has findMany, getById, insert, paginate and the rest for that table, a transaction reaches every repository without a tx argument, and the database's errors and a page have a contract. A note has a version, so two edits of it cannot undo each other.
+Repositories: hinojs/drizzle, a layer over Drizzle. A service extends Repository('users') and has findMany, getById, insert, paginate and the rest for that table, a transaction reaches every repository without a tx argument, and the database's errors and a page have a contract. A note has a version, so two edits of it cannot undo each other.
 
 ## examples/repository/app.ts
 
 ```ts
 /**
- * Repositories: `hino/drizzle`, a layer over Drizzle. A service extends `Repository('users')`
+ * Repositories: `hinojs/drizzle`, a layer over Drizzle. A service extends `Repository('users')`
  * and has `findMany`, `getById`, `insert`, `paginate` and the rest for that table, a
  * transaction reaches every repository without a `tx` argument, and the database's errors
  * and a page have a contract. A note has a version, so two edits of it cannot undo each other.
@@ -30,10 +30,10 @@ import {
   NotFoundException,
   Patch,
   Post,
-} from 'hino'
-import { databaseErrors } from 'hino/drizzle'
-import { pageOf, pageQuery } from 'hino/drizzle/zod'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+} from 'hinojs'
+import { databaseErrors } from 'hinojs/drizzle'
+import { pageOf, pageQuery } from 'hinojs/drizzle/zod'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import { z } from 'zod'
 import { Repository } from './database.js'
 import { notes, users } from './schema.js'
@@ -165,7 +165,7 @@ export const buildApp = () => createApp(options)
 ## examples/repository/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL must be set, and `drizzle-kit migrate` must have run: see README.md.
@@ -176,8 +176,8 @@ await listen(await buildApp(), { port: 3000 })
 
 ```ts
 import { fileURLToPath } from 'node:url'
-import { testDatabase } from 'hino/drizzle'
-import { createTestApp } from 'hino/testing'
+import { testDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { Mailer, NoteService, options, UserService } from './app.js'
 import { Database } from './database.js'
@@ -288,8 +288,8 @@ test('the health endpoint asks the database', async () => {
 // One call makes the `Database` provider and the `Repository` base class, with the types of
 // the schema bound once. `Database` has the health check, the shutdown and `transaction()`.
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, inject } from 'hino'
-import { defineDatabase } from 'hino/drizzle'
+import { createConfig, inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
 import { z } from 'zod'
 import { relations } from './schema.js'
 

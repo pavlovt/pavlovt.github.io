@@ -32,8 +32,8 @@ import {
   NotFoundException,
   type Plugin,
   setMemberMeta,
-} from 'hino'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+} from 'hinojs'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import type { Context, Next } from 'hono'
 
 // ---- The plugin. In a package of its own these would be the exports. ----
@@ -173,7 +173,7 @@ export const buildApp = () => createApp(options)
 ## examples/plugin/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // Try: curl localhost:3000/accounts/7/close, then curl localhost:3000/audit
@@ -183,7 +183,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/plugin/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { AccountController, AuditLog, audit, Notifier, options } from './app.js'
 

@@ -6,7 +6,7 @@
 every other provider. `app.request()` sends a request straight to the app.
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('invites a user', async () => {
@@ -37,7 +37,7 @@ created.
 
 ## A signed-in caller
 
-With [`hino/auth`](auth.md), `signedInAs()` puts a caller in the place of the
+With [`hinojs/auth`](auth.md), `signedInAs()` puts a caller in the place of the
 authenticator, so a test of a guarded route signs no token:
 
 ```ts
@@ -50,8 +50,25 @@ request. See [Authentication](auth.md#tests).
 
 ## One service
 
-A service is a plain class, so for a unit test create the app with only that provider and
-fakes for what it injects:
+A class with `inject()` fields cannot be made with `new UserService(fakeDb)`.
+`createService()` is that call: it makes the service with fakes for what it injects, and
+nothing else.
+
+```ts
+import { createService } from 'hinojs/testing'
+
+const users = createService(UserService, {
+  overrides: [{ provide: Database, useValue: fakeDb }],
+})
+expect(await users.find(1)).toEqual({ id: 1, name: 'Ada' })
+```
+
+What the service injects and no override replaces is the real provider, made the same way.
+There is no app: no routes, no plugins, and `onApplicationBootstrap()` is not called. The
+logger is silent. Every call makes a new service, so tests share nothing.
+
+It does not wait for anything, so a provider with an async factory needs an app, and so
+does a service that the lifecycle hooks or a plugin are part of:
 
 ```ts
 const app = await createTestApp({
@@ -63,7 +80,7 @@ const users = app.get(UserService)
 
 ## A typed client in tests
 
-[`hino/client`](client.md) can call the app in-process, so requests and results in a test are
+[`hinojs/client`](client.md) can call the app in-process, so requests and results in a test are
 checked against the controllers.
 
 ## Vitest and Vite
@@ -73,7 +90,7 @@ untouched, and the test fails with a syntax error. Add the plugin:
 
 ```ts
 // vitest.config.ts
-import { decorators } from 'hino/vite'
+import { decorators } from 'hinojs/vite'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({ plugins: [decorators()] })

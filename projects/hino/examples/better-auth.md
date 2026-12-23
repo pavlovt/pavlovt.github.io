@@ -13,14 +13,14 @@ Sign-in with better-auth, as a small project: accounts, a user's own notes and a
  * Guides: docs/better-auth.md, docs/auth.md, docs/repositories.md. The files: README.md.
  *
  * Not like Nest: no Passport, no strategy class, no `AuthModule.forRoot()` and no
- * `@Session()` parameter. `betterAuthPlugin()` of `hino/better-auth` serves better-auth's
- * routes and reads the session for the guards of `hino/auth`. better-auth's configuration
+ * `@Session()` parameter. `betterAuthPlugin()` of `hinojs/better-auth` serves better-auth's
+ * routes and reads the session for the guards of `hinojs/auth`. better-auth's configuration
  * stays a plain `betterAuth()` call, in auth.ts.
  */
-import { type AppOptions, Controller, createApp, Get, type Input, inject, Public } from 'hino'
-import { Auth, RolesGuard, SignedIn } from 'hino/auth'
-import { betterAuthPlugin } from 'hino/better-auth'
-import { databaseErrors } from 'hino/drizzle'
+import { type AppOptions, Controller, createApp, Get, type Input, inject, Public } from 'hinojs'
+import { Auth, RolesGuard, SignedIn } from 'hinojs/auth'
+import { betterAuthPlugin } from 'hinojs/better-auth'
+import { databaseErrors } from 'hinojs/drizzle'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { AdminController, User } from './admin.js'
@@ -82,7 +82,7 @@ export const buildApp = () => createApp(options)
 ## examples/better-auth/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL must be set, and `drizzle-kit migrate`
@@ -95,10 +95,10 @@ await listen(await buildApp(), { port: 3000 })
 ```ts
 import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
-import type { App } from 'hino'
-import { signedInAs } from 'hino/auth'
-import { testDatabase } from 'hino/drizzle'
-import { createTestApp } from 'hino/testing'
+import type { App } from 'hinojs'
+import { signedInAs } from 'hinojs/auth'
+import { testDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { options } from './app.js'
 import { Env } from './config.js'
@@ -316,7 +316,7 @@ test('signedInAs() is a session without a sign-up', async () => {
 ```ts
 // For admins only. The routes call better-auth's own endpoints, as the caller.
 import { createSelectSchema } from 'drizzle-orm/zod'
-import { Controller, Get, HttpCode, type Input, inject, Post, Roles } from 'hino'
+import { Controller, Get, HttpCode, type Input, inject, Post, Roles } from 'hinojs'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { NoteService } from './notes.js'
@@ -503,7 +503,7 @@ export type AuthInstance = ReturnType<typeof makeAuth>
 
 ```ts
 // The environment, checked at boot: a missing or short value stops the application there.
-import { createConfig } from 'hino'
+import { createConfig } from 'hinojs'
 import { z } from 'zod'
 
 export const Env = createConfig(
@@ -524,8 +524,8 @@ export const Env = createConfig(
 // One call makes the `Database` provider and the `Repository` base class. better-auth gets
 // the same connection: see session.ts.
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { inject } from 'hino'
-import { defineDatabase } from 'hino/drizzle'
+import { inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
 import { Env } from './config.js'
 import { relations } from './schema.js'
 
@@ -564,7 +564,7 @@ import {
   inject,
   NotFoundException,
   Post,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { Repository } from './database.js'
@@ -654,7 +654,7 @@ export const relations = {
 ```ts
 // The two names that the application's code uses of better-auth, with the types of this
 // application's instance. The plugin itself is listed in app.ts.
-import { betterAuthToken, sessionKey } from 'hino/better-auth'
+import { betterAuthToken, sessionKey } from 'hinojs/better-auth'
 import type { AuthInstance } from './auth.js'
 
 /**

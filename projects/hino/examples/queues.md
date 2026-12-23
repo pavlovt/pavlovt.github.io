@@ -14,10 +14,19 @@ Queues: the handler stores a job and answers, and a consumer runs the job afterw
  * Not like Nest: no `BullModule.registerQueue()`, no `@InjectQueue('emails')`, no
  * `@Processor` class with `@Process` methods. A queue is a typed constant from
  * `createQueue`; `Queues.add` stores a job and `@Consume(queue)` on a method runs it. The
- * default adapter keeps jobs in memory; `hino/queue/bullmq` keeps them in Redis.
+ * default adapter keeps jobs in memory; `hinojs/queue/bullmq` keeps them in Redis.
  */
-import { type AppOptions, Controller, createApp, HttpCode, Injectable, type Input, inject, Post } from 'hino'
-import { Consume, createQueue, type JobContext, Queues, queues, UnrecoverableJobError } from 'hino/queue'
+import {
+  type AppOptions,
+  Controller,
+  createApp,
+  HttpCode,
+  Injectable,
+  type Input,
+  inject,
+  Post,
+} from 'hinojs'
+import { Consume, createQueue, type JobContext, Queues, queues, UnrecoverableJobError } from 'hinojs/queue'
 import { z } from 'zod'
 
 const Email = z.object({ to: z.email(), template: z.enum(['invite', 'receipt']) })
@@ -77,7 +86,7 @@ export const buildApp = () => createApp(options)
 ## examples/queues/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -86,8 +95,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/queues/app.test.ts
 
 ```ts
-import { memoryQueue, queues } from 'hino/queue'
-import { createTestApp } from 'hino/testing'
+import { memoryQueue, queues } from 'hinojs/queue'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Smtp } from './app.js'
 

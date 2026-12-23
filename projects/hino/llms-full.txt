@@ -19,13 +19,13 @@ Hino is in development and not on npm yet. This page shows the setup as it will 
 ## A new project
 
 ```powershell
-pnpm create hino my-app
+pnpm create hinojs my-app
 ```
 
 This copies a small project to `my-app`: a controller, a service and a test, with
 TypeScript and Vitest set up for standard decorators, and a note for coding agents. It
-asks nothing and generates nothing more: it is a template to change. `npm create hino`,
-`yarn create hino` and `bun create hino` do the same. Then:
+asks nothing and generates nothing more: it is a template to change. `npm create hinojs`,
+`yarn create hinojs` and `bun create hinojs` do the same. Then:
 
 ```powershell
 cd my-app
@@ -38,10 +38,10 @@ The rest of this page is the same setup by hand, for an existing project.
 ## Install
 
 ```powershell
-pnpm add hino hono @hono/node-server zod
+pnpm add hinojs hono @hono/node-server zod
 ```
 
-`hono` is a peer dependency. `@hono/node-server` is only needed for `hino/node`. Any
+`hono` is a peer dependency. `@hono/node-server` is only needed for `hinojs/node`. Any
 [Standard Schema](https://standardschema.dev) library works in place of zod.
 
 Hino needs Hono 5 and Node 22.12 or later.
@@ -70,8 +70,8 @@ A service is a class with `@Injectable()`. A controller is a class with `@Contro
 whose methods are routes. `inject()` connects them.
 
 ```ts
-import { Controller, Get, Injectable, inject, createApp } from 'hino'
-import { listen } from 'hino/node'
+import { Controller, Get, Injectable, inject, createApp } from 'hinojs'
+import { listen } from 'hinojs/node'
 
 @Injectable()
 class Greetings {
@@ -114,7 +114,7 @@ tests, `app.routes()`, `app.get(Token)` and `app.close()`.
 
 ## Without Node
 
-`hino/node` is a convenience. `app.fetch` is a standard fetch handler:
+`hinojs/node` is a convenience. `app.fetch` is a standard fetch handler:
 
 ```ts
 const app = await createApp({ controllers: [HelloController] })
@@ -130,7 +130,7 @@ Put this in the project's `AGENTS.md` or `CLAUDE.md`:
 ```markdown
 ## Hino
 
-This project uses Hino (the npm package `hino`), not NestJS. The decorator names are
+This project uses Hino (the npm package `hinojs`), not NestJS. The decorator names are
 Nest's, but the API is not:
 
 - No `@Body()`, `@Param()` or `@Query()`: a route takes schemas, `@Post('', { body })`, and
@@ -140,8 +140,8 @@ Nest's, but the API is not:
 - No pipes, interceptors or exception filters: schemas, middleware and `mapError`.
 - No `experimentalDecorators`, `emitDecoratorMetadata` or `reflect-metadata`.
 
-Before writing Hino code, read `node_modules/hino/docs/for-agents.md`. The guides are in
-`node_modules/hino/docs` (`llms.txt` lists them), and `node_modules/hino/examples` has one
+Before writing Hino code, read `node_modules/hinojs/docs/for-agents.md`. The guides are in
+`node_modules/hinojs/docs` (`llms.txt` lists them), and `node_modules/hinojs/examples` has one
 small tested app per feature (`README.md` there is an index by task). Copy from an example.
 ```
 
@@ -243,11 +243,11 @@ factories, replacements, and classes that must exist even though nothing injects
 | `@Render()` with a view engine set on the app | `@Render()` with the `braceml()` plugin; an error on a page is a page, from `errorViews`: see [Views](https://pavlovt.github.io/projects/hino/docs/views.md) |
 | `NestMiddleware` classes, configured in a module | a class that implements `Middleware`, in `@Use()` or `createApp({ middleware })` |
 | `request.user`, `@Req()` | `createContextKey<User>('user')`: `set(c, user)` in the guard, `get(c)` in the handler |
-| `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hino/auth`; for tokens `jwtAuth()` from `hino/auth/jwt` |
+| `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hinojs/auth`; for tokens `jwtAuth()` from `hinojs/auth/jwt` |
 | `@nestjs/jwt`, `JwtModule`, `JwtService` | `sign()` and `verify()` from `hono/jwt` |
-| a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hino/auth`, with `roles: (user) => user.roles` |
+| a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hinojs/auth`, with `roles: (user) => user.roles` |
 | `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
-| `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hino/better-auth`, and `SignedIn` |
+| `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hinojs/better-auth`, and `SignedIn` |
 | its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
 | `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
 | `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
@@ -265,7 +265,7 @@ that needs no `manager`, a service can extend a base class for its table:
 |---|---|
 | `TypeOrmModule.forRoot()`, `forFeature()` | one `Database` provider; nothing to register for a table |
 | `@InjectRepository(User)` | `inject(Database).db` and the table from `schema.ts` |
-| `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hino/drizzle` |
+| `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hinojs/drizzle` |
 | `@VersionColumn()`, `setLock('pessimistic_write')` | `Repository('users', { version: 'version' })`, `getById(id, { lock: 'update' })`: see [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
 | `dataSource.transaction((manager) => ...)` | `this.transaction(() => ...)`; nothing is passed on |
 | entity classes with decorators | tables in `schema.ts`, with no decorators |
@@ -331,8 +331,8 @@ the code to write. The errors quoted here are tested, so they are the ones you w
 The guides and the examples are in the installed package, so they match the version in
 use:
 
-- `node_modules/hino/docs/`: one guide per feature. `llms.txt` there lists them.
-- `node_modules/hino/examples/`: one small app per feature, each with a test.
+- `node_modules/hinojs/docs/`: one guide per feature. `llms.txt` there lists them.
+- `node_modules/hinojs/examples/`: one small app per feature, each with a test.
   `examples/README.md` is an index by task. Copy from an example before writing from
   memory.
 
@@ -345,13 +345,13 @@ create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateNoteDto) {}
 ```
 
 What happens: it does not compile. Hino exports no `Body` or `Param`
-(`Module '"hino"' has no exported member 'Body'`), and standard decorators do not allow a
+(`Module '"hinojs"' has no exported member 'Body'`), and standard decorators do not allow a
 decorator on a parameter (`TS1206: Decorators are not valid here`). A handler with Nest's
 positional arguments, `create(id: number, dto: CreateNoteDto)`, does not compile either:
 the route decorator rejects it.
 
 ```ts
-import { Controller, type Input, Post } from 'hino'
+import { Controller, type Input, Post } from 'hinojs'
 import type { Context } from 'hono'
 import { z } from 'zod'
 
@@ -592,8 +592,8 @@ class AccountController {
 ```
 
 For sign-in there is no Passport, `JwtModule`, strategy class or `AuthGuard('jwt')`.
-`hino/auth` has the guards `SignedIn` and `RolesGuard`, and `callerKey<User>()` is the typed
-`request.user`. `jwtAuth()` of `hino/auth/jwt` checks tokens, and `sign()` of `hono/jwt`
+`hinojs/auth` has the guards `SignedIn` and `RolesGuard`, and `callerKey<User>()` is the typed
+`request.user`. `jwtAuth()` of `hinojs/auth/jwt` checks tokens, and `sign()` of `hono/jwt`
 issues them in your login route:
 
 ```ts
@@ -606,7 +606,7 @@ const app = await createApp({
 
 In a test, `signedInAs(user)` in `overrides` is the caller, with no token. Hino stores no
 users: for sign-up, passwords and sessions use better-auth with `betterAuthPlugin()` of
-`hino/better-auth`, which is the authenticator for the same two guards
+`hinojs/better-auth`, which is the authenticator for the same two guards
 ([Sign-in with better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md), `examples/better-auth`). See
 [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md) and `examples/auth-jwt`.
 
@@ -623,8 +623,8 @@ With a tool that does not type-check (esbuild, SWC, tsx), the app fails when it 
 ```
 hino: a decorator was called without standard decorator metadata. Hino uses standard
 decorators, not the legacy ones that Nest uses: remove `experimentalDecorators` and
-`emitDecoratorMetadata` from tsconfig.json, and import 'hino' before the decorated class is
-defined. With Vite or Vitest, add the `decorators()` plugin from hino/vite.
+`emitDecoratorMetadata` from tsconfig.json, and import 'hinojs' before the decorated class is
+defined. With Vite or Vitest, add the `decorators()` plugin from hinojs/vite.
 ```
 
 Remove both options, and do not install or import `reflect-metadata`:
@@ -657,7 +657,7 @@ What happens: it does not compile. Hino has no `ApiProperty` and uses no class-v
 The schema that validates the request is also what the document is built from:
 
 ```ts
-import { ApiOperation, openapi } from 'hino/openapi'
+import { ApiOperation, openapi } from 'hinojs/openapi'
 
 const User = z.object({ id: z.number(), email: z.email() })
 const createUser = {
@@ -680,7 +680,7 @@ const app = await createApp({
 })
 ```
 
-`@ApiTags`, `@ApiOperation`, `@ApiResponse` and `@ApiSecurity` exist, in `hino/openapi`,
+`@ApiTags`, `@ApiOperation`, `@ApiResponse` and `@ApiSecurity` exist, in `hinojs/openapi`,
 for what a schema cannot say. See [OpenAPI](https://pavlovt.github.io/projects/hino/docs/openapi.md) and `examples/openapi`.
 
 ## The database: `TypeOrmModule`, `@InjectRepository()`
@@ -696,7 +696,7 @@ class UserService {
 }
 ```
 
-What happens: it does not compile, and there is no `hino/typeorm` to import in its place.
+What happens: it does not compile, and there is no `hinojs/typeorm` to import in its place.
 Do not write a database module, and do not register a table anywhere. The database is one
 provider, a class of about fifteen lines that holds the connection, and a service takes it
 with `inject()`:
@@ -743,19 +743,19 @@ transaction is `transaction(fn, { retry: 3 })`. See [Concurrency](https://pavlov
 | Nest | Hino |
 |---|---|
 | `ConfigModule`, `ConfigService.get('PORT')` | `createConfig(schema)`, then `inject(Env).PORT` ([Configuration](https://pavlovt.github.io/projects/hino/docs/configuration.md)) |
-| `Test.createTestingModule().overrideProvider()` | `createTestApp({ controllers, overrides })` from `hino/testing` ([Testing](https://pavlovt.github.io/projects/hino/docs/testing.md)) |
-| `@nestjs/schedule`, `ScheduleModule.forRoot()` | `@Cron()`, `@Interval()`, `@Timeout()` and the `schedule()` plugin from `hino/schedule` ([Scheduled jobs](https://pavlovt.github.io/projects/hino/docs/jobs.md)) |
-| `@nestjs/event-emitter` | `createEvent()`, `@OnEvent()` and the `events()` plugin from `hino/events` ([Events](https://pavlovt.github.io/projects/hino/docs/events.md)) |
-| `@nestjs/bullmq`, `@Processor()` | `createQueue()`, `@Consume()` and the `queues()` plugin from `hino/queue` ([Queues](https://pavlovt.github.io/projects/hino/docs/queues.md)) |
+| `Test.createTestingModule().overrideProvider()` | `createTestApp({ controllers, overrides })` from `hinojs/testing`, or `createService(UserService, { overrides })` for one service without an app ([Testing](https://pavlovt.github.io/projects/hino/docs/testing.md)) |
+| `@nestjs/schedule`, `ScheduleModule.forRoot()` | `@Cron()`, `@Interval()`, `@Timeout()` and the `schedule()` plugin from `hinojs/schedule` ([Scheduled jobs](https://pavlovt.github.io/projects/hino/docs/jobs.md)) |
+| `@nestjs/event-emitter` | `createEvent()`, `@OnEvent()` and the `events()` plugin from `hinojs/events` ([Events](https://pavlovt.github.io/projects/hino/docs/events.md)) |
+| `@nestjs/bullmq`, `@Processor()` | `createQueue()`, `@Consume()` and the `queues()` plugin from `hinojs/queue` ([Queues](https://pavlovt.github.io/projects/hino/docs/queues.md)) |
 | a Redis lock around a `@Cron()` method, `@nestjs/microservices` with the Redis transport for events | `@Cron(expression, { lock: true })` with `redisLock(redis)`, and `EventBus.broadcast()` with `redisTransport(redis)` ([More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md)) |
 | `@nestjs/typeorm`, `@nestjs/mongoose`, a Prisma module | one provider that holds the connection ([Database](https://pavlovt.github.io/projects/hino/docs/database.md)) |
-| `@nestjs/swagger` | the `openapi()` plugin from `hino/openapi` ([OpenAPI](https://pavlovt.github.io/projects/hino/docs/openapi.md)) |
+| `@nestjs/swagger` | the `openapi()` plugin from `hinojs/openapi` ([OpenAPI](https://pavlovt.github.io/projects/hino/docs/openapi.md)) |
 | `@nestjs/terminus` | a `checkHealth()` method on a provider, and `health: { live, ready }` ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md)) |
 | `new Logger(MyService.name)`, `nestjs-pino` | `inject(Logger).child({ part: 'my-service' })`, `logger.forRequest(c)`, `createApp({ accessLog: true })` ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle/#logging)) |
-| `@Render('index')` with `app.setViewEngine('hbs')` and `app.setBaseViewsDir()` | `@Render('index')` and the `braceml({ views })` plugin from `hino/braceml`; the views are BraceML files ([Views](https://pavlovt.github.io/projects/hino/docs/views.md)) |
-| an MCP server module, or a second set of handlers for an agent | `@Tool()` on the route and the `mcp()` plugin from `hino/mcp` ([MCP](https://pavlovt.github.io/projects/hino/docs/mcp.md)) |
+| `@Render('index')` with `app.setViewEngine('hbs')` and `app.setBaseViewsDir()` | `@Render('index')` and the `braceml({ views })` plugin from `hinojs/braceml`; the views are BraceML files ([Views](https://pavlovt.github.io/projects/hino/docs/views.md)) |
+| an MCP server module, or a second set of handlers for an agent | `@Tool()` on the route and the `mcp()` plugin from `hinojs/mcp` ([MCP](https://pavlovt.github.io/projects/hino/docs/mcp.md)) |
 | `@Sse()` that returns an Observable | `@Sse()` on an async generator ([Streaming](https://pavlovt.github.io/projects/hino/docs/streaming.md)) |
-| `NestFactory.create(AppModule)`, `app.listen(3000)` | `createApp({ controllers })`, `listen(app, { port: 3000 })` from `hino/node` |
+| `NestFactory.create(AppModule)`, `app.listen(3000)` | `createApp({ controllers })`, `listen(app, { port: 3000 })` from `hinojs/node` |
 | `helmet`, `app.enableCors()`, `@nestjs/throttler`, `compression` | Hono middleware ([Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md)) |
 | a dynamic module (`forRoot()`), `DiscoveryService`, `OnModuleInit` in a library | a plugin: an object with `providers`, `controllers`, `setup`, `start`, `stop` ([Writing a plugin](https://pavlovt.github.io/projects/hino/docs/plugins.md)) |
 | several `@Catch()` filters | `mapError: [a, b]`, and a plugin's own `mapError` ([Errors](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own)) |
@@ -782,7 +782,7 @@ URL: https://pavlovt.github.io/projects/hino/docs/examples.md
 
 Hino comes with 25 small apps, one per feature, in [`examples`](../examples/README.md).
 Each is complete, type-checked and tested with the package, so it matches the version it
-comes with. They are in the npm package too, in `node_modules/hino/examples`.
+comes with. They are in the npm package too, in `node_modules/hinojs/examples`.
 
 A guide explains a feature and shows fragments. The example is the same feature as an app
 that starts, with its imports and a test. Read the guide to understand, and copy from the
@@ -821,8 +821,8 @@ The first starts the app on `http://localhost:3000`, and the second runs its tes
 needs a server, a database or Redis. Most apps start with nothing else; the ones that need
 something say so in the "To start it" column below.
 
-In a project of your own, copy the folder from `node_modules/hino/examples` and change it.
-The imports are the ones an application writes (`hino`, `hino/node`, `hino/testing`), so
+In a project of your own, copy the folder from `node_modules/hinojs/examples` and change it.
+The imports are the ones an application writes (`hinojs`, `hinojs/node`, `hinojs/testing`), so
 they work as they are.
 
 ## Start here
@@ -858,7 +858,7 @@ The other examples show one feature each.
 | Example | What it shows | To start it | Guide |
 | --- | --- | --- | --- |
 | [guards](https://pavlovt.github.io/projects/hino/examples/guards.md) | A guard of your own, public routes, roles, and the signed-in user passed from the guard to the handler. | | [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md) |
-| [auth-jwt](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) | Sign-in with a JSON Web Token: `jwtAuth()` reads the token, and the guards of `hino/auth` decide. Its test calls a guarded route without a token. | | [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md) |
+| [auth-jwt](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) | Sign-in with a JSON Web Token: `jwtAuth()` reads the token, and the guards of `hinojs/auth` decide. Its test calls a guarded route without a token. | | [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md) |
 | [better-auth](https://pavlovt.github.io/projects/hino/examples/better-auth.md) | A small project in several files: accounts, a user's own notes and an admin area. better-auth keeps the users, passwords and sessions. | PostgreSQL with the migrations applied, and `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`. It needs two more packages, `better-auth` and `@better-auth/drizzle-adapter`. | [Sign-in with better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
 
 ## Database
@@ -866,7 +866,7 @@ The other examples show one feature each.
 | Example | What it shows | To start it | Guide |
 | --- | --- | --- | --- |
 | [drizzle](https://pavlovt.github.io/projects/hino/examples/drizzle.md) | Drizzle on PostgreSQL: a provider for the connection, tables that give the routes their schemas, a transaction, and migrations by Drizzle Kit. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Database](https://pavlovt.github.io/projects/hino/docs/database.md) |
-| [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app on `hino/drizzle`: services that extend `Repository`, a transaction across services, an event after commit, a page with a cursor, and a note with a version, so two edits cannot undo each other. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
+| [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app on `hinojs/drizzle`: services that extend `Repository`, a transaction across services, an event after commit, a page with a cursor, and a note with a version, so two edits cannot undo each other. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
 
 Each of the two has its tables in `schema.ts`, the connection in `database.ts`, a
 `drizzle.config.ts` and a `migrations` folder. Their tests run on PGlite, PostgreSQL in
@@ -906,7 +906,7 @@ A controller is a class with `@Controller()`. Each method with a route decorator
 one route on Hono.
 
 ```ts
-import { Controller, Delete, Get, type Input, Post } from 'hino'
+import { Controller, Delete, Get, type Input, Post } from 'hinojs'
 import type { Context } from 'hono'
 
 @Controller('articles')
@@ -1020,7 +1020,7 @@ and it goes wherever a function goes: `@Use()` and `createApp({ middleware })`.
 
 ```ts
 import type { Context, Next } from 'hono'
-import { Injectable, inject, type Middleware, Use } from 'hino'
+import { Injectable, inject, type Middleware, Use } from 'hinojs'
 
 @Injectable()
 class Audit implements Middleware {
@@ -1080,7 +1080,7 @@ class CatController extends CrudController {
 Turn versions on with `versioning`, and say which version a controller or a route is:
 
 ```ts
-import { Controller, createApp, Get, Version } from 'hino'
+import { Controller, createApp, Get, Version } from 'hinojs'
 
 @Controller({ path: 'users', version: '1' })
 class UsersV1Controller {
@@ -1159,7 +1159,7 @@ Any class with `@Injectable()` can be injected. It is created the first time som
 needs it and then reused.
 
 ```ts
-import { Injectable, inject } from 'hino'
+import { Injectable, inject } from 'hinojs'
 
 @Injectable()
 class Database {
@@ -1191,7 +1191,7 @@ hino: circular dependency: A -> B -> A.
 For things that are not classes, create a token. A token with a `factory` provides itself.
 
 ```ts
-import { createToken } from 'hino'
+import { createToken } from 'hinojs'
 
 export const CLOCK = createToken<() => number>('CLOCK', { factory: () => Date.now })
 
@@ -1234,7 +1234,7 @@ exporters, handlers for a kind of file. Give each provider `multi: true`, and ta
 list with `injectAll()`:
 
 ```ts
-import { createApp, createToken, Injectable, injectAll } from 'hino'
+import { createApp, createToken, Injectable, injectAll } from 'hinojs'
 
 interface Exporter {
   format: string
@@ -1305,7 +1305,7 @@ This is Nest's `forwardRef()`.
 ## Scopes
 
 ```ts
-import { Injectable, Scope } from 'hino'
+import { Injectable, Scope } from 'hinojs'
 
 @Injectable({ scope: Scope.REQUEST })
 class CurrentUser {
@@ -1353,7 +1353,7 @@ A request-scoped provider that holds something for the request, such as a databa
 connection or a transaction, gives it back in `onRequestEnd`:
 
 ```ts
-import { Injectable, inject, type OnRequestEnd, Scope } from 'hino'
+import { Injectable, inject, type OnRequestEnd, Scope } from 'hinojs'
 
 @Injectable({ scope: Scope.REQUEST })
 class Connection implements OnRequestEnd {
@@ -1409,7 +1409,7 @@ and filter the response. Any [Standard Schema](https://standardschema.dev) libra
 the examples use zod.
 
 ```ts
-import { Controller, type Input, Post } from 'hino'
+import { Controller, type Input, Post } from 'hinojs'
 import { z } from 'zod'
 
 const createNote = {
@@ -1507,7 +1507,7 @@ The app's limit applies to `POST`, `PUT`, `PATCH`, `DELETE` and `@All` routes. `
 sets another one for a controller or a route, and wins over the app's:
 
 ```ts
-import { BodyLimit, Controller, Post } from 'hino'
+import { BodyLimit, Controller, Post } from 'hinojs'
 
 @Controller('files')
 class FileController {
@@ -1564,7 +1564,7 @@ such as "created now" or "accepted for later", declares each under `responses`, 
 handler says which one it is with `reply()`:
 
 ```ts
-import { Controller, type Input, Post, reply } from 'hino'
+import { Controller, type Input, Post, reply } from 'hinojs'
 
 const createReport = {
   body: z.object({ rows: z.number() }),
@@ -1620,7 +1620,7 @@ A guard decides whether a request reaches the handler. Return `true` to continue
 for a `403`, or throw an exception.
 
 ```ts
-import { type CanActivate, type ExecutionContext, Injectable, inject, UnauthorizedException } from 'hino'
+import { type CanActivate, type ExecutionContext, Injectable, inject, UnauthorizedException } from 'hinojs'
 
 @Injectable()
 class AuthGuard implements CanActivate {
@@ -1639,7 +1639,7 @@ class AuthGuard implements CanActivate {
 `inject()`), an object with `canActivate`, or a plain function.
 
 The two guards that most applications write, "is there a caller" and "does the caller
-have the role", are in `hino/auth`, with a typed key for the caller and an authenticator
+have the role", are in `hinojs/auth`, with a typed key for the caller and an authenticator
 for JSON Web Tokens: see [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md). This page is about guards themselves.
 
 ## Passing the user to the handler
@@ -1648,7 +1648,7 @@ for JSON Web Tokens: see [Authentication](https://pavlovt.github.io/projects/hin
 checks what the guard stored. A context key gives both sides one type:
 
 ```ts
-import { createContextKey } from 'hino'
+import { createContextKey } from 'hinojs'
 
 export const CurrentUser = createContextKey<User>('user')
 
@@ -1708,12 +1708,12 @@ login() {}
 
 ## Roles and other metadata
 
-`@Roles()` records what a route needs. `RolesGuard` of [`hino/auth`](https://pavlovt.github.io/projects/hino/docs/auth/#roles) checks
-it against the caller's roles. The core does not know your users, so without `hino/auth`
+`@Roles()` records what a route needs. `RolesGuard` of [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth/#roles) checks
+it against the caller's roles. The core does not know your users, so without `hinojs/auth`
 the check is a guard of yours:
 
 ```ts
-import { ROLES_KEY, Roles } from 'hino'
+import { ROLES_KEY, Roles } from 'hinojs'
 
 class RolesGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
@@ -1785,7 +1785,7 @@ for (const route of app.routes()) {
 ## Example
 
 The [guards example](https://pavlovt.github.io/projects/hino/examples/guards.md) has a guard, public routes, roles and a typed key for the
-user, with a test. The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) does the same with the guards of `hino/auth`.
+user, with a test. The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) does the same with the guards of `hinojs/auth`.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
@@ -1795,7 +1795,7 @@ All the examples are described in [Examples](https://pavlovt.github.io/projects/
 
 URL: https://pavlovt.github.io/projects/hino/docs/auth.md
 
-`hino/auth` answers one question, "who sent this request?", and has the two guards that
+`hinojs/auth` answers one question, "who sent this request?", and has the two guards that
 use the answer. It stores no users, checks no passwords and issues no tokens: an
 **authenticator** is the place where a token check, or a library that keeps users, comes in.
 
@@ -1812,7 +1812,7 @@ use the answer. It stores no users, checks no passwords and issues no tokens: an
 
 ## JSON Web Tokens
 
-`jwtAuth()` from `hino/auth/jwt` is an authenticator over Hono's own `verify()`. The caller
+`jwtAuth()` from `hinojs/auth/jwt` is an authenticator over Hono's own `verify()`. The caller
 is the token's payload.
 
 ```ts
@@ -1879,6 +1879,43 @@ const app = await createApp({
 
 The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) is this as a tested app.
 
+### Tokens of an identity provider
+
+A provider such as Auth0, Clerk, Cognito, Keycloak or Entra ID signs its tokens with a
+private key and publishes the public ones as a JWKS, a list of keys that each have a
+`kid`. Give `jwks` in the place of `secret` and `alg`:
+
+```ts
+jwtAuth<Claims>({
+  jwks: {
+    url: () => inject(Env).JWKS_URL, // https://issuer.example/.well-known/jwks.json
+    algorithms: ['RS256'],
+  },
+  verify: { iss: 'https://issuer.example/', aud: 'my-api' },
+  roles: (claims) => claims.roles,
+})
+```
+
+The key is the one with the token's `kid`. The keys are fetched with the first token, not
+at boot, and kept for ten minutes. A `kid` that the list does not have fetches it again, so
+a key that the provider rotated in is found at once.
+
+| `jwks` | |
+|---|---|
+| `url` | where the keys are published. A function runs once at boot and can `inject()` |
+| `keys` | keys you have already, beside those of `url` or in their place |
+| `algorithms` | the algorithms a token may be signed with. Required. Only asymmetric ones: a token signed with `HS256` is refused |
+| `cacheFor` | milliseconds the fetched keys are used. Default 10 minutes |
+| `cooldown` | milliseconds between two fetches for an unknown `kid`, so that made-up tokens do not become requests to the provider. Default 30 seconds |
+| `timeout` | milliseconds a fetch may take. Default 5000 |
+| `fetch` | the `fetch` to use, for a proxy or a test |
+
+- A provider that does not answer: the keys it gave before are still used, and a warning
+  is logged. With no keys yet, the request is a `500`, since nobody can be told from
+  anybody.
+- Set `verify.iss` and `verify.aud`. Without them a token that the same provider signed
+  for another application is a caller here.
+
 ## Your own authenticator
 
 An authenticator has one method. It returns the caller, or `null` when there is none.
@@ -1919,7 +1956,7 @@ const app = await createApp({
 
 The authenticator is asked **when a guard asks, and once for a request**, however many
 guards ask. There is no middleware. So a `@Public()` route, the health endpoint and a `404`
-read no token and make no query, and an application without `hino/auth` pays nothing.
+read no token and make no query, and an application without `hinojs/auth` pays nothing.
 
 ## The caller in a handler
 
@@ -1985,7 +2022,7 @@ checked at boot.
 signs no token and needs no user in a database.
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('an admin reads the audit log', async () => {
@@ -2031,12 +2068,12 @@ openapi({
 
 ## With better-auth
 
-`betterAuthPlugin()` of `hino/better-auth` is an authenticator over better-auth's session.
+`betterAuthPlugin()` of `hinojs/better-auth` is an authenticator over better-auth's session.
 It also serves better-auth's routes for sign-up, sign-in and the rest, so the application
 has users and sessions without writing them.
 
 ```ts no-check
-import { betterAuthPlugin, sessionKey } from 'hino/better-auth'
+import { betterAuthPlugin, sessionKey } from 'hinojs/better-auth'
 
 export const Session = sessionKey<ReturnType<typeof makeAuth>>() // { user, session }
 
@@ -2069,12 +2106,12 @@ reads `user.role` of better-auth's `admin()` plugin. See
 URL: https://pavlovt.github.io/projects/hino/docs/better-auth.md
 
 [better-auth](https://www.better-auth.com) keeps users, passwords, sessions, OAuth and the
-rest, and serves the routes for them. `hino/better-auth` puts it in a Hino application. The
+rest, and serves the routes for them. `hinojs/better-auth` puts it in a Hino application. The
 plugin does four things:
 
 - it makes the better-auth instance at boot, from the application's providers,
 - it serves better-auth's own routes under its base path,
-- it is the authenticator of [`hino/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), so `SignedIn`, `RolesGuard`,
+- it is the authenticator of [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), so `SignedIn`, `RolesGuard`,
   `@Public()` and `@Roles()` work with better-auth's session,
 - it answers an error of an `auth.api.*` call with that error's status.
 
@@ -2116,20 +2153,20 @@ Two names carry the types of that instance to the rest of the application:
 
 ```ts no-check
 // session.ts
-import { betterAuthToken, sessionKey } from 'hino/better-auth'
+import { betterAuthToken, sessionKey } from 'hinojs/better-auth'
 import type { AuthInstance } from './auth.js'
 
 export const Session = sessionKey<AuthInstance>() // { user, session }
 export const BetterAuth = betterAuthToken<AuthInstance>() // the instance, for a service
 ```
 
-The application lists the plugin, and the guards of `hino/auth`:
+The application lists the plugin, and the guards of `hinojs/auth`:
 
 ```ts
 // app.ts
-import { Controller, createApp, Get, type Input, inject } from 'hino'
-import { RolesGuard, SignedIn } from 'hino/auth'
-import { betterAuthPlugin } from 'hino/better-auth'
+import { Controller, createApp, Get, type Input, inject } from 'hinojs'
+import { RolesGuard, SignedIn } from 'hinojs/auth'
+import { betterAuthPlugin } from 'hinojs/better-auth'
 import type { Context } from 'hono'
 
 @Controller()
@@ -2154,7 +2191,7 @@ const app = await createApp({
 ```
 
 Sign-up, sign-in, sign-out and every other route of better-auth are now served under
-`/api/auth`, and `/me` needs a session. `auth()` of `hino/auth` is not listed: the plugin is
+`/api/auth`, and `/me` needs a session. `auth()` of `hinojs/auth` is not listed: the plugin is
 the authenticator.
 
 The [better-auth example](https://pavlovt.github.io/projects/hino/examples/better-auth.md) is this as a small tested project, with a database, a user's own
@@ -2234,7 +2271,7 @@ class AccountController {
 }
 ```
 
-`sessionKey<AuthInstance>()` is `callerKey()` of `hino/auth` with the type of better-auth's
+`sessionKey<AuthInstance>()` is `callerKey()` of `hinojs/auth` with the type of better-auth's
 session: `{ user, session }`, with the fields that the instance's plugins and
 `additionalFields` add. Without `admin()`, `user.role` does not compile.
 
@@ -2347,11 +2384,11 @@ Behind https the cookie is `__Secure-better-auth.session_token`. The instance ha
 
 ## Tests
 
-For a test that is not about sign-in, `signedInAs()` of `hino/auth` is the session, and
+For a test that is not about sign-in, `signedInAs()` of `hinojs/auth` is the session, and
 better-auth is not asked:
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('a member does not see the admin area', async () => {
@@ -2379,7 +2416,7 @@ expect((await app.request('/me', { headers: { cookie } })).status).toBe(200)
 ```
 
 The database for such a test is PGlite through `testDatabase()` of
-[`hino/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), as in `examples/better-auth`, or better-auth's
+[`hinojs/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), as in `examples/better-auth`, or better-auth's
 `memoryAdapter` when the application has no tables of its own.
 
 ## What is not here
@@ -2416,7 +2453,7 @@ Throw an exception anywhere: in a handler, a service or a guard. Hino answers wi
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.
 
 ```ts
-import { ConflictException, NotFoundException } from 'hino'
+import { ConflictException, NotFoundException } from 'hinojs'
 
 throw new NotFoundException(`No user with id ${id}`)
 ```
@@ -2456,7 +2493,7 @@ A service should not know about HTTP. Let it throw its own errors, and say once 
 of them means:
 
 ```ts
-import { ConflictException, createApp, NotFoundException } from 'hino'
+import { ConflictException, createApp, NotFoundException } from 'hinojs'
 
 class UserNotFound extends Error {}
 class EmailTaken extends Error {}
@@ -2486,6 +2523,38 @@ const app = await createApp({ controllers, mapError: [billingErrors, databaseErr
 
 A [plugin](https://pavlovt.github.io/projects/hino/docs/plugins.md) can bring a mapper for its own errors. Those are asked after the
 application's.
+
+## Another shape than a problem document
+
+An API that already answers errors in its own shape, say `{ "error": "not_found" }`, keeps
+it with `renderProblem`. It is called for every error Hino would answer as a problem
+document: a thrown exception, a request that fails its schemas, a guard that refuses, a
+body over the limit, and a path with no route.
+
+```ts
+import { createApp, ValidationException } from 'hinojs'
+
+const codes = new Map([
+  [400, 'invalid'],
+  [401, 'unauthorized'],
+  [403, 'forbidden'],
+  [404, 'not_found'],
+])
+
+const app = await createApp({
+  controllers: [UserController],
+  renderProblem(problem, c, error) {
+    const body: Record<string, unknown> = { error: codes.get(problem.status) ?? 'internal' }
+    if (error instanceof ValidationException) body.issues = error.issues
+    return c.json(body, problem.status as 400)
+  },
+})
+```
+
+`error` is what was thrown, or what `mapError` made of it, and `undefined` when no route
+matched. Headers of the exception, such as `retry-after`, are added to the response.
+Return nothing and the problem document is sent, so one status can keep it. An unknown
+error arrives as a `500` problem without its message, as before.
 
 ## Everything else
 
@@ -2584,7 +2653,7 @@ service, write a class with `use(c, next)`. It goes wherever a function goes.
 
 ```ts
 import type { Context, Next } from 'hono'
-import { Injectable, inject, type Middleware, Use } from 'hino'
+import { Injectable, inject, type Middleware, Use } from 'hinojs'
 
 @Injectable()
 class Audit implements Middleware {
@@ -2617,7 +2686,7 @@ throw one of Hino's exceptions:
 
 ```ts
 import { getConnInfo } from '@hono/node-server/conninfo'
-import { ForbiddenException } from 'hino'
+import { ForbiddenException } from 'hinojs'
 import { ipRestriction } from 'hono/ip-restriction'
 
 const officeOnly = ipRestriction(getConnInfo, { allowList: ['203.0.113.0/24'] }, () => {
@@ -2642,7 +2711,7 @@ The size of a request body needs no middleware: `createApp({ bodyLimit })` and
 | Time limit | `timeout(ms)` from `hono/timeout` | controller or route | answers `504` |
 | Compression | `compress()` from `hono/compress` | app | |
 | ETag | `etag()` from `hono/etag` | controller or route | for `GET` routes |
-| JWT | none: `jwtAuth()` from `hino/auth/jwt` | app | an authenticator, not middleware: see [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md). For keys from a JWKS URL, `jwk()` from `hono/jwk` with a guard, as below |
+| JWT | none: `jwtAuth()` from `hinojs/auth/jwt` | app | an authenticator, not middleware: see [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md). For keys from a JWKS URL, its `jwks` option: see [Tokens of an identity provider](https://pavlovt.github.io/projects/hino/docs/auth/#tokens-of-an-identity-provider) |
 | Fixed token or password | `bearerAuth()` from `hono/bearer-auth`, `basicAuth()` from `hono/basic-auth` | controller or route | enough for an admin page or the API docs page |
 | Allow or deny addresses | `ipRestriction()` from `hono/ip-restriction` | app or controller | needs `getConnInfo` from `@hono/node-server/conninfo` |
 | `Server-Timing` header | `timing()` from `hono/timing` | app | |
@@ -2659,7 +2728,7 @@ Two needs have no answer in Hono on Node:
 
 ## Authentication: middleware and a guard together
 
-For JSON Web Tokens, or a check of your own, use `hino/auth`: an authenticator reads the
+For JSON Web Tokens, or a check of your own, use `hinojs/auth`: an authenticator reads the
 credentials when a guard asks, so there is no middleware. See [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md).
 
 This part is for a Hono middleware that already does the check and that you want to keep,
@@ -2701,7 +2770,7 @@ const app = await createApp({
 ```
 
 No Passport, no `JwtModule` and no strategy classes are involved. The [auth-jwt example](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md)
-is sign-in with tokens as a running app, on `hino/auth/jwt`.
+is sign-in with tokens as a running app, on `hinojs/auth/jwt`.
 
 ## Example
 
@@ -2721,7 +2790,7 @@ A route with `@Sse()` answers with a stream of
 text of a language model as it is written, progress of a long job, a feed of changes.
 
 ```ts
-import { Controller, type Input, inject, Post, Sse } from 'hino'
+import { Controller, type Input, inject, Post, Sse } from 'hinojs'
 
 const byId = { params: z.object({ id: z.coerce.number() }) }
 
@@ -2761,7 +2830,7 @@ SDK as it is.
 `sse()` gives an event a name, an id or a retry time:
 
 ```ts
-import { Controller, Get, Sse, sse } from 'hino'
+import { Controller, Get, Sse, sse } from 'hinojs'
 
 @Controller('chat')
 class ChatController {
@@ -2881,8 +2950,8 @@ pnpm add @braceml/html
 
 ```ts
 import { fileURLToPath } from 'node:url'
-import { Controller, createApp, Get, inject, Render } from 'hino'
-import { braceml } from 'hino/braceml'
+import { Controller, createApp, Get, inject, Render } from 'hinojs'
+import { braceml } from 'hinojs/braceml'
 
 @Controller()
 export class PageController {
@@ -2978,7 +3047,7 @@ helper functions. Give a function for values of the request, such as the signed-
 may be `async`.
 
 ```ts
-import { braceml } from 'hino/braceml'
+import { braceml } from 'hinojs/braceml'
 
 braceml({
   views,
@@ -2999,7 +3068,7 @@ An error on a page should be a page. `errorViews` names the view for a status, a
 `default` the view for the rest:
 
 ```ts
-import { braceml } from 'hino/braceml'
+import { braceml } from 'hinojs/braceml'
 
 braceml({ views, errorViews: { 404: 'not-found', default: 'error' } })
 ```
@@ -3078,7 +3147,7 @@ app.hono.use('/static/*', serveStatic({ root: './public' }))
 `app.request()` returns the page, and a service can be replaced as in any test:
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('the home page lists the articles', async () => {
@@ -3099,7 +3168,7 @@ test('the home page lists the articles', async () => {
 `braceml()` provides it; for another engine, provide your own:
 
 ```ts
-import { createApp, VIEW_RENDERER, type ViewRenderer } from 'hino'
+import { createApp, VIEW_RENDERER, type ViewRenderer } from 'hinojs'
 
 const renderer: ViewRenderer = {
   // The HTML of a view. `c` is the request.
@@ -3142,8 +3211,8 @@ pnpm add @modelcontextprotocol/sdk
 ```
 
 ```ts
-import { Controller, createApp, Get, type Input, inject, Post } from 'hino'
-import { mcp, Tool } from 'hino/mcp'
+import { Controller, createApp, Get, type Input, inject, Post } from 'hinojs'
+import { mcp, Tool } from 'hinojs/mcp'
 import { z } from 'zod'
 
 const search = {
@@ -3231,7 +3300,7 @@ Give `annotations` in `@Tool()` when the method says the wrong thing, such as a 
 that only searches:
 
 ```ts
-import { Tool } from 'hino/mcp'
+import { Tool } from 'hinojs/mcp'
 
 @Controller('tickets')
 export class TicketController {
@@ -3261,11 +3330,11 @@ the `detail` of an exception for a reader who will act on it.
 
 A tool call carries the `Authorization` header of the client's request, so a guarded
 route sees the caller as it does over HTTP, with no more code. That holds for the guards
-of [`hino/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md) too: `jwtAuth()` reads the token from that header.
+of [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md) too: `jwtAuth()` reads the token from that header.
 
 ```ts
-import { UseGuards } from 'hino'
-import { Tool } from 'hino/mcp'
+import { UseGuards } from 'hinojs'
+import { Tool } from 'hinojs/mcp'
 
 @Controller('tickets')
 export class TicketController {
@@ -3284,7 +3353,7 @@ Without the header the call comes back as a `401` error result. `forward` names 
 headers to pass on, in place of the default:
 
 ```ts
-import { mcp } from 'hino/mcp'
+import { mcp } from 'hinojs/mcp'
 
 mcp({ name: 'support-desk', version: '1.0.0', forward: ['authorization', 'x-api-key'] })
 ```
@@ -3293,7 +3362,7 @@ The list of tools itself is open: anyone who reaches the endpoint can read the n
 schemas. To close the endpoint, put middleware in front of it:
 
 ```ts
-import { mcp } from 'hino/mcp'
+import { mcp } from 'hinojs/mcp'
 import { bearerAuth } from 'hono/bearer-auth'
 
 mcp({
@@ -3314,6 +3383,8 @@ mcp({
 | `middleware` | Hono middleware in front of the endpoint |
 | `allowedOrigins`, `allowedHosts` | the `Origin` and `Host` values the endpoint answers to |
 | `toJsonSchema` | JSON Schema for a schema library that does not make it itself |
+| `apiVersion` | the version of the API that the tools call, for routes with several |
+| `bodyLimit` | the largest request body the endpoint reads, in bytes. Default 1 MB; `false` for none. The app's own `bodyLimit` does not cover the endpoint |
 
 **An endpoint that a browser can reach**, on localhost too, should have `allowedOrigins`.
 Without it, a page of another site that is open in the same browser can call the endpoint.
@@ -3324,7 +3395,7 @@ When your own code calls a model, it does not need the protocol. `tools(app)` re
 same list, each with an `execute` that calls the route:
 
 ```ts
-import { tools } from 'hino/mcp'
+import { tools } from 'hinojs/mcp'
 
 for (const tool of tools(app)) {
   console.log(tool.name, tool.description, tool.inputSchema)
@@ -3344,7 +3415,7 @@ the tool runner of the Claude SDK (`@anthropic-ai/sdk`):
 ```ts no-check
 import Anthropic from '@anthropic-ai/sdk'
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema'
-import { tools } from 'hino/mcp'
+import { tools } from 'hinojs/mcp'
 
 const client = new Anthropic()
 
@@ -3384,7 +3455,9 @@ const message = await client.beta.messages.toolRunner({
 - **No session and no stream.** Each request to the endpoint is answered by itself, with
   JSON, so the app can run as several instances with no shared state. The server sends
   nothing on its own: no progress messages, no notice that the list of tools changed.
-- **A route with several versions is one tool**, for the first version listed.
+- **A route with several versions is one tool**, for the first version listed, or for the
+  one of `apiVersion`: `mcp({ ..., apiVersion: '2' })` and `tools(app, { apiVersion: '2' })`
+  give the tools of version 2 and of the routes without a version.
 - **Middleware of the app runs twice** for a tool call: once for the request to `/mcp` and
   once for the request to the route. A rate limit counts both.
 
@@ -3394,8 +3467,8 @@ Call the route as in any test: that covers the tool's logic. To test the tool it
 `tools(app)`:
 
 ```ts
-import { tools } from 'hino/mcp'
-import { createTestApp } from 'hino/testing'
+import { tools } from 'hinojs/mcp'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('the search tool finds open tickets', async () => {
@@ -3420,7 +3493,7 @@ URL: https://pavlovt.github.io/projects/hino/docs/configuration.md
 `process.env` by default.
 
 ```ts
-import { createConfig, Injectable, inject } from 'hino'
+import { createConfig, Injectable, inject } from 'hinojs'
 import { z } from 'zod'
 
 export const Env = createConfig(
@@ -3538,7 +3611,7 @@ export const relations = defineRelations({ users, notes }, (r) => ({
 ```
 
 **The schema file imports nothing from the application.** Drizzle Kit loads it by itself,
-with its own loader and without your `tsconfig.json`. A schema file that imports `hino`, a
+with its own loader and without your `tsconfig.json`. A schema file that imports `hinojs`, a
 service or a path alias can fail there, with an error that does not name the cause. Tables
 and relations only.
 
@@ -3560,7 +3633,7 @@ export default defineConfig({
 // database.ts
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hino'
+import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hinojs'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -3756,7 +3829,7 @@ import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 
 class TestDatabase implements OnApplicationBootstrap, OnApplicationShutdown {
   readonly client = new PGlite()
@@ -3783,7 +3856,7 @@ every service that injects `Database` gets the test one. See [Testing](https://p
 ## A repository layer
 
 Everything above is Drizzle and one provider, and that is enough. When the same
-`findById`, `insert` and `update` are written in service after service, `hino/drizzle`
+`findById`, `insert` and `update` are written in service after service, `hinojs/drizzle`
 has them as a base class: `class UserService extends Repository('users')`. It also gives
 every service one transaction without the `tx` argument, a contract for pages and an
 error mapper for the codes above. It is optional, for PostgreSQL, and described in
@@ -3830,7 +3903,7 @@ In `drizzle-orm` 0.45 and `drizzle-kit` 0.31, three things differ from this guid
 
 URL: https://pavlovt.github.io/projects/hino/docs/repositories.md
 
-`hino/drizzle` gives a service the reads and writes of one table, and gives every service
+`hinojs/drizzle` gives a service the reads and writes of one table, and gives every service
 the same transaction without a `tx` argument. It also has a contract for pages and an error
 mapper for what the database refuses. The [repository example](https://pavlovt.github.io/projects/hino/examples/repository.md) is all of it as a tested app.
 
@@ -3858,8 +3931,8 @@ schema are bound here, once, so no service writes a generic.
 ```ts
 // database.ts
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, inject } from 'hino'
-import { defineDatabase } from 'hino/drizzle'
+import { createConfig, inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -4046,7 +4119,7 @@ runs `fn` once the outermost transaction has committed, and never after a rollba
 a transaction it runs at once.
 
 ```ts
-import { createEvent, EventBus } from 'hino/events'
+import { createEvent, EventBus } from 'hinojs/events'
 
 const UserRegistered = createEvent<{ id: number }>('user.registered')
 
@@ -4076,13 +4149,13 @@ and "a row changed" is rarely what a listener wants to know: emit what happened.
 `paginate()` returns one page and a cursor for the next. It pages by key, not by offset:
 a row that is added in between moves nothing, and page 500 is as fast as page 1.
 
-`hino/drizzle/zod` has the two schemas that make a page a [contract](https://pavlovt.github.io/projects/hino/docs/validation.md), so
+`hinojs/drizzle/zod` has the two schemas that make a page a [contract](https://pavlovt.github.io/projects/hino/docs/validation.md), so
 validation, the response filter, the [OpenAPI document](https://pavlovt.github.io/projects/hino/docs/openapi.md) and the
 [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) follow:
 
 ```ts
 import { createSelectSchema } from 'drizzle-orm/zod'
-import { pageOf, pageQuery } from 'hino/drizzle/zod'
+import { pageOf, pageQuery } from 'hinojs/drizzle/zod'
 
 const User = createSelectSchema(users).omit({ passwordHash: true })
 const listUsers = { query: pageQuery(), response: pageOf(User) }
@@ -4122,7 +4195,7 @@ A screen with page numbers needs the count of all rows and a jump to page 7.
 `paginateByOffset()` does that:
 
 ```ts
-import { pageNumberQuery, pagesOf } from 'hino/drizzle/zod'
+import { pageNumberQuery, pagesOf } from 'hinojs/drizzle/zod'
 
 const User = createSelectSchema(users).omit({ passwordHash: true })
 const listUsers = { query: pageNumberQuery(), response: pagesOf(User) }
@@ -4173,7 +4246,7 @@ the loop has reached is not seen. The table needs a primary key of one column.
 `databaseErrors()` is an [error mapper](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own):
 
 ```ts
-import { databaseErrors } from 'hino/drizzle'
+import { databaseErrors } from 'hinojs/drizzle'
 
 const app = await createApp({
   controllers: [UserController],
@@ -4207,8 +4280,8 @@ with another connection, so transactions and repositories behave as in productio
 
 ```ts
 import { fileURLToPath } from 'node:url'
-import { testDatabase } from 'hino/drizzle'
-import { createTestApp } from 'hino/testing'
+import { testDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
 
 const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
 
@@ -4263,7 +4336,7 @@ use.
 Hino's [logger](https://pavlovt.github.io/projects/hino/docs/lifecycle.md), at debug level:
 
 ```ts
-import { defineDatabase, queryLogger } from 'hino/drizzle'
+import { defineDatabase, queryLogger } from 'hinojs/drizzle'
 
 export const { Database, Repository } = defineDatabase(relations, () =>
   drizzle(inject(Env).DATABASE_URL, { relations, logger: queryLogger() }),
@@ -4282,7 +4355,7 @@ export const { Database, Repository } = defineDatabase(relations, () =>
 ## One database for several tenants
 
 When every row belongs to a customer, a filter in each query is easy to forget once, and
-one forgotten filter shows a customer another's data. `hino/drizzle` has no tenant option
+one forgotten filter shows a customer another's data. `hinojs/drizzle` has no tenant option
 for that reason: let PostgreSQL keep the rule, with row-level security. The policy is in
 a custom migration:
 
@@ -4408,7 +4481,7 @@ URL: https://pavlovt.github.io/projects/hino/docs/concurrency.md
 
 Two requests that read a row, change it and write it back can undo each other's work:
 both read a balance of 100, both take 30 away, and the balance is 70, not 40. This guide
-shows the three ways `hino/drizzle` has against that, and the limits that keep one slow
+shows the three ways `hinojs/drizzle` has against that, and the limits that keep one slow
 query from holding a connection.
 
 It builds on [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md). All of it is for PostgreSQL.
@@ -4635,7 +4708,7 @@ URL: https://pavlovt.github.io/projects/hino/docs/lifecycle.md
 A provider can take part in startup and shutdown by implementing a method.
 
 ```ts
-import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from 'hino'
+import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from 'hinojs'
 
 @Injectable()
 class Database implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -4664,7 +4737,7 @@ request. See [Dependency injection](https://pavlovt.github.io/projects/hino/docs
 ## Serving on Node
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 
 const server = await listen(app, { port: 3000 })
 ```
@@ -4680,7 +4753,12 @@ On `SIGTERM` or `SIGINT`, `listen`:
 5. calls `app.close(signal)`, which runs the shutdown hooks.
 
 `server.close()` does the same from code. Options: `port`, `hostname`, `signals`
-(`false` to install none), `shutdownTimeout` and `shutdownDelay`.
+(`false` to install none), `shutdownTimeout`, `shutdownDelay` and `closeTimeout`.
+
+After a signal, a shutdown that does not end is cut: the process exits with code 1 once
+`shutdownDelay`, `shutdownTimeout` and `closeTimeout` (10 seconds by default, the time step 5
+has) have passed. Raise `closeTimeout` for an app whose hooks take longer, a queue consumer
+that finishes long jobs for example.
 
 Behind a load balancer or in Kubernetes, set `shutdownDelay`. The balancer learns that an
 instance is going away from the readiness endpoint, or from the orchestrator, and that
@@ -4770,7 +4848,7 @@ for them. `app.close()` calls both.
 `inject(Logger)` gives the app's logger. The default writes one JSON object per line.
 
 ```ts
-import { ConsoleLogger, Logger } from 'hino'
+import { ConsoleLogger, Logger } from 'hinojs'
 
 const app = await createApp({ controllers, logger: new ConsoleLogger({ level: 'debug' }) })
 const quiet = await createApp({ controllers, logger: false })
@@ -4884,8 +4962,8 @@ pnpm add croner
 ```
 
 ```ts
-import { createApp, Injectable, inject } from 'hino'
-import { Cron, Interval, schedule, Timeout } from 'hino/schedule'
+import { createApp, Injectable, inject } from 'hinojs'
+import { Cron, Interval, schedule, Timeout } from 'hinojs/schedule'
 
 @Injectable()
 class Maintenance {
@@ -4935,7 +5013,7 @@ one instance should run, ask for a lock, and give the plugin a lock that the ins
 share:
 
 ```ts
-import { Cron, redisLock, schedule } from 'hino/schedule'
+import { Cron, redisLock, schedule } from 'hinojs/schedule'
 
 @Injectable()
 export class Reports {
@@ -4970,7 +5048,7 @@ connection until it finishes.
 `Scheduler` lists jobs and runs one on demand:
 
 ```ts
-import { Scheduler } from 'hino/schedule'
+import { Scheduler } from 'hinojs/schedule'
 
 const scheduler = app.get(Scheduler)
 scheduler.jobs() // [{ name: 'Maintenance.purgeExpiredSessions', kind: 'cron', schedule: '0 3 * * *', runs, skipped, elsewhere, running, lastError }]
@@ -5019,8 +5097,8 @@ The events plugin lets one provider announce that something happened and others 
 without importing each other. It works in-process.
 
 ```ts
-import { createApp, Injectable, inject } from 'hino'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+import { createApp, Injectable, inject } from 'hinojs'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 
 export const UserCreated = createEvent<{ id: number; email: string }>('user.created')
 
@@ -5072,7 +5150,7 @@ On `app.close()`, listeners that are still running are awaited.
 instance, `broadcast` reaches the listeners of all of them:
 
 ```ts
-import { events, redisTransport } from 'hino/events'
+import { events, redisTransport } from 'hinojs/events'
 
 const app = await createApp({
   plugins: [events({ transport: redisTransport(redis) })],
@@ -5097,7 +5175,7 @@ off() // stop listening
 
 ## Limits
 
-A listener for an event of a plugin, such as `JobFailed` of `hino/queue`, is called only
+A listener for an event of a plugin, such as `JobFailed` of `hinojs/queue`, is called only
 in an app that has `events()`. Without it nothing is emitted, and nothing says so.
 
 An `emit` stays inside one process, and no event is stored: if the process stops before a
@@ -5119,12 +5197,12 @@ All the examples are described in [Examples](https://pavlovt.github.io/projects/
 URL: https://pavlovt.github.io/projects/hino/docs/queues.md
 
 A queue moves work out of the request: the handler stores a job and answers, and a
-consumer runs the job afterwards, with retries. `hino/queue` gives queues typed payloads
+consumer runs the job afterwards, with retries. `hinojs/queue` gives queues typed payloads
 and consumers the same injected services as controllers.
 
 ```ts
-import { createApp, Controller, Injectable, inject, Post } from 'hino'
-import { Consume, createQueue, type JobContext, Queues, queues } from 'hino/queue'
+import { createApp, Controller, Injectable, inject, Post } from 'hinojs'
+import { Consume, createQueue, type JobContext, Queues, queues } from 'hinojs/queue'
 import { z } from 'zod'
 
 export const Emails = createQueue('emails', z.object({ to: z.email(), template: z.string() }), {
@@ -5203,8 +5281,8 @@ attempt and the error. Listen to it to alert someone or to store the job for a r
 hand:
 
 ```ts
-import { OnEvent } from 'hino/events'
-import { type FailedJobEvent, JobFailed } from 'hino/queue'
+import { OnEvent } from 'hinojs/events'
+import { type FailedJobEvent, JobFailed } from 'hinojs/queue'
 
 @Injectable()
 class Alerts {
@@ -5230,7 +5308,7 @@ The default. Jobs live in the process's memory: right for development and tests,
 acceptable for a single process that can lose queued work on a restart.
 
 ```ts
-import { memoryQueue, queues } from 'hino/queue'
+import { memoryQueue, queues } from 'hinojs/queue'
 
 const adapter = memoryQueue()
 const app = await createTestApp({ plugins: [queues({ adapter })], providers: [Mailer] })
@@ -5249,8 +5327,8 @@ pnpm add bullmq ioredis
 ```
 
 ```ts
-import { queues } from 'hino/queue'
-import { bullmq } from 'hino/queue/bullmq'
+import { queues } from 'hinojs/queue'
+import { bullmq } from 'hinojs/queue/bullmq'
 
 queues({ adapter: bullmq({ connection: { host: 'localhost', port: 6379 } }) })
 ```
@@ -5312,9 +5390,9 @@ pnpm add ioredis
 ```
 
 ```ts
-import { createApp } from 'hino'
-import { events, redisTransport } from 'hino/events'
-import { redisLock, schedule } from 'hino/schedule'
+import { createApp } from 'hinojs'
+import { events, redisTransport } from 'hinojs/events'
+import { redisLock, schedule } from 'hinojs/schedule'
 import { Redis } from 'ioredis'
 
 const redis = new Redis(process.env.REDIS_URL!)
@@ -5342,8 +5420,8 @@ Two different apps on one Redis must not share keys or a channel:
 ## A cron job that one instance runs
 
 ```ts
-import { Injectable } from 'hino'
-import { Cron } from 'hino/schedule'
+import { Injectable } from 'hinojs'
+import { Cron } from 'hinojs/schedule'
 
 @Injectable()
 export class Reports {
@@ -5378,7 +5456,7 @@ minute.
 A lock is one function, so another store is a few lines:
 
 ```ts
-import type { LockAdapter } from 'hino/schedule'
+import type { LockAdapter } from 'hinojs/schedule'
 
 // Resolves to true for the one caller that got `name`, and to false for the others,
 // until `ttl` milliseconds have passed.
@@ -5393,8 +5471,8 @@ export const databaseLock: LockAdapter = {
 event, so that the same listeners run in every other instance:
 
 ```ts
-import { Injectable, inject } from 'hino'
-import { createEvent, EventBus, OnEvent } from 'hino/events'
+import { Injectable, inject } from 'hinojs'
+import { createEvent, EventBus, OnEvent } from 'hinojs/events'
 
 export const PriceChanged = createEvent<{ sku: string }>('price.changed')
 
@@ -5439,7 +5517,7 @@ A transport is two functions. `memoryTransport()` is the one for tests, and this
 it:
 
 ```ts
-import type { EventTransport } from 'hino/events'
+import type { EventTransport } from 'hinojs/events'
 
 export function memoryTransport(): EventTransport {
   const receivers = new Set<(message: string) => void>()
@@ -5475,8 +5553,8 @@ Two apps in one test stand for two instances. Give them one `memoryLock()` and o
 `memoryTransport()`:
 
 ```ts
-import { EventBus, events, memoryTransport } from 'hino/events'
-import { createTestApp } from 'hino/testing'
+import { EventBus, events, memoryTransport } from 'hinojs/events'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('a price change reaches every instance', async () => {
@@ -5501,11 +5579,11 @@ runs as two processes on one Redis.
 URL: https://pavlovt.github.io/projects/hino/docs/openapi.md
 
 Routes already carry their schemas, so the API description is generated, not written.
-`hino/openapi` builds an OpenAPI 3.1 document from the route table.
+`hinojs/openapi` builds an OpenAPI 3.1 document from the route table.
 
 ```ts
-import { createApp } from 'hino'
-import { openapi } from 'hino/openapi'
+import { createApp } from 'hinojs'
+import { openapi } from 'hinojs/openapi'
 
 const app = await createApp({
   controllers,
@@ -5526,7 +5604,7 @@ const app = await createApp({
 |---|---|
 | path and method | the route; `:id` becomes `{id}` |
 | path, query, header and cookie parameters | the `params`, `query`, `headers` and `cookies` schemas |
-| request body | the `body` schema |
+| request body | the `body` schema, as `application/json`. As `multipart/form-data` when the schema has a file in it (`z.file()`). Not required when the schema takes a request without a body |
 | success response | the `response` schema, with the route's status (`201` for `@Post`, or `@HttpCode`) |
 | one response for each status | the `responses` map; a `null` entry is a response without a body |
 | `400` response | added when the route validates anything |
@@ -5534,6 +5612,7 @@ const app = await createApp({
 | `415` response | added when the route has a `body` schema |
 | `403` response | added when the route has guards |
 | `401` response and `security` | added to guarded routes when you pass `security` |
+| | a status that the route declares in `responses` keeps its own schema |
 | tag | the controller's name without `Controller` |
 | `operationId` | `ControllerName_method` |
 
@@ -5574,7 +5653,7 @@ openapi({
 For what the schemas cannot say:
 
 ```ts
-import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hino/openapi'
+import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hinojs/openapi'
 
 @Controller('users')
 @ApiTags('Accounts')
@@ -5636,7 +5715,7 @@ Options: `path` (default `openapi.json`), `ui`, `middleware`, `servers`, `tags`.
 `createOpenApiDocument` returns the document, for example to write it to a file in CI:
 
 ```ts
-import { createOpenApiDocument } from 'hino/openapi'
+import { createOpenApiDocument } from 'hinojs/openapi'
 
 const document = createOpenApiDocument(app, { info: { title: 'Shop API', version: '1.0.0' } })
 writeFileSync('openapi.json', JSON.stringify(document, null, 2))
@@ -5658,7 +5737,7 @@ All the examples are described in [Examples](https://pavlovt.github.io/projects/
 
 URL: https://pavlovt.github.io/projects/hino/docs/client.md
 
-`hino/client` calls your API through the controllers' own methods. The input and result
+`hinojs/client` calls your API through the controllers' own methods. The input and result
 types come from the controller classes, so a change on the server is a compile error in
 the code that calls it. There is no code generation step for the types.
 
@@ -5673,7 +5752,7 @@ export type Api = typeof api
 
 ```ts
 // web/client.ts
-import { createClient } from 'hino/client'
+import { createClient } from 'hinojs/client'
 import type { Api } from '../server/api.js'
 import manifest from './api-manifest.json' with { type: 'json' }
 
@@ -5694,7 +5773,7 @@ the route table.
 
 ```ts
 // server/scripts/write-manifest.ts
-import { createClientManifest } from 'hino/client/manifest'
+import { createClientManifest } from 'hinojs/client/manifest'
 
 const app = await createApp({ controllers: Object.values(api), logger: false })
 writeFileSync('web/api-manifest.json', JSON.stringify(createClientManifest(app, api), null, 2))
@@ -5708,6 +5787,16 @@ With [API versions](https://pavlovt.github.io/projects/hino/docs/controllers/#ap
 version of each route: the path for path versioning, or the header to send for the other
 two kinds. A call needs nothing extra: `client.usersV2.list()` asks for version 2.
 
+A handler with several versions has one method on the client, which calls the first
+version listed. For another one, make the manifest of that version:
+
+```ts
+createClientManifest(app, api, { apiVersion: '2' })
+```
+
+It holds each handler's route of version 2 and the routes without a version, as the
+[OpenAPI document](https://pavlovt.github.io/projects/hino/docs/openapi/#api-versions) of one version does.
+
 ## Inputs
 
 A call takes the same parts as the route: `params`, `query`, `headers`, `cookies`, `body`.
@@ -5720,7 +5809,21 @@ A call takes the same parts as the route: `params`, `query`, `headers`, `cookies
 - For a handler with a hand-typed input, the declared parts are used as they are.
 
 Path parameters are encoded, arrays in `query` become repeated keys, and `body` is sent as
-JSON. `cookies` are sent as a `Cookie` header. A browser ignores that header and sends its
+JSON. A path parameter cannot be empty, or `.` or `..`, and a wildcard cannot start or end
+with `/`: the request would go to another path than the route's.
+
+**Files and forms.** A body with a `File` or a `Blob` in it is sent as
+`multipart/form-data`, since JSON has no word for a file: the field names are the
+object's, a list is one field several times, and a nested object is JSON in its field.
+
+```ts
+const upload = { body: z.object({ title: z.string(), file: z.file() }) }
+
+await client.documents.add({ body: { title: 'Plan', file: input.files[0] } })
+```
+
+`body` may also be a `FormData` or a `URLSearchParams` that you filled in yourself, on any
+route; it is sent as it is. `cookies` are sent as a `Cookie` header. A browser ignores that header and sends its
 own cookies, so in a browser leave the part out when its schema allows it, or pass the
 values only to satisfy the type.
 
@@ -5772,7 +5875,7 @@ header of a call replaces the default one of the same name, however each is writ
 Any response outside 200 to 299 throws a `ClientError`:
 
 ```ts
-import { ClientError } from 'hino/client'
+import { ClientError } from 'hinojs/client'
 
 try {
   await client.users.create({ body: { email: 'taken@example.com' } })
@@ -5815,7 +5918,7 @@ expect(await client.users.get({ params: { id: 7 } })).toMatchObject({ id: 7 })
   repository, compatible TypeScript settings.
 - Every public method of a controller appears on the client type; only routes work.
 - `@All` routes, and a second route on the same method, are not in the manifest. A route
-  with several versions is in it with the first.
+  with several versions is in it with the first, or with the one of `apiVersion`.
 - For other languages, or clients outside the repository, generate one from the
   [OpenAPI document](https://pavlovt.github.io/projects/hino/docs/openapi.md) instead.
 
@@ -5838,7 +5941,7 @@ URL: https://pavlovt.github.io/projects/hino/docs/testing.md
 every other provider. `app.request()` sends a request straight to the app.
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('invites a user', async () => {
@@ -5869,7 +5972,7 @@ created.
 
 ## A signed-in caller
 
-With [`hino/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), `signedInAs()` puts a caller in the place of the
+With [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), `signedInAs()` puts a caller in the place of the
 authenticator, so a test of a guarded route signs no token:
 
 ```ts
@@ -5882,8 +5985,25 @@ request. See [Authentication](https://pavlovt.github.io/projects/hino/docs/auth/
 
 ## One service
 
-A service is a plain class, so for a unit test create the app with only that provider and
-fakes for what it injects:
+A class with `inject()` fields cannot be made with `new UserService(fakeDb)`.
+`createService()` is that call: it makes the service with fakes for what it injects, and
+nothing else.
+
+```ts
+import { createService } from 'hinojs/testing'
+
+const users = createService(UserService, {
+  overrides: [{ provide: Database, useValue: fakeDb }],
+})
+expect(await users.find(1)).toEqual({ id: 1, name: 'Ada' })
+```
+
+What the service injects and no override replaces is the real provider, made the same way.
+There is no app: no routes, no plugins, and `onApplicationBootstrap()` is not called. The
+logger is silent. Every call makes a new service, so tests share nothing.
+
+It does not wait for anything, so a provider with an async factory needs an app, and so
+does a service that the lifecycle hooks or a plugin are part of:
 
 ```ts
 const app = await createTestApp({
@@ -5895,7 +6015,7 @@ const users = app.get(UserService)
 
 ## A typed client in tests
 
-[`hino/client`](https://pavlovt.github.io/projects/hino/docs/client.md) can call the app in-process, so requests and results in a test are
+[`hinojs/client`](https://pavlovt.github.io/projects/hino/docs/client.md) can call the app in-process, so requests and results in a test are
 checked against the controllers.
 
 ## Vitest and Vite
@@ -5905,7 +6025,7 @@ untouched, and the test fails with a syntax error. Add the plugin:
 
 ```ts
 // vitest.config.ts
-import { decorators } from 'hino/vite'
+import { decorators } from 'hinojs/vite'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({ plugins: [decorators()] })
@@ -5941,7 +6061,7 @@ your own plugin cannot use.
 ## The interface
 
 ```ts
-import type { App, Plugin } from 'hino'
+import type { App, Plugin } from 'hinojs'
 
 export function audit(options: { keep?: number } = {}): Plugin {
   return {
@@ -5980,7 +6100,7 @@ A plugin that fails in `stop` is logged, and the others still stop.
 A decorator stores a value under a key, and `setup` finds every method that has one:
 
 ```ts
-import { type Class, createMetaKey, getMembersWith, type MemberContext, type Plugin, setMemberMeta } from 'hino'
+import { type Class, createMetaKey, getMembersWith, type MemberContext, type Plugin, setMemberMeta } from 'hinojs'
 
 const AUDITED = createMetaKey<string>('audit.action')
 
@@ -6039,7 +6159,7 @@ A plugin tells the application that something happened with an event. An event i
 value that the plugin exports, not something to register:
 
 ```ts
-import { createEvent, EventBus } from 'hino/events'
+import { createEvent, EventBus } from 'hinojs/events'
 
 export const AuditRecorded = createEvent<{ action: string }>('audit.recorded')
 
@@ -6063,7 +6183,7 @@ export class AuditLog {
 
 The application listens with `@OnEvent(AuditRecorded)`. In an app without `events()` that
 listener is never called, and nothing says so: the core does not know the plugin. Say it
-in your plugin's documentation. `hino/queue` works this way with
+in your plugin's documentation. `hinojs/queue` works this way with
 [`JobFailed`](https://pavlovt.github.io/projects/hino/docs/queues/#failures).
 
 ## Middleware
@@ -6073,7 +6193,7 @@ enough:
 
 ```ts
 import type { Context, Next } from 'hono'
-import { Injectable, inject, type Middleware, type Plugin } from 'hino'
+import { Injectable, inject, type Middleware, type Plugin } from 'hinojs'
 
 @Injectable()
 export class AuditHeader implements Middleware {
@@ -6137,7 +6257,7 @@ page, is added in `setup` with `app.hono.get(path, handler)`.
 ## Testing a plugin
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 
 test('records the decorated method', async () => {
@@ -6152,9 +6272,9 @@ Test the plugin with and without the plugins it works with, such as `events()`.
 
 ## Packaging a plugin
 
-- `hino` is a **peer dependency**, not a dependency: two copies of Hino in one application
+- `hinojs` is a **peer dependency**, not a dependency: two copies of Hino in one application
   are two sets of metadata keys and two `Logger` classes, and nothing is found.
-- Use what `hino` and its subpaths export. A name that starts with `_` is internal and
+- Use what `hinojs` and its subpaths export. A name that starts with `_` is internal and
   changes without notice.
 - Compile with standard decorators (no `experimentalDecorators`), as an application does.
 - The tested example is the [plugin example](https://pavlovt.github.io/projects/hino/examples/plugin.md).
@@ -6177,7 +6297,7 @@ compile it. The repository runs one decorated class under each of these on every
 | esbuild 0.21 and later | yes | `target` below `esnext` |
 | tsx | yes | nothing |
 | SWC | yes | `jsc.transform.decoratorVersion: "2023-11"` |
-| Vitest 5, Vite 8 | with a plugin | `decorators()` from `hino/vite` |
+| Vitest 5, Vite 8 | with a plugin | `decorators()` from `hinojs/vite` |
 | Node.js running `.ts` files itself | no | use tsx, or build first |
 
 ## TypeScript
@@ -6212,7 +6332,7 @@ Oxc, the transformer in Vite 8, compiles only the legacy form of decorators. The
 compiles the standard form with esbuild first.
 
 ```ts
-import { decorators } from 'hino/vite'
+import { decorators } from 'hinojs/vite'
 
 export default defineConfig({ plugins: [decorators()] })
 ```
@@ -6223,8 +6343,8 @@ Options: `include` (a regular expression of files, by default TypeScript outside
 ## `Symbol.metadata`
 
 Decorator metadata is stored under `Symbol.metadata`, which engines do not define yet.
-Importing `hino` defines it. Because your decorated classes import their decorators from
-`hino`, this always happens before a class is defined.
+Importing `hinojs` defines it. Because your decorated classes import their decorators from
+`hinojs`, this always happens before a class is defined.
 
 ---
 
@@ -6289,6 +6409,92 @@ difference disappears.
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 Nothing is published to npm yet; the versions below mark the state of the repository.
+
+## 0.26.0
+
+The package is `hinojs` on npm, and the starter is `create-hinojs`: npm refuses the name
+`hino` as too close to existing packages.
+
+- Imports are `from 'hinojs'` and `from 'hinojs/<part>'`; a project starts with
+  `pnpm create hinojs my-app`. Entries below this one name the package as it was called then.
+- The framework is still Hino, and the texts of its errors still begin with `hino:`.
+
+## 0.25.0
+
+Found while moving a large application (brace-cms) onto Hino.
+
+- `createApp({ renderProblem })` gives the errors Hino answers the application's own shape,
+  for an API whose clients expect another body than `application/problem+json`. It is called
+  for a thrown exception, a request that fails its schemas (the `ValidationException` has
+  the issues), a guard that refuses, a body over the limit and a path with no route. The
+  exception's headers are added to the response it returns; returning nothing leaves the
+  problem document.
+- A test for controllers made in a function, one class per entry of a list: this is how
+  routes that come from data are written.
+
+## 0.24.0
+
+What the review and the second audit of the project named as missing (`REVIEW.md`,
+`AUDIT.md`).
+
+- `hino/testing`: `createService(UserService, { overrides })` makes one service for a unit
+  test, with fakes for what it injects. It is the constructor call that a class with
+  `inject()` fields cannot have: no app, no routes, no hooks.
+- `hino/auth/jwt`: `jwtAuth({ jwks: { url, algorithms } })` verifies tokens with the keys
+  that an identity provider publishes, by the token's `kid`. The keys are fetched with the
+  first token, kept for ten minutes, and fetched again for a `kid` they lack, so a rotated
+  key is found at once. `secret` and `alg` are as before.
+- `hino/client`: a body with a `File` or `Blob` in it is sent as `multipart/form-data`, and
+  `body` may be a `FormData` or a `URLSearchParams`. It was always sent as JSON.
+- `hino/openapi`: a body schema with a file in it is documented as `multipart/form-data`,
+  and a body that may be left out is not `required`.
+- `createClientManifest(app, controllers, { apiVersion })`, `tools(app, { apiVersion })` and
+  `mcp({ apiVersion })` choose the version of a handler that has several, as
+  `createOpenApiDocument()` does. Without it they take the first, as before.
+- `SECURITY.md`: how to report a vulnerability.
+- `pnpm check:pack`, also in CI: the package holds every file that `exports` names, and
+  nothing of the repository that is not for a user. `docs/banner.png`, which the README
+  shows, is in the package now.
+- `pnpm test:coverage`, also in CI, with thresholds a little under what is measured:
+  98% of lines and 91% of branches of `src`.
+
+## 0.23.1
+
+Fixes for what a second audit of the whole project found (`AUDIT.md`). Each has a test in
+`test/audit-0.23.1.test.ts`.
+
+- `hino/mcp`: a tool call without a required path argument, or with an empty one, is
+  answered with a `400`. It was sent to the path without that segment, which can be another
+  route, and one that is not a tool.
+- `hino/mcp`: the endpoint reads a body of 1 MB at most. New option `bodyLimit`, in bytes or
+  `false`. `createApp({ bodyLimit })` never covered it.
+- `hino/client`: a path parameter that is empty, or a wildcard that starts or ends with `/`
+  or has `//` in it, is refused. With no `baseUrl`, `//host/path` was a request to another
+  host, with the client's headers.
+- `hino/drizzle`: `updateMany()` and `deleteMany()` refuse a filter with an empty object in
+  it, such as `{ status: {} }`. Drizzle leaves such a condition out, so every row matched.
+- `hino/drizzle`: `paginate({ limit })` and `batches({ size })` take a whole number from 1.
+  Zero and negative numbers returned nothing, without an error.
+- A field named `status`, `type` or `title` in an exception's object no longer replaces the
+  problem's own, so `new BadRequestException({ status: 200 })` is a `400` again. A
+  `Content-Type` among an exception's headers no longer makes two content types.
+- `hino/better-auth`: an `APIError` with a `5xx` status is left to the application, which
+  logs it and answers a `500` without the message. The cookie of a renewed session is sent
+  also with a `Response` that the handler made itself, and with the answer to an error.
+- `hino/node`: the timer that ends the process after a signal is cleared when the shutdown
+  ends, and it leaves the app `closeTimeout` milliseconds to close (new option, default
+  10000) where it left two seconds.
+- `ConsoleLogger` does not throw for a field with a getter or a `toJSON` that throws, and
+  writes only an object's own fields.
+- The single `/health` endpoint answers `503` with `closing` once the shutdown began, as
+  `/health/ready` does.
+- `hino/queue`: in the memory adapter a job's id belongs to its queue, a job without an id
+  never gets one that is taken, and `close()` frees the ids of delayed jobs. Jobs were
+  dropped without a word.
+- `hino/schedule`: `@Interval()` and `@Timeout()` refuse a time that a timer cannot keep:
+  under 1 ms, not a number, or over 2147483647 ms, which Node runs after 1 ms.
+- `hino/openapi`: a `400`, `401`, `403`, `413` or `415` that the route declares in
+  `responses` keeps its schema.
 
 ## 0.23.0
 
@@ -6723,14 +6929,14 @@ For an app that runs as more than one instance. New guide:
 
 # Example: auth-jwt
 
-Sign-in with JSON Web Tokens: jwtAuth() of hino/auth/jwt reads the token, and the guards SignedIn and RolesGuard of hino/auth decide.
+Sign-in with JSON Web Tokens: jwtAuth() of hinojs/auth/jwt reads the token, and the guards SignedIn and RolesGuard of hinojs/auth decide.
 
 ## examples/auth-jwt/app.ts
 
 ```ts
 /**
- * Sign-in with JSON Web Tokens: `jwtAuth()` of `hino/auth/jwt` reads the token, and the
- * guards `SignedIn` and `RolesGuard` of `hino/auth` decide.
+ * Sign-in with JSON Web Tokens: `jwtAuth()` of `hinojs/auth/jwt` reads the token, and the
+ * guards `SignedIn` and `RolesGuard` of `hinojs/auth` decide.
  *
  * Guides: docs/auth.md, docs/guards.md
  *
@@ -6751,9 +6957,9 @@ import {
   Public,
   Roles,
   UnauthorizedException,
-} from 'hino'
-import { callerKey, RolesGuard, SignedIn } from 'hino/auth'
-import { jwtAuth } from 'hino/auth/jwt'
+} from 'hinojs'
+import { callerKey, RolesGuard, SignedIn } from 'hinojs/auth'
+import { jwtAuth } from 'hinojs/auth/jwt'
 import type { Context } from 'hono'
 import { sign } from 'hono/jwt'
 import { z } from 'zod'
@@ -6820,7 +7026,7 @@ export const buildApp = () => createApp(options)
 ## examples/auth-jwt/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -6829,8 +7035,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/auth-jwt/app.test.ts
 
 ```ts
-import { signedInAs } from 'hino/auth'
-import { createTestApp } from 'hino/testing'
+import { signedInAs } from 'hinojs/auth'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, options } from './app.js'
 
@@ -6945,8 +7151,8 @@ import {
   Post,
   Public,
   UnauthorizedException,
-} from 'hino'
-import { openapi } from 'hino/openapi'
+} from 'hinojs'
+import { openapi } from 'hinojs/openapi'
 import { requestId } from 'hono/request-id'
 import { z } from 'zod'
 
@@ -7078,7 +7284,7 @@ export const buildApp = (extra: Partial<AppOptions> = {}) => createApp({ ...opti
 ## examples/basic-api/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp, Env } from './app.js'
 
 const app = await buildApp()
@@ -7088,7 +7294,7 @@ await listen(app, { port: app.get(Env).PORT })
 ## examples/basic-api/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, options } from './app.js'
 
@@ -7152,14 +7358,14 @@ Sign-in with better-auth, as a small project: accounts, a user's own notes and a
  * Guides: docs/better-auth.md, docs/auth.md, docs/repositories.md. The files: README.md.
  *
  * Not like Nest: no Passport, no strategy class, no `AuthModule.forRoot()` and no
- * `@Session()` parameter. `betterAuthPlugin()` of `hino/better-auth` serves better-auth's
- * routes and reads the session for the guards of `hino/auth`. better-auth's configuration
+ * `@Session()` parameter. `betterAuthPlugin()` of `hinojs/better-auth` serves better-auth's
+ * routes and reads the session for the guards of `hinojs/auth`. better-auth's configuration
  * stays a plain `betterAuth()` call, in auth.ts.
  */
-import { type AppOptions, Controller, createApp, Get, type Input, inject, Public } from 'hino'
-import { Auth, RolesGuard, SignedIn } from 'hino/auth'
-import { betterAuthPlugin } from 'hino/better-auth'
-import { databaseErrors } from 'hino/drizzle'
+import { type AppOptions, Controller, createApp, Get, type Input, inject, Public } from 'hinojs'
+import { Auth, RolesGuard, SignedIn } from 'hinojs/auth'
+import { betterAuthPlugin } from 'hinojs/better-auth'
+import { databaseErrors } from 'hinojs/drizzle'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { AdminController, User } from './admin.js'
@@ -7221,7 +7427,7 @@ export const buildApp = () => createApp(options)
 ## examples/better-auth/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL must be set, and `drizzle-kit migrate`
@@ -7234,10 +7440,10 @@ await listen(await buildApp(), { port: 3000 })
 ```ts
 import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
-import type { App } from 'hino'
-import { signedInAs } from 'hino/auth'
-import { testDatabase } from 'hino/drizzle'
-import { createTestApp } from 'hino/testing'
+import type { App } from 'hinojs'
+import { signedInAs } from 'hinojs/auth'
+import { testDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { options } from './app.js'
 import { Env } from './config.js'
@@ -7455,7 +7661,7 @@ test('signedInAs() is a session without a sign-up', async () => {
 ```ts
 // For admins only. The routes call better-auth's own endpoints, as the caller.
 import { createSelectSchema } from 'drizzle-orm/zod'
-import { Controller, Get, HttpCode, type Input, inject, Post, Roles } from 'hino'
+import { Controller, Get, HttpCode, type Input, inject, Post, Roles } from 'hinojs'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { NoteService } from './notes.js'
@@ -7642,7 +7848,7 @@ export type AuthInstance = ReturnType<typeof makeAuth>
 
 ```ts
 // The environment, checked at boot: a missing or short value stops the application there.
-import { createConfig } from 'hino'
+import { createConfig } from 'hinojs'
 import { z } from 'zod'
 
 export const Env = createConfig(
@@ -7663,8 +7869,8 @@ export const Env = createConfig(
 // One call makes the `Database` provider and the `Repository` base class. better-auth gets
 // the same connection: see session.ts.
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { inject } from 'hino'
-import { defineDatabase } from 'hino/drizzle'
+import { inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
 import { Env } from './config.js'
 import { relations } from './schema.js'
 
@@ -7703,7 +7909,7 @@ import {
   inject,
   NotFoundException,
   Post,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { Repository } from './database.js'
@@ -7793,7 +7999,7 @@ export const relations = {
 ```ts
 // The two names that the application's code uses of better-auth, with the types of this
 // application's instance. The plugin itself is listed in app.ts.
-import { betterAuthToken, sessionKey } from 'hino/better-auth'
+import { betterAuthToken, sessionKey } from 'hinojs/better-auth'
 import type { AuthInstance } from './auth.js'
 
 /**
@@ -7835,9 +8041,9 @@ import {
   type Input,
   NotFoundException,
   Post,
-} from 'hino'
-import { type ClientOptions, createClient } from 'hino/client'
-import { createClientManifest } from 'hino/client/manifest'
+} from 'hinojs'
+import { type ClientOptions, createClient } from 'hinojs/client'
+import { createClientManifest } from 'hinojs/client/manifest'
 import { z } from 'zod'
 
 const Todo = z.object({ id: z.number(), title: z.string(), done: z.boolean() })
@@ -7893,7 +8099,7 @@ export const clientFor = (app: App, clientOptions: ClientOptions = {}) =>
 ## examples/client/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -7902,8 +8108,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/client/app.test.ts
 
 ```ts
-import { ClientError } from 'hino/client'
-import { createTestApp } from 'hino/testing'
+import { ClientError } from 'hinojs/client'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { clientFor, manifestOf, options } from './app.js'
 
@@ -7967,7 +8173,7 @@ Configuration: environment variables checked against a schema at boot, then inje
  * with a type you promise by hand. `createConfig(schema)` returns a token; `inject(Env)`
  * gives the validated object, and a wrong variable stops the boot with every problem listed.
  */
-import { type AppOptions, Controller, createApp, createConfig, Get, Injectable, inject } from 'hino'
+import { type AppOptions, Controller, createApp, createConfig, Get, Injectable, inject } from 'hinojs'
 import { z } from 'zod'
 
 export const EnvSchema = z.object({
@@ -8008,8 +8214,8 @@ export const buildApp = () => createApp(options)
 ## examples/config/main.ts
 
 ```ts
-import { parseConfig } from 'hino'
-import { listen } from 'hino/node'
+import { parseConfig } from 'hinojs'
+import { listen } from 'hinojs/node'
 import { buildApp, EnvSchema } from './app.js'
 
 // Start it with: PUBLIC_URL=http://localhost:3000 pnpm tsx examples/config/main.ts
@@ -8023,8 +8229,8 @@ await listen(app, { port: parseConfig(EnvSchema).PORT })
 ## examples/config/app.test.ts
 
 ```ts
-import { ConfigError, parseConfig } from 'hino'
-import { createTestApp } from 'hino/testing'
+import { ConfigError, parseConfig } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, EnvSchema, options } from './app.js'
 
@@ -8098,7 +8304,7 @@ import {
   Post,
   Put,
   Redirect,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 
 interface Note {
@@ -8190,7 +8396,7 @@ export const buildApp = () => createApp(options)
 ## examples/controllers/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -8199,7 +8405,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/controllers/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 
@@ -8280,7 +8486,7 @@ import {
   inject,
   injectAll,
   Scope,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 // A class is its own token. Nothing registers it: it is created when something injects it.
@@ -8388,7 +8594,7 @@ export const buildApp = () => createApp(options)
 ## examples/dependency-injection/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -8397,7 +8603,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/dependency-injection/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { CHANNELS, Clock, Greeter, History, Mailer, NOTIFIER, options, STARTED_AT } from './app.js'
 
@@ -8468,7 +8674,7 @@ import {
   inject,
   NotFoundException,
   Post,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 import { Database } from './database.js'
 import { notes, users } from './schema.js'
@@ -8574,7 +8780,7 @@ export const buildApp = () => createApp(options)
 ## examples/drizzle/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL must be set, and `drizzle-kit migrate` must have run: see README.md.
@@ -8589,8 +8795,8 @@ import { PGlite } from '@electric-sql/pglite'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
-import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hino'
-import { createTestApp } from 'hino/testing'
+import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { options } from './app.js'
 import { Database } from './database.js'
@@ -8680,7 +8886,7 @@ test('the health endpoint asks the database, and close() closes it', async () =>
 // that a test can put another one in its place.
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hino'
+import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hinojs'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -8781,7 +8987,7 @@ import {
   NotFoundException,
   Post,
   UnprocessableEntityException,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 // Services throw errors that say what went wrong in their own terms. They know no HTTP.
@@ -8864,7 +9070,7 @@ export const buildApp = () => createApp(options)
 ## examples/errors/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -8873,7 +9079,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/errors/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 
@@ -8940,8 +9146,8 @@ Events: one provider says that something happened, others react, and neither imp
  * listener accepts. `emit` returns a promise for all listeners. For work that must
  * survive a restart, use a queue (examples/queues).
  */
-import { type AppOptions, Controller, createApp, Injectable, type Input, inject, Post } from 'hino'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+import { type AppOptions, Controller, createApp, Injectable, type Input, inject, Post } from 'hinojs'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import { z } from 'zod'
 
 interface User {
@@ -9011,7 +9217,7 @@ export const buildApp = () => createApp(options)
 ## examples/events/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -9020,8 +9226,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/events/app.test.ts
 
 ```ts
-import { EventBus } from 'hino/events'
-import { createTestApp } from 'hino/testing'
+import { EventBus } from 'hinojs/events'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Statistics, UserCreated, WelcomeMailer } from './app.js'
 
@@ -9096,7 +9302,7 @@ import {
   ROLES_KEY,
   Roles,
   UnauthorizedException,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 
 interface User {
@@ -9176,7 +9382,7 @@ export const buildApp = () => createApp(options)
 ## examples/guards/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -9185,7 +9391,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/guards/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { AuthGuard, options, RolesGuard } from './app.js'
 
@@ -9237,9 +9443,9 @@ More than one instance of the app: a cron job that one of them runs, and an even
  * the instances share is given to the two plugins: `memoryLock()` and `memoryTransport()`
  * here and in tests, `redisLock(redis)` and `redisTransport(redis)` in production.
  */
-import { type AppOptions, Controller, createApp, Delete, Get, Injectable, type Input, inject } from 'hino'
-import { createEvent, EventBus, type EventTransport, events, OnEvent } from 'hino/events'
-import { Cron, type LockAdapter, schedule } from 'hino/schedule'
+import { type AppOptions, Controller, createApp, Delete, Get, Injectable, type Input, inject } from 'hinojs'
+import { createEvent, EventBus, type EventTransport, events, OnEvent } from 'hinojs/events'
+import { Cron, type LockAdapter, schedule } from 'hinojs/schedule'
 import { z } from 'zod'
 
 export const PriceChanged = createEvent<{ sku: string }>('price.changed')
@@ -9316,10 +9522,10 @@ export const buildApp = (shared?: Shared) => createApp(options(shared))
 ## examples/instances/main.ts
 
 ```ts
-import { createApp } from 'hino'
-import { redisTransport } from 'hino/events'
-import { listen } from 'hino/node'
-import { redisLock } from 'hino/schedule'
+import { createApp } from 'hinojs'
+import { redisTransport } from 'hinojs/events'
+import { listen } from 'hinojs/node'
+import { redisLock } from 'hinojs/schedule'
 import { Redis } from 'ioredis'
 import { options } from './app.js'
 
@@ -9341,9 +9547,9 @@ await listen(app, { port: Number(process.env.PORT ?? 3000) })
 ## examples/instances/app.test.ts
 
 ```ts
-import { memoryTransport } from 'hino/events'
-import { memoryLock, Scheduler } from 'hino/schedule'
-import { createTestApp } from 'hino/testing'
+import { memoryTransport } from 'hinojs/events'
+import { memoryLock, Scheduler } from 'hinojs/schedule'
+import { createTestApp } from 'hinojs/testing'
 import { afterEach, expect, test, vi } from 'vitest'
 import { options, PriceCache, Reports } from './app.js'
 
@@ -9406,11 +9612,11 @@ Scheduled jobs: methods that run on a clock, with the same injected services as 
  * Guide: docs/jobs.md
  *
  * Not like Nest: no `ScheduleModule.forRoot()` and no `SchedulerRegistry`. The decorators
- * have Nest's names but come from `hino/schedule`; `schedule()` is a plugin of `createApp`,
+ * have Nest's names but come from `hinojs/schedule`; `schedule()` is a plugin of `createApp`,
  * and `Scheduler` lists the jobs and runs one by name. Install `croner` for `@Cron`.
  */
-import { type AppOptions, Controller, createApp, Get, Injectable, inject } from 'hino'
-import { Cron, Interval, Scheduler, schedule, Timeout } from 'hino/schedule'
+import { type AppOptions, Controller, createApp, Get, Injectable, inject } from 'hinojs'
+import { Cron, Interval, Scheduler, schedule, Timeout } from 'hinojs/schedule'
 
 @Injectable()
 export class Sessions {
@@ -9481,7 +9687,7 @@ export const buildApp = () => createApp(options)
 ## examples/jobs/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -9490,8 +9696,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/jobs/app.test.ts
 
 ```ts
-import { Scheduler } from 'hino/schedule'
-import { createTestApp } from 'hino/testing'
+import { Scheduler } from 'hinojs/schedule'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Rates, Sessions } from './app.js'
 
@@ -9550,7 +9756,7 @@ import {
   Logger,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
-} from 'hino'
+} from 'hinojs'
 import type { Context } from 'hono'
 import { requestId } from 'hono/request-id'
 
@@ -9623,7 +9829,7 @@ export const buildApp = () => createApp(options)
 ## examples/lifecycle/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // On SIGTERM or SIGINT, listen() first makes GET /health/ready answer 503 and waits
@@ -9636,8 +9842,8 @@ await listen(await buildApp(), { port: 3000, shutdownDelay: 5_000, shutdownTimeo
 ## examples/lifecycle/app.test.ts
 
 ```ts
-import { type LogFields, Logger } from 'hino'
-import { createTestApp } from 'hino/testing'
+import { type LogFields, Logger } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Cache, Database, options } from './app.js'
 
@@ -9743,8 +9949,8 @@ import {
   Post,
   UnauthorizedException,
   UseGuards,
-} from 'hino'
-import { mcp, Tool } from 'hino/mcp'
+} from 'hinojs'
+import { mcp, Tool } from 'hinojs/mcp'
 import type { Context } from 'hono'
 import { z } from 'zod'
 
@@ -9873,7 +10079,7 @@ export const buildApp = () => createApp(options)
 ## examples/mcp/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // The endpoint is http://localhost:3000/mcp. Give that address to an MCP client.
@@ -9885,9 +10091,9 @@ await listen(await buildApp(), { port: 3000 })
 ```ts
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import type { App } from 'hino'
-import { tools } from 'hino/mcp'
-import { createTestApp } from 'hino/testing'
+import type { App } from 'hinojs'
+import { tools } from 'hinojs/mcp'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 
@@ -10005,7 +10211,7 @@ import {
   type Middleware,
   Post,
   Use,
-} from 'hino'
+} from 'hinojs'
 import type { Context, Next } from 'hono'
 import { cors } from 'hono/cors'
 import { etag } from 'hono/etag'
@@ -10058,7 +10264,7 @@ export const buildApp = () => createApp(options)
 ## examples/middleware/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -10067,7 +10273,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/middleware/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { AuditLog, options } from './app.js'
 
@@ -10126,7 +10332,7 @@ OpenAPI: the API description is generated from the routes' schemas, with a Swagg
  *
  * Not like Nest: no `SwaggerModule.setup()`, no `DocumentBuilder`, and no `@ApiProperty()`
  * on DTO classes. The schemas a route already has are the description. The `@Api...`
- * decorators only add what a schema cannot say. They come from `hino/openapi`.
+ * decorators only add what a schema cannot say. They come from `hinojs/openapi`.
  */
 import {
   type AppOptions,
@@ -10139,8 +10345,8 @@ import {
   Post,
   Public,
   UseGuards,
-} from 'hino'
-import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags, openapi } from 'hino/openapi'
+} from 'hinojs'
+import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags, openapi } from 'hinojs/openapi'
 import { z } from 'zod'
 
 // `.meta({ id })` gives a schema a name, so the document has it once under components.
@@ -10214,7 +10420,7 @@ export const buildApp = () => createApp(options)
 ## examples/openapi/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -10223,7 +10429,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/openapi/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 
@@ -10292,8 +10498,8 @@ import {
   NotFoundException,
   type Plugin,
   setMemberMeta,
-} from 'hino'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+} from 'hinojs'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import type { Context, Next } from 'hono'
 
 // ---- The plugin. In a package of its own these would be the exports. ----
@@ -10433,7 +10639,7 @@ export const buildApp = () => createApp(options)
 ## examples/plugin/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // Try: curl localhost:3000/accounts/7/close, then curl localhost:3000/audit
@@ -10443,7 +10649,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/plugin/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { AccountController, AuditLog, audit, Notifier, options } from './app.js'
 
@@ -10506,10 +10712,19 @@ Queues: the handler stores a job and answers, and a consumer runs the job afterw
  * Not like Nest: no `BullModule.registerQueue()`, no `@InjectQueue('emails')`, no
  * `@Processor` class with `@Process` methods. A queue is a typed constant from
  * `createQueue`; `Queues.add` stores a job and `@Consume(queue)` on a method runs it. The
- * default adapter keeps jobs in memory; `hino/queue/bullmq` keeps them in Redis.
+ * default adapter keeps jobs in memory; `hinojs/queue/bullmq` keeps them in Redis.
  */
-import { type AppOptions, Controller, createApp, HttpCode, Injectable, type Input, inject, Post } from 'hino'
-import { Consume, createQueue, type JobContext, Queues, queues, UnrecoverableJobError } from 'hino/queue'
+import {
+  type AppOptions,
+  Controller,
+  createApp,
+  HttpCode,
+  Injectable,
+  type Input,
+  inject,
+  Post,
+} from 'hinojs'
+import { Consume, createQueue, type JobContext, Queues, queues, UnrecoverableJobError } from 'hinojs/queue'
 import { z } from 'zod'
 
 const Email = z.object({ to: z.email(), template: z.enum(['invite', 'receipt']) })
@@ -10569,7 +10784,7 @@ export const buildApp = () => createApp(options)
 ## examples/queues/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -10578,8 +10793,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/queues/app.test.ts
 
 ```ts
-import { memoryQueue, queues } from 'hino/queue'
-import { createTestApp } from 'hino/testing'
+import { memoryQueue, queues } from 'hinojs/queue'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Smtp } from './app.js'
 
@@ -10627,13 +10842,13 @@ test('a failed attempt is tried again, and an unrecoverable job is not', async (
 
 # Example: repository
 
-Repositories: hino/drizzle, a layer over Drizzle. A service extends Repository('users') and has findMany, getById, insert, paginate and the rest for that table, a transaction reaches every repository without a tx argument, and the database's errors and a page have a contract. A note has a version, so two edits of it cannot undo each other.
+Repositories: hinojs/drizzle, a layer over Drizzle. A service extends Repository('users') and has findMany, getById, insert, paginate and the rest for that table, a transaction reaches every repository without a tx argument, and the database's errors and a page have a contract. A note has a version, so two edits of it cannot undo each other.
 
 ## examples/repository/app.ts
 
 ```ts
 /**
- * Repositories: `hino/drizzle`, a layer over Drizzle. A service extends `Repository('users')`
+ * Repositories: `hinojs/drizzle`, a layer over Drizzle. A service extends `Repository('users')`
  * and has `findMany`, `getById`, `insert`, `paginate` and the rest for that table, a
  * transaction reaches every repository without a `tx` argument, and the database's errors
  * and a page have a contract. A note has a version, so two edits of it cannot undo each other.
@@ -10657,10 +10872,10 @@ import {
   NotFoundException,
   Patch,
   Post,
-} from 'hino'
-import { databaseErrors } from 'hino/drizzle'
-import { pageOf, pageQuery } from 'hino/drizzle/zod'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+} from 'hinojs'
+import { databaseErrors } from 'hinojs/drizzle'
+import { pageOf, pageQuery } from 'hinojs/drizzle/zod'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import { z } from 'zod'
 import { Repository } from './database.js'
 import { notes, users } from './schema.js'
@@ -10792,7 +11007,7 @@ export const buildApp = () => createApp(options)
 ## examples/repository/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL must be set, and `drizzle-kit migrate` must have run: see README.md.
@@ -10803,8 +11018,8 @@ await listen(await buildApp(), { port: 3000 })
 
 ```ts
 import { fileURLToPath } from 'node:url'
-import { testDatabase } from 'hino/drizzle'
-import { createTestApp } from 'hino/testing'
+import { testDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { Mailer, NoteService, options, UserService } from './app.js'
 import { Database } from './database.js'
@@ -10915,8 +11130,8 @@ test('the health endpoint asks the database', async () => {
 // One call makes the `Database` provider and the `Repository` base class, with the types of
 // the schema bound once. `Database` has the health check, the shutdown and `transaction()`.
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, inject } from 'hino'
-import { defineDatabase } from 'hino/drizzle'
+import { createConfig, inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -11010,8 +11225,8 @@ import {
   NotFoundException,
   Post,
   Render,
-} from 'hino'
-import { braceml } from 'hino/braceml'
+} from 'hinojs'
+import { braceml } from 'hinojs/braceml'
 import type { Context } from 'hono'
 import { z } from 'zod'
 
@@ -11114,7 +11329,7 @@ export const buildApp = () => createApp(options)
 ## examples/site/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -11123,7 +11338,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/site/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Articles, options } from './app.js'
 
@@ -11215,7 +11430,7 @@ import {
   Post,
   Sse,
   sse,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 @Injectable()
@@ -11281,7 +11496,7 @@ export const buildApp = () => createApp(options)
 ## examples/streaming/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -11290,7 +11505,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/streaming/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Writer } from './app.js'
 
@@ -11364,7 +11579,7 @@ import {
   type Input,
   inject,
   Post,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 export const Env = createConfig(z.object({ INVITE_FROM: z.email() }), { name: 'environment' })
@@ -11417,7 +11632,7 @@ export const buildApp = () => createApp(options)
 ## examples/testing/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -11426,8 +11641,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/testing/app.test.ts
 
 ```ts
-import type { Provider } from 'hino'
-import { createTestApp } from 'hino/testing'
+import type { Provider } from 'hinojs'
+import { createService, createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { Env, InviteService, Mailer, NOW, options } from './app.js'
 
@@ -11473,13 +11688,25 @@ test('POST /invites refuses a body that is not an email', async () => {
   expect(sent).toEqual([])
 })
 
-// 2. One service, without HTTP: an app with only that provider, and app.get() to reach it.
+// 2. One service, without HTTP and without an app: the service and what it injects.
 test('InviteService sets the expiry one day ahead', async () => {
+  const { sent, overrides } = fakes()
+  const invites = createService(InviteService, { overrides })
+
+  const invitation = await invites.invite('bob@example.com')
+  expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
+  expect(sent).toEqual([{ from: 'team@example.com', to: 'bob@example.com' }])
+})
+
+// 3. The same through an app with only that provider, for a service that needs the boot:
+// lifecycle hooks, a plugin, or a provider with an async factory.
+test('InviteService in an app of its own', async () => {
   const { overrides } = fakes()
   const app = await createTestApp({ providers: [InviteService], overrides })
 
   const invitation = await app.get(InviteService).invite('bob@example.com')
   expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
+  await app.close()
 })
 ```
 
@@ -11514,7 +11741,7 @@ import {
   inject,
   Post,
   reply,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 
 const Task = z.object({
@@ -11614,7 +11841,7 @@ export const buildApp = () => createApp(options)
 ## examples/validation/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -11623,7 +11850,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/validation/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 
@@ -11728,7 +11955,7 @@ import {
   inject,
   Version,
   type Versioning,
-} from 'hino'
+} from 'hinojs'
 
 @Injectable()
 export class UserStore {
@@ -11786,7 +12013,7 @@ export const buildApp = (versioning: Versioning = { type: 'path' }) => createApp
 ## examples/versioning/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // Try: curl localhost:3000/v1/users, then curl localhost:3000/v2/users
@@ -11796,7 +12023,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/versioning/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 

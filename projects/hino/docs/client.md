@@ -1,6 +1,6 @@
 # Typed client
 
-`hino/client` calls your API through the controllers' own methods. The input and result
+`hinojs/client` calls your API through the controllers' own methods. The input and result
 types come from the controller classes, so a change on the server is a compile error in
 the code that calls it. There is no code generation step for the types.
 
@@ -15,7 +15,7 @@ export type Api = typeof api
 
 ```ts
 // web/client.ts
-import { createClient } from 'hino/client'
+import { createClient } from 'hinojs/client'
 import type { Api } from '../server/api.js'
 import manifest from './api-manifest.json' with { type: 'json' }
 
@@ -36,7 +36,7 @@ the route table.
 
 ```ts
 // server/scripts/write-manifest.ts
-import { createClientManifest } from 'hino/client/manifest'
+import { createClientManifest } from 'hinojs/client/manifest'
 
 const app = await createApp({ controllers: Object.values(api), logger: false })
 writeFileSync('web/api-manifest.json', JSON.stringify(createClientManifest(app, api), null, 2))
@@ -50,6 +50,16 @@ With [API versions](controllers.md#api-versions) the manifest also holds what se
 version of each route: the path for path versioning, or the header to send for the other
 two kinds. A call needs nothing extra: `client.usersV2.list()` asks for version 2.
 
+A handler with several versions has one method on the client, which calls the first
+version listed. For another one, make the manifest of that version:
+
+```ts
+createClientManifest(app, api, { apiVersion: '2' })
+```
+
+It holds each handler's route of version 2 and the routes without a version, as the
+[OpenAPI document](openapi.md#api-versions) of one version does.
+
 ## Inputs
 
 A call takes the same parts as the route: `params`, `query`, `headers`, `cookies`, `body`.
@@ -62,7 +72,21 @@ A call takes the same parts as the route: `params`, `query`, `headers`, `cookies
 - For a handler with a hand-typed input, the declared parts are used as they are.
 
 Path parameters are encoded, arrays in `query` become repeated keys, and `body` is sent as
-JSON. `cookies` are sent as a `Cookie` header. A browser ignores that header and sends its
+JSON. A path parameter cannot be empty, or `.` or `..`, and a wildcard cannot start or end
+with `/`: the request would go to another path than the route's.
+
+**Files and forms.** A body with a `File` or a `Blob` in it is sent as
+`multipart/form-data`, since JSON has no word for a file: the field names are the
+object's, a list is one field several times, and a nested object is JSON in its field.
+
+```ts
+const upload = { body: z.object({ title: z.string(), file: z.file() }) }
+
+await client.documents.add({ body: { title: 'Plan', file: input.files[0] } })
+```
+
+`body` may also be a `FormData` or a `URLSearchParams` that you filled in yourself, on any
+route; it is sent as it is. `cookies` are sent as a `Cookie` header. A browser ignores that header and sends its
 own cookies, so in a browser leave the part out when its schema allows it, or pass the
 values only to satisfy the type.
 
@@ -114,7 +138,7 @@ header of a call replaces the default one of the same name, however each is writ
 Any response outside 200 to 299 throws a `ClientError`:
 
 ```ts
-import { ClientError } from 'hino/client'
+import { ClientError } from 'hinojs/client'
 
 try {
   await client.users.create({ body: { email: 'taken@example.com' } })
@@ -157,7 +181,7 @@ expect(await client.users.get({ params: { id: 7 } })).toMatchObject({ id: 7 })
   repository, compatible TypeScript settings.
 - Every public method of a controller appears on the client type; only routes work.
 - `@All` routes, and a second route on the same method, are not in the manifest. A route
-  with several versions is in it with the first.
+  with several versions is in it with the first, or with the one of `apiVersion`.
 - For other languages, or clients outside the repository, generate one from the
   [OpenAPI document](openapi.md) instead.
 

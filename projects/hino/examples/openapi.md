@@ -13,7 +13,7 @@ OpenAPI: the API description is generated from the routes' schemas, with a Swagg
  *
  * Not like Nest: no `SwaggerModule.setup()`, no `DocumentBuilder`, and no `@ApiProperty()`
  * on DTO classes. The schemas a route already has are the description. The `@Api...`
- * decorators only add what a schema cannot say. They come from `hino/openapi`.
+ * decorators only add what a schema cannot say. They come from `hinojs/openapi`.
  */
 import {
   type AppOptions,
@@ -26,8 +26,8 @@ import {
   Post,
   Public,
   UseGuards,
-} from 'hino'
-import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags, openapi } from 'hino/openapi'
+} from 'hinojs'
+import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags, openapi } from 'hinojs/openapi'
 import { z } from 'zod'
 
 // `.meta({ id })` gives a schema a name, so the document has it once under components.
@@ -101,7 +101,7 @@ export const buildApp = () => createApp(options)
 ## examples/openapi/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -110,7 +110,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/openapi/app.test.ts
 
 ```ts
-import { createTestApp } from 'hino/testing'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options } from './app.js'
 

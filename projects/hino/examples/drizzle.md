@@ -29,7 +29,7 @@ import {
   inject,
   NotFoundException,
   Post,
-} from 'hino'
+} from 'hinojs'
 import { z } from 'zod'
 import { Database } from './database.js'
 import { notes, users } from './schema.js'
@@ -135,7 +135,7 @@ export const buildApp = () => createApp(options)
 ## examples/drizzle/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 // DATABASE_URL must be set, and `drizzle-kit migrate` must have run: see README.md.
@@ -150,8 +150,8 @@ import { PGlite } from '@electric-sql/pglite'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
-import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hino'
-import { createTestApp } from 'hino/testing'
+import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hinojs'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
 import { options } from './app.js'
 import { Database } from './database.js'
@@ -241,7 +241,7 @@ test('the health endpoint asks the database, and close() closes it', async () =>
 // that a test can put another one in its place.
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hino'
+import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hinojs'
 import { z } from 'zod'
 import { relations } from './schema.js'
 

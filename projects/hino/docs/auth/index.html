@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Authentication: who the caller is · Hino · pavlovt</title>
-<meta name="description" content="Hino Authentication: who the caller is: hino/auth answers one question, &quot;who sent this request?&quot;, and has the two guards that use the answer. It stores no users, checks no passwords and issues no…">
+<meta name="description" content="Hino Authentication: who the caller is: hinojs/auth answers one question, &quot;who sent this request?&quot;, and has the two guards that use the answer. It stores no users, checks no passwords and issues…">
 <link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/auth/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Authentication: who the caller is · Hino · pavlovt">
-<meta property="og:description" content="Hino Authentication: who the caller is: hino/auth answers one question, &quot;who sent this request?&quot;, and has the two guards that use the answer. It stores no users, checks no passwords and issues no…">
+<meta property="og:description" content="Hino Authentication: who the caller is: hinojs/auth answers one question, &quot;who sent this request?&quot;, and has the two guards that use the answer. It stores no users, checks no passwords and issues…">
 <meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/auth/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -131,7 +131,7 @@
 </nav>
 <main>
 <h1 id="authentication-who-the-caller-is">Authentication: who the caller is</h1>
-<p><code>hino/auth</code> answers one question, &quot;who sent this request?&quot;, and has the two guards that
+<p><code>hinojs/auth</code> answers one question, &quot;who sent this request?&quot;, and has the two guards that
 use the answer. It stores no users, checks no passwords and issues no tokens: an
 <strong>authenticator</strong> is the place where a token check, or a library that keeps users, comes in.</p>
 <div class="table-scroll"><table>
@@ -165,7 +165,7 @@ use the answer. It stores no users, checks no passwords and issues no tokens: an
 <p><a href="../guards/">Guards and access rules</a> explains guards, <code>@Public()</code>, <code>@Roles()</code> and
 <code>requireGuards</code>, which this builds on.</p>
 <h2 id="json-web-tokens">JSON Web Tokens</h2>
-<p><code>jwtAuth()</code> from <code>hino/auth/jwt</code> is an authenticator over Hono&#39;s own <code>verify()</code>. The caller
+<p><code>jwtAuth()</code> from <code>hinojs/auth/jwt</code> is an authenticator over Hono&#39;s own <code>verify()</code>. The caller
 is the token&#39;s payload.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Context } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hono'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { sign } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hono/jwt'</span></span>
@@ -248,6 +248,64 @@ a <code>401</code> with <code>WWW-Authenticate: Bearer</code> on a guarded route
 login route, as above.</li>
 </ul>
 <p>The <a href="../../examples/auth-jwt.md">auth-jwt example</a> is this as a tested app.</p>
+<h3 id="tokens-of-an-identity-provider">Tokens of an identity provider</h3>
+<p>A provider such as Auth0, Clerk, Cognito, Keycloak or Entra ID signs its tokens with a
+private key and publishes the public ones as a JWKS, a list of keys that each have a
+<code>kid</code>. Give <code>jwks</code> in the place of <code>secret</code> and <code>alg</code>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">jwtAuth</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Claims</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>({</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  jwks: {</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">    url</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> inject</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Env).</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">JWKS_URL</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// https://issuer.example/.well-known/jwks.json</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    algorithms: [</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'RS256'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  verify: { iss: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'https://issuer.example/'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, aud: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'my-api'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  roles</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">claims</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> claims.roles,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>The key is the one with the token&#39;s <code>kid</code>. The keys are fetched with the first token, not
+at boot, and kept for ten minutes. A <code>kid</code> that the list does not have fetches it again, so
+a key that the provider rotated in is found at once.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th><code>jwks</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>url</code></td>
+<td>where the keys are published. A function runs once at boot and can <code>inject()</code></td>
+</tr>
+<tr>
+<td><code>keys</code></td>
+<td>keys you have already, beside those of <code>url</code> or in their place</td>
+</tr>
+<tr>
+<td><code>algorithms</code></td>
+<td>the algorithms a token may be signed with. Required. Only asymmetric ones: a token signed with <code>HS256</code> is refused</td>
+</tr>
+<tr>
+<td><code>cacheFor</code></td>
+<td>milliseconds the fetched keys are used. Default 10 minutes</td>
+</tr>
+<tr>
+<td><code>cooldown</code></td>
+<td>milliseconds between two fetches for an unknown <code>kid</code>, so that made-up tokens do not become requests to the provider. Default 30 seconds</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>milliseconds a fetch may take. Default 5000</td>
+</tr>
+<tr>
+<td><code>fetch</code></td>
+<td>the <code>fetch</code> to use, for a proxy or a test</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>A provider that does not answer: the keys it gave before are still used, and a warning
+is logged. With no keys yet, the request is a <code>500</code>, since nobody can be told from
+anybody.</li>
+<li>Set <code>verify.iss</code> and <code>verify.aud</code>. Without them a token that the same provider signed
+for another application is a caller here.</li>
+</ul>
 <h2 id="your-own-authenticator">Your own authenticator</h2>
 <p>An authenticator has one method. It returns the caller, or <code>null</code> when there is none.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">interface</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> User</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
@@ -283,7 +341,7 @@ token&#39;s claims.</li>
 <h2 id="when-the-caller-is-read">When the caller is read</h2>
 <p>The authenticator is asked <strong>when a guard asks, and once for a request</strong>, however many
 guards ask. There is no middleware. So a <code>@Public()</code> route, the health endpoint and a <code>404</code>
-read no token and make no query, and an application without <code>hino/auth</code> pays nothing.</p>
+read no token and make no query, and an application without <code>hinojs/auth</code> pays nothing.</p>
 <h2 id="the-caller-in-a-handler">The caller in a handler</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Caller</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> callerKey</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">User</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>()</span></span>
 <span class="line"></span>
@@ -352,7 +410,7 @@ checked at boot.</p>
 <h2 id="tests">Tests</h2>
 <p><code>signedInAs()</code> returns an override that puts a caller in the authenticator&#39;s place. A test
 signs no token and needs no user in a database.</p>
-<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createTestApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hino/testing'</span></span>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createTestApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/testing'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { expect, test } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'vitest'</span></span>
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">test</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'an admin reads the audit log'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">async</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
@@ -385,10 +443,10 @@ any guard. Name the scheme once:</p>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  security: [{ bearer: [] }], </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// for every route that has guards</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
 <h2 id="with-better-auth">With better-auth</h2>
-<p><code>betterAuthPlugin()</code> of <code>hino/better-auth</code> is an authenticator over better-auth&#39;s session.
+<p><code>betterAuthPlugin()</code> of <code>hinojs/better-auth</code> is an authenticator over better-auth&#39;s session.
 It also serves better-auth&#39;s routes for sign-up, sign-in and the rest, so the application
 has users and sessions without writing them.</p>
-<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { betterAuthPlugin, sessionKey } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hino/better-auth'</span></span>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { betterAuthPlugin, sessionKey } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/better-auth'</span></span>
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Session</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sessionKey</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">ReturnType</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">typeof</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> makeAuth>>() </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// { user, session }</span></span>
 <span class="line"></span>

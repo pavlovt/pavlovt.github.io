@@ -132,6 +132,88 @@
 <main>
 <h1 id="changelog">Changelog</h1>
 <p>Nothing is published to npm yet; the versions below mark the state of the repository.</p>
+<h2 id="0260">0.26.0</h2>
+<p>The package is <code>hinojs</code> on npm, and the starter is <code>create-hinojs</code>: npm refuses the name
+<code>hino</code> as too close to existing packages.</p>
+<ul>
+<li>Imports are <code>from &#39;hinojs&#39;</code> and <code>from &#39;hinojs/&lt;part&gt;&#39;</code>; a project starts with
+<code>pnpm create hinojs my-app</code>. Entries below this one name the package as it was called then.</li>
+<li>The framework is still Hino, and the texts of its errors still begin with <code>hino:</code>.</li>
+</ul>
+<h2 id="0250">0.25.0</h2>
+<p>Found while moving a large application (brace-cms) onto Hino.</p>
+<ul>
+<li><code>createApp({ renderProblem })</code> gives the errors Hino answers the application&#39;s own shape,
+for an API whose clients expect another body than <code>application/problem+json</code>. It is called
+for a thrown exception, a request that fails its schemas (the <code>ValidationException</code> has
+the issues), a guard that refuses, a body over the limit and a path with no route. The
+exception&#39;s headers are added to the response it returns; returning nothing leaves the
+problem document.</li>
+<li>A test for controllers made in a function, one class per entry of a list: this is how
+routes that come from data are written.</li>
+</ul>
+<h2 id="0240">0.24.0</h2>
+<p>What the review and the second audit of the project named as missing (<code>REVIEW.md</code>,
+<code>AUDIT.md</code>).</p>
+<ul>
+<li><code>hino/testing</code>: <code>createService(UserService, { overrides })</code> makes one service for a unit
+test, with fakes for what it injects. It is the constructor call that a class with
+<code>inject()</code> fields cannot have: no app, no routes, no hooks.</li>
+<li><code>hino/auth/jwt</code>: <code>jwtAuth({ jwks: { url, algorithms } })</code> verifies tokens with the keys
+that an identity provider publishes, by the token&#39;s <code>kid</code>. The keys are fetched with the
+first token, kept for ten minutes, and fetched again for a <code>kid</code> they lack, so a rotated
+key is found at once. <code>secret</code> and <code>alg</code> are as before.</li>
+<li><code>hino/client</code>: a body with a <code>File</code> or <code>Blob</code> in it is sent as <code>multipart/form-data</code>, and
+<code>body</code> may be a <code>FormData</code> or a <code>URLSearchParams</code>. It was always sent as JSON.</li>
+<li><code>hino/openapi</code>: a body schema with a file in it is documented as <code>multipart/form-data</code>,
+and a body that may be left out is not <code>required</code>.</li>
+<li><code>createClientManifest(app, controllers, { apiVersion })</code>, <code>tools(app, { apiVersion })</code> and
+<code>mcp({ apiVersion })</code> choose the version of a handler that has several, as
+<code>createOpenApiDocument()</code> does. Without it they take the first, as before.</li>
+<li><code>SECURITY.md</code>: how to report a vulnerability.</li>
+<li><code>pnpm check:pack</code>, also in CI: the package holds every file that <code>exports</code> names, and
+nothing of the repository that is not for a user. <code>docs/banner.png</code>, which the README
+shows, is in the package now.</li>
+<li><code>pnpm test:coverage</code>, also in CI, with thresholds a little under what is measured:
+98% of lines and 91% of branches of <code>src</code>.</li>
+</ul>
+<h2 id="0231">0.23.1</h2>
+<p>Fixes for what a second audit of the whole project found (<code>AUDIT.md</code>). Each has a test in
+<code>test/audit-0.23.1.test.ts</code>.</p>
+<ul>
+<li><code>hino/mcp</code>: a tool call without a required path argument, or with an empty one, is
+answered with a <code>400</code>. It was sent to the path without that segment, which can be another
+route, and one that is not a tool.</li>
+<li><code>hino/mcp</code>: the endpoint reads a body of 1 MB at most. New option <code>bodyLimit</code>, in bytes or
+<code>false</code>. <code>createApp({ bodyLimit })</code> never covered it.</li>
+<li><code>hino/client</code>: a path parameter that is empty, or a wildcard that starts or ends with <code>/</code>
+or has <code>//</code> in it, is refused. With no <code>baseUrl</code>, <code>//host/path</code> was a request to another
+host, with the client&#39;s headers.</li>
+<li><code>hino/drizzle</code>: <code>updateMany()</code> and <code>deleteMany()</code> refuse a filter with an empty object in
+it, such as <code>{ status: {} }</code>. Drizzle leaves such a condition out, so every row matched.</li>
+<li><code>hino/drizzle</code>: <code>paginate({ limit })</code> and <code>batches({ size })</code> take a whole number from 1.
+Zero and negative numbers returned nothing, without an error.</li>
+<li>A field named <code>status</code>, <code>type</code> or <code>title</code> in an exception&#39;s object no longer replaces the
+problem&#39;s own, so <code>new BadRequestException({ status: 200 })</code> is a <code>400</code> again. A
+<code>Content-Type</code> among an exception&#39;s headers no longer makes two content types.</li>
+<li><code>hino/better-auth</code>: an <code>APIError</code> with a <code>5xx</code> status is left to the application, which
+logs it and answers a <code>500</code> without the message. The cookie of a renewed session is sent
+also with a <code>Response</code> that the handler made itself, and with the answer to an error.</li>
+<li><code>hino/node</code>: the timer that ends the process after a signal is cleared when the shutdown
+ends, and it leaves the app <code>closeTimeout</code> milliseconds to close (new option, default
+10000) where it left two seconds.</li>
+<li><code>ConsoleLogger</code> does not throw for a field with a getter or a <code>toJSON</code> that throws, and
+writes only an object&#39;s own fields.</li>
+<li>The single <code>/health</code> endpoint answers <code>503</code> with <code>closing</code> once the shutdown began, as
+<code>/health/ready</code> does.</li>
+<li><code>hino/queue</code>: in the memory adapter a job&#39;s id belongs to its queue, a job without an id
+never gets one that is taken, and <code>close()</code> frees the ids of delayed jobs. Jobs were
+dropped without a word.</li>
+<li><code>hino/schedule</code>: <code>@Interval()</code> and <code>@Timeout()</code> refuse a time that a timer cannot keep:
+under 1 ms, not a number, or over 2147483647 ms, which Node runs after 1 ms.</li>
+<li><code>hino/openapi</code>: a <code>400</code>, <code>401</code>, <code>403</code>, <code>413</code> or <code>415</code> that the route declares in
+<code>responses</code> keeps its schema.</li>
+</ul>
 <h2 id="0230">0.23.0</h2>
 <p>Database additions in <code>hino/drizzle</code>, after a comparison with Prisma, Active Record and
 others. New guide: <a href="../concurrency/">Concurrency</a>. Still experimental, for PostgreSQL.</p>

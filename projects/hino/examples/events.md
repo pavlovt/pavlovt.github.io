@@ -16,8 +16,8 @@ Events: one provider says that something happened, others react, and neither imp
  * listener accepts. `emit` returns a promise for all listeners. For work that must
  * survive a restart, use a queue (examples/queues).
  */
-import { type AppOptions, Controller, createApp, Injectable, type Input, inject, Post } from 'hino'
-import { createEvent, EventBus, events, OnEvent } from 'hino/events'
+import { type AppOptions, Controller, createApp, Injectable, type Input, inject, Post } from 'hinojs'
+import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import { z } from 'zod'
 
 interface User {
@@ -87,7 +87,7 @@ export const buildApp = () => createApp(options)
 ## examples/events/main.ts
 
 ```ts
-import { listen } from 'hino/node'
+import { listen } from 'hinojs/node'
 import { buildApp } from './app.js'
 
 await listen(await buildApp(), { port: 3000 })
@@ -96,8 +96,8 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/events/app.test.ts
 
 ```ts
-import { EventBus } from 'hino/events'
-import { createTestApp } from 'hino/testing'
+import { EventBus } from 'hinojs/events'
+import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { options, Statistics, UserCreated, WelcomeMailer } from './app.js'
 

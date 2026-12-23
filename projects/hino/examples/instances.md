@@ -16,9 +16,9 @@ More than one instance of the app: a cron job that one of them runs, and an even
  * the instances share is given to the two plugins: `memoryLock()` and `memoryTransport()`
  * here and in tests, `redisLock(redis)` and `redisTransport(redis)` in production.
  */
-import { type AppOptions, Controller, createApp, Delete, Get, Injectable, type Input, inject } from 'hino'
-import { createEvent, EventBus, type EventTransport, events, OnEvent } from 'hino/events'
-import { Cron, type LockAdapter, schedule } from 'hino/schedule'
+import { type AppOptions, Controller, createApp, Delete, Get, Injectable, type Input, inject } from 'hinojs'
+import { createEvent, EventBus, type EventTransport, events, OnEvent } from 'hinojs/events'
+import { Cron, type LockAdapter, schedule } from 'hinojs/schedule'
 import { z } from 'zod'
 
 export const PriceChanged = createEvent<{ sku: string }>('price.changed')
@@ -95,10 +95,10 @@ export const buildApp = (shared?: Shared) => createApp(options(shared))
 ## examples/instances/main.ts
 
 ```ts
-import { createApp } from 'hino'
-import { redisTransport } from 'hino/events'
-import { listen } from 'hino/node'
-import { redisLock } from 'hino/schedule'
+import { createApp } from 'hinojs'
+import { redisTransport } from 'hinojs/events'
+import { listen } from 'hinojs/node'
+import { redisLock } from 'hinojs/schedule'
 import { Redis } from 'ioredis'
 import { options } from './app.js'
 
@@ -120,9 +120,9 @@ await listen(app, { port: Number(process.env.PORT ?? 3000) })
 ## examples/instances/app.test.ts
 
 ```ts
-import { memoryTransport } from 'hino/events'
-import { memoryLock, Scheduler } from 'hino/schedule'
-import { createTestApp } from 'hino/testing'
+import { memoryTransport } from 'hinojs/events'
+import { memoryLock, Scheduler } from 'hinojs/schedule'
+import { createTestApp } from 'hinojs/testing'
 import { afterEach, expect, test, vi } from 'vitest'
 import { options, PriceCache, Reports } from './app.js'
 
