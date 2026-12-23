@@ -1,0 +1,1120 @@
+# Hino
+
+> An application layer for Hono: controllers, dependency injection, validation, guards, lifecycle and jobs, with Nest-style decorator names on standard (TC39) decorators. No reflect-metadata and no parameter decorators: inputs are declared on the route, and services come from `inject()`.
+
+Read "Coming from Nest" first if you know Nest: the names are the same but handlers and injection differ.
+
+---
+
+# Getting started
+
+URL: https://pavlovt.github.io/projects/hino/docs/getting-started.md
+
+Hino adds structure to a [Hono](https://hono.dev) app: controllers, services, validation,
+guards and lifecycle. The result is still a plain Hono instance, so every Hono middleware,
+helper and deployment guide keeps working.
+
+Hino is in development and not on npm yet. This page shows the setup as it will be for 0.1.0.
+
+## Install
+
+```powershell
+pnpm add hino hono @hono/node-server zod
+```
+
+`hono` is a peer dependency. `@hono/node-server` is only needed for `hino/node`. Any
+[Standard Schema](https://standardschema.dev) library works in place of zod.
+
+## TypeScript settings
+
+Hino uses standard decorators. Leave `experimentalDecorators` and `emitDecoratorMetadata`
+off, and make sure decorators are compiled rather than passed through:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "ESNext.Decorators"],
+    "module": "NodeNext",
+    "strict": true
+  }
+}
+```
+
+See [Build tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md) for esbuild, SWC and Vitest.
+
+## A first app
+
+A service is a class with `@Injectable()`. A controller is a class with `@Controller()`
+whose methods are routes. `inject()` connects them.
+
+```ts
+import { Controller, Get, Injectable, inject, createApp } from 'hino'
+import { listen } from 'hino/node'
+
+@Injectable()
+class Greetings {
+  greet(name: string) {
+    return { message: `Hello, ${name}` }
+  }
+}
+
+@Controller('hello')
+class HelloController {
+  private greetings = inject(Greetings)
+
+  @Get(':name')
+  hello({ params }: { params: { name: string } }) {
+    return this.greetings.greet(params.name)
+  }
+}
+
+const app = await createApp({ controllers: [HelloController] })
+await listen(app, { port: 3000 })
+```
+
+```powershell
+npx tsx main.ts
+```
+
+`GET /hello/Ada` now answers `{"message":"Hello, Ada"}`.
+
+## What `createApp` does
+
+1. Reads the decorators of every controller into a route table. Mistakes such as two
+   handlers for one route stop the boot here, before anything is created.
+2. Creates every singleton: the controllers and everything they inject. A missing provider
+   or a circular dependency stops the boot with the chain that led to it.
+3. Registers each route on Hono as one handler.
+4. Runs `onApplicationBootstrap()` on every provider that has it.
+
+The returned `app` has `app.hono` (the Hono instance), `app.fetch`, `app.request()` for
+tests, `app.routes()`, `app.get(Token)` and `app.close()`.
+
+## Without Node
+
+`hino/node` is a convenience. `app.fetch` is a standard fetch handler:
+
+```ts
+const app = await createApp({ controllers: [HelloController] })
+export default app.hono
+```
+
+## Next
+
+- [Controllers and routes](https://pavlovt.github.io/projects/hino/docs/controllers.md)
+- [Validation and contracts](https://pavlovt.github.io/projects/hino/docs/validation.md)
+- [Coming from Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md)
+
+---
+
+# Coming from Nest
+
+URL: https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md
+
+Hino keeps Nest's names where the idea is the same, and differs where standard decorators
+or Hono make another shape better. This page lists both.
+
+## The same
+
+| Nest | Hino |
+|---|---|
+| `@Controller('users')` | the same |
+| `@Get()`, `@Post()`, `@Put()`, `@Patch()`, `@Delete()`, `@Options()`, `@All()` | the same |
+| `@HttpCode()`, `@Header()`, `@Redirect()` | the same |
+| `@Injectable({ scope: Scope.REQUEST })` | the same |
+| `{ provide, useValue / useClass / useFactory / useExisting }` | the same |
+| `@UseGuards()`, `CanActivate`, `ExecutionContext` | the same |
+| `@SetMetadata()`, `Reflector.createDecorator()` | `@SetMetadata()`, `createDecorator()` |
+| `HttpException`, `NotFoundException`, `BadRequestException`, ... | the same |
+| `OnApplicationBootstrap`, `OnApplicationShutdown` | the same |
+
+## Different
+
+### Inputs are declared on the route, not on parameters
+
+Standard decorators have no parameter decorators, so there is no `@Body()` or `@Param()`.
+The route decorator takes the schemas, and the handler receives one `input` object and the
+Hono context.
+
+```ts
+// Nest
+@Post(':id/notes')
+create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateNoteDto) {}
+
+// Hino
+const createNote = { params: z.object({ id: z.coerce.number() }), body: CreateNote }
+
+@Post(':id/notes', createNote)
+create({ params, body }: Input<typeof createNote>, c: Context) {}
+```
+
+The types of `params` and `body` come from the schemas, and the compiler rejects a handler
+that disagrees with them. See [Validation and contracts](https://pavlovt.github.io/projects/hino/docs/validation.md).
+
+### Services are injected with `inject()`
+
+Constructor injection by type needs `emitDecoratorMetadata`. Hino uses a function instead,
+in a field initialiser or in the constructor.
+
+```ts
+// Nest
+constructor(private readonly users: UserService) {}
+
+// Hino
+private users = inject(UserService)
+```
+
+### No modules
+
+A class with `@Injectable()` provides itself the first time something injects it. There is
+no `@Module`, no `imports` and no `exports`. `createApp({ providers })` is only for values,
+factories, replacements, and classes that must exist even though nothing injects them.
+
+### Pipes, interceptors and exception filters
+
+| Nest | Hino |
+|---|---|
+| `ValidationPipe`, `ParseIntPipe` | the route's schemas |
+| Interceptors | Hono middleware with `@Use()` |
+| `ClassSerializerInterceptor` | the route's `response` schema |
+| Exception filters | every error is rendered as `application/problem+json` |
+| Middleware configured in a module | `@Use()` or `createApp({ middleware })` |
+
+### `ExecutionContext`
+
+A guard reads the request from `context.c`, the Hono context. `context.getClass()`,
+`context.getHandler()` and `context.getMetadata(key)` replace `Reflector`.
+
+### `@Public()` is built in
+
+In Nest, `@Public()` is a pattern you write yourself. In Hino it is a decorator with a
+fixed meaning: no guards run for that route. See [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md).
+
+### Empty results
+
+A handler that returns nothing answers `204 No Content`. Nest answers `200` with an empty
+body.
+
+## Not there
+
+Modules, dynamic modules, pipes, interceptors, exception-filter classes, parameter
+decorators, WebSocket gateways, microservice transports and the CLI are not part of Hino.
+
+---
+
+# Controllers and routes
+
+URL: https://pavlovt.github.io/projects/hino/docs/controllers.md
+
+A controller is a class with `@Controller()`. Each method with a route decorator becomes
+one route on Hono.
+
+```ts
+import { Controller, Delete, Get, type Input, Post } from 'hino'
+import type { Context } from 'hono'
+
+@Controller('articles')
+class ArticleController {
+  @Get()
+  list() {
+    return [{ id: 1 }]
+  }
+
+  @Get(':slug')
+  get({ params }: { params: { slug: string } }) {
+    return { slug: params.slug }
+  }
+
+  @Post()
+  create(_input: Input, c: Context) {
+    return c.json({ created: true }, 201)
+  }
+
+  @Delete(':slug')
+  remove() {}
+}
+
+const app = await createApp({ controllers: [ArticleController], prefix: 'api' })
+```
+
+The path is the app `prefix`, the controller prefix and the route path joined:
+`GET /api/articles/:slug`. Paths use Hono's syntax, so `:id{[0-9]+}` and `*` work.
+
+Route decorators: `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`, `@Options`, `@All`. Hono
+answers `HEAD` from the `GET` route.
+
+## The handler
+
+A handler receives `(input, c)`:
+
+- `input.params`, `input.query` and `input.headers` are what Hono parsed, read on first
+  access. With a schema they hold the validated value instead.
+- `input.body` is only read when the route declares a body schema. Without one, read the
+  body from `c.req` yourself.
+- `c` is the Hono `Context`.
+
+Without schemas you may type the parts you use by hand, as `get` does above. With schemas,
+use `Input<typeof schemas>`; see [Validation and contracts](https://pavlovt.github.io/projects/hino/docs/validation.md).
+
+## What a handler returns
+
+| Returned value | Response |
+|---|---|
+| a `Response` (for example `c.json(...)`) | sent as it is |
+| an object or array | JSON |
+| a string | `text/plain` |
+| nothing | `204 No Content` |
+
+The status is `201` for `@Post` and `200` otherwise. Change it with `@HttpCode`:
+
+```ts
+@Post('imports')
+@HttpCode(202)
+start() {
+  return { queued: true }
+}
+```
+
+## Headers and redirects
+
+```ts
+@Get('report')
+@Header('cache-control', 'no-store')
+report() {
+  return { total: 3 }
+}
+
+@Get('old-path')
+@Redirect('/new-path', 301)
+moved() {}
+```
+
+## Middleware
+
+`@Use()` attaches any Hono middleware to a controller or to one route. Order: app
+middleware, controller, route, then guards and the handler.
+
+```ts
+import { cors } from 'hono/cors'
+import { requestId } from 'hono/request-id'
+
+@Controller('public')
+@Use(cors())
+class PublicController {
+  @Get('feed')
+  @Use(cache)
+  feed() {}
+}
+
+const app = await createApp({ controllers: [PublicController], middleware: [requestId()] })
+```
+
+## Plain Hono routes
+
+`app.hono` is the Hono instance, and `createApp({ hono })` registers onto one you already
+have. Plain routes and controllers live side by side:
+
+```ts
+app.hono.get('/ping', (c) => c.text('pong'))
+```
+
+Guards and `requireGuards` apply to controller routes only.
+
+## Inheritance
+
+Routes are inherited. A subclass can add routes or replace a handler; the route decorator
+stays on the base method.
+
+```ts
+abstract class CrudController {
+  @Get()
+  list(): unknown {
+    return []
+  }
+}
+
+@Controller('cats')
+class CatController extends CrudController {
+  override list() {
+    return ['Tom']
+  }
+}
+```
+
+## The route table
+
+`app.routes()` returns every controller route: method, path, controller, handler name,
+schemas, guards, whether it is public, and metadata. Two handlers for the same method and
+path stop the boot.
+
+---
+
+# Dependency injection
+
+URL: https://pavlovt.github.io/projects/hino/docs/dependency-injection.md
+
+## Services
+
+Any class with `@Injectable()` can be injected. It is created the first time something
+needs it and then reused.
+
+```ts
+import { Injectable, inject } from 'hino'
+
+@Injectable()
+class Database {
+  query(sql: string) {}
+}
+
+@Injectable()
+class UserService {
+  private db = inject(Database)
+}
+```
+
+`inject()` works in a field initialiser, in a constructor and inside a `useFactory`
+function. Anywhere else it throws, because Hino is not creating anything at that moment.
+Classes that Hino creates take no constructor arguments.
+
+Every controller is created when the app boots, and so is everything reachable from one.
+A missing provider or a circular dependency is therefore a boot error, with the chain that
+led to it:
+
+```
+hino: no provider for Mailer (needed by UserController -> UserService).
+hino: circular dependency: A -> B -> A.
+```
+
+## Tokens
+
+For things that are not classes, create a token. A token with a `factory` provides itself.
+
+```ts
+import { createToken } from 'hino'
+
+export const CLOCK = createToken<() => number>('CLOCK', { factory: () => Date.now })
+
+@Injectable()
+class Invoices {
+  private now = inject(CLOCK)
+}
+```
+
+## Providers
+
+`createApp({ providers })` takes the cases a decorator cannot express:
+
+```ts
+const app = await createApp({
+  controllers,
+  providers: [
+    { provide: API_URL, useValue: 'https://api.example.com' },
+    { provide: Mailer, useClass: SmtpMailer },
+    { provide: Database, useFactory: async () => connect(inject(Env).DATABASE_URL) },
+    { provide: Cache, useExisting: RedisCache },
+    CleanupJobs, // a class nothing injects, created anyway
+  ],
+})
+```
+
+- A later provider for the same token replaces an earlier one. This is how
+  [tests](https://pavlovt.github.io/projects/hino/docs/testing.md) swap services.
+- An async `useFactory` is awaited at boot, in the order of the list. List it before the
+  providers that inject it.
+- `inject(Token, { optional: true })` returns `undefined` when nothing provides the token.
+
+## Scopes
+
+```ts
+import { Injectable, Scope } from 'hino'
+
+@Injectable({ scope: Scope.REQUEST })
+class CurrentUser {
+  private c = inject(CONTEXT) // the Hono context of this request
+  readonly id = this.c.req.header('x-user-id')
+}
+```
+
+| Scope | Lifetime | Cost |
+|---|---|---|
+| `Scope.DEFAULT` | one per app, created at boot | none per request |
+| `Scope.REQUEST` | one per request, created on first use | one object per request |
+| `Scope.TRANSIENT` | a new one for every `inject()` | one object per injection |
+
+A singleton cannot inject a request-scoped provider, because it would keep the first
+request's instance forever. Hino reports this instead of allowing it. Two ways to reach a
+request-scoped provider:
+
+```ts
+// 1. Make the controller request-scoped.
+@Controller('me', { scope: Scope.REQUEST })
+class MeController {
+  private user = inject(CurrentUser)
+}
+
+// 2. Keep the controller a singleton and resolve inside the handler.
+@Controller('me')
+class MeController {
+  private app = inject(App)
+
+  @Get()
+  me(_input: Input, c: Context) {
+    return { id: this.app.resolve(CurrentUser, c).id }
+  }
+}
+```
+
+In a guard, use `context.get(CurrentUser)`.
+
+## Built-in providers
+
+| Token | Value |
+|---|---|
+| `App` | the application |
+| `Logger` | the logger passed to `createApp`, or the default JSON console logger |
+| `CONTEXT` | the Hono context; request scope only |
+
+---
+
+# Validation and contracts
+
+URL: https://pavlovt.github.io/projects/hino/docs/validation.md
+
+A route's schemas are its contract. They validate the request, give the handler its types
+and filter the response. Any [Standard Schema](https://standardschema.dev) library works;
+the examples use zod.
+
+```ts
+import { Controller, type Input, Post } from 'hino'
+import { z } from 'zod'
+
+const createNote = {
+  params: z.object({ id: z.coerce.number().int() }),
+  query: z.object({ notify: z.coerce.boolean().default(false) }),
+  body: z.object({ text: z.string().min(1) }),
+  response: z.object({ id: z.number(), text: z.string() }),
+}
+
+@Controller('users')
+class NoteController {
+  @Post(':id/notes', createNote)
+  create({ params, query, body }: Input<typeof createNote>) {
+    // params.id is a number, query.notify a boolean, body.text a string
+    return { id: 1, text: body.text, internalFlag: true }
+  }
+}
+```
+
+| Key | Validated value |
+|---|---|
+| `params` | path parameters |
+| `query` | query string; a repeated key becomes an array |
+| `headers` | request headers, names in lower case |
+| `body` | JSON, or form fields for `multipart/form-data` and `application/x-www-form-urlencoded` |
+| `response` | the value the handler returns |
+
+## The compiler checks the handler
+
+The route decorator knows the schemas, so a handler that expects something else does not
+compile:
+
+```ts
+@Post(':id/notes', createNote)
+create(input: { body: { text: number } }) {}
+//     ^ error: the body type does not match the schema
+
+@Get('plain')
+plain(input: { body: { text: string } }) {}
+//    ^ error: there is no body without a body schema
+```
+
+Parts without a schema can be typed by hand.
+
+## Invalid requests
+
+Every part is checked before the handler runs, and all problems are reported together as
+one `400`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed",
+  "errors": [
+    { "in": "params", "path": "id", "message": "Invalid input: expected number, received NaN" },
+    { "in": "body", "path": "text", "message": "Too small: expected string to have >=1 characters" }
+  ]
+}
+```
+
+A body that is not valid JSON is also a `400`.
+
+## The response schema
+
+The returned value is passed through `response` before it is sent. With zod, valibot and
+arktype object schemas, fields that are not declared are removed, so `internalFlag` above
+never leaves the server. This is the cheap way to make sure a password hash cannot leak.
+
+If the value does not match the schema, the client gets a `500` without details and the
+mismatch is logged with the route's name. Empty results are not checked.
+
+Turn it off for the whole app when you measure it to matter:
+
+```ts
+const app = await createApp({ controllers, validateResponses: false })
+```
+
+## Cost
+
+A route without schemas does no validation work at all. With schemas, the cost is the
+schema library's own; see [Performance](https://pavlovt.github.io/projects/hino/docs/performance.md).
+
+---
+
+# Guards and access rules
+
+URL: https://pavlovt.github.io/projects/hino/docs/guards.md
+
+A guard decides whether a request reaches the handler. Return `true` to continue, `false`
+for a `403`, or throw an exception.
+
+```ts
+import { type CanActivate, type ExecutionContext, Injectable, inject, UnauthorizedException } from 'hino'
+
+@Injectable()
+class AuthGuard implements CanActivate {
+  private sessions = inject(SessionService)
+
+  async canActivate(context: ExecutionContext) {
+    const user = await this.sessions.userFor(context.c.req.header('authorization'))
+    if (!user) throw new UnauthorizedException('Sign in first')
+    context.c.set('user', user)
+    return true
+  }
+}
+```
+
+`context.c` is the Hono context. A guard may be a class (created by Hino, so it can
+`inject()`), an object with `canActivate`, or a plain function.
+
+## Where guards apply
+
+```ts
+const app = await createApp({ controllers, guards: [AuthGuard] }) // every route
+
+@Controller('admin')
+@UseGuards(RolesGuard) // every route of this controller
+class AdminController {
+  @Get('audit')
+  @UseGuards(AuditGuard) // this route
+  audit() {}
+}
+```
+
+They run in that order: app, controller, route. Guards run after middleware and before
+validation.
+
+## Public routes
+
+`@Public()` on a route or a controller means no guards run for it.
+
+```ts
+@Public()
+@Post('login')
+login() {}
+```
+
+## Roles and other metadata
+
+`@Roles()` records what a route needs. Hino does not know your users, so the check is a
+guard of yours:
+
+```ts
+import { ROLES_KEY, Roles } from 'hino'
+
+class RolesGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const needed = context.getMetadata<string[]>(ROLES_KEY)
+    if (!needed) return true
+    const user = context.c.get('user')
+    return needed.some((role) => user.roles.includes(role))
+  }
+}
+
+@Controller('admin')
+@UseGuards(RolesGuard)
+@Roles('admin')
+class AdminController {
+  @Get('profile')
+  @Roles('admin', 'support') // a route value replaces the controller value
+  profile() {}
+}
+```
+
+For your own rules, `createDecorator` makes a typed decorator and `@SetMetadata` stores any
+value:
+
+```ts
+const Plan = createDecorator<'free' | 'pro'>()
+
+@Plan('pro')
+@Get('export')
+export() {}
+
+// in a guard
+context.getMetadata(Plan.KEY) // 'pro'
+```
+
+## Refuse to boot with an undeclared route
+
+With `requireGuards`, a route that has no guard and is not `@Public()` stops the app from
+starting:
+
+```ts
+const app = await createApp({ controllers, requireGuards: true })
+```
+
+```
+hino: `requireGuards` is on, and these routes have neither a guard nor @Public():
+  GET /reports/export (ReportController.export)
+```
+
+A new route can then never be open by accident.
+
+## Audit the routes
+
+Routes are data. This prints every route with its access rule:
+
+```ts
+for (const route of app.routes()) {
+  const rule = route.public ? 'public' : `${route.guards.length} guard(s)`
+  console.log(route.method, route.path, rule, route.metadata.get(ROLES_KEY) ?? '')
+}
+```
+
+---
+
+# Errors
+
+URL: https://pavlovt.github.io/projects/hino/docs/errors.md
+
+Throw an exception anywhere: in a handler, a service or a guard. Hino answers with
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.
+
+```ts
+import { ConflictException, NotFoundException } from 'hino'
+
+throw new NotFoundException(`No user with id ${id}`)
+```
+
+```json
+{ "type": "about:blank", "title": "Not Found", "status": 404, "detail": "No user with id 7" }
+```
+
+## Extra fields and headers
+
+Pass an object to add fields to the problem document, and options for headers or a problem
+type:
+
+```ts
+throw new ConflictException(
+  { detail: 'That email is already registered', field: 'email' },
+  { type: 'https://example.com/problems/duplicate-email', headers: { 'retry-after': '5' } },
+)
+```
+
+## The classes
+
+`BadRequestException` 400, `UnauthorizedException` 401, `ForbiddenException` 403,
+`NotFoundException` 404, `MethodNotAllowedException` 405, `NotAcceptableException` 406,
+`RequestTimeoutException` 408, `ConflictException` 409, `GoneException` 410,
+`PayloadTooLargeException` 413, `UnsupportedMediaTypeException` 415,
+`UnprocessableEntityException` 422, `TooManyRequestsException` 429,
+`InternalServerErrorException` 500, `NotImplementedException` 501,
+`BadGatewayException` 502, `ServiceUnavailableException` 503, `GatewayTimeoutException` 504.
+
+For any other status, use the base class: `new HttpException('Payment required', 402)`.
+Your own exceptions can extend any of them.
+
+## Everything else
+
+| Thrown | Response |
+|---|---|
+| Hono's `HTTPException` | its own response if it has one, else a problem document with its status |
+| any other error | `500` with no detail, and the error is logged with the method and path |
+| no route matched | `404` problem document |
+
+An unknown error never sends its message to the client, so a stack trace or a connection
+string cannot leak.
+
+---
+
+# Configuration
+
+URL: https://pavlovt.github.io/projects/hino/docs/configuration.md
+
+`createConfig` turns a schema into an injectable, typed configuration object. It reads
+`process.env` by default.
+
+```ts
+import { createConfig, Injectable, inject } from 'hino'
+import { z } from 'zod'
+
+export const Env = createConfig(
+  z.object({
+    DATABASE_URL: z.url(),
+    PORT: z.coerce.number().default(3000),
+    LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  }),
+  { name: 'environment' },
+)
+
+@Injectable()
+class Database {
+  private env = inject(Env) // { DATABASE_URL: string; PORT: number; LOG_LEVEL: ... }
+}
+```
+
+The values are read and checked once, when the first provider that injects `Env` is
+created, which is during boot. The result is frozen.
+
+## Failing early
+
+If the configuration is wrong, the app does not start, and the error lists every problem:
+
+```
+hino: invalid environment:
+  DATABASE_URL: Invalid input: expected string, received undefined
+  PORT: Invalid input: expected number, received NaN
+```
+
+## Other sources
+
+```ts
+const Settings = createConfig(schema, { source: () => JSON.parse(readFileSync('settings.json', 'utf8')) })
+```
+
+Use `parseConfig(schema, options)` to get the value without a token, for example before
+the app exists:
+
+```ts
+const env = parseConfig(schema)
+await listen(app, { port: env.PORT })
+```
+
+## In tests
+
+Replace the token like any other provider:
+
+```ts
+const app = await createTestApp({
+  controllers,
+  overrides: [{ provide: Env, useValue: { DATABASE_URL: 'postgres://test', PORT: 0, LOG_LEVEL: 'error' } }],
+})
+```
+
+---
+
+# Lifecycle, health and shutdown
+
+URL: https://pavlovt.github.io/projects/hino/docs/lifecycle.md
+
+## Hooks
+
+A provider can take part in startup and shutdown by implementing a method.
+
+```ts
+import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from 'hino'
+
+@Injectable()
+class Database implements OnApplicationBootstrap, OnApplicationShutdown {
+  async onApplicationBootstrap() {
+    await this.pool.connect()
+  }
+
+  async onApplicationShutdown(signal?: string) {
+    await this.pool.end()
+  }
+}
+```
+
+- `onApplicationBootstrap` runs once everything is created, in creation order. A
+  dependency is created before what injects it, so it also starts first.
+- `onApplicationShutdown` runs on `app.close()`, in reverse order, so a service stops
+  before the things it depends on.
+- If boot fails part-way, what was already created is shut down before the error is
+  reported.
+
+## Serving on Node
+
+```ts
+import { listen } from 'hino/node'
+
+const server = await listen(app, { port: 3000 })
+```
+
+On `SIGTERM` or `SIGINT`, `listen`:
+
+1. stops accepting connections,
+2. lets requests that are running finish, up to `shutdownTimeout` (10 seconds by default),
+3. calls `app.close(signal)`, which runs the shutdown hooks.
+
+`server.close()` does the same from code. Options: `port`, `hostname`, `signals`
+(`false` to install none) and `shutdownTimeout`.
+
+A request that arrives on a kept-alive connection at the very moment the server stops can
+still be cut off; clients should retry idempotent requests. This is true of every HTTP
+server.
+
+## Health
+
+```ts
+const app = await createApp({ controllers, health: true }) // GET /health
+```
+
+Every provider with a `checkHealth()` method is asked. Throwing or returning `false` means
+down; anything else is up, and a returned object is included as detail.
+
+```ts
+@Injectable()
+class Database implements HealthIndicator {
+  async checkHealth() {
+    await this.pool.query('select 1')
+    return { pool: this.pool.totalCount }
+  }
+}
+```
+
+```json
+{ "status": "ok", "checks": { "Database": { "status": "up", "detail": { "pool": 4 } } } }
+```
+
+The endpoint answers `503` when any check is down. Use `health: { path: 'healthz' }` for
+another path, or call `app.health()` yourself.
+
+## Logging
+
+`inject(Logger)` gives the app's logger. The default writes one JSON object per line.
+
+```ts
+import { ConsoleLogger, Logger } from 'hino'
+
+const app = await createApp({ controllers, logger: new ConsoleLogger({ level: 'debug' }) })
+const quiet = await createApp({ controllers, logger: false })
+```
+
+To use pino or another library, extend `Logger` with its four methods (`debug`, `info`,
+`warn`, `error`) and pass an instance.
+
+Request ids come from Hono: `createApp({ middleware: [requestId()] })` with
+`hono/request-id`.
+
+---
+
+# Testing
+
+URL: https://pavlovt.github.io/projects/hino/docs/testing.md
+
+## Requests without a server
+
+`createTestApp` is `createApp` with logging off and an `overrides` list that wins over
+every other provider. `app.request()` sends a request straight to the app.
+
+```ts
+import { createTestApp } from 'hino/testing'
+import { expect, test } from 'vitest'
+
+test('invites a user', async () => {
+  const sent: string[] = []
+  const app = await createTestApp({
+    controllers: [InviteController],
+    overrides: [
+      { provide: Mailer, useValue: { send: (to: string) => sent.push(to) } },
+      { provide: Env, useValue: { REGION: 'test' } },
+      { provide: CLOCK, useValue: () => 0 },
+    ],
+  })
+
+  const response = await app.request('/invites', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'ada@example.com' }),
+  })
+
+  expect(response.status).toBe(201)
+  expect(sent).toEqual(['ada@example.com'])
+  await app.close()
+})
+```
+
+Anything can be replaced: classes, tokens and configuration. The real `Mailer` is never
+created.
+
+## One service
+
+A service is a plain class, so for a unit test create the app with only that provider and
+fakes for what it injects:
+
+```ts
+const app = await createTestApp({
+  providers: [UserService],
+  overrides: [{ provide: Database, useValue: fakeDb }],
+})
+const users = app.get(UserService)
+```
+
+## Vitest and Vite
+
+Vitest 5 and Vite 8 compile TypeScript with Oxc, which leaves standard decorators
+untouched, and the test fails with a syntax error. Add the plugin:
+
+```ts
+// vitest.config.ts
+import { decorators } from 'hino/vite'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({ plugins: [decorators()] })
+```
+
+It needs `esbuild` installed. See [Build tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md).
+
+---
+
+# Build tools
+
+URL: https://pavlovt.github.io/projects/hino/docs/build-tools.md
+
+Hino uses standard (TC39) decorators and decorator metadata. It does not use
+`experimentalDecorators`, `emitDecoratorMetadata` or `reflect-metadata`.
+
+No JavaScript engine runs decorator syntax yet, so the tool that builds your code must
+compile it. The repository runs one decorated class under each of these on every commit:
+
+| Tool | Works | What to set |
+|---|---|---|
+| `tsc`, TypeScript 5.2 and later, including 7 | yes | `target` below `ESNext`; `lib` with `ESNext.Decorators` |
+| esbuild 0.21 and later | yes | `target` below `esnext` |
+| tsx | yes | nothing |
+| SWC | yes | `jsc.transform.decoratorVersion: "2023-11"` |
+| Vitest 5, Vite 8 | with a plugin | `decorators()` from `hino/vite` |
+| Node.js running `.ts` files itself | no | use tsx, or build first |
+
+## TypeScript
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "ESNext.Decorators"]
+  }
+}
+```
+
+With `target: "ESNext"` the compiler leaves decorators in the output for the engine to
+run, and no engine does yet.
+
+## SWC
+
+```json
+{
+  "jsc": {
+    "parser": { "syntax": "typescript", "decorators": true },
+    "transform": { "decoratorVersion": "2023-11" },
+    "target": "es2022"
+  }
+}
+```
+
+## Vite and Vitest
+
+Oxc, the transformer in Vite 8, compiles only the legacy form of decorators. The plugin
+compiles the standard form with esbuild first.
+
+```ts
+import { decorators } from 'hino/vite'
+
+export default defineConfig({ plugins: [decorators()] })
+```
+
+Options: `include` (a regular expression of files, by default TypeScript outside
+`node_modules`) and `target` (by default `es2022`).
+
+## `Symbol.metadata`
+
+Decorator metadata is stored under `Symbol.metadata`, which engines do not define yet.
+Importing `hino` defines it. Because your decorated classes import their decorators from
+`hino`, this always happens before a class is defined.
+
+---
+
+# Performance
+
+URL: https://pavlovt.github.io/projects/hino/docs/performance.md
+
+Hino does its work when the app boots. Per request it adds one closure on top of Hono.
+
+## Measured
+
+`pnpm bench` sends requests in-process, without a network, to a Hino app and to a plain
+Hono app that does the same work by hand. Node 26, 40,000 requests a round, median of 9
+rounds:
+
+| Route | plain Hono | Hino | Hino / plain |
+|---|---:|---:|---:|
+| GET, no schema | 512,271 req/s | 494,068 req/s | 96.4% |
+| POST, validated JSON body | 209,767 req/s | 194,949 req/s | 92.9% |
+| GET, guarded | 353,872 req/s | 366,753 req/s | 103.6% |
+
+The guarded route is within noise of plain Hono: a Hino guard runs inside the route's one
+handler, where plain Hono needs a second middleware layer.
+
+These numbers measure the framework alone. Behind a real network and a database the
+difference disappears.
+
+## Why it is cheap
+
+- **No scanning, no reflection.** Controllers are listed, and their decorators are read
+  once into a route table.
+- **Singletons are built at boot.** Nothing is resolved per request unless a provider is
+  request-scoped.
+- **Each route is assembled once.** Guards, validation and response filtering are only
+  part of a route's handler when that route uses them. A route with none of them is
+  `(c) => respond(c, controller.method(input, c))`.
+- **Input is lazy.** `input.query` is not parsed until a handler reads it, and the body is
+  not read without a body schema.
+
+## What does cost something
+
+| Feature | Cost per request |
+|---|---|
+| Request schemas | the schema library's validation |
+| `response` schema | one more validation; `validateResponses: false` removes it |
+| Guards | one small object, and the guards' own work |
+| `Scope.REQUEST` providers | one object each, when used |
+| App-level `middleware` | Hono's middleware dispatch for every route |
+
+---
+
+# Changelog
+
+URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
+
+## 0.1.0 (unreleased)
+
+- Controllers and routes on a plain Hono instance: `@Controller`, `@Get`, `@Post`, `@Put`,
+  `@Patch`, `@Delete`, `@Options`, `@All`, `@Use`, `@HttpCode`, `@Header`, `@Redirect`.
+- Dependency injection: `@Injectable`, `inject()`, tokens, value, class, factory and alias
+  providers, singleton, request and transient scopes, with cycle and missing-provider
+  errors at boot.
+- Contracts: Standard Schema validation for params, query, headers and body, handler types
+  checked against the schemas at compile time, and response filtering.
+- Guards: `@UseGuards`, `@Public`, `@Roles`, `@SetMetadata`, `createDecorator`, global
+  guards, and `requireGuards`.
+- Errors as RFC 9457 `application/problem+json`, with the `HttpException` family.
+- `createConfig`: schema-validated configuration as an injectable token.
+- Lifecycle hooks, a health endpoint, a `Logger`, and a route table from `app.routes()`.
+- `hino/node`: `listen()` with graceful shutdown.
+- `hino/testing`: `createTestApp` with provider overrides.
+- `hino/vite`: plugin that compiles standard decorators under Vite 8 and Vitest 5.
