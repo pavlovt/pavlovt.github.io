@@ -472,44 +472,39 @@ def novel_review_banner_art(accent):
 
 
 HINO = "#ff5e3a"
-HINO_DECORATORS = ["@Controller", "@Get", "@Injectable", "@UseGuards", "@Cron", "@Post"]
 
 
-def flame(cx, cy, s, accent, light):
-    """A flame about 510*s tall, centred on (cx, cy). Hono means flame."""
-    outer = ("M0 -260 C60 -160 170 -90 170 60 C170 170 90 250 0 250 C-90 250 -170 170 -170 60 "
-             "C-170 -20 -120 -60 -100 -130 C-70 -90 -40 -80 -30 -110 C-20 -170 -30 -210 0 -260Z")
-    inner = "M0 40 C40 90 75 125 75 172 C75 218 38 250 0 250 C-38 250 -75 218 -75 172 C-75 125 -35 100 0 40Z"
-    return (f'<linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{light}"/>'
-            f'<stop offset="1" stop-color="{accent}"/></linearGradient>'
-            f'<g transform="translate({cx} {cy}) scale({s})"><path d="{outer}" fill="url(#flame)"/>'
-            f'<path d="{inner}" fill="#fff" opacity=".85"/></g>')
+def hinode(accent, light="#ffd9a0"):
+    """The sun coming up from behind a mountain: Hino is short for hinode, sunrise.
 
-
-def hino_frame(cx, cy, rings, accent, font):
-    """Nested hexagons, the structure around the flame, with a decorator at each corner of the outer one."""
-    p = []
-    for r, w, op in rings:
-        points = " ".join(f"{x:.0f},{y:.0f}" for x, y in (pt(cx, cy, r, -90 + 60 * k) for k in range(6)))
-        p.append(f'<polygon points="{points}" fill="none" stroke="{accent}" stroke-width="{w}" opacity="{op}" stroke-linejoin="round"/>')
-    for k, name in enumerate(HINO_DECORATORS):
-        x, y = pt(cx, cy, rings[0][0], -90 + 60 * k)
-        w = len(name) * font * 0.6 + font
-        p.append(f'<rect x="{x - w / 2:.0f}" y="{y - font * 0.85:.0f}" width="{w:.0f}" height="{font * 1.7:.0f}" '
-                 f'rx="{font * 0.85:.0f}" fill="#1b1e27" stroke="{accent}" stroke-width="4"/>')
-        p.append(f'<text x="{x:.0f}" y="{y + font * 0.32:.0f}" text-anchor="middle" font-family="Consolas, monospace" '
-                 f'font-weight="700" font-size="{font}" fill="#fff">{name}</text>')
+    Drawn for the banner, in a box about 1150-2400 wide and 110-800 high with the peak at (1810, 330).
+    """
+    peak = "M1250 1200 L1250 800 C1540 700 1690 480 1770 330 L1846 330 C1930 480 2110 690 2400 770 L2400 1200Z"
+    p = [f'<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{accent}"/></linearGradient>',
+         f'<linearGradient id="rock" x1="0" y1="330" x2="0" y2="800" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3a2226"/>'
+         f'<stop offset=".7" stop-color="#1a1a21"/><stop offset="1" stop-color="{BG}"/></linearGradient>',
+         f'<clipPath id="peak"><path d="{peak}"/></clipPath>']
+    for r, op in ((330, .2), (280, .38)):
+        p.append(f'<circle cx="2010" cy="440" r="{r}" fill="none" stroke="{accent}" stroke-width="3" opacity="{op}"/>')
+    p.append('<circle cx="2010" cy="440" r="215" fill="url(#sun)"/>')
+    p.append(f'<path d="{peak}" fill="url(#rock)" stroke="{accent}" stroke-width="5" stroke-linejoin="round"/>')
+    # the snow cap: a block with a jagged lower edge, cut to the outline of the peak
+    p.append('<path d="M1700 300 L1900 300 L1900 392 L1872 368 L1846 408 L1818 372 L1792 412 L1764 378 L1736 404 L1700 380Z" '
+             f'fill="{light}" opacity=".9" clip-path="url(#peak)"/>')
+    p.append('<path d="M1150 1200 L1150 800 C1300 720 1420 700 1540 740 C1660 690 1820 680 1960 745 C2100 700 2260 705 2400 760 L2400 1200Z" '
+             f'fill="{BG}" stroke="{accent}" stroke-width="3" stroke-opacity=".45"/>')
+    for y, x0, x1, op in ((610, 1300, 1620, .35), (648, 1420, 1700, .22), (598, 2120, 2400, .3)):
+        p.append(f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{light}" stroke-width="5" stroke-linecap="round" opacity="{op}"/>')
     return "".join(p)
 
 
 def hino_art(accent):
-    cx, cy = 800, 740
-    return hino_frame(cx, cy, ((560, 8, .85), (400, 5, .55), (280, 2, .35)), accent, 52) + flame(cx, cy + 10, 0.9, accent, "#ffd9a0"), (cx, cy)
+    # the banner drawing, half as large again, with the peak in the middle of the cover
+    return f'<g transform="translate(800 800) scale(1.5) translate(-1810 -440)">{hinode(accent)}</g>', (1100, 800)
 
 
 def hino_banner_art(accent):
-    cx, cy = 1880, 400
-    return hino_frame(cx, cy, ((320, 7, .85), (232, 4, .55), (160, 2, .35)), accent, 34) + flame(cx, cy + 5, 0.5, accent, "#ffd9a0")
+    return hinode(accent)
 
 
 BANNER_CODE = ["nav.menu > ul {", "  li > a href=/ 'Home'", "  li > a href=/shop 'Shop'", "}",
@@ -611,7 +606,7 @@ def banners():
         "novel-review-banner": banner(NOVEL_REVIEW, novel_review_banner_art(NOVEL_REVIEW),
                                       "WEB NOVELS · AI REVIEW · EPUB", "novel-review", "Read the good ones", title_size=220, glow_x=1880),
         "hino-banner": banner(HINO, hino_banner_art(HINO),
-                              "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=1880),
+                              "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=2010),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
                                         "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, Astro, Python", title_size=165, glow_x=1860),
         "ccdv-f-handbook-banner": banner(CCDV, covers_fan_art(["ccdv-f-vol1", "ccdv-f-vol2", "ccdv-f-vol3"], 600, 640),
