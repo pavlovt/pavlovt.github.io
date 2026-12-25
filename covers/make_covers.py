@@ -418,6 +418,33 @@ def qa_gard_art(accent):
     return "\n".join(p), (cx, cy)
 
 
+def qa_gard_banner_art(accent):
+    """What happens, left to right: a flow in plain words, a browser, a verdict."""
+    p = []
+    for col, x in enumerate((90, 900, 1710)):
+        lines = QA_FLOW[col * 3:] + QA_FLOW[:col * 3]
+        for i, line in enumerate(lines * 2):
+            p.append(f'<text x="{x}" y="{80 + i * 58}" font-family="Consolas, monospace" font-size="36" fill="#9aa0ad" opacity=".1" xml:space="preserve">{line}</text>')
+    xs = (1380, 1760, 2140)
+    cy = 400
+    for a, b in zip(xs, xs[1:]):
+        p.append(f'<path d="M{a + 130} {cy} H{b - 150}" stroke="{accent}" stroke-width="8" stroke-dasharray="4 22" stroke-linecap="round" opacity=".8"/>'
+                 f'<path d="M{b - 160} {cy - 22} l26 22 l-26 22" fill="none" stroke="{accent}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>')
+    x = xs[0]
+    sheet = f'<rect x="{x - 115}" y="{cy - 150}" width="230" height="300" rx="20" fill="#1b1d25" stroke="{accent}" stroke-opacity=".6" stroke-width="5"/>'
+    for i, w in enumerate((150, 110, 160, 90, 130)):
+        sheet += f'<rect x="{x - 80}" y="{cy - 106 + i * 48}" width="{w}" height="18" rx="9" fill="#c4c7d0" opacity=".55"/>'
+    x = xs[1]
+    window = (f'<rect x="{x - 150}" y="{cy - 120}" width="300" height="240" rx="20" fill="#1b1d25" stroke="{accent}" stroke-opacity=".6" stroke-width="5"/>'
+              f'<path d="M{x - 150} {cy - 66} H{x + 150}" stroke="{accent}" stroke-opacity=".4" stroke-width="4"/>'
+              + "".join(f'<circle cx="{x - 116 + i * 32}" cy="{cy - 93}" r="9" fill="{accent}" opacity="{.9 - i * .25:.2f}"/>' for i in range(3))
+              + f'<rect x="{x - 90}" y="{cy - 10}" width="180" height="62" rx="31" fill="{accent}"/>'
+              + f'<path d="M{x + 40} {cy + 26} l0 84 l22 -20 l16 36 l18 -8 l-16 -36 l30 -2 Z" fill="#fff" stroke="{BG}" stroke-width="5" stroke-linejoin="round"/>')
+    for piece in (sheet, window, shield(xs[2], cy, 230, accent, "#ffffff")):
+        p.append(f'<g filter="url(#lift)">{piece}</g>')
+    return "".join(p)
+
+
 # re-runes: a ring of runes around $state
 # Elder Futhark letters as strokes on a 0.8 x 2 grid, so that no font is needed
 FUTHARK = [
@@ -654,6 +681,8 @@ def banners():
                                      "A SVELTEKIT STORE · BRACEML VS HTML", "brace-store", "One store, two templates", title_size=220, glow_x=1880),
         "novel-review-banner": banner(NOVEL_REVIEW, novel_review_banner_art(NOVEL_REVIEW),
                                       "WEB NOVELS · AI REVIEW · EPUB", "novel-review", "Read the good ones", title_size=220, glow_x=1880),
+        "qa-gard-banner": banner(QA_GARD, qa_gard_banner_art(QA_GARD),
+                                 "AGENTIC QA FOR WEB APPS", "qa-gard", "Describe it, run it", title_size=220, glow_x=1880),
         "hino-banner": banner(HINO, hino_banner_art(HINO),
                               "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=2010),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
@@ -667,7 +696,7 @@ BRACE_CMS = "#5b9dff"
 BRACE_AUTH = "#ff5c8a"
 NOVEL_REVIEW = "#facc15"
 CCDV = "#7c8cff"
-QA_GARD = "#fbbf24"
+QA_GARD = "#a78bfa"
 
 
 def build(only=()):
@@ -685,7 +714,7 @@ def build(only=()):
         ("braceml", braceml_art, "#3ddc97", "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags", "Compiles to HTML, Svelte 5 and React", {"size2": 150}),
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
         ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
-        ("qa-gard", qa_gard_art, QA_GARD, "QA BY A MODEL IN A REAL BROWSER", "qa-gard", "Flows in plain words", "Steps a model does, checks that decide", {"size2": 150}),
+        ("qa-gard", qa_gard_art, QA_GARD, "AGENTIC QA FOR WEB APPS", "qa-gard", "Flows in plain words", "Steps a model does, checks that decide", {"size2": 150}),
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
         ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("hino", hino_art, HINO, "AN APPLICATION LAYER FOR HONO", "Hino", "Structure for Hono", "Controllers, dependency injection and jobs", {"size2": 150}),
