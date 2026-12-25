@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>brace-auth · pavlovt</title>
-<meta name="description" content="brace-auth is a sign-in library for Hono apps on SQLite: passwords, two-factor login, invites, password reset, magic links, passkeys and sign-in with providers.">
+<meta name="description" content="brace-auth is a sign-in library for Hono apps on SQLite, Postgres or MySQL: passwords, sign-up, two-factor login, invites, password reset, magic links, passkeys, sign-in with providers and API keys.">
 <link rel="canonical" href="https://pavlovt.github.io/projects/brace-auth/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="brace-auth · pavlovt">
-<meta property="og:description" content="brace-auth is a sign-in library for Hono apps on SQLite: passwords, two-factor login, invites, password reset, magic links, passkeys and sign-in with providers.">
+<meta property="og:description" content="brace-auth is a sign-in library for Hono apps on SQLite, Postgres or MySQL: passwords, sign-up, two-factor login, invites, password reset, magic links, passkeys, sign-in with providers and API keys.">
 <meta property="og:url" content="https://pavlovt.github.io/projects/brace-auth/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/brace-auth.png">
 <meta name="twitter:card" content="summary">
@@ -47,11 +47,12 @@
   <div class="hero">
     <div>
     <h1>brace-auth</h1>
-    <p class="lead"><strong>Sign-in, kept small.</strong> brace-auth is an authentication library for Hono apps on SQLite: passwords, two-factor login, invites, password reset, magic links, passkeys and sign-in with providers. Your app keeps its roles, permissions and mail. MIT licensed.</p>
+    <p class="lead"><strong>Sign-in, kept small.</strong> brace-auth is an authentication library for Hono apps on SQLite, Postgres or MySQL: passwords, sign-up, two-factor login, invites, password reset, magic links, passkeys, sign-in with providers and API keys. Your app keeps its roles, permissions and mail. MIT licensed.</p>
 
     <div class="actions">
       <a class="button" href="https://pavlovt.github.io/brace-auth/">Documentation</a>
       <a class="button secondary" href="https://pavlovt.github.io/brace-auth/guide/getting-started/">Get started</a>
+      <a class="button secondary" href="https://pavlovt.github.io/brace-auth/guide/comparison/">brace-auth and better-auth</a>
       <a class="button secondary" href="https://www.npmjs.com/package/brace-auth">Package on npm</a>
       <a class="button secondary" href="https://github.com/pavlovt/brace-auth">Source on GitHub</a>
     </div>
@@ -60,7 +61,7 @@
   </div>
 
   <h2>A few lines of Hono</h2>
-  <p>Give it a SQLite connection and decide what a new account gets. The library keeps the accounts, sessions and checks, and mounts its routes under any path.</p>
+  <p>Give it a SQLite connection, or a Drizzle database on Postgres or MySQL, and decide what a new account gets. The library keeps the accounts, sessions and checks, and mounts its routes under any path.</p>
 <pre><code>import { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
 import { bearer, createTables } from 'brace-auth';
@@ -68,7 +69,7 @@ import { createAuth } from 'brace-auth/hono';
 
 const db = new DatabaseSync('app.db');
 db.exec('PRAGMA foreign_keys = ON');
-createTables(db);
+await createTables(db);
 
 const auth = createAuth(db, {
   issuer: 'My App',
@@ -78,8 +79,8 @@ const auth = createAuth(db, {
 
 const app = new Hono();
 app.route('/auth', auth.routes);
-app.get('/private', (c) =&gt; {
-  const user = auth.userForToken(bearer(c.req.header('authorization')) ?? '');
+app.get('/private', async (c) =&gt; {
+  const user = await auth.userForToken(bearer(c.req.header('authorization')) ?? '');
   return user ? c.json({ hello: user.email }) : c.json({ error: 'unauthorized' }, 401);
 });
 
@@ -88,12 +89,17 @@ export default app;</code></pre>
 
   <h2>Features</h2>
   <ul class="features">
-    <li><strong>Passwords:</strong> hashed with scrypt, a lock after repeated failures, and limits per address.</li>
+    <li><strong>Passwords:</strong> hashed with scrypt, a lock after five failures, limits that processes can share, and an optional check against known breaches.</li>
+    <li><strong>Sign-up:</strong> with email verification and a honeypot, off until you turn it on.</li>
     <li><strong>Two-factor:</strong> an authenticator app (TOTP) with a QR code, and ten backup codes that work once.</li>
-    <li><strong>Invites, reset and magic links:</strong> single-use tokens that are stored only as hashes.</li>
+    <li><strong>Invites, reset links, magic links and sign-in codes:</strong> single-use tokens that are stored only as hashes.</li>
+    <li><strong>The account page:</strong> change the password or the email, list and end sessions, delete the account.</li>
+    <li><strong>API keys, and for admins:</strong> ban an account, end its sessions, sign in as a user.</li>
+    <li><strong>Sessions:</strong> bearer tokens, or an <code>HttpOnly</code> cookie with a check against requests other sites start.</li>
+    <li><strong>A typed client:</strong> <code>brace-auth/client</code>, and an OpenAPI description of the routes.</li>
     <li><strong>Passkeys:</strong> as a second factor or instead of a password.</li>
     <li><strong>Providers:</strong> Google, Microsoft, GitHub, Apple and any OpenID Connect provider, with PKCE and a nonce, and linked identities.</li>
-    <li><strong>Any SQLite:</strong> <code>node:sqlite</code> or better-sqlite3, through a three-method interface the library never imports.</li>
+    <li><strong>SQLite, Postgres or MySQL:</strong> a <code>node:sqlite</code> or better-sqlite3 connection as it is, or any Drizzle database, with the tables as a Drizzle schema for your own migrations.</li>
   </ul>
 
   <h2>Your app keeps the rest</h2>
