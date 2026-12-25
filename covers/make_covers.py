@@ -369,6 +369,55 @@ def brace_auth_art(accent):
     return "\n".join(p), (cx, cy)
 
 
+# qa-gard: a browser window with a flow's steps ticked off, and a shield that holds the verdict
+def shield(cx, cy, w, fill, line):
+    """A shield centred on (cx, cy), w wide, with a check mark on it."""
+    h = w * 1.18
+    x0, y0 = cx - w / 2, cy - h / 2
+    return (f'<path d="M{cx} {y0} L{x0 + w} {y0 + h * .16} V{y0 + h * .5} C{x0 + w} {y0 + h * .78} {cx + w * .2} {y0 + h * .93} {cx} {y0 + h} '
+            f'C{cx - w * .2} {y0 + h * .93} {x0} {y0 + h * .78} {x0} {y0 + h * .5} V{y0 + h * .16} Z" fill="{fill}"/>'
+            f'<path d="M{cx - w * .22} {cy} l{w * .15} {w * .16} l{w * .3} {-w * .34}" fill="none" stroke="{line}" stroke-width="{w * .1:.0f}" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def flow_window(x, y, w, h, accent, rows=("pass", "pass", "pass", "fail", "pass"), scale=1.0):
+    """A browser window at (x, y) whose page is a list of steps, each with how it ended."""
+    bar = 92 * scale
+    p = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{28 * scale:.0f}" fill="#1b1d25" stroke="{accent}" stroke-opacity=".55" stroke-width="{5 * scale:.0f}"/>',
+         f'<path d="M{x} {y + bar} H{x + w}" stroke="{accent}" stroke-opacity=".35" stroke-width="{4 * scale:.0f}"/>']
+    for i in range(3):
+        p.append(f'<circle cx="{x + (56 + i * 50) * scale}" cy="{y + bar / 2}" r="{13 * scale:.0f}" fill="{accent}" opacity="{0.9 - i * 0.25:.2f}"/>')
+    p.append(f'<rect x="{x + 230 * scale}" y="{y + bar / 2 - 20 * scale}" width="{w - 290 * scale}" height="{40 * scale}" rx="{20 * scale}" fill="#2a2d38"/>')
+    step = (h - bar - 60 * scale) / len(rows)
+    for i, how in enumerate(rows):
+        cy = y + bar + 30 * scale + step * (i + .5)
+        cx = x + 86 * scale
+        r = 30 * scale
+        colour = accent if how == "pass" else "#ff5c6c"
+        p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{colour}" opacity=".18"/><circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{colour}" stroke-width="{5 * scale:.0f}"/>')
+        if how == "pass":
+            p.append(f'<path d="M{cx - r * .42} {cy} l{r * .3} {r * .32} l{r * .56} {-r * .64}" fill="none" stroke="{colour}" stroke-width="{6 * scale:.0f}" stroke-linecap="round" stroke-linejoin="round"/>')
+        else:
+            p.append(f'<path d="M{cx - r * .36} {cy - r * .36} l{r * .72} {r * .72} M{cx + r * .36} {cy - r * .36} l{-r * .72} {r * .72}" fill="none" stroke="{colour}" stroke-width="{6 * scale:.0f}" stroke-linecap="round"/>')
+        width = (w - 300 * scale) * (0.62, 0.86, 0.5, 0.74, 0.66, 0.8)[i % 6]
+        p.append(f'<rect x="{cx + 70 * scale}" y="{cy - 13 * scale}" width="{width:.0f}" height="{26 * scale}" rx="{13 * scale}" fill="#c4c7d0" opacity="{.5 if how == "pass" else .8}"/>')
+    return "".join(p)
+
+
+QA_FLOW = ["id: checkout", "goal: A visitor buys a book", "steps:", "  - do: Open the shop", "  - do: Put the first book in the cart",
+           "  - do: Pay with the test card", "checks:", "  - expect: The order has a number", "  - expect: The cart is empty", ""]
+
+
+def qa_gard_art(accent):
+    cx, cy = 800, 800
+    p = []
+    for i, line in enumerate(QA_FLOW * 3):
+        p.append(f'<text x="90" y="{140 + i * 62}" font-family="Consolas, monospace" font-size="38" fill="#9aa0ad" opacity=".11" xml:space="preserve">{line}</text>')
+    p.append(flow_window(250, 330, 1100, 900, accent))
+    p.append(f'<circle cx="1230" cy="1130" r="300" fill="{BG}" opacity=".55"/>')
+    p.append(f'<g filter="drop-shadow(0 20px 30px rgba(0,0,0,.6))">{shield(1230, 1130, 380, accent, "#ffffff")}</g>')
+    return "\n".join(p), (cx, cy)
+
+
 # re-runes: a ring of runes around $state
 # Elder Futhark letters as strokes on a 0.8 x 2 grid, so that no font is needed
 FUTHARK = [
@@ -618,6 +667,7 @@ BRACE_CMS = "#5b9dff"
 BRACE_AUTH = "#ff5c8a"
 NOVEL_REVIEW = "#facc15"
 CCDV = "#7c8cff"
+QA_GARD = "#fbbf24"
 
 
 def build(only=()):
@@ -635,6 +685,7 @@ def build(only=()):
         ("braceml", braceml_art, "#3ddc97", "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags", "Compiles to HTML, Svelte 5 and React", {"size2": 150}),
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
         ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
+        ("qa-gard", qa_gard_art, QA_GARD, "QA BY A MODEL IN A REAL BROWSER", "qa-gard", "Flows in plain words", "Steps a model does, checks that decide", {"size2": 150}),
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
         ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("hino", hino_art, HINO, "AN APPLICATION LAYER FOR HONO", "Hino", "Structure for Hono", "Controllers, dependency injection and jobs", {"size2": 150}),
