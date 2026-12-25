@@ -1,0 +1,783 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BraceML",
+  "scopeName": "source.braceml",
+  "patterns": [
+    {
+      "include": "#node"
+    }
+  ],
+  "repository": {
+    "node": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#preview"
+        },
+        {
+          "include": "#props"
+        },
+        {
+          "include": "#special"
+        },
+        {
+          "include": "#doctype"
+        },
+        {
+          "include": "#block-keyword"
+        },
+        {
+          "include": "#continuation"
+        },
+        {
+          "include": "#tag"
+        },
+        {
+          "include": "#group"
+        },
+        {
+          "include": "#head"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.braceml",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.node.braceml",
+          "match": "/-"
+        },
+        {
+          "name": "comment.block.braceml",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "string": {
+      "patterns": [
+        {
+          "comment": "js'''…''': a text in JavaScript, with {…} interpolation on top",
+          "begin": "(?<![\\w$:.#-])(js)('''|\"\"\"|'|\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "\\2",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.javascript",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "source.js" }
+          ]
+        },
+        {
+          "comment": "html'''…''': a text in HTML, with {…} interpolation on top",
+          "begin": "(?<![\\w$:.#-])(html)('''|\"\"\"|'|\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "\\2",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.html",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "text.html.basic" }
+          ]
+        },
+        {
+          "comment": "md'''…''': a text in Markdown, with {…} interpolation on top",
+          "begin": "(?<![\\w$:.#-])(md)('''|\"\"\"|'|\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "\\2",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.markdown",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "text.html.markdown" }
+          ]
+        },
+        {
+          "comment": "js`…`, one line",
+          "begin": "(?<![\\w$:.#-])(js)(`)(?![ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "(`)|$",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.javascript",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation" },
+            { "include": "source.js" }
+          ]
+        },
+        {
+          "comment": "js`…`, multi-line, closed by a backtick alone on its line",
+          "begin": "(?<![\\w$:.#-])(js)(`)(?=[ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "^[ \\t]*(`)(?=[ \\t}]*(?://.*)?$)",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.javascript",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "source.js" }
+          ]
+        },
+        {
+          "comment": "html`…`, one line",
+          "begin": "(?<![\\w$:.#-])(html)(`)(?![ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "(`)|$",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.html",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation" },
+            { "include": "text.html.basic" }
+          ]
+        },
+        {
+          "comment": "html`…`, multi-line, closed by a backtick alone on its line",
+          "begin": "(?<![\\w$:.#-])(html)(`)(?=[ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "^[ \\t]*(`)(?=[ \\t}]*(?://.*)?$)",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.html",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "text.html.basic" }
+          ]
+        },
+        {
+          "comment": "md`…`, one line",
+          "begin": "(?<![\\w$:.#-])(md)(`)(?![ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "(`)|$",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.markdown",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation" },
+            { "include": "text.html.markdown" }
+          ]
+        },
+        {
+          "comment": "md`…`, multi-line, closed by a backtick alone on its line",
+          "begin": "(?<![\\w$:.#-])(md)(`)(?=[ \t]*$)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.language.braceml" },
+            "2": { "name": "punctuation.definition.string.begin.braceml" }
+          },
+          "end": "^[ \\t]*(`)(?=[ \\t}]*(?://.*)?$)",
+          "endCaptures": {
+            "1": { "name": "punctuation.definition.string.end.braceml" }
+          },
+          "contentName": "meta.embedded.block.markdown",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" },
+            { "include": "text.html.markdown" }
+          ]
+        },
+        {
+          "name": "string.quoted.triple.braceml",
+          "begin": "('''|\"\"\")",
+          "end": "\\1",
+          "patterns": [
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#interpolation-block"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.braceml",
+          "begin": "'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.backtick.braceml",
+          "begin": "(?<![^\\s>{}])`(?=[ \\t]*$)",
+          "end": "^[ \\t]*`(?=[ \\t}]*(?://.*)?$)",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation-block" }
+          ]
+        },
+        {
+          "name": "string.quoted.backtick.braceml",
+          "begin": "(?<![^\\s>{}])`(?![ \\t]*$)",
+          "end": "`|$",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#interpolation" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.braceml",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "include": "#escape"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        }
+      ]
+    },
+    "escape": {
+      "name": "constant.character.escape.braceml",
+      "match": "\\\\."
+    },
+    "interpolation": {
+      "name": "meta.embedded.expression.braceml",
+      "begin": "\\{",
+      "end": "\\}|(?=$)",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.braceml"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.braceml"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#js-braces"
+        },
+        {
+          "include": "source.js"
+        }
+      ]
+    },
+    "interpolation-block": {
+      "comment": "{…} in a text that goes over lines ( and multi-line backtick): the expression may too; an unclosed one ends at a closing quote alone on its line, so it can't swallow the rest of the file",
+      "name": "meta.embedded.expression.braceml",
+      "begin": "\\{",
+      "end": "\\}|(?=^[ \\t]*(?:'''|\"\"\"|`)[ \\t}]*(?://.*)?$)",
+      "beginCaptures": {
+        "0": { "name": "punctuation.section.embedded.begin.braceml" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.braceml" }
+      },
+      "patterns": [
+        { "include": "#js-braces" },
+        { "include": "source.js" }
+      ]
+    },
+    "js-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#js-braces"
+        },
+        {
+          "include": "source.js"
+        }
+      ]
+    },
+    "preview": {
+      "begin": "(@)(preview)\\b\\s*(?=[\\[{])",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.keyword.braceml"
+        },
+        "2": {
+          "name": "keyword.control.braceml"
+        }
+      },
+      "end": "(?<=[\\]}])",
+      "patterns": [
+        {
+          "include": "#preview-value"
+        }
+      ]
+    },
+    "preview-value": {
+      "patterns": [
+        {
+          "name": "meta.embedded.expression.braceml",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#preview-value"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.expression.braceml",
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [
+            {
+              "include": "#preview-value"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        }
+      ]
+    },
+    "props": {
+      "comment": "@props a as string, b = 1: goes on to the next line after a line that ends with a comma (a comment after the comma is not told apart); a type, after `as`, ends at a comma, an = or the end of the line",
+      "begin": "(@)(props)\\b",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.keyword.braceml" },
+        "2": { "name": "keyword.control.braceml" }
+      },
+      "end": "(?=\\})|(?<=[^,\\s])(?=\\s*$)",
+      "contentName": "meta.embedded.expression.braceml",
+      "patterns": [
+        { "include": "#props-type" },
+        { "include": "#js-braces" },
+        { "include": "#js-brackets" },
+        { "include": "#js-parens" },
+        { "include": "source.js" }
+      ]
+    },
+    "js-brackets": {
+      "comment": "only a [ that is still open at the end of the line",
+      "begin": "\\[(?=[^\\]]*$)",
+      "end": "\\]",
+      "patterns": [
+        { "include": "#js-braces" },
+        { "include": "#js-brackets" },
+        { "include": "#js-parens" },
+        { "include": "source.js" }
+      ]
+    },
+    "js-parens": {
+      "comment": "only a ( that is still open at the end of the line",
+      "begin": "\\((?=[^)]*$)",
+      "end": "\\)",
+      "patterns": [
+        { "include": "#js-braces" },
+        { "include": "#js-brackets" },
+        { "include": "#js-parens" },
+        { "include": "source.js" }
+      ]
+    },
+    "props-type": {
+      "begin": "(?<=[\\s?])(as)(?=\\s)",
+      "beginCaptures": {
+        "1": { "name": "keyword.operator.type.braceml" }
+      },
+      "end": "(?=,)|(?==(?!>))|(?=\\})|(?<=[^,\\s])(?=\\s*$)",
+      "patterns": [
+        { "include": "#type-body" }
+      ]
+    },
+    "type-body": {
+      "patterns": [
+        { "match": "=>" },
+        { "match": "'[^']*'|\"[^\"]*\"", "name": "string.quoted.braceml" },
+        { "match": "\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.braceml" },
+        { "match": "[A-Za-z_$][\\w$]*", "name": "entity.name.type.braceml" },
+        { "begin": "<", "end": ">", "patterns": [{ "include": "#type-body" }] },
+        { "begin": "\\{", "end": "\\}", "patterns": [{ "include": "#type-body" }] },
+        { "begin": "\\(", "end": "\\)", "patterns": [{ "include": "#type-body" }] },
+        { "begin": "\\[", "end": "\\]", "patterns": [{ "include": "#type-body" }] }
+      ]
+    },
+    "special": {
+      "comment": "runs to the end of the line, or to the } that closes the block; braces in the expression are balanced",
+      "begin": "(@)(render|html|const|debug)\\b",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.keyword.braceml" },
+        "2": { "name": "keyword.control.braceml" }
+      },
+      "end": "(?=\\})|$",
+      "contentName": "meta.embedded.expression.braceml",
+      "patterns": [
+        { "include": "#js-braces" },
+        { "include": "source.js" }
+      ]
+    },
+    "doctype": {
+      "match": "(?:^|(?<=[{};]))\\s*\\b(doctype)\\b(?=\\s)(.*?)(?=\\}|$)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.doctype.braceml"
+        },
+        "2": {
+          "name": "string.unquoted.doctype.braceml"
+        }
+      }
+    },
+    "block-keyword": {
+      "begin": "(?:^|(?<=[{};]|\\/-))\\s*\\b(if|each|await|key|snippet|defer|switch(?=\\s+[^\\s{])|case|default)\\b(?=\\s)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.flow.braceml"
+        }
+      },
+      "end": "(?=\\{)",
+      "contentName": "meta.embedded.expression.braceml",
+      "patterns": [
+        {
+          "comment": "an object pattern after `as`, or an array-like collection: `each { length: 3 }, i {`",
+          "begin": "(?<=\\bas\\s|\\beach\\s)\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#js-braces"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "match": "\\b(as|then|catch)\\b",
+          "name": "keyword.control.flow.braceml"
+        },
+        {
+          "include": "source.js"
+        }
+      ],
+      "applyEndPatternLast": true
+    },
+    "continuation": {
+      "begin": "(?:(?:^|(?<=\\}))\\s*\\b(else\\s+if|then|catch)|(?:(?<=\\})|^)\\s*\\b(placeholder|loading|error)(?=[^\\n]*\\{\\s*$))\\b(?=\\s)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.flow.braceml"
+        },
+        "2": {
+          "name": "keyword.control.flow.braceml"
+        }
+      },
+      "end": "(?=\\{)",
+      "contentName": "meta.embedded.expression.braceml",
+      "patterns": [
+        {
+          "include": "source.js"
+        }
+      ]
+    },
+    "type-arguments": {
+      "begin": "<",
+      "end": ">",
+      "name": "meta.type.arguments.braceml",
+      "patterns": [
+        { "include": "#type-arguments" },
+        { "match": "=>", "name": "storage.type.function.arrow.braceml" },
+        { "match": "'[^']*'|\"[^\"]*\"", "name": "string.quoted.braceml" },
+        { "match": "[A-Za-z_$][\\w$]*", "name": "entity.name.type.braceml" }
+      ]
+    },
+    "tag": {
+      "patterns": [
+        {
+          "match": "(?:^|(?<=[{}>]|\\/-))\\s*\\belse\\b",
+          "name": "keyword.control.flow.braceml"
+        },
+        {
+          "match": "(?<=\\})\\s*\\b(else)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.flow.braceml"
+            }
+          }
+        },
+        {
+          "begin": "(?:^|(?<=[{}>]|\\/-))\\s*\\b([A-Z][\\w]*(?:\\.[A-Z][\\w]*)*)(?=<)",
+          "beginCaptures": {
+            "1": {
+              "name": "support.class.component.braceml"
+            }
+          },
+          "end": "(?<=>)[ \\t]*",
+          "patterns": [
+            {
+              "include": "#type-arguments"
+            }
+          ]
+        },
+        {
+          "match": "(?:^|(?<=[{}>]|\\/-))\\s*\\b([A-Z][\\w]*(?:\\.[A-Z][\\w]*)*)",
+          "captures": {
+            "1": {
+              "name": "support.class.component.braceml"
+            }
+          }
+        },
+        {
+          "match": "(?:^|(?<=[{}>]|\\/-))\\s*\\b([a-z][\\w:-]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.tag.braceml"
+            }
+          }
+        }
+      ]
+    },
+    "head": {
+      "patterns": [
+        {
+          "comment": "Angular [x], (x) and [(x)] attributes",
+          "match": "(?<![^\\s])([\\[(]+[^\\s=>{}'\"()\\[\\]]+[\\])]+)(?:(=)|(?=\\s|$))",
+          "captures": {
+            "1": { "name": "entity.other.attribute-name.braceml" },
+            "2": { "name": "punctuation.separator.key-value.braceml" }
+          }
+        },
+        {
+          "match": "(?<=[\\w\\]\\)]|^|\\s)(#)([^\\s.#{}'\"()=>]+)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.entity.braceml"
+            },
+            "2": {
+              "name": "entity.other.attribute-name.id.braceml"
+            }
+          }
+        },
+        {
+          "match": "(?:(?<=[\\w\\]\\)/>])|(?<=^)|(?<=\\s))(\\.)(?!\\.)([^\\s.#{}'\"()=>]+)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.entity.braceml"
+            },
+            "2": {
+              "name": "entity.other.attribute-name.class.braceml"
+            }
+          }
+        },
+        {
+          "begin": "(\\{)\\s*(@)(attach)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.braceml"
+            },
+            "2": {
+              "name": "punctuation.definition.keyword.braceml"
+            },
+            "3": {
+              "name": "keyword.control.braceml"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.braceml"
+            }
+          },
+          "contentName": "meta.embedded.expression.braceml",
+          "patterns": [
+            {
+              "include": "#js-braces"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "(\\{)?(\\.\\.\\.)(\\{)?",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.braceml"
+            },
+            "2": {
+              "name": "keyword.operator.spread.braceml"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.begin.braceml"
+            }
+          },
+          "end": "\\}|(?=[\\s>'\"]|$)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.braceml"
+            }
+          },
+          "contentName": "meta.embedded.expression.braceml",
+          "patterns": [
+            {
+              "include": "#js-braces"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "([^\\s=>{}'\"()]+)(=)(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.braceml"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.braceml"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.begin.braceml"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.braceml"
+            }
+          },
+          "contentName": "meta.embedded.expression.braceml",
+          "patterns": [
+            {
+              "include": "#js-braces"
+            },
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "match": "([^\\s=>{}'\"()]+)(=)([^\\s{}'\"()>]+)?",
+          "captures": {
+            "1": {
+              "name": "entity.other.attribute-name.braceml"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.braceml"
+            },
+            "3": {
+              "name": "string.unquoted.braceml"
+            }
+          }
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "match": "\\{",
+          "name": "punctuation.section.block.begin.braceml"
+        },
+        {
+          "match": "\\}",
+          "name": "punctuation.section.block.end.braceml"
+        },
+        {
+          "match": ">",
+          "name": "punctuation.separator.chain.braceml"
+        },
+        {
+          "match": "[()]",
+          "name": "punctuation.section.group.braceml"
+        }
+      ]
+    },
+    "group": {
+      "comment": "multi-line attributes `tag(` … `)`, where `{name}` is the shorthand for name={name}",
+      "begin": "(?<=[\\w\\-\\]>])\\(",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.group.braceml"
+        }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.group.braceml"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "match": "(\\{)\\s*([A-Za-z_$][\\w$]*)\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.braceml"
+            },
+            "2": {
+              "name": "entity.other.attribute-name.braceml"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.braceml"
+            }
+          }
+        },
+        {
+          "include": "#head"
+        }
+      ]
+    }
+  }
+}
