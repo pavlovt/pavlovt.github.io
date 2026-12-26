@@ -2,6 +2,575 @@
 
 Nothing is published to npm yet; the versions below mark the state of the repository.
 
+## 0.44.0
+
+The third part of the audit: tokens, the guards of unknown paths, error answers, the logger and the
+small findings. More mistakes stop the boot, each with a message that says what to write.
+
+Changed, and may need a change in an application:
+
+- `jwtAuth()` and `jwtAuthenticator()` stop the boot for an empty `secret`, an `alg` that does not
+  exist, a time that is none, an `aud` list without a name, and an `iss` that is neither a text nor a
+  regular expression: a list was not checked at all. For several issuers write a regular expression.
+- `createApp()` stops the boot for a `health.timeout` or a `streamGrace` that is no time, `Infinity`
+  included, and for an `@All()` in front of another route of the same path: it answered for that one,
+  with its own guards. Declare it after the other.
+- `Repository('…', { version })` refuses a `real` or `doublePrecision` column. Use `integer()`.
+- `guardUnknownPaths` asks the controller with the most segments, and then the one with fixed text
+  before a parameter: `users/admin` before `users/:id`. It was the longest text. Check controllers whose
+  prefixes overlap.
+- `@Header()` also applies to a `Response` that the handler returns, redirects included. A header that
+  the `Response` has itself wins.
+- An error drops the headers that were about the lost answer (its length, `etag`,
+  `content-disposition`), and keeps of its `cache-control` only what forbids.
+- In an app whose view renderer has an `errorView`, an error without a view goes through `renderProblem`.
+- A content type that only begins like JSON or a form, such as `application/json-evil`, is a `415`.
+- `app.close()` does not reject when a stream or socket fails to end: it logs that and goes on.
+- The logger also redacts `smtpPass`, `bearer`, `csrf`, `sshKey`, `rawHeaders` and the password of a URL
+  in any text. `redact: false` still redacts nothing.
+- `decorators()` of `hinojs/vite` leaves JSX to Vite, with the runtime of the project. It was always
+  `React.createElement`: a project that needs that sets `"jsx": "react"` in its `tsconfig.json`.
+- `betterAuthPlugin()` also passes `PUT`, `PATCH` and `DELETE`, which some plugins of better-auth need.
+- `lazy()` of an alias to a request-scoped provider, in a singleton, throws at once and not at first use.
+
+Fixed:
+
+- JWKS: a failed refresh is tried again after `cooldown`, not after `cacheFor`. A token with an empty
+  `kid` causes no fetch, and a key of another kind under the same `kid` does not hide the new one.
+- A tab after `Bearer` no longer makes the cookie win over the header.
+- An error thrown after an answer was made is no longer cut to the length of that answer.
+- A route without a version no longer hides a versioned one whose parameter has another name, and an
+  `@All()` without a version none of the same path.
+- Health requests that come together share one run of the checks.
+- Errors for the log: PostgreSQL's messages no longer quote the value, a long text cannot stall the
+  process, and errors that name each other are copied once.
+- The container: circles of `useExisting` are named, an alias has the scope of what it stands for, and a
+  provider that was refused leaves nothing behind.
+- OpenAPI: a form with a list of itself, and two definitions with the same text that point at others.
+- A webhook whose signature headers a proxy joined with a comma. A mail job that is no object is not
+  tried again. An `include` with the flag `g` in `decorators()`. `PORT=""` in the starter.
+
+## 0.43.0
+
+The second part of the audit: streams, sockets, databases, queues, caches, locks and uploads. And
+what a first evaluation with AI models found in the guides.
+
+Added:
+
+- `yield ssePing` opens a quiet `@Sse()` stream: the status and the headers go out before the first
+  event. It is no event for a client, and keeps a proxy from closing the stream.
+- `outbox({ maxAttempts })` sets a message that keeps failing aside. `messages({ failed: true })`
+  lists those, and `retry()` sends them again. No migration is needed.
+- `timeout` of `s3Storage()`, 30 seconds by default, and `readyTimeout` of `redisTransport()`, 10
+  seconds.
+- `context.getMetadata(Plan.KEY)` has the type of the decorator that `createDecorator()` made.
+- A lock store may give its fencing token as a `bigint` or as digits in a string.
+- An empty `NODE_REPL_HISTORY` turns the history of the console off.
+- Guides: a recipe against webhooks that come twice, what a job knows about its tries, and how to read
+  a number and a boolean from a query. The example there took `?notify=false` for `true`.
+
+Changed, breaking:
+
+- Work that goes on after its `transaction()` has ended throws, where it ran on a connection that may
+  belong to another request. Await it, or start it in `afterCommit()`. So does work that an inner
+  transaction left behind and that was rolled back. A listener of `void bus.emit()` that reads the
+  database after the commit fails with a line in the log: emit in `afterCommit()`.
+- Inner transactions that run at the same time, one of them rolled back, or one that still runs at the
+  end, make the outer one fail, also with `Promise.allSettled()`. The same goes for a query of the outer
+  one beside an inner one that is rolled back, which took it along without a word. Run them in turn.
+- Queues refuse the job ids that are keys of BullMQ, such as `active`, which broke the whole queue.
+  The queue in memory refuses what BullMQ refuses: ids such as `'42'` and `'a:b'`, and a colon in the
+  name of a queue. Write `'order-42'`. No queue takes an empty id. `concurrency` has to be a whole
+  number from 1.
+- At most ten broadcasts can lead to one another. The next is not sent, with an error in the log: it was
+  a loop without end. `events({ maxHops })` allows a longer chain.
+- `redisTransport()` fails the boot after 10 seconds without Redis (`readyTimeout`).
+- A job of the queue in memory does not see the `AsyncLocalStorage` of the code that added it.
+- The lock of a tick of a schedule lives for 7 days, or one day for a job that runs more than once a
+  minute, so that a late tick runs and never twice. A lock adapter of your own gets that `ttl`, and has
+  to delete old locks if its store does not. A tick that comes later than that is skipped and logged.
+- `command()` throws for a `short` that is not one character or is used twice.
+- `sockets()` allows only origins of `http:` and `https:` by default, and behind a trusted proxy that
+  ends TLS (`X-Forwarded-Proto` or `Forwarded`) no page of `http:`. List others, such as
+  `capacitor://localhost`, in `origins`.
+- A `@Tool()`, `@Resource()` or `@Prompt()` on a GET with a `body` schema stops the boot: its calls
+  failed. Use `query`, or `@Post()`.
+- When more requests of one address than the `limit` of the refusals are at the guards, the others
+  wait, up to 10 seconds, and may get a `429`. Raise the limit where many users share an address.
+- `defineMessages()` throws for a language that is given twice, such as `de` and `DE`.
+- A lock store that answers with anything but a fence or `undefined` gives a `503`. Before, `null`
+  counted as the lock.
+- Locks and idempotency refuse at once for a second after their store did not answer three times.
+- `s3Storage()` and `diskStorage()` check keys and content types also when they are called directly,
+  and limits of an upload that are negative or no whole number are refused.
+- The typed client sends the `cookie` header that you set along with `cookies`.
+- For a server that you make yourself with sockets: `shouldUpgradeCallback` should take only a GET.
+
+Fixed:
+
+- Rate limits: guesses that are sent at the same moment no longer all reach the guards.
+- Streams: a HEAD left the stream of an `@Sse()` route open; a schema that did not answer blocked the
+  shutdown; a line break in the id of an event is refused.
+- Sockets: a method no longer runs for a caller who was signed out meanwhile; `maxBuffered` counts
+  bytes; a POST with an `Upgrade` header no longer runs the `@Get()` of the path.
+- The typed client goes on after a broken message or an error in a listener, reads large events in
+  linear time, and handles a root path and an error that is no object.
+- `hinojs/mcp`: arguments with half a surrogate pair, or named like a property of every object.
+- Cursors at the ends of a number's range and for `interval` and `time`; `flush()` of the outbox that
+  never ended; queries of the outbox after the shutdown.
+- Events: boot and shutdown with a Redis that does not answer. `app.close()` waits for what listeners
+  emit during the shutdown, 5 seconds at most.
+- Schedules: a tick that came more than a minute late could run on two instances.
+- The queue in memory ran a job with a `delay` of more than 24 days at once.
+- The idempotency store in memory stays within `maxSize`. An answer that does not fit is sent and not
+  kept, and its repeat is a `409`.
+- Cache: a load that failed no longer keeps out what another instance loaded; `deleteTags()` takes any
+  number of tags; one request at a time tries a store that hung.
+- Locks: extending is tried again soon after a failure, so a short pause of Redis loses no lock.
+- `s3Storage()`: `get()` could go on without end when a HEAD is refused; an error inside a `200` at the
+  end of an upload is tried again.
+- Characters that turn the direction of a text, which can make `.exe` look like `.pdf`, are taken out
+  of the names of downloads and attachments.
+- Mail: nobody gets a second copy when the queue refuses the job for the remaining recipients, and a
+  wrong key of an attachment fails at `send()`.
+- i18n: `de_AT` is read as `de-AT`, and a message without a translation claims no language.
+
+## 0.42.0
+
+The serious findings of an audit, and examples for the whole framework.
+
+This version closes two holes of earlier versions. `deleteMany()` and `updateMany()` could
+change every row of a table when Drizzle dropped a condition, as it does for `{ isNull: false }`. And
+the arguments of a tool could lead a call of `hinojs/mcp` to a route that is no tool.
+
+Added:
+
+- `examples/`: 46 programs with tests, listed by task in `examples/README.md` and for AI agents in
+  `docs/llms.txt`. `shop` and `helpdesk` are whole applications. A test keeps every export of the
+  package in an example, or in a list with the reason why not.
+- `once(c)` of an authenticator: for a credential that counts once or is exchanged when it is read.
+- `crossSite` of `betterAuthPlugin()`, `trustCaller` of `otel()`, `uiAssets` of `openapi()` to serve
+  Swagger UI from the app, and a function for `allowedOrigins` of `mcp()`.
+- `databaseErrors()` answers `400`, with a warning in the log, for a parameter that PostgreSQL cannot
+  read as its type, such as a number that is too large, and takes check constraints by name.
+- `runCommand()` has the type of what the command returns.
+- `eval/`, in the repository only: 30 tasks that measure whether a model can write an app from the
+  documentation alone.
+
+Changed, breaking:
+
+- `updateMany()` and `deleteMany()` throw for a condition that Drizzle would drop, also inside `AND`,
+  `OR`, `NOT` and relations. Write `{ isNotNull: true }` for `{ isNull: false }` and `{ eq: value }`
+  for a bare date or list, and leave out empty objects. Reads still drop them, as the guide says.
+- A call of a tool, a resource or a prompt reaches its own route in its own version, or is a `404`.
+  So is an answer below 400 from anything in front of the route, such as a cache or a redirect of the
+  app's middleware: put it on the route with `@Use()`. App middleware that asks the app for
+  something else before `next()` gets a `404` during such a call: call the service directly, or do it
+  in a guard. When a timeout in front has answered the call, its route does not start any more.
+- `mcp()` answers `403` to a request with an `Origin` that `allowedOrigins` does not have. An empty
+  list for `allowedOrigins` or `allowedHosts` refuses all. `cors()` goes into the app's middleware.
+- `betterAuthPlugin()` answers `403 cross_site` to a `POST`, `PUT`, `PATCH` or `DELETE` from another
+  origin that carries a cookie, or an `Authorization` that is no bearer token. Add the origin to
+  better-auth's `trustedOrigins`, or set `crossSite: false` and check it yourself.
+- `@Public()` and `@Roles()` in the same place stop the boot, and so does `@Public()` on a class whose
+  base class or methods have `@Roles()`. A method that replaces a `@Public()` one of its base with a
+  route decorator of its own is no longer open: write `@Public()` on it again.
+- `Access.of(c)` on an open WebSocket or stream asks the authenticator again, so an ended session, an
+  expired token or a role that was taken away counts there. Ask once for many messages.
+- `Auth.find()` gives `undefined` when nobody is signed in, whatever middleware has set. The caller is
+  no longer in the variable `caller`: read it with `callerKey()`.
+- A body that middleware unpacks, or reads first without a length, is held to the limit, also with
+  middleware of `mcp()` and of an instance given as `createApp({ hono })`. A `bodyLimit`
+  that is no number stops the boot in `mcp()` and both auth plugins too, and so does an invalid
+  `apiKeys.header`.
+- `otel()` drops `baggage` from outside: set `trustCaller: true` if only your own services call the app.
+- `openapi({ apiVersion })` ignores `?version=`. Swagger UI is loaded in one version, with integrity.
+- An attachment given as `multipart/*` is refused. A stored file of a type `multipart/*` or `message/*`
+  is sent as `application/octet-stream`.
+- `forLog()` finds a driver's error at any depth, also in lists, plain objects, instances, `Map` and
+  `Set`. A logger then gets a plain copy: ask for `error.name`, not `instanceof`.
+
+Fixed:
+
+- API keys of `braceAuthPlugin()` and Apple's callback work from another site.
+- A session that better-auth renews no longer undoes a sign-out in the same answer.
+- `i18n()` keeps the `Vary` of the handler, and marks the answer before middleware sees it.
+- `paginate()` over `date` columns repeated rows, and `findById()` with an object found any row.
+- A tool with a slash in the pattern of a parameter, and a tool without a body behind `csrf()`.
+- Middleware of `mcp()` may read the body.
+
+## 0.41.0
+
+Permissions, several kinds of credentials, and logs without secrets.
+
+This version closes a hole: a subclass of a controller with guards of its own dropped the guards of
+its base class, in every version before. Most changes below stop the boot where an app was open, or
+where a decorator did nothing, without a word.
+
+Added:
+
+- `definePermissions()` in `hinojs/auth`: `@Permission('order', 'update')` with typed names, which
+  brings its guard; `Access` for one record in a handler, `may.require('order', 'update', order)`;
+  and `decide()` for the rule that answers both, the `permissions` option of `auth()`, `jwtAuth()`,
+  `betterAuthPlugin()` and `braceAuthPlugin()`. CASL, accesscontrol and better-auth's roles go
+  behind it: see the new guide `docs/permissions.md`.
+- `firstOf()` and `jwtAuthenticator()` sign in callers with different credentials in one app, also
+  with the new `authenticator` option of `betterAuthPlugin()` and `braceAuthPlugin()`.
+- `crossSiteSafe(c)` of an authenticator says that its credentials are in a header that no browser
+  adds by itself. Without it, brace-auth's cross-site check refuses the request.
+- `jwks.allowHttp`, and `redact` of `ConsoleLogger`.
+
+Changed, breaking:
+
+- A subclass keeps the guards, `@Use()` middleware, `@Header()` and metadata of its base class and
+  of the base methods that it replaces. An application's own metadata key on a base class now
+  reaches a subclass that has metadata of its own.
+- `@UseGuards()`, `@Roles()`, `@Public()`, `@Use()`, `@BodyLimit()`, `@RateLimit()` and
+  `@Idempotent()` stop the boot on a method that is no route and in a class that is no controller.
+- These stop the boot too: a repeated guard or middleware that would now run after another one of
+  the base's; a `@Public()` subclass of a guarded base; a subclass with guards or `@Roles()` of its
+  own over a method that the base made `@Public()`. Write `@Public()` again on such a method.
+  `@Public()` on a base class does not open a subclass.
+- `@Roles()` without a guard that could read it stops the boot, also when middleware or a handler
+  reads the roles: use a decorator made with `createDecorator()` there. A test needs the app's
+  `guards`.
+- `jwtAuth({ jwks })`: http needs `allowHttp`, except on localhost. Redirects, encryption keys and
+  keys of the wrong kind are refused. `algorithms` that are empty or not for public keys stop the
+  boot, and so does `verify.iss` or `verify.aud` without a value; checking neither is a warning. A
+  provider that never answered is a `503`, and no longer a `500`.
+- `ConsoleLogger` writes `[redacted]` for fields with a secret's name, numbers and header pairs
+  included, cuts long texts and deep or large fields, and writes bytes as their number.
+- Errors that Hino logs, with any logger, lose a statement's parameters, PostgreSQL's `detail` and
+  `where`, mysql2's `sql`, and what MySQL quotes in a message, except names in known forms. A logger
+  may get a copy: a plain `Error` without its class.
+
+Fixed:
+
+- `iat` and `nbf` of a token may be 30 seconds ahead.
+- A token with a `null` header, or one that names an encryption key, is a `401` and not a `500`.
+- A key given in `jwks.keys` works while the provider is away.
+- A failed job's log lines have no data of the driver.
+
+## 0.40.0
+
+Streams that resume, MCP resources and prompts, and rows for tests.
+
+Added:
+
+- `EventLog` keeps the last events of a feed in memory. An `@Sse()` route yields
+  `log.read(lastEventId, signal, { filter })`: a client that comes back gets what it missed, then
+  goes on live, and a `410` when that is no longer there. Ids without data, one on connecting and
+  one every 15 seconds, keep the connection open and move the client past what `filter` left out.
+  The typed client reports ids with `onEventId`. For one process; the guide `docs/streaming.md`
+  has the way with a database for several.
+- `hinojs/mcp`: `@Resource()` serves a GET route as a resource, also with a template such as
+  `shop://orders/{id}`, and `@Prompt()` serves a route as a prompt, behind the same guards and
+  validation as tools.
+- `hinojs/drizzle/factory`: `factory()` makes rows with defaults, `assertRow()` and
+  `assertNoRow()` look for them.
+- The repository has Dependabot and an audit of the dependencies in CI.
+
+Changed: the guide on repositories warns against ordering a page by a column that the caller may
+not see, because the cursor holds its value.
+
+## 0.39.0
+
+Mail and translations.
+
+Added:
+
+- `hinojs/mail`: `inject(Mailer).send()` stores a job, and the queue sends the mail with retries
+  for about an hour. A recipient refused for now is tried again alone, without a second copy for
+  the others. With `{ outbox }` nothing leaves for a transaction that is rolled back.
+  Attachments go by storage key, 25 MB together; `sendNow()` waits for the mail server. Errors and
+  logs name no address. `smtp()` of `hinojs/mail/smtp` needs `nodemailer` 11.1 or later, always
+  checks certificates and sends no password without TLS; `memoryMail()` keeps the mails for a
+  test. Guide: `docs/mail.md`.
+- `hinojs/i18n`: `defineMessages()` has typed keys, parameters and plural forms, and a key that a
+  language lacks does not compile. `i18n()` takes the language from `Accept-Language`, translates
+  validation messages with zod's locales or with keys of your own, and says `Vary` and
+  `Content-Language` on answers that depend on it. Guide: `docs/i18n.md`.
+
+## 0.38.0
+
+Tasks from the command line.
+
+Added:
+
+- `hinojs/tasks`: `runTask()` runs one function with the app's services and without the server,
+  and `runCommands()` runs named commands with options, positionals and `--help`. A command's
+  schema takes exactly the names that the command declares, which the compiler and the command line
+  both check. A failed task or a failed close ends with an exit code that is not 0. SIGINT and
+  SIGTERM abort the task's `signal`, and a second one ends the process at once. `consoleCommand` is
+  a console with the app's services, and `runCommand()` runs a command in a test. Guide:
+  `docs/tasks.md`.
+- `createApp({ serve: false })` and `app.serving`, for a process beside the one that serves: no job
+  is consumed, no schedule runs, the outbox writes and does not send, and `listen()` refuses the
+  app. A plugin's `start` is not called.
+- The starter has `src/task.ts` and a `task` script.
+
+## 0.37.1
+
+Fixed, a security fix for applications whose `roles` option returns a claim of a token as it is:
+
+- `RolesGuard` compared `@Roles('admin')` with a text by looking for it anywhere in the text. A
+  token with the claim `"roles": "not-admin-at-all"` passed, where the application expected a list
+  and wrote `roles: (claims) => claims.roles`. What is not an array is now a `500` with a log line
+  that says what to write. An application whose claim is one text writes
+  `roles: (claims) => [claims.role]`.
+
+## 0.37.0
+
+WebSockets.
+
+Added:
+
+- `hinojs/ws`: `@Socket(path, schemas)` makes a controller's method a WebSocket route, behind the
+  same guards and validation as any route, with a schema for each event of each direction
+  (`receive`, `send`). `sockets()` checks the origin and limits message size, rate, sockets per
+  caller, unread bytes and age. Rooms, `inject(Sockets)` for sending from a service, and
+  `disconnect(caller)` reach every instance with `redisTransport()`, on a channel of the
+  application's own. Needs the `ws` package; Node 22.21, 24.9 or later is best. Guide:
+  `docs/websockets.md`.
+- `hinojs/client`: a socket route returns a typed socket that connects again by itself.
+- `hinojs/testing`: `connect()` opens a socket without a server.
+- `hinojs/node`: `websocket(app)` for a server of your own.
+- `otel()` and `aroundWork` see each message as `socket.message`.
+
+Changed:
+
+- `RouteInfo.kind` can be `'socket'`, and `work.kind` can be `'socket.message'`: a `switch` that
+  names every kind needs one more case.
+- In an app with sockets, `listen()` and `gracefulShutdown()` close them with 1001, wait for their
+  running handlers, and cut every connection that is left at `shutdownTimeout`.
+
+Fixed:
+
+- `diskStorage()` on Windows no longer gives up on a busy file after one try when the system has
+  held that try up.
+
+## 0.36.0
+
+The transactional outbox, and webhooks received.
+
+Breaking:
+
+- The app does not start when `@Public()`, or `public: true` of a mount, takes off a guard that
+  was declared in the same place or below it. Before, that guard never ran, and nothing said so.
+  Remove the guard or the `@Public()`. Guards of the app or the controller that a method's
+  `@Public()` takes off are as before.
+
+Added:
+
+- `hinojs/outbox`: `outbox()` and `inject(Outbox)` with `add`, `emit` and `broadcast` store a job
+  or an event in the transaction of the data and send it after the commit. A rollback sends
+  nothing, and a crash or a queue that is down loses nothing. A message is sent at least once,
+  each time with the same id. `outboxTable()` is the table for the schema, `testOutbox()` keeps
+  the messages in a test. For PostgreSQL, with `hinojs/drizzle`. Guide: `docs/outbox.md`.
+- `hinojs/webhooks`: `webhookSignature()`, a guard for the HMAC signature and the time of a
+  received webhook. The schemes `standard` (Standard Webhooks, the default), `svix`, `stripe`,
+  `github` and `slack`, or a description of another. `secret` may be a function that injects. It
+  runs on a `@Public()` route too. Guide: `docs/webhooks.md`.
+- `rawBody(c)` and `@Use(keepRawBody)`: the bytes of a request body, next to its validated
+  `body`. Where no body limit has run, they take 1 MiB at most.
+- A listener gets `{ id }` as its second argument for an event that came through the outbox.
+- `Work.kind` may be `event.emit`, and a queue adapter may have a `check` for job ids.
+
+Fixed:
+
+- The console logger no longer writes the arguments of a Redis command that failed: they hold
+  the data, such as the payload of a job.
+- With `guardUnknownPaths`, a guard that reads the body no longer makes the app's guards run twice.
+- The types of `hinojs/storage` work with TypeScript before 5.7.
+
+## 0.35.0
+
+File storage.
+
+Added:
+
+- `hinojs/storage`: `storage()` and `inject(Storage)` with `put`, `get`, `delete`,
+  `signDownload` and `signUpload`. Files are on the local disk (`diskStorage()`), in memory for
+  tests (`memoryStorage()`) or in an S3-compatible store (`s3Storage()` of `hinojs/storage/s3`,
+  which needs `aws4fetch`). A stream is stored without being held in memory, and a failed upload
+  stores nothing. Signed URLs are for S3 only. They expire after `expiresIn` milliseconds, take
+  one size and one content type for an upload, and can name a download. Guide:
+  `docs/storage.md`.
+
+Changed:
+
+- `uploadParts()` gives a file the type `application/octet-stream` when what the client said is
+  no content type.
+
+## 0.34.0
+
+Locks for any service, and idempotency keys.
+
+Added:
+
+- `hinojs/lock`: `inject(Locks).run(name, work)` lets one caller at a time do a piece of work,
+  over all instances. The lock is extended while the work runs and ends by itself when the
+  process dies. `signal` says when it was lost, and `fence` is a fencing token. In memory or in
+  Redis. Guide: `docs/locks.md`.
+- `hinojs/idempotency`: `@Idempotent()` runs a request with an `Idempotency-Key` once and gives a
+  repeat the first answer, errors included, also when the client had left or had the `504` of a
+  timeout. A repeat while the first runs is a `409`, the same key for another request a `422`. A
+  key belongs to its caller. One whose process died is not freed for a day; the `409` and a
+  warning in the log say since when. `releaseIdempotencyKey(c)` frees a key when nothing was
+  done. In memory or in Redis. Guide: `docs/idempotency.md`.
+- When the app closes, it waits up to five seconds for requests with a key, and keeps their
+  answers before any plugin stops. New ones get a `503`.
+- On a request with a key, `input.signal` does not abort when the client goes away.
+
+## 0.33.0
+
+A cache for services.
+
+Added:
+
+- `hinojs/cache`: `cache()` and `inject(Cache)` with `get`, `set`, `delete`, `deleteTags` and
+  `getOrSet`, each entry with a lifetime. Callers of one key share one load, and a value that is
+  deleted while it loads is not stored. Entries are in memory, where the least recently used go
+  first, or in Redis (`redisStore()`). With `events({ transport })` a change drops the entry in
+  the other instances. Responses of routes are not cached. Guide: `docs/cache.md`.
+
+Fixed:
+
+- The typed client gave a branded string or number, such as one of zod's `.brand()`, the type of
+  an object of its methods, and a tuple that of an array. Both keep their type now. Code that
+  relied on the array type of a tuple may need a change.
+
+## 0.32.0
+
+Traces and metrics through OpenTelemetry.
+
+Added:
+
+- `hinojs/otel`: `otel()` makes a span for each request (named by its route), job, scheduled run
+  and event listener, and histograms of how long requests, jobs and scheduled runs take. One
+  trace goes from a request through a queue to the consumer, and each log line has `trace_id`
+  and `span_id`. It needs `@opentelemetry/api` and an OpenTelemetry SDK that the application
+  starts. No path, query, header, body, client address or error message is recorded by default,
+  and the baggage of a client does not go into jobs. Guide: `docs/opentelemetry.md`.
+- Plugins can have `aroundRequest`, `aroundWork` and `logFields`. One that fails never fails,
+  repeats or loses a request or a job. The failure is logged, but for that of `logFields`.
+- `app.routePattern(c)` names the route of a request anywhere, and `app.whenRequestEnds(c, done)`
+  calls back when a request, or its `@Sse()` stream, is over.
+- A queue adapter may carry `headers` beside a job. The two that Hino has do.
+
+Fixed:
+
+- `app.close()` waited for ever after a request to an `@Sse()` route whose headers could not be
+  set.
+
+## 0.31.1
+
+- A request that was answered before its body had arrived, by a handler that left the loop over
+  `uploadParts()` or by a `413`, no longer breaks the next request on the same connection. The
+  server closed the connection half a second after the answer. What is left of the body is now
+  read and dropped, up to 64 MiB.
+
+## 0.31.0
+
+Safe uploads. **Breaking:** a body has a limit now.
+
+Breaking:
+
+- A request body may be 1 MiB at most on every controller route that takes one (`POST`, `PUT`,
+  `PATCH`, `DELETE`, `@All`). `createApp({ bodyLimit })` and `@BodyLimit()` change it, and
+  `false` turns it off. App middleware, mounted routers and plain Hono routes are not covered.
+- The limit stands in front of a route's `@Use()` middleware, no longer after it.
+- A body without `Content-Length` is counted while it is read and never collected, so its `413`
+  comes when something reads it, and a guard may refuse the request first.
+- In a form, a file input that was left empty is no file, and one file for a list of files is a
+  list. Text fields are as they were.
+- The OpenAPI document lists `413` for every route with a limit.
+
+Added:
+
+- `hinojs/upload`: `uploadParts()` streams the parts of a form, with limits, and never holds a
+  file in memory. It needs `@fastify/busboy`. See the new guide, Uploads.
+- `@ApiBody()`, and the accepted types of each file in the OpenAPI document.
+- `listen({ requestTimeout })`, for uploads that take longer than Node's five minutes.
+
+Fixed:
+
+- The typed client sends a date in a form as ISO text, without quotes.
+- A body of `z.file().or(z.array(z.file()))` is documented as a form.
+
+## 0.30.0
+
+Rate limiting, the client's address, and API keys with brace-auth. Nothing that worked changes.
+
+- `hinojs/rate-limit`: the plugin `rateLimit({ limit, window })` limits every route, mounted
+  routers and better-auth's routes included, and `@RateLimit()` gives a controller or a route
+  a limit of its own, or none. Counts are in memory, or shared through `redisStore(redis)`. One
+  request too many is a `429` problem document with `Retry-After` and the `RateLimit` headers,
+  and the OpenAPI document lists it. See the new guide, Rate limiting.
+- With a `key` function, the `401`s of guards are counted by address, and an address that has
+  used them up gets `429` in front of the guards. `refusals` sets that limit and the statuses
+  that count, or turns it off.
+- `createApp({ trustProxy })` and `clientAddress(c)`: the address of the client, also behind
+  proxies. Without `trustProxy` no forwarding header is believed.
+- `@RateLimit()` in an app without the plugin stops the boot.
+- `braceAuthPlugin({ apiKeys: true })` takes brace-auth's API keys beside its sessions, and
+  `apiKeyOf(c)` gives the key's record. The integration is tried with brace-auth 0.6.0, and
+  `problems: true` has words for `last_sign_in`, `no_account`, `oauth_failed` and
+  `oauth_unavailable`.
+- For plugins: `route()` runs steps for single routes, `readsAddress` keeps the address of a
+  client that has gone, and `needsPlugin()` stops the boot when a decorator's plugin is
+  missing. `execute` of an MCP tool takes `from`, the request it is called for.
+
+## 0.29.0
+
+`hinojs/brace-auth` takes brace-auth 0.5, which runs on Postgres and MySQL beside SQLite and so
+answers with promises. Nothing that worked changes: 0.3 and 0.4 fit as before.
+
+- The instance's `userOf(c)` and `mustSetUpTwoFactor(id)` may return a promise. `userKey()` and
+  `UserOf` still give the user's own type.
+- The plugin waits for the instance's `ready` at boot, when it has one, so an application whose
+  database lacks a table or a column of brace-auth's does not start.
+- `problems: true` has words for the refusals `banned`, `impersonating` and `setup_required`.
+
+## 0.28.0
+
+Sign-in with brace-auth, and what it needed from the core. Nothing that worked changes.
+
+- `hinojs/brace-auth` puts [brace-auth](https://github.com/pavlovt/brace-auth) (0.3.0 or
+  later) in an application. `braceAuthPlugin({ auth })` makes the instance at boot from the
+  app's providers, mounts its routes under the app's prefix, and is the authenticator of
+  `hinojs/auth`, so `SignedIn`, `@Roles()` and `signedInAs()` work with its sessions. With
+  cookie sessions it refuses a request that another site started, for every route.
+  `TwoFactorReady` is a guard for required two-factor login, `problems: true` answers
+  brace-auth's refusals as problem documents, and `userKey()` and `braceAuthToken()` carry the
+  types. Hino does not import brace-auth. See the new guide, Sign-in with brace-auth.
+- A router in `mount` may be a function that returns it. It runs once at boot, when the
+  singletons exist, and can `inject()`: a router made from a provider, such as the database,
+  no longer has to be built before the app.
+- A plugin can bring mounted routers: `mount` on `Plugin`, mounted after the app's own, under
+  the same rules.
+
+## 0.27.0
+
+What moving brace-cms onto Hino still found missing. Nothing that worked changes.
+
+- `routeOf(c)` gives middleware the route it runs for: the row of the route table, with what
+  `@SetMetadata()` put on it. Middleware given to `@Use()` on a controller runs in front of
+  every route of it and had no way to tell them apart.
+- `createApp({ guardUnknownPaths: true })` asks the guards before a path that has no route
+  is answered with `404`: the controller's and the app's under a controller's prefix, the
+  app's elsewhere under the app's prefix. A caller who may not use a part of the API no
+  longer learns from `401` and `404` which routes exist.
+- `createApp({ mount })` mounts plain Hono routers behind guards. `requireGuards` covers
+  them: a router needs `guards`, the app's `guards`, or `public: true`. `app.mounts()` lists
+  them with their routes.
+- `app.plainRoutes()` lists what is on the Hono instance and is not Hino's, for a test that
+  says which plain routes may exist.
+- `gracefulShutdown(app, server)` in `hinojs/node` is the shutdown of `listen()` for a server
+  you made yourself, one that also serves what is not the app. `listen()` uses it.
+- The controllers guide has a section on routes that come from data: a controller made in a
+  function, one for each entry of a list.
+
 ## 0.26.0
 
 The package is `hinojs` on npm, and the starter is `create-hinojs`: npm refuses the name

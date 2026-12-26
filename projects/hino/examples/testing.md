@@ -1,14 +1,13 @@
 # Example: testing
 
-Testing: the test file next to this one is the example. This file is an ordinary small app with the things a test wants to replace: a service that talks to the outside, a value behind a token, and the configuration.
+Testing: routes called without a server with createTestApp(), with fakes for a service, for a value behind a token and for the configuration.
 
 ## examples/testing/app.ts
 
 ```ts
 /**
- * Testing: the test file next to this one is the example. This file is an ordinary small
- * app with the things a test wants to replace: a service that talks to the outside, a
- * value behind a token, and the configuration.
+ * Testing: routes called without a server with createTestApp(), with fakes for a service, for
+ * a value behind a token and for the configuration.
  *
  * Guide: docs/testing.md
  *
@@ -155,4 +154,14 @@ test('InviteService in an app of its own', async () => {
   expect(invitation.expires).toBe('2030-01-02T00:00:00.000Z')
   await app.close()
 })
+```
+
+## examples/testing/vitest.config.ts
+
+```ts
+// The config of Vitest in an application: without the plugin, Vite cannot read the decorators.
+import { decorators } from 'hinojs/vite'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({ plugins: [decorators()] })
 ```

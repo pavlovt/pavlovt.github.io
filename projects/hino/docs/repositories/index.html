@@ -34,7 +34,7 @@
       <a href="../../../../projects/re-runes/">re-runes</a>
       <a href="../../../../projects/novel-review/">novel-review</a>
       <a href="../../../../projects/hino/" aria-current="page">Hino</a>
-      <a href="../qa-gard/">qa-gard</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
       <a href="https://github.com/pavlovt">GitHub</a>
     </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">
@@ -51,6 +51,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -59,12 +60,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -75,6 +88,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -93,6 +109,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -101,12 +118,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -117,6 +146,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -305,8 +337,17 @@ anything:</p>
 its own writes are undone.</li>
 <li>Requests do not share one: the transaction is kept in an <code>AsyncLocalStorage</code>, and two
 that run at once stay apart.</li>
-<li><strong>Await everything you start inside.</strong> Work that is still running when <code>fn</code> returns
-runs after the commit, on the connection and outside the transaction.</li>
+<li><strong>Await everything you start inside.</strong> In work that is still running when <code>fn</code> has ended,
+<code>this.db</code>, <code>transaction()</code> and <code>afterCommit()</code> throw <code>the transaction is over</code>: its connection may
+already serve another request. That is so for a listener too, after <code>void this.bus.emit(...)</code> inside a
+transaction. What should run after the commit goes into <a href="#events-after-a-commit"><code>afterCommit()</code></a>. A <code>tx</code> that
+you keep in a variable is Drizzle&#39;s own, and nothing checks it.</li>
+<li><strong>After an inner <code>transaction()</code></strong>, what it left running goes on in the outer one while that is open. When
+the inner one was rolled back it throws instead.</li>
+<li><strong>Run inner transactions one after the other.</strong> They share one connection. When two run at once and
+one is rolled back, PostgreSQL may undo the work of the other, so the outer one fails. The same goes for
+a query of the outer one that is sent while an inner one is open. The outer one also fails when it ends
+while an inner one still runs.</li>
 <li><code>inject(Database).transaction(fn)</code> is the same thing, for a service that is not a
 repository. Its <code>fn</code> also receives the transaction as an argument.</li>
 <li>A second argument takes Drizzle&#39;s options, such as <code>{ isolationLevel: &#39;serializable&#39; }</code>,
@@ -336,9 +377,17 @@ relation, and return how many rows they wrote:</p>
 same.</li>
 <li><strong>The filter is required.</strong> <code>deleteMany({})</code> and <code>deleteMany()</code> throw. A write to every
 row is a query on <code>this.db</code>, where it reads as what it is.</li>
-<li><strong>A filter with <code>undefined</code> in it throws.</strong> Drizzle leaves out a condition whose value is
-<code>undefined</code>, so <code>deleteMany({ userId })</code> with a <code>userId</code> that is missing would delete
-every note. Leave the property out, or use <code>null</code> for &quot;has no value&quot;.</li>
+<li><strong>A filter with <code>undefined</code> in it throws.</strong> <code>deleteMany({ userId })</code> with a <code>userId</code> that is
+missing must not delete every note. Leave the property out. For &quot;has no value&quot; write
+<code>{ isNull: true }</code>.</li>
+<li><strong>So does a condition that Drizzle would leave out</strong>, anywhere in the filter: <code>{ isNull: false }</code>
+(write <code>{ isNotNull: true }</code>), an empty object, <code>EmptyFilter</code>, a <code>RAW</code> function that returns
+nothing, and a <code>Date</code>, a list or an object without an operator (write <code>{ eq: date }</code>). The types
+refuse most of them; a filter from a request or an <code>any</code> is not checked by the types.</li>
+<li><strong>Reads are Drizzle&#39;s own</strong> and leave such a condition out: <code>findMany()</code>, <code>findFirst()</code>,
+<code>findOrThrow()</code>, <code>count()</code>, <code>exists()</code> and the pages then find more rows. <code>undefined</code> throws
+there too. Do not pass a filter from a request on as it came: a condition such as the owner of a
+row belongs in your code, as a plain value or with <code>eq</code>.</li>
 <li>The rows themselves are not returned. For them, write the query on <code>this.db</code> with
 <code>.returning()</code>.</li>
 <li>The table needs a primary key.</li>
@@ -366,6 +415,9 @@ a transaction it runs at once.</p>
 <p>The same goes for adding a job to a <a href="../queues/">queue</a> and for sending mail. A callback
 that throws is logged, and the transaction still counts as done, because the data is
 committed. <code>transaction()</code> returns after the callbacks have finished.</p>
+<p>A callback is lost when the process dies between the commit and its end, or when the queue it talks to
+is down. For a job or an event that must not get lost, <code>outbox.add()</code> and <code>outbox.emit()</code> write it as a
+row in the transaction: see <a href="../outbox/">Outbox</a>.</p>
 <p>There is no automatic event for every write. A query through <code>this.db</code> would emit nothing,
 and &quot;a row changed&quot; is rarely what a listener wants to know: emit what happened.</p>
 <h2 id="pages">Pages</h2>
@@ -426,7 +478,11 @@ validation, the response filter, the <a href="../openapi/">OpenAPI document</a> 
 one <code>orderBy</code>. One that cannot be read, or whose values are not of the columns&#39; types,
 throws an <code>InvalidCursorError</code>, which <code>databaseErrors()</code> turns into a <code>400</code>. A cursor is
 not signed: one that a client made by hand with values of the right types is a place to go
-on from like any other, and it shows no row that <code>where</code> leaves out. The table needs a primary key of one column. A column
+on from like any other, and it shows no row that <code>where</code> leaves out.</p>
+<p>A cursor is not secret either. It holds the <code>orderBy</code> value and the key of the last row of
+the page, as base64 that anyone can read, and a client can make cursors to learn by trial
+where rows lie. So do not order by, or page on behalf of a client by, a column that the
+client may not see, whether or not the response schema leaves it out. The table needs a primary key of one column. A column
 that can be <code>NULL</code> cannot order a page: <code>paginate()</code> throws for it, because its rows without
 a value would be on no page.</p>
 <h2 id="pages-by-number">Pages by number</h2>
@@ -490,7 +546,17 @@ wrote. Give a unique constraint a name you choose with <code>.unique(&#39;users_
 a concurrent one (<code>40001</code>, <code>40P01</code>) after the retries that were asked for.</li>
 <li>A statement that a timeout stopped (<code>57014</code>) and a lock that was not given (<code>55P03</code>)
 become a <code>503</code>. <a href="../concurrency/">Concurrency</a> has all four.</li>
-<li>Every other error of the database stays a <code>500</code> without detail.</li>
+<li>A parameter that PostgreSQL cannot read as its type becomes a <code>400</code> that names no value and no
+column: a number that is too large for the column (<code>22003</code>), a text that is not a number, a UUID
+or a value of the enum (<code>22P02</code>), a date that there is not (<code>22007</code>, <code>22008</code>), and the character
+NUL (<code>22021</code>, <code>22P05</code>). The database cannot know whether the client or your code made the value, so
+the log gets a <strong>warning</strong> with the error. A schema on the route is still better: it answers
+before the query and says which field is wrong.</li>
+<li>A check constraint (<code>23514</code>) becomes a <code>409</code> when you name it here, and stays a <code>500</code> when you do not.</li>
+<li>Every other error of the database stays a <code>500</code> without detail. These stay one on purpose, because
+the value was read and the table or the SQL refused it: a sum that overflows and a cast in the SQL
+(<code>22003</code>, <code>22P02</code> without a parameter), a <code>numeric</code> with too many digits (<code>22003</code>), a text that is
+too long for <code>varchar(n)</code> (<code>22001</code>) and a missing value (<code>23502</code>). Say those limits in the schema.</li>
 </ul>
 <p><code>mapError</code> also takes an array, so it stands beside mappers of your own:
 <code>mapError: [myErrors, databaseErrors()]</code>.</p>

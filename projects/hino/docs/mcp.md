@@ -61,7 +61,41 @@ applies to the tool, and nothing is written twice:
 - the route's **schemas** check the arguments,
 - its **guards** and **middleware** run, and `requireGuards` covers it,
 - its **`response` schema** filters what goes back,
-- its **errors** are the same [problem documents](errors.md).
+- its **errors** are the same [problem documents](errors.md),
+- its [**rate limit**](rate-limiting.md) counts the call, for the client that sent it.
+
+### The call reaches that route or none
+
+The arguments are a part of the path, and the path may be that of something else. The caller then
+gets a `404`, and the log one warning for each tool and path. The version of the route is its own
+too, whatever version header the caller sends.
+
+- **Another route of a controller** never runs: `{ id: 'export' }` for `/users/:id` when there is a
+  route `/users/export`. Nor does it when middleware sends another request to the app, as
+  `methodOverride()` does.
+- **A plain Hono handler** that takes only `c`, also in a [mounted router](controllers.md), does
+  not run.
+- **A function that takes `next`** may be middleware or answer by itself, and Hono does not tell
+  which. So it runs, and when it answers with a status below 400 in the place of the route, the
+  caller does not get that answer. **What it did before it answered stays done.** This is so for a
+  router or `mount(other.fetch)` behind a wildcard such as `/users/*`: do not put a tool's route
+  under one that changes something.
+- **Middleware whose fixed path an argument names** runs for a `GET` only. With
+  `use('/api/*', cors())`, a tool for `POST /:slug` refuses the slug `api`. Middleware with a
+  narrower pattern, `/users/:id{[0-9]+}` or `/:lang{en|de}/*`, runs for every method.
+- **A response cache in front of the route**, in the app's `middleware`, answers without the route,
+  and its guards, so its answer is refused as well. Put it on the route: `@Use(cache(...))`.
+- **Middleware that asks the app for something else** before it calls `next()` gets a `404` there
+  during a call, from a route or a plain handler. Another app in the process may be asked, and a
+  handler, a guard and `@Use()` middleware of the route may ask for anything. A mounted router that
+  middleware calls by itself, `router.fetch(...)`, is not the app: what it does is not prevented.
+- **A call that was answered without its route**, by a timeout in front of it for example, is over.
+  What middleware does for it later reaches nothing at the path of the call, also not the route.
+- **What middleware refuses** with a status of 400 and above is the result of the call.
+
+A call to a `POST` without a body schema says `Content-Type: application/json` all the same.
+Without it Hono's `csrf()` would take the call for a browser's form and refuse it; a real form of
+another site stays refused.
 
 Nothing is a tool by default. A route without `@Tool()` is not listed and cannot be
 called.
@@ -81,7 +115,7 @@ called.
 **One object of arguments.** A model does not know about paths and bodies. For
 `POST /tickets/:id/comments` above the arguments are `{ id, text }`, and Hino puts `id` in
 the path and `text` in the body. For that, each name can be used once: the same name in
-`params` and `body` stops the boot. `headers` and `cookies` schemas are not arguments. A path
+`params` and `body` stops the boot, and so does a `body` schema on a `GET`. `headers` and `cookies` schemas are not arguments. A path
 argument of `.` or `..` is answered as a `400` and no request is made: in a URL it would
 name another route.
 
@@ -156,8 +190,10 @@ import { mcp } from 'hinojs/mcp'
 mcp({ name: 'support-desk', version: '1.0.0', forward: ['authorization', 'x-api-key'] })
 ```
 
-The list of tools itself is open: anyone who reaches the endpoint can read the names and
-schemas. To close the endpoint, put middleware in front of it:
+The list of tools itself is open: anyone who reaches the endpoint can read the names,
+descriptions and schemas of all tools, resources and prompts, also of those whose guards would
+refuse the call. The `guards` of the app are not asked there, and `requireGuards` does not see the
+endpoint, as it is no route of a controller. To close it, put middleware in front of it:
 
 ```ts
 import { mcp } from 'hinojs/mcp'
@@ -170,6 +206,69 @@ mcp({
 })
 ```
 
+## Resources
+
+A resource is something an application reads to give to a model: a document, a record.
+`@Resource()` marks a `GET` route, with a fixed URI or a template:
+
+```ts
+import { Controller, Get, type Input } from 'hinojs'
+import { Resource } from 'hinojs/mcp'
+import { z } from 'zod'
+
+const byId = { params: z.object({ id: z.coerce.number().int() }) }
+
+@Controller('tickets')
+export class TicketController {
+  private tickets = inject(Tickets)
+
+  @Get(':id', byId)
+  @Resource({ uri: 'desk://tickets/{id}', description: 'One support ticket' })
+  one({ params }: Input<typeof byId>) {
+    return this.tickets.find(params.id)
+  }
+}
+```
+
+Reading it is a request to the route, so guards, validation, the response schema and the
+caller's headers apply as for a tool. The content is the route's JSON or text; its type is
+`mimeType`, or the response's. Binary content is refused. A route's `404` is "resource not
+found", a `400` is "invalid params", and the problem document is in the error's `data`.
+
+In a template, `{name}` stands for a path parameter or a query field of the route, and every
+required one must be there. Two of them need text between. A value is one part of a path: an
+empty one, `.`, `..`, and one with `/`, `\` or a NUL byte, encoded or not, are refused
+before the route is called. A URI has at most 2048 characters.
+
+## Prompts
+
+A prompt is a ready question that a person picks in the client. `@Prompt()` marks a route:
+its arguments are the route's `params`, `query` and `body`, as for a tool, and it returns
+one text of the user, or a list of `{ role, text }` with the roles `user` and `assistant`.
+
+```ts
+import { Controller, type Input, Post } from 'hinojs'
+import { Prompt } from 'hinojs/mcp'
+import { z } from 'zod'
+
+const about = { body: z.object({ id: z.coerce.number().int().describe('The ticket number') }) }
+
+@Controller('prompts')
+export class PromptController {
+  @Post('reply', about)
+  @Prompt({ name: 'reply', description: 'Drafts a reply to a ticket' })
+  reply({ body }: Input<typeof about>) {
+    return `Write a polite reply to ticket ${body.id}.`
+  }
+}
+```
+
+The arguments of a prompt are strings in MCP, so use `z.coerce` for a number. An argument that
+is an object or a list stops the boot.
+
+Resources and prompts are listed to anyone who reaches the endpoint, as tools are: close it
+with `middleware` if their names are not public. Reading one runs the route's guards.
+
 ## Options
 
 | Option | What it is |
@@ -178,14 +277,20 @@ mcp({
 | `path` | where the endpoint is. Default `/mcp` |
 | `instructions` | told to the model once, when a client connects: what the tools are for |
 | `forward` | request headers passed on to the route. Default `['authorization']` |
-| `middleware` | Hono middleware in front of the endpoint |
-| `allowedOrigins`, `allowedHosts` | the `Origin` and `Host` values the endpoint answers to |
+| `middleware` | Hono middleware in front of the endpoint. It runs after the origin and the size of the body are checked; the size is checked again when it has replaced the body |
+| `allowedOrigins` | the `Origin` values a page may call from, or a function `(origin, c) => boolean`. Default: none |
+| `allowedHosts` | the `Host` values the endpoint answers to, with the port. Default: any |
 | `toJsonSchema` | JSON Schema for a schema library that does not make it itself |
 | `apiVersion` | the version of the API that the tools call, for routes with several |
-| `bodyLimit` | the largest request body the endpoint reads, in bytes. Default 1 MB; `false` for none. The app's own `bodyLimit` does not cover the endpoint |
+| `bodyLimit` | the largest request body the endpoint reads, in bytes. Default 1 MB; `false` for none. The app's own `bodyLimit` does not cover the endpoint, and it does cover the tool call: arguments over the limit of the route, 1 MiB by default, are a `413` for the model |
 
-**An endpoint that a browser can reach**, on localhost too, should have `allowedOrigins`.
-Without it, a page of another site that is open in the same browser can call the endpoint.
+**A browser is refused** with a `403` unless `allowedOrigins` has the origin of its page. Otherwise
+any site that is open in a browser could call the endpoint, on localhost too. Agents and SDKs
+outside a browser send no `Origin` and are not affected; a web page, a browser extension and a
+webview, such as a panel of an editor, do send one. A page also needs CORS: put `cors()` in the
+`middleware` of `createApp`, not of `mcp()`. The origin is checked before the middleware of `mcp()`
+runs, so with `cors()` there a page that `allowedOrigins` does not have sees only a CORS error, and
+not the `403` that says why. An empty list allows none, of origins and of hosts.
 
 ## The same tools without MCP
 
@@ -205,7 +310,9 @@ const result = await search!.execute({ status: 'open' }, { headers: { authorizat
 ```
 
 The second argument of `execute` takes `headers` for the request to the route, a `signal`
-that stops it, and `env`, the runtime's bindings for a route that reads `c.env`.
+that stops it, and `env`, the runtime's bindings for a route that reads `c.env`. In a handler,
+`from: c` says which request the call is made for: `clientAddress()` in the route and a rate
+limit then see that request's client.
 
 `name`, `description` and `inputSchema` are what an LLM API takes as a tool definition. With
 the tool runner of the Claude SDK (`@anthropic-ai/sdk`):
@@ -249,7 +356,10 @@ const message = await client.beta.messages.toolRunner({
 
 ## Limits
 
-- **Tools only.** MCP also has resources and prompts; `mcp()` does not serve them.
+- **No subscriptions** to resources, no completion of arguments, and only text content.
+  `tools(app)` gives tools only.
+- **No files.** The arguments are JSON, so a route with a file in its `body` schema refuses
+  every call of its tool.
 - **No session and no stream.** Each request to the endpoint is answered by itself, with
   JSON, so the app can run as several instances with no shared state. The server sends
   nothing on its own: no progress messages, no notice that the list of tools changed.

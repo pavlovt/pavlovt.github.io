@@ -96,6 +96,9 @@ notes and an admin area.
 |---|---|
 | `auth` | returns the instance. A function, because it runs at boot in an injection context. May be async |
 | `roles` | which roles a session has. Default: `user.role`, split at commas. `false` for a roles guard of your own |
+| `permissions` | what a session may do, for [`@Permission()`](permissions.md) |
+| `authenticator` | more kinds of credentials beside the sessions: `(own) => firstOf(jwtAuthenticator<Claims>({ … }), own)`, see [Several kinds of credentials](auth.md#several-kinds-of-credentials). Write it before `roles` and `permissions`, which then know both callers |
+| `crossSite` | `false` turns off the check of [requests from other sites](#requests-from-other-sites). Default `true` |
 | `bodyLimit` | the largest body, in bytes, that better-auth's routes read. Default 1 MB. `false` for none |
 
 ## Why `makeAuth` is in a file of its own
@@ -127,7 +130,7 @@ your `Database` provider as it is. With `joins`, it needs the relation `session.
 ## better-auth's routes
 
 The plugin reads the base path from the instance (`/api/auth`, or the `basePath` you gave
-`betterAuth()`) and passes every `GET` and `POST` under it to better-auth.
+`betterAuth()`) and passes every `GET`, `POST`, `PUT`, `PATCH` and `DELETE` under it to better-auth.
 
 - **They are outside the application's `prefix`, guards and route table.** better-auth's
   client and its callback URLs are built from its own base path, and its routes decide
@@ -184,7 +187,14 @@ One read is two queries, or one with `advanced.database.joins`. better-auth's co
 revoked, or a user who was banned, stays valid until the cache's `maxAge` ends.
 
 better-auth extends a session that is in use, and renews the cookie cache. It then has
-cookies to send, and the plugin adds them to the response of the route.
+cookies to send, and the plugin adds them to the response of the route. A cookie that the handler
+sets or clears itself stays as it is, so signing out in a handler works.
+
+While a WebSocket or an `@Sse()` stream is open, [`Access`](permissions.md#the-rule) reads the session again
+with each call, and does not extend it: there is no response to send a cookie with. It passes over the
+cookie cache, so a role that was changed or a session that was revoked counts with the next call, at the
+price of a read each time. An instance without a `database` and a `secondaryStorage` has its session in
+the cookie and nowhere else: there it stays as it was until it expires.
 
 ## Roles
 
@@ -231,9 +241,28 @@ a problem document with better-auth's status and message, and its `code` as a fi
 { "type": "about:blank", "title": "Not Found", "status": 404, "detail": "User not found", "code": "USER_NOT_FOUND" }
 ```
 
+## Requests from other sites
+
+A browser sends a cookie with requests that other pages start: with a `Lax` cookie, better-auth's
+default, those of other subdomains of your site, and with `SameSite=None` those of any site. better-auth
+checks the origin for its own routes. The plugin asks the same in front of **every** route of the
+application: a `POST`, `PUT`, `PATCH` or `DELETE` with a cookie, that a page of another origin started, is
+answered `403` with the code `cross_site`.
+
+- **The origins that may are better-auth's**: its `baseURL` and `trustedOrigins`, a list with patterns or
+  a function. A front end that can sign in from another origin is in it already.
+- `GET` is never refused, so a `GET` route must not change anything.
+- A request without a cookie passes, such as a webhook or a form on another site that needs no session.
+- A bearer token of better-auth's `bearer()` counts, and the cookie beside it does not.
+- [Other credentials](auth.md#several-kinds-of-credentials) beside a cookie need `crossSiteSafe(c)`, and so does
+  Basic, which a browser sends by itself.
+- A route of yours under better-auth's base path is not refused with the `403`, since better-auth decides
+  there. Such a request has no caller: a guarded route answers `401`.
+- `advanced.disableCSRFCheck` is about better-auth's own routes. For yours it is `crossSite: false`.
+
 ## A browser on another origin
 
-better-auth refuses a `POST` whose `Origin` it does not trust, and trusts the origin of its
+better-auth refuses a `POST` whose `Origin` it does not trust, as the plugin does for your routes, and trusts the origin of its
 `baseURL`. For a front end on another origin, name it twice:
 
 ```ts
@@ -260,6 +289,10 @@ to know:
 - It is on only when `NODE_ENV` is `production` at the time the module is loaded.
 - It counts in memory, so for one process. With [more than one instance](instances.md) give
   it a `rateLimit.storage`.
+
+The app's own [`rateLimit()`](rate-limiting.md) counts requests to better-auth's routes too,
+under its default limit, and answers there in the shape of better-auth's own errors. Leave
+them out with its `skip` option if better-auth's is enough.
 
 ## OpenAPI
 
@@ -318,9 +351,9 @@ The database for such a test is PGlite through `testDatabase()` of
 
 - **One OpenAPI document** for both. better-auth's `openAPI()` plugin makes a document of
   its own, at its own path.
-- **Permissions and organizations.** `@Roles()` reads `user.role`. For better-auth's access
-  control or its organization plugin, call `auth.api.userHasPermission()` in a guard of
-  yours, or give `roles` a rule that reads them.
+- **Organizations.** `@Roles()` reads `user.role`. For the roles of the organization plugin, give `roles`
+  or `permissions` a rule that reads them. The roles of better-auth's access control go behind
+  `@Permission()`: see [Permissions](permissions.md#better-auth).
 - **A typed Hino client for better-auth's routes.** better-auth has a client of its own.
 
 ## Coming from `@thallesp/nestjs-better-auth`

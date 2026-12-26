@@ -34,7 +34,7 @@
       <a href="../../../../projects/re-runes/">re-runes</a>
       <a href="../../../../projects/novel-review/">novel-review</a>
       <a href="../../../../projects/hino/" aria-current="page">Hino</a>
-      <a href="../qa-gard/">qa-gard</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
       <a href="https://github.com/pavlovt">GitHub</a>
     </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">
@@ -51,6 +51,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -59,12 +60,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -75,6 +88,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -93,6 +109,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -101,12 +118,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -117,6 +146,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -167,10 +199,12 @@ request. See <a href="../dependency-injection/#the-end-of-a-request">Dependency 
 <li>marks the app as closing, so the <a href="#liveness-and-readiness">readiness endpoint</a> answers
 <code>503</code>, and waits <code>shutdownDelay</code> (0 by default) while requests are served as usual,</li>
 <li>stops accepting connections,</li>
-<li>tells open <a href="../streaming/">streams</a> to finish, and ends those that are still open after
-<code>streamGrace</code>,</li>
-<li>lets requests that are running finish, up to <code>shutdownTimeout</code> (10 seconds by default),</li>
-<li>calls <code>app.close(signal)</code>, which runs the shutdown hooks.</li>
+<li>tells open <a href="../streaming/">streams</a> to finish, closes open <a href="../websockets/#the-server">WebSockets</a>
+with the code 1001, and ends those that are still open after <code>streamGrace</code>,</li>
+<li>lets requests and the message handlers of sockets that are running finish, up to <code>shutdownTimeout</code> (10 seconds by default),</li>
+<li>calls <code>app.close(signal)</code>. It waits up to five seconds for <a href="../idempotency/#when-the-process-dies"><code>@Idempotent()</code></a>
+requests that go on without their client, and for messages that the <a href="../outbox/#shutdown">outbox</a> is
+sending, stops the plugins, and runs the shutdown hooks.</li>
 </ol>
 <p><code>server.close()</code> does the same from code. Options: <code>port</code>, <code>hostname</code>, <code>signals</code>
 (<code>false</code> to install none), <code>shutdownTimeout</code>, <code>shutdownDelay</code> and <code>closeTimeout</code>.</p>
@@ -185,9 +219,32 @@ no longer accepts them.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> server</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> listen</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(app, { port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, shutdownDelay: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
 <p>A little more than the period of the readiness probe is enough. A second <code>SIGINT</code> during
 the delay ends the process at once, which is what Ctrl+C twice should do.</p>
+<h3 id="a-server-of-your-own">A server of your own</h3>
+<p><code>listen</code> makes the server. When you make it yourself, because it also serves what is not the
+app or has options of its own, <code>gracefulShutdown</code> gives it the same shutdown:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createServer } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'node:http'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { getRequestListener } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@hono/node-server'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { gracefulShutdown } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/node'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> api</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> getRequestListener</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(app.fetch)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> server</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createServer</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">((</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">req</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">res</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  if</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (req.url?.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">startsWith</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/api'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">return</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> void</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> api</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(req, res)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  res.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">end</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'a page that is not the app'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">server.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">listen</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">close</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> gracefulShutdown</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(app, server, { shutdownDelay: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
+<p>It installs the signal listeners at once and returns <code>close()</code>, which does the five steps
+above from code. The options are those of <code>listen</code> without <code>port</code> and <code>hostname</code>. It works
+with any server that has <code>close()</code>: <code>node:http</code>, <code>node:https</code> and <code>node:http2</code>. An app with
+<a href="../websockets/#the-server">WebSockets</a> also gives its server <code>websocket: await websocket(app)</code>.</p>
 <p>A request that arrives on a kept-alive connection at the very moment the server stops can
 still be cut off; clients should retry idempotent requests. This is true of every HTTP
 server.</p>
+<h2 id="without-a-server">Without a server</h2>
+<p>A seed, a script or a console boots the same app with <code>serve: false</code>: hooks run as above, and no
+plugin&#39;s <code>start</code> is called, so no job is consumed and no schedule runs. <code>runTask()</code> of
+<code>hinojs/tasks</code> does it and closes the app (<a href="../tasks/">Tasks from the command line</a>).</p>
 <h2 id="health">Health</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ controllers, health: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// GET /health</span></span></code></pre>
 <p>Every provider with a <code>checkHealth()</code> method is asked. Throwing or returning <code>false</code> means
@@ -208,7 +265,8 @@ who can reach the endpoint may read.</p>
 <p>The endpoint answers <code>503</code> when any check is down, and says which:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">{ </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"status"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"error"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"checks"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"Database"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"status"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"down"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } } }</span></span></code></pre>
 <p>A check that takes longer than five seconds is down, so a store that does not answer cannot
-keep the endpoint from answering; <code>health: { timeout: 2000 }</code> sets another limit. Two
+keep the endpoint from answering; <code>health: { timeout: 2000 }</code> sets another limit. Requests that
+come while the checks run share their result, so many of them are one query of the database. Two
 indicators with one class name are <code>Database</code> and <code>Database#2</code>. Use
 <code>health: { path: &#39;healthz&#39; }</code> for another path, or call <code>app.health()</code> yourself.</p>
 <h3 id="liveness-and-readiness">Liveness and readiness</h3>
@@ -256,6 +314,35 @@ for them. <code>app.close()</code> calls both.</p>
 <code>BigInt</code> as a string and an object that contains itself as <code>[Circular]</code>. A field named
 <code>level</code>, <code>time</code> or <code>message</code> is written as <code>_level</code>, <code>_time</code> or <code>_message</code>: those three are
 the line&#39;s own.</p>
+<p><strong>Secrets.</strong> The console logger writes <code>[redacted]</code> for the value of a field whose name has one of
+these words: <code>password</code>, <code>passphrase</code>, <code>passcode</code>, <code>pwd</code>, <code>pin</code>, <code>otp</code>, <code>totp</code>, <code>recoveryCode</code>, <code>secret</code>,
+<code>token</code>, <code>jwt</code>, <code>session</code>, <code>sid</code>, <code>authorization</code>, <code>cookie</code>, <code>credential</code>, and <code>Key</code> after <code>api</code>, <code>access</code>,
+<code>private</code>, <code>signing</code>, <code>encryption</code>, <code>master</code> or <code>hmac</code>. That holds at any depth, in errors, and for a pair
+such as <code>[&#39;authorization&#39;, &#39;Bearer …&#39;]</code>. So <code>accessToken</code>, <code>Set-Cookie</code>, <code>sessionId</code> and <code>password2</code> are not
+written, and neither is a number: <code>pin: 1234</code>.</p>
+<p>Written are <code>true</code>, <code>false</code> and <code>null</code>, a number under a plural that counts (<code>inputTokens: 512</code>,
+<code>sessions: 3</code>), and a name that is only about a secret (<code>tokenId</code>, <code>cookieName</code>, <code>passwordChangedAt</code>). So are
+<strong><code>key</code>, <code>auth</code> and <code>pass</code></strong> by themselves, which are often something else. It goes by the names of fields:
+a secret in a message, in the query of a URL, as its user name, or in a field called <code>data</code> is written.
+<strong>The password of a URL</strong> is not, in any text: <code>redis://[redacted]@cache</code>.
+<code>new ConsoleLogger({ redact: /email|iban/i })</code> has a list of your own <strong>in place of</strong> this one, and
+<code>redact: false</code> none. Another logger redacts by itself, as pino does with its option <code>redact</code>.</p>
+<p>Very deep or large fields and long texts are cut, and the line says so: <code>[Too deep]</code>, <code>[Too much]</code>,
+<code>[990000 more characters]</code>. Bytes are written as their number.</p>
+<p><strong>Errors of a database or of Redis</strong> carry what the statement was given, and that is your users&#39;
+data. Where Hino logs an error that it was given, for any logger, it leaves that out: the
+parameters of Drizzle, PostgreSQL and postgres.js, the arguments of an ioredis command,
+PostgreSQL&#39;s <code>detail</code> and <code>where</code>, mysql2&#39;s <code>sql</code>, which has the values in it, and what MySQL quotes in a message (<code>Duplicate entry &#39;…&#39; for key &#39;users.email&#39;</code>). There everything between the first quote and the last is cut, except the name of a key, a column or a table in the messages whose form is known: the part of a statement near a syntax error is lost too, and <code>code</code> and <code>errno</code> stay. The statement with its <code>$1</code>, the <code>code</code>, the <code>constraint</code>, the table and the
+stack stay. An error without such data is logged as it is, the same object. One that has it, or that holds
+a driver&#39;s error (as its cause, in <code>errors</code>, or in a field, a list, a <code>Map</code>, a <code>Set</code> or another object at any depth), is logged as <strong>a copy</strong>: a plain <code>Error</code> with the name, the message, the
+stack and the fields, and without the class, its getters and its methods. A logger that asks
+<code>error instanceof OrderError</code> does not know it; <code>error.name</code> does. When you need the values, log
+them where you catch the error, or use <a href="../repositories/"><code>queryLogger({ params: true })</code></a> on your machine. Limits: a database may put a
+value in the message itself (<code>invalid input syntax for type integer: &quot;abc&quot;</code>); what you log with a
+logger of your own is not changed; and what an object keeps in private fields or behind a getter of
+its class is not looked at, except <code>cause</code> and <code>errors</code> of an error. An object of a class that holds a
+driver&#39;s error is logged as a plain one with its fields. Beyond 50 levels or 5,000 objects in one error
+the rest is left out.</p>
 <p>To use pino or another library, pass an object with the four methods <code>debug</code>, <code>info</code>,
 <code>warn</code> and <code>error</code>, each taking a message and optional fields. A class that extends
 <code>Logger</code> works too.</p>
@@ -301,6 +388,10 @@ whose lines carry it as <code>requestId</code>, so the lines of one request can 
 <p>The lines Hino writes for a request itself, such as an unhandled error, carry the id too.
 A service that has no <code>c</code> gets the logger, or the id, as an argument: Hino does not keep
 the current request in a global.</p>
+<h3 id="the-trace-id">The trace id</h3>
+<p>With <a href="../opentelemetry/"><code>otel()</code></a> each line written inside a span also has <code>trace_id</code> and
+<code>span_id</code>. Nothing has to be passed on for it: OpenTelemetry knows the active span, so the
+lines of a service, of a consumer and of a scheduled job have them too.</p>
 <h3 id="access-log">Access log</h3>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ controllers, middleware: [</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">requestId</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()], accessLog: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"level"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"info"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"time"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"2026-12-23T10:00:00.000Z"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"message"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"Request"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"requestId"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"7f3c…"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"method"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"GET"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"path"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"/orders/5"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"status"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">200</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">"duration"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3.42</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>

@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 const createNote = {
   params: z.object({ id: z.coerce.number().int() }),
-  query: z.object({ notify: z.coerce.boolean().default(false) }),
+  query: z.object({ notify: z.stringbool().default(false) }),
   body: z.object({ text: z.string().min(1) }),
   response: z.object({ id: z.number(), text: z.string() }),
 }
@@ -25,13 +25,17 @@ class NoteController {
 }
 ```
 
+Everything in a path and a query is text. For a number write `z.coerce.number()`, and
+`z.string().regex(/^\d+$/).transform(Number)` where an empty value must not be a 0. For a boolean
+write `z.stringbool()`: `z.coerce.boolean()` takes the text `false` for `true`.
+
 | Key | Validated value |
 |---|---|
 | `params` | path parameters |
 | `query` | query string; a repeated key becomes an array |
 | `headers` | request headers, names in lower case |
 | `cookies` | the request's cookies, as an object of names and decoded values |
-| `body` | JSON, or form fields for `multipart/form-data` and `application/x-www-form-urlencoded` |
+| `body` | JSON, or form fields for `multipart/form-data` and `application/x-www-form-urlencoded`. A file is a `File`, for `z.file()`: see [Uploads](uploads.md) |
 | `response` | the value the handler returns |
 | `responses` | the value for each status, for a route with [more than one](#more-than-one-response) |
 
@@ -90,17 +94,26 @@ without a `Content-Type` header is read as JSON.
 To take another format, leave the `body` schema out and read the request yourself, with
 `c.req.text()` or `c.req.arrayBuffer()`.
 
+In a form every value is text, and a field that was sent once is one text, also where the
+schema wants a list. Name the field `tags[]`, which is always a list, or accept both with
+`z.array(z.string()).or(z.string())`.
+
 ## Body size
 
-`bodyLimit` is the largest request body in bytes. A larger one gets a
-`413 Payload Too Large` before the handler, the guards and the validation run:
+`bodyLimit` is the largest request body in bytes. The default is 1 MiB. A larger body gets a
+`413 Payload Too Large`:
 
 ```ts
 const app = await createApp({ controllers, bodyLimit: 100 * 1024 })
 ```
 
-The app's limit applies to `POST`, `PUT`, `PATCH`, `DELETE` and `@All` routes. `@BodyLimit()`
-sets another one for a controller or a route, and wins over the app's:
+Middleware that unpacks a body and puts it into `c.req.raw` is covered, in the app's `middleware`, on the instance given as `createApp({ hono })` and in
+`@Use()`: the limit is for what comes out, as it is read. Middleware that unpacks a body **into memory**
+has done so before any limit can stop it: give that middleware one of its own.
+
+The app's limit applies to `POST`, `PUT`, `PATCH`, `DELETE` and `@All` routes, not to `GET`.
+`@BodyLimit()` sets another one for a controller or a route, and wins over the app's. `false`,
+in either place, is no limit:
 
 ```ts
 import { BodyLimit, Controller, Post } from 'hinojs'
@@ -113,9 +126,23 @@ class FileController {
 }
 ```
 
-A request with a `Content-Length` header is refused by that number alone. A body without
-one is counted while it is read. Without `bodyLimit` and `@BodyLimit()` Hino sets no limit;
-the server or the proxy in front of it usually has its own.
+A request with a `Content-Length` header is refused by that number alone, before the route's
+own middleware and its guards. A [rate limit](rate-limiting.md) by address comes first. A body without one (`Transfer-Encoding: chunked`) is counted
+while it is read, and reading stops at the limit: nothing over it is ever held in memory. Such
+a body is not touched for a request that a guard refuses, or by a handler that does not ask
+for it.
+
+The limit covers the routes of controllers, those of plugins too, with their `@Use()`
+middleware. It does not cover the rest:
+
+| What | Its limit |
+|---|---|
+| the app's `middleware`, when it reads the body | none: it runs before a route is chosen. Read the body in `@Use()` middleware |
+| a router in [`mount`](controllers.md#a-router-behind-guards) | none: it is plain Hono, and Hino does not know what it takes. Give the router Hono's `bodyLimit()` |
+| a plain Hono route, added to `app.hono` | none, as for a mounted router |
+| [better-auth](better-auth.md) | its plugin's `bodyLimit`, 1 MiB |
+| [brace-auth](brace-auth.md) | its plugin's `bodyLimit`, 100 KiB |
+| the [MCP](mcp.md) endpoint | its plugin's `bodyLimit`, 1 MiB. A tool call is also a request to the route, whose own limit counts the arguments |
 
 ## Cookies
 
@@ -145,7 +172,9 @@ arktype object schemas, fields that are not declared are removed, so `internalFl
 never leaves the server. This is the cheap way to make sure a password hash cannot leak.
 
 If the value does not match the schema, the client gets a `500` without details and the
-mismatch is logged with the route's name. Empty results are not checked.
+mismatch is logged with the route's name. Empty results are not checked: a handler that returns
+`null` or nothing answers `204`, whatever the schema says. For something that does not exist, throw
+`new NotFoundException()`.
 
 Turn it off for the whole app when you measure it to matter:
 

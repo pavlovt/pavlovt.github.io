@@ -1,13 +1,13 @@
 # Example: instances
 
-More than one instance of the app: a cron job that one of them runs, and an event that all of them hear.
+More than one instance of the app: a cron job that only one of them runs, and a change that all of them hear of over a shared transport such as Redis.
 
 ## examples/instances/app.ts
 
 ```ts
 /**
- * More than one instance of the app: a cron job that one of them runs, and an event that
- * all of them hear.
+ * More than one instance of the app: a cron job that only one of them runs, and a change that
+ * all of them hear of over a shared transport such as Redis.
  *
  * Guide: docs/instances.md
  *

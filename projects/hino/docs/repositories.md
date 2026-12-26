@@ -166,8 +166,17 @@ class UserService extends Repository('users') {
   its own writes are undone.
 - Requests do not share one: the transaction is kept in an `AsyncLocalStorage`, and two
   that run at once stay apart.
-- **Await everything you start inside.** Work that is still running when `fn` returns
-  runs after the commit, on the connection and outside the transaction.
+- **Await everything you start inside.** In work that is still running when `fn` has ended,
+  `this.db`, `transaction()` and `afterCommit()` throw `the transaction is over`: its connection may
+  already serve another request. That is so for a listener too, after `void this.bus.emit(...)` inside a
+  transaction. What should run after the commit goes into [`afterCommit()`](#events-after-a-commit). A `tx` that
+  you keep in a variable is Drizzle's own, and nothing checks it.
+- **After an inner `transaction()`**, what it left running goes on in the outer one while that is open. When
+  the inner one was rolled back it throws instead.
+- **Run inner transactions one after the other.** They share one connection. When two run at once and
+  one is rolled back, PostgreSQL may undo the work of the other, so the outer one fails. The same goes for
+  a query of the outer one that is sent while an inner one is open. The outer one also fails when it ends
+  while an inner one still runs.
 - `inject(Database).transaction(fn)` is the same thing, for a service that is not a
   repository. Its `fn` also receives the transaction as an argument.
 - A second argument takes Drizzle's options, such as `{ isolationLevel: 'serializable' }`,
@@ -202,9 +211,17 @@ class NoteService extends Repository('notes') {
   same.
 - **The filter is required.** `deleteMany({})` and `deleteMany()` throw. A write to every
   row is a query on `this.db`, where it reads as what it is.
-- **A filter with `undefined` in it throws.** Drizzle leaves out a condition whose value is
-  `undefined`, so `deleteMany({ userId })` with a `userId` that is missing would delete
-  every note. Leave the property out, or use `null` for "has no value".
+- **A filter with `undefined` in it throws.** `deleteMany({ userId })` with a `userId` that is
+  missing must not delete every note. Leave the property out. For "has no value" write
+  `{ isNull: true }`.
+- **So does a condition that Drizzle would leave out**, anywhere in the filter: `{ isNull: false }`
+  (write `{ isNotNull: true }`), an empty object, `EmptyFilter`, a `RAW` function that returns
+  nothing, and a `Date`, a list or an object without an operator (write `{ eq: date }`). The types
+  refuse most of them; a filter from a request or an `any` is not checked by the types.
+- **Reads are Drizzle's own** and leave such a condition out: `findMany()`, `findFirst()`,
+  `findOrThrow()`, `count()`, `exists()` and the pages then find more rows. `undefined` throws
+  there too. Do not pass a filter from a request on as it came: a condition such as the owner of a
+  row belongs in your code, as a plain value or with `eq`.
 - The rows themselves are not returned. For them, write the query on `this.db` with
   `.returning()`.
 - The table needs a primary key.
@@ -237,6 +254,10 @@ class UserService extends Repository('users') {
 The same goes for adding a job to a [queue](queues.md) and for sending mail. A callback
 that throws is logged, and the transaction still counts as done, because the data is
 committed. `transaction()` returns after the callbacks have finished.
+
+A callback is lost when the process dies between the commit and its end, or when the queue it talks to
+is down. For a job or an event that must not get lost, `outbox.add()` and `outbox.emit()` write it as a
+row in the transaction: see [Outbox](outbox.md).
 
 There is no automatic event for every write. A query through `this.db` would emit nothing,
 and "a row changed" is rarely what a listener wants to know: emit what happened.
@@ -282,7 +303,12 @@ class UserController {
 one `orderBy`. One that cannot be read, or whose values are not of the columns' types,
 throws an `InvalidCursorError`, which `databaseErrors()` turns into a `400`. A cursor is
 not signed: one that a client made by hand with values of the right types is a place to go
-on from like any other, and it shows no row that `where` leaves out. The table needs a primary key of one column. A column
+on from like any other, and it shows no row that `where` leaves out.
+
+A cursor is not secret either. It holds the `orderBy` value and the key of the last row of
+the page, as base64 that anyone can read, and a client can make cursors to learn by trial
+where rows lie. So do not order by, or page on behalf of a client by, a column that the
+client may not see, whether or not the response schema leaves it out. The table needs a primary key of one column. A column
 that can be `NULL` cannot order a page: `paginate()` throws for it, because its rows without
 a value would be on no page.
 
@@ -364,7 +390,17 @@ const app = await createApp({
   a concurrent one (`40001`, `40P01`) after the retries that were asked for.
 - A statement that a timeout stopped (`57014`) and a lock that was not given (`55P03`)
   become a `503`. [Concurrency](concurrency.md) has all four.
-- Every other error of the database stays a `500` without detail.
+- A parameter that PostgreSQL cannot read as its type becomes a `400` that names no value and no
+  column: a number that is too large for the column (`22003`), a text that is not a number, a UUID
+  or a value of the enum (`22P02`), a date that there is not (`22007`, `22008`), and the character
+  NUL (`22021`, `22P05`). The database cannot know whether the client or your code made the value, so
+  the log gets a **warning** with the error. A schema on the route is still better: it answers
+  before the query and says which field is wrong.
+- A check constraint (`23514`) becomes a `409` when you name it here, and stays a `500` when you do not.
+- Every other error of the database stays a `500` without detail. These stay one on purpose, because
+  the value was read and the table or the SQL refused it: a sum that overflows and a cast in the SQL
+  (`22003`, `22P02` without a parameter), a `numeric` with too many digits (`22003`), a text that is
+  too long for `varchar(n)` (`22001`) and a missing value (`23502`). Say those limits in the schema.
 
 `mapError` also takes an array, so it stands beside mappers of your own:
 `mapError: [myErrors, databaseErrors()]`.

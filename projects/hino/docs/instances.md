@@ -8,18 +8,27 @@ lists what each instance has for itself, and what to do when that is not what yo
 | What | With two instances | What to do |
 |---|---|---|
 | a request | one of them answers it | nothing |
-| a field of a singleton: a cache, a counter | each has its own | keep what must be shared in the database or in Redis; drop a cached value everywhere with [`broadcast`](#an-event-for-every-instance) |
+| a field of a singleton: a counter, a map | each has its own | keep what must be shared in the database or in Redis; drop what each keeps with [`broadcast`](#an-event-for-every-instance) |
+| an entry of the [cache](cache.md), which is what to use instead of a field as a cache | the default store is per instance: each has its own entries, and a `delete` reaches one of them | [`redisStore(redis)`, or `events({ transport })`](cache.md#more-than-one-instance) |
 | `@Cron()` | runs on both | [`{ lock: true }`](#a-cron-job-that-one-instance-runs) and a lock they share |
 | `@Interval()`, `@Timeout()` | run on both | right for work on the process itself; for the rest, a cron expression with a lock |
 | `emit` | reaches the listeners of the instance that emitted | [`broadcast`](#an-event-for-every-instance) and a transport |
+| the count of a rate limit | each counts for itself, so two allow twice the limit | [`redisStore(redis)`](rate-limiting.md#more-than-one-instance) |
+| a lock around work: `inject(Locks).run()` | each has its own, so it holds for one instance | [`redisStore(redis)`](locks.md) of `hinojs/lock` |
+| an idempotency key | each knows its own, so a repeat may run on the other | [`redisStore(redis)`](idempotency.md) of `hinojs/idempotency` |
 | the queue in memory | each has its own, and loses it when it stops | [`bullmq()`](queues.md#bullmq) |
+| the [outbox](outbox.md) | both send from one table, and each message is taken by one of them | nothing |
 | an `@Sse()` stream | open on the instance that got the request | `broadcast` the event, and let each instance write to its own streams |
+| a [WebSocket](websockets.md) | open on the instance that got the request; a send to a room reaches the sockets of that instance | [`sockets({ transport })`](websockets.md#more-than-one-instance): then a send and `disconnect()` reach all of them |
+| the count of a caller's sockets, `maxPerCaller` | each counts for itself | right for what it protects, the memory of the instance |
 | a health endpoint | each answers for itself | nothing |
 
 ## One Redis connection
 
-The lock and the transport below take the Redis client the app already has. They use
-[ioredis](https://github.com/redis/ioredis), the client BullMQ uses:
+The lock and the transport below, and the stores of a
+[rate limit](rate-limiting.md#more-than-one-instance), of the [cache](cache.md#stores), of
+[locks](locks.md) and of [idempotency keys](idempotency.md), take the Redis client the app
+already has. They use [ioredis](https://github.com/redis/ioredis), the client BullMQ uses:
 
 ```powershell
 pnpm add ioredis
@@ -28,6 +37,7 @@ pnpm add ioredis
 ```ts
 import { createApp } from 'hinojs'
 import { events, redisTransport } from 'hinojs/events'
+import { rateLimit, redisStore } from 'hinojs/rate-limit'
 import { redisLock, schedule } from 'hinojs/schedule'
 import { Redis } from 'ioredis'
 
@@ -40,6 +50,7 @@ const app = await createApp({
     { name: 'redis', stop: async () => void (await redis.quit()) },
     schedule({ lock: redisLock(redis) }),
     events({ transport: redisTransport(redis) }),
+    rateLimit({ limit: 100, window: 60_000, store: redisStore(redis) }),
   ],
 })
 ```
@@ -49,9 +60,37 @@ The app made the connection, so the app closes it: that is the first plugin. Wit
 `{ maxRetriesPerRequest: null }` then, which BullMQ asks for.
 
 Two different apps on one Redis must not share keys or a channel:
-`redisLock(redis, { prefix: 'shop:lock:' })` and
-`redisTransport(redis, { channel: 'shop:events' })`. The defaults are `hino:lock:` and
-`hino:events`.
+`redisLock(redis, { prefix: 'shop:lock:' })`,
+`redisTransport(redis, { channel: 'shop:events' })` (and a third name, `shop:sockets`, for [`sockets()`](websockets.md#more-than-one-instance)) and
+`redisStore(redis, { prefix: 'shop:rate-limit:' })`. The defaults are `hino:lock:`,
+`hino:events` and `hino:rate-limit:`; the one of `hinojs/lock` has `hino:locks:` and
+the one of `hinojs/idempotency` has `hino:idempotency:`, with the same option.
+
+Each module calls its store `redisStore`. An app that uses several names them as it imports them, and
+all of them share the connection:
+
+```ts
+import { cache, redisStore as cacheStore } from 'hinojs/cache'
+import { idempotency, redisStore as idempotencyStore } from 'hinojs/idempotency'
+import { locks, redisStore as lockStore } from 'hinojs/lock'
+import { rateLimit, redisStore as rateLimitStore } from 'hinojs/rate-limit'
+
+const redis = new Redis(process.env.REDIS_URL!)
+
+const app = await createApp({
+  controllers,
+  plugins: [
+    { name: 'redis', stop: async () => void (await redis.quit()) },
+    cache({ store: cacheStore(redis) }),
+    idempotency({ caller: (c) => CurrentUser.find(c)?.id, store: idempotencyStore(redis) }),
+    locks({ store: lockStore(redis) }),
+    rateLimit({ limit: 100, window: 60_000, store: rateLimitStore(redis) }),
+  ],
+})
+```
+
+Locks and idempotency keys must not be evicted, and a cache wants to be. On one Redis the policy is
+`noeviction`; the entries of the cache then go when their time is over.
 
 ## A cron job that one instance runs
 
@@ -71,8 +110,7 @@ export class Reports {
 Every instance has the timer. When it fires, each asks for the lock of that tick, which is
 named by the job and the moment the schedule gave: `Reports.sendDaily@2026-01-01T07:00:00.000Z`.
 The one that gets it runs the job, and the others leave the tick alone. So it does not
-matter how long the job takes or how far apart the clocks of the instances are, up to a
-minute.
+matter how long the job takes or how far apart the clocks of the instances are, up to ten minutes.
 
 - **Without `schedule({ lock })`** the lock is in memory, which one process sees. The app
   logs a warning at boot, because with two instances that lock stops nothing. Pass
@@ -80,9 +118,17 @@ minute.
 - **A lock that cannot be asked:** when Redis is down or does not answer in ten seconds,
   the tick is not run, and the error is logged. A second run is what the lock is there to
   prevent.
-- **Overlap** is still counted in each instance. When a run takes longer than the
-  schedule's period, another instance can start the next one. Give such a job a longer
-  period, or make it safe to run twice at a time.
+- **An instance that stood still**, such as a laptop that slept or a frozen container, runs the tick it
+  missed when it goes on, unless another instance has. The lock of a tick is kept for a week for that, and
+  for a day when the job runs more than once a minute. A tick that is later than that is not run, and the log
+  has the error `Scheduled job not run: this instance is too late to know whether another ran it`. Of several
+  ticks that it slept through, the timer makes up for the first alone.
+- **A Redis that forgets** the locks, after a restart without its data or because its memory is full, cannot
+  tell a late instance that the tick was run.
+- **The lock is for one tick, not for the run.** `overlap: false`, the default, looks at the runs of its
+  own instance. When a run takes longer than the schedule's period, another instance starts the next
+  one beside it. Give such a job a longer period, make it safe to run twice at a time, or take a
+  [lock](locks.md) in it for as long as it works.
 - **Only `@Cron()`** takes `lock`. The instances start at different moments, so their
   `@Interval()` timers do not fire together and there is no tick to share. Write
   `@Cron('*/30 * * * * *', { lock: true })` for "every 30 seconds, on one instance".
@@ -148,6 +194,11 @@ export class PriceService {
   event. A cache that must not be stale needs an expiry time as well.
 - **Without `events({ transport })`** `broadcast` is `emit`, so the same code runs as one
   process and in a test.
+- **When Redis cannot be reached** in ten seconds the boot fails with the reason:
+  `redisTransport(redis, { readyTimeout })`.
+- **Who can publish in your Redis can emit any event in every instance**, with any payload, as they can
+  add jobs to its queues. The messages are not signed: keep Redis closed to others, give an application
+  that shares it an ACL user of its own, and do not take a payload for checked input.
 
 A transport is two functions. `memoryTransport()` is the one for tests, and this is all of
 it:
@@ -181,7 +232,10 @@ and it is tried again when it fails.
 | every instance to react | `broadcast` |
 | this instance to react | `emit` |
 | one instance to do it, once, also after a restart | a queue with `bullmq()` |
+| the same, for data that is written in a transaction | [`outbox.add()`](outbox.md), and a queue with `bullmq()` |
 | one instance to do it on a schedule | `@Cron(..., { lock: true })` |
+| one caller at a time to do it, and the others to wait or give up | [`inject(Locks).run(name, work)`](locks.md) |
+| a request that is sent twice to be done once | [`@Idempotent()`](idempotency.md) |
 
 ## Testing
 

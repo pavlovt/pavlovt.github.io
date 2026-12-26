@@ -26,12 +26,14 @@ const app = await createApp({
 |---|---|
 | path and method | the route; `:id` becomes `{id}` |
 | path, query, header and cookie parameters | the `params`, `query`, `headers` and `cookies` schemas |
-| request body | the `body` schema, as `application/json`. As `multipart/form-data` when the schema has a file in it (`z.file()`). Not required when the schema takes a request without a body |
+| request body | the `body` schema, as `application/json`. As `multipart/form-data` when the schema has a file in it (`z.file()`), with the size and the types of each file. `@ApiBody()` for a route without the schema. Not required when the schema takes a request without a body |
 | success response | the `response` schema, with the route's status (`201` for `@Post`, or `@HttpCode`) |
 | one response for each status | the `responses` map; a `null` entry is a response without a body |
 | `400` response | added when the route validates anything |
-| `413` response | added when the route has a body limit |
+| `413` response | added when the route has a [body limit](validation.md#body-size), as every route that takes a body does by default |
 | `415` response | added when the route has a `body` schema |
+| `429` response | added when the route has a [rate limit](rate-limiting.md) |
+| `Idempotency-Key` header, `409`, `422` and `503` responses | added when the route is [`@Idempotent()`](idempotency.md) |
 | `403` response | added when the route has guards |
 | `401` response and `security` | added to guarded routes when you pass `security` |
 | | a status that the route declares in `responses` keeps its own schema |
@@ -59,6 +61,8 @@ extension `x-api-version`.
   `createOpenApiDocument(app, { info, apiVersion: '2' })`. It holds the routes of that
   version and the routes without a version. With header versioning the version header is a
   required parameter of each versioned operation.
+- With `apiVersion` in the options of the plugin there is only the document of that version, and
+  `?version=` is not read.
 
 ## Security schemes
 
@@ -75,7 +79,7 @@ openapi({
 For what the schemas cannot say:
 
 ```ts
-import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hinojs/openapi'
+import { ApiBody, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from 'hinojs/openapi'
 
 @Controller('users')
 @ApiTags('Accounts')
@@ -90,6 +94,10 @@ class UserController {
   @ApiSecurity('apiKey')
   @ApiResponse({ status: 204, description: 'Deleted' })
   remove() {}
+
+  @Post('import')
+  @ApiBody({ contentType: 'text/csv', schema: { type: 'string' } })
+  import() {} // reads the body by itself, so it has no `body` schema
 }
 ```
 
@@ -98,6 +106,7 @@ class UserController {
 | `@ApiTags(...names)` | on a controller or a route; both apply |
 | `@ApiOperation({ summary, description, operationId, deprecated })` | on a route |
 | `@ApiResponse({ status, description, schema, contentType })` | on a controller or a route; `schema` is a Standard Schema or a JSON Schema object |
+| `@ApiBody({ schema, contentType, description, required })` | on a route that reads its body by itself, such as a [streamed upload](uploads.md#large-files). It describes the body and checks nothing. `contentType` is `multipart/form-data` for a schema with a file in it, else `application/json` |
 | `@ApiSecurity(scheme, scopes)` | replaces the default requirement |
 | `@ApiExcludeEndpoint()`, `@ApiExcludeController()` | leave routes out |
 
@@ -121,7 +130,8 @@ A path parameter is always required in OpenAPI, so a route with an optional one,
 
 ## Protecting the document
 
-The document and the page are plain Hono routes, so guards do not apply to them. Put
+The document and the page are plain Hono routes, so guards do not apply to them and
+`requireGuards` does not see them. Put
 middleware in front when they should not be public:
 
 ```ts
@@ -130,7 +140,29 @@ import { basicAuth } from 'hono/basic-auth'
 openapi({ info, ui: 'docs', middleware: [basicAuth({ username, password })] })
 ```
 
-Options: `path` (default `openapi.json`), `ui`, `middleware`, `servers`, `tags`.
+Options: `path` (default `openapi.json`), `ui`, `uiAssets`, `middleware`, `servers`, `tags`,
+`apiVersion`.
+
+The page loads Swagger UI from jsDelivr: one fixed version, with an `integrity` that lets the
+browser run it only unchanged. To serve it yourself, for a network without internet or a strict
+`Content-Security-Policy`, install `swagger-ui-dist` and say where its files are:
+
+```ts
+import { serveStatic } from '@hono/node-server/serve-static'
+
+openapi({ info, ui: 'docs', uiAssets: '/swagger' })
+
+// After createApp:
+app.hono.use(
+  '/swagger/*',
+  serveStatic({
+    root: './node_modules/swagger-ui-dist',
+    rewriteRequestPath: (path) => path.replace('/swagger', ''),
+  }),
+)
+```
+
+The page has a small inline script of its own, which such a policy has to allow.
 
 ## Without the plugin
 

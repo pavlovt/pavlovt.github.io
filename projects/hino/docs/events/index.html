@@ -34,7 +34,7 @@
       <a href="../../../../projects/re-runes/">re-runes</a>
       <a href="../../../../projects/novel-review/">novel-review</a>
       <a href="../../../../projects/hino/" aria-current="page">Hino</a>
-      <a href="../qa-gard/">qa-gard</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
       <a href="https://github.com/pavlovt">GitHub</a>
     </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">
@@ -51,6 +51,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -59,12 +60,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -75,6 +88,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/" aria-current="page">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -93,6 +109,7 @@
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
 <li><a href="../examples/">Examples</a></li>
 </ul>
@@ -101,12 +118,24 @@
 <li><a href="../controllers/">Controllers and routes</a></li>
 <li><a href="../dependency-injection/">Dependency injection</a></li>
 <li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
 <li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
 <li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
 <li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
 <li><a href="../errors/">Errors</a></li>
 <li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -117,6 +146,9 @@
 <li><a href="../jobs/">Scheduled jobs</a></li>
 <li><a href="../events/" aria-current="page">Events</a></li>
 <li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
@@ -174,7 +206,12 @@ instance hears no broadcast; the bus logs <code>Event transport error</code> the
 <li>A listener that throws is logged with the event name. The other listeners still run, and
 <code>emit</code> does not reject.</li>
 </ul>
-<p>On <code>app.close()</code>, listeners that are still running are awaited.</p>
+<p>On <code>app.close()</code>, listeners that are still running are awaited. For what they emit
+meanwhile the app waits five seconds more.</p>
+<p>A listener is called with the payload alone. The one exception, since 0.36.0, is an event that came
+through the <a href="../outbox/#events">outbox</a>: it has a second argument, <code>(payload, message?: EventMessage)</code>,
+with the event&#39;s <code>id</code>. A method with an optional second parameter of its own, such as
+<code>send(user, force = false)</code>, gets the message there for such an event, so give it a listener of its own.</p>
 <h2 id="every-instance-broadcast">Every instance: <code>broadcast</code></h2>
 <p><code>emit</code> reaches the listeners of this process. In an app that runs as more than one
 instance, <code>broadcast</code> reaches the listeners of all of them:</p>
@@ -188,8 +225,16 @@ instance, <code>broadcast</code> reaches the listeners of all of them:</p>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">get</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(EventBus).</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">broadcast</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(PriceChanged, { sku: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'tea'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
 <p>Use it for what each instance does for itself, such as dropping a cached value. Every
 instance runs every listener, so work that must happen once belongs in a
-<a href="../queues/">queue</a>. Without a transport, <code>broadcast</code> is <code>emit</code>.
-<a href="../instances/#an-event-for-every-instance">More than one instance</a> has the rules: what the
+<a href="../queues/">queue</a>. Without a transport, <code>broadcast</code> is <code>emit</code>.</p>
+<p><strong>A listener may broadcast</strong>, also the event it was called for, but each instance does so: with four of them
+the next event is broadcast four times, and one that leads to itself would go round for ever. So at most ten
+broadcasts may lead to one another, counted across instances and timers. The next one is not sent, <code>broadcast</code>
+resolves, and the log has the error <code>An event was not broadcast</code>. An <code>emit</code> does not count. A listener that
+sets a timer to broadcast its own event is stopped after ten rounds too: use <a href="../jobs/"><code>@Interval()</code></a> for that.
+An honest chain that may be longer, as along a tree, needs <code>events({ maxHops: 20 })</code>. Better is one event
+with all that has changed: with several instances the number of messages grows with each round.
+What goes through a <a href="../queues/">queue</a> or the <a href="../outbox/">outbox</a> starts to count again.</p>
+<p><a href="../instances/#an-event-for-every-instance">More than one instance</a> has the rules: what the
 payload may be, what <code>broadcast</code> waits for, and how to write a transport.</p>
 <h2 id="listening-without-a-decorator">Listening without a decorator</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> off</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">get</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(EventBus).</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">on</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(UserCreated, (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">user</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> console.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">log</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(user.id))</span></span>
@@ -200,7 +245,8 @@ in an app that has <code>events()</code>. Without it nothing is emitted, and not
 <p>An <code>emit</code> stays inside one process, and no event is stored: if the process stops before a
 listener runs, the event is gone, and a <code>broadcast</code> does not reach an instance that is
 down. For work that must survive a restart, or that one machine must do once, use a
-<a href="../queues/">queue</a>.</p>
+<a href="../queues/">queue</a>. For an event that belongs to data in a database, <a href="../outbox/#events"><code>outbox.emit()</code></a>
+stores it in the same transaction and emits it after the commit.</p>
 <h2 id="example">Example</h2>
 <p>The <a href="../../examples/events.md">events example</a> has a typed event, a service that emits it and listeners
 that do not import the emitter, with a test.</p>

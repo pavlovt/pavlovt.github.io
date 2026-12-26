@@ -49,7 +49,13 @@ instance hears no broadcast; the bus logs `Event transport error` then.
 - A listener that throws is logged with the event name. The other listeners still run, and
   `emit` does not reject.
 
-On `app.close()`, listeners that are still running are awaited.
+On `app.close()`, listeners that are still running are awaited. For what they emit
+meanwhile the app waits five seconds more.
+
+A listener is called with the payload alone. The one exception, since 0.36.0, is an event that came
+through the [outbox](outbox.md#events): it has a second argument, `(payload, message?: EventMessage)`,
+with the event's `id`. A method with an optional second parameter of its own, such as
+`send(user, force = false)`, gets the message there for such an event, so give it a listener of its own.
 
 ## Every instance: `broadcast`
 
@@ -70,6 +76,16 @@ await app.get(EventBus).broadcast(PriceChanged, { sku: 'tea' })
 Use it for what each instance does for itself, such as dropping a cached value. Every
 instance runs every listener, so work that must happen once belongs in a
 [queue](queues.md). Without a transport, `broadcast` is `emit`.
+
+**A listener may broadcast**, also the event it was called for, but each instance does so: with four of them
+the next event is broadcast four times, and one that leads to itself would go round for ever. So at most ten
+broadcasts may lead to one another, counted across instances and timers. The next one is not sent, `broadcast`
+resolves, and the log has the error `An event was not broadcast`. An `emit` does not count. A listener that
+sets a timer to broadcast its own event is stopped after ten rounds too: use [`@Interval()`](jobs.md) for that.
+An honest chain that may be longer, as along a tree, needs `events({ maxHops: 20 })`. Better is one event
+with all that has changed: with several instances the number of messages grows with each round.
+What goes through a [queue](queues.md) or the [outbox](outbox.md) starts to count again.
+
 [More than one instance](instances.md#an-event-for-every-instance) has the rules: what the
 payload may be, what `broadcast` waits for, and how to write a transport.
 
@@ -88,7 +104,8 @@ in an app that has `events()`. Without it nothing is emitted, and nothing says s
 An `emit` stays inside one process, and no event is stored: if the process stops before a
 listener runs, the event is gone, and a `broadcast` does not reach an instance that is
 down. For work that must survive a restart, or that one machine must do once, use a
-[queue](queues.md).
+[queue](queues.md). For an event that belongs to data in a database, [`outbox.emit()`](outbox.md#events)
+stores it in the same transaction and emits it after the commit.
 
 ## Example
 

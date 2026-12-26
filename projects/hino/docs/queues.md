@@ -41,6 +41,10 @@ const app = await createApp({
 })
 ```
 
+The second argument of a consumer, `JobContext`, is what the queue knows about the job: `id`, `queue`,
+`attempt` (1 for the first try) and `attempts` (how many there are in all). There is no need to count
+them yourself.
+
 ## Payloads
 
 `createQueue(name, schema, defaults)` ties a payload type to the queue name.
@@ -59,6 +63,13 @@ Without a schema, give the type yourself: `createQueue<{ id: number }>('reports'
 
 Payloads must be JSON values.
 
+## A job and a transaction
+
+`queues.add()` sends at once. Inside a database transaction the job is out before the data is
+committed, and stays when the transaction is rolled back. After the commit it is lost when the process
+dies in between, or when Redis is down. For a job that belongs to data, use `outbox.add()`, which
+stores it in the same transaction: see [Outbox](outbox.md).
+
 ## Options
 
 | Where | Option | Meaning |
@@ -66,14 +77,15 @@ Payloads must be JSON values.
 | `createQueue`, `add` | `attempts` | tries before the job counts as failed; default `1` |
 | `createQueue`, `add` | `backoff` | wait before the second try, in ms; doubles each time; default `1000` |
 | `add` | `delay` | wait before the first try, in ms |
-| `add` | `id` | your own job id; adding an id that is still queued does nothing |
-| `@Consume` | `concurrency` | jobs of this queue running at once in this process; default `1` |
+| `add` | `id` | your own job id; adding an id that is still queued does nothing. BullMQ refuses a number (`'42'`) and a colon, and names that it uses itself (`'active'`) break its queue, so `add` refuses them, also with the queue in memory: write `'order-42'` |
+| `@Consume` | `concurrency` | jobs of this queue running at once in this process, a whole number from 1; default `1` |
 
 ## Failures
 
 A consumer that throws fails the attempt. Hino logs it with the queue, the job id and the
-attempt, as a warning while retries remain and as an error on the last one. Throw
-`UnrecoverableJobError` when trying again cannot help:
+attempt, as a warning while retries remain and as an error on the last one. A consumer that returns
+has done its job, whatever it returns. When the job cannot be done and trying again cannot help,
+throw `UnrecoverableJobError`: it has failed at once.
 
 ```ts
 if (blocked(email.to)) throw new UnrecoverableJobError('address is blocked')
@@ -109,7 +121,8 @@ shutdown hooks run. Jobs that have not started stay in the queue.
 ### Memory
 
 The default. Jobs live in the process's memory: right for development and tests, and
-acceptable for a single process that can lose queued work on a restart.
+acceptable for a single process that can lose queued work on a restart. As with Redis, a job is
+not a part of the code that added it: not of its transaction, and not of its `AsyncLocalStorage`.
 
 ```ts
 import { memoryQueue, queues } from 'hinojs/queue'
@@ -148,7 +161,19 @@ app lists no consumers and only adds jobs; the worker app lists the consumer pro
 
 ### Your own
 
-An adapter implements `add`, `consume` and optionally `close`; see `QueueAdapter`.
+An adapter implements `add`, `consume` and optionally `close`; see `QueueAdapter`. With `check` it refuses
+a job id before the transaction of an [outbox](outbox.md) commits.
+
+`add` may get `headers` in its options: a few strings that belong to the job and not to its
+payload, such as its trace. Store them beside the payload and give them back as `headers` of
+the `AdapterJob`. An adapter that leaves them out still works, and each of its jobs starts a
+trace of its own.
+
+## Traces
+
+With [`otel()`](opentelemetry.md) in the app's plugins, adding a job and running it are spans of
+one trace, across processes too. The payload stays as it is, and jobs that were in the queue
+before still run. `messaging.process.duration` measures the consumers.
 
 ## One consumer per queue
 

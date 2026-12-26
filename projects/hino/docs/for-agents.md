@@ -22,8 +22,9 @@ the code to write. The errors quoted here are tested, so they are the ones you w
 8. No `experimentalDecorators` and no `emitDecoratorMetadata` in `tsconfig.json`, and no
    `reflect-metadata`.
 9. No `@ApiProperty()` DTOs. The OpenAPI document comes from the route's schemas.
-10. No `helmet`, `@nestjs/throttler`, `app.enableCors()` or Passport. Hono has the
-    middleware: see [Middleware](middleware.md).
+10. No `helmet`, `app.enableCors()` or Passport. Hono has the middleware: see
+    [Middleware](middleware.md). For `@nestjs/throttler`, `rateLimit()` from
+    `hinojs/rate-limit`.
 11. A handler that returns nothing answers `204`, not `200`.
 12. Errors are `application/problem+json`, not `{ statusCode, message }`.
 
@@ -33,9 +34,34 @@ The guides and the examples are in the installed package, so they match the vers
 use:
 
 - `node_modules/hinojs/docs/`: one guide per feature. `llms.txt` there lists them.
-- `node_modules/hinojs/examples/`: one small app per feature, each with a test.
-  `examples/README.md` is an index by task. Copy from an example before writing from
+- `node_modules/hinojs/examples/`: small apps for one feature each, and a few whole
+  projects, all with tests. `examples/README.md` is an index by task, and each line under
+  Examples in `llms.txt` names what the app uses. Copy from an example before writing from
   memory.
+
+Where to go for common tasks:
+
+| Task | Guide | Example |
+| --- | --- | --- |
+| Controller, status codes, redirects | [controllers](controllers.md) | `examples/controllers` |
+| Validate the request and filter the response | [validation](validation.md) | `examples/validation` |
+| Services, tokens, scopes | [dependency-injection](dependency-injection.md) | `examples/dependency-injection` |
+| Sign in with a JWT | [auth](auth.md) | `examples/auth-jwt` |
+| Sessions, API keys, two-factor | [brace-auth](brace-auth.md) | `examples/brace-auth` |
+| Only the owner may see a record | [permissions](permissions.md) | `examples/permissions` |
+| Database, transactions, pages | [repositories](repositories.md) | `examples/repository` |
+| Errors of your own services | [errors](errors.md) | `examples/errors` |
+| Work after the response, retries | [queues](queues.md) | `examples/queues` |
+| Job and data stored together | [outbox](outbox.md) | `examples/outbox` |
+| Upload and download files | [uploads](uploads.md) | `examples/uploads` |
+| Live updates to a browser | [streaming](streaming.md) | `examples/streaming` |
+| Rate limit | [rate-limiting](rate-limiting.md) | `examples/rate-limiting` |
+| Payment made once | [idempotency](idempotency.md) | `examples/idempotency` |
+| Receive a webhook | [webhooks](webhooks.md) | `examples/webhooks` |
+| Tools for an AI agent | [mcp](mcp.md) | `examples/mcp` |
+| Test without a server | [testing](testing.md) | `examples/testing` |
+| A whole API project | [getting-started](getting-started.md) | `examples/shop` |
+| A whole project with pages | [views](views.md) | `examples/helpdesk` |
 
 ## Request data: `@Body()`, `@Param()`, `@Query()`
 
@@ -305,6 +331,20 @@ const app = await createApp({
 })
 ```
 
+For rules finer than roles there is no `PoliciesGuard`: `export const { Permission, Access, decide } =
+definePermissions<{ order: { actions: 'read' | 'update'; subject: Order } }>()` gives a typed
+`@Permission('order', 'update')`, which brings its own guard. **It asks about some order, not about
+this one.** A route that takes the id of a record also asks in the handler, after loading it: `const may
+= await this.access.of(c)`, then `may.require('order', 'update', order)`, with `private access =
+inject(Access)`. Both ask the `permissions` option of the auth plugin: `permissions: () => (user) =>
+decide((need) => user.role === 'admin' || ((need.action === 'read' || need.action === 'update') &&
+(need.subject === undefined || need.subject.owner === user.id)))`. Name the actions that are allowed: without
+them the owner may do every one that is added later. See [Permissions](permissions.md) and `examples/permissions`.
+
+For two kinds of credentials, `firstOf(apiKeys, jwtAuthenticator({ … }))` is the
+`authenticator` of `auth()`; `betterAuthPlugin()` and `braceAuthPlugin()` take
+`authenticator: (own) => firstOf(jwtAuthenticator({ … }), own)`.
+
 In a test, `signedInAs(user)` in `overrides` is the caller, with no token. Hino stores no
 users: for sign-up, passwords and sessions use better-auth with `betterAuthPlugin()` of
 `hinojs/better-auth`, which is the authenticator for the same two guards
@@ -439,6 +479,57 @@ TypeORM's `@VersionColumn()` is `Repository('users', { version: 'version' })` wi
 `getById(id, { lock: 'update' })` inside `transaction()`. A retry loop around a
 transaction is `transaction(fn, { retry: 3 })`. See [Concurrency](concurrency.md).
 
+## WebSockets: `@WebSocketGateway()`
+
+```ts no-check
+// Nest
+@WebSocketGateway()
+export class ChatGateway {
+  @WebSocketServer() server: Server
+
+  @SubscribeMessage('say')
+  say(@MessageBody() dto: SayDto, @ConnectedSocket() client: Socket) {
+    this.server.to('lobby').emit('said', dto)
+  }
+}
+```
+
+What happens: it does not compile, and Hino has no gateway class. A socket is a route of a
+controller. Its method runs once for each connection, behind the guards, and returns one handler for
+each event of `receive`:
+
+```ts
+import { Controller, type Input } from 'hinojs'
+import { type Connection, type Handlers, Socket } from 'hinojs/ws'
+import { z } from 'zod'
+
+const chat = {
+  receive: { say: z.object({ text: z.string().max(500) }) }, // the DTO is a schema
+  send: { said: z.object({ text: z.string() }) },
+}
+
+@Controller('chat')
+class ChatController {
+  @Socket('', chat)
+  open(_input: Input<typeof chat>, socket: Connection<typeof chat>): Handlers<typeof chat> {
+    // handleConnection is this body, and handleDisconnect is socket.onClose()
+    socket.join('lobby')
+    return { say: ({ text }) => socket.room('lobby').send('said', { text }) }
+  }
+}
+```
+
+- Add `sockets({ caller })` of `hinojs/ws` to `plugins`, and the package `ws`. Without the plugin the
+  app does not start.
+- Write the return type `Handlers<typeof chat>`: without it the handlers' arguments have no type.
+- The guards run once, for the upgrade, and not for each message. Where a user is signed out, call
+  `inject(Sockets).disconnect(id)`.
+- It is not Socket.IO: no `emit`, no acknowledgements, and a Socket.IO client cannot connect. Use the
+  [typed client](websockets.md#the-client) or a plain `WebSocket`.
+- In a test, `connect(app, '/chat')` of `hinojs/testing`.
+
+See [WebSockets](websockets.md) and `examples/websockets`.
+
 ## Other Nest packages
 
 | Nest | Hino |
@@ -448,16 +539,30 @@ transaction is `transaction(fn, { retry: 3 })`. See [Concurrency](concurrency.md
 | `@nestjs/schedule`, `ScheduleModule.forRoot()` | `@Cron()`, `@Interval()`, `@Timeout()` and the `schedule()` plugin from `hinojs/schedule` ([Scheduled jobs](jobs.md)) |
 | `@nestjs/event-emitter` | `createEvent()`, `@OnEvent()` and the `events()` plugin from `hinojs/events` ([Events](events.md)) |
 | `@nestjs/bullmq`, `@Processor()` | `createQueue()`, `@Consume()` and the `queues()` plugin from `hinojs/queue` ([Queues](queues.md)) |
+| `createApplicationContext()`, `nest-commander`, `@Command()`, the Nest REPL | `runTask()`, `runCommands()`, `command()` and `consoleCommand` from `hinojs/tasks`; do not call `createApp` and `process.exit` in a script of your own ([Tasks](tasks.md)) |
+| `queue.add()` after `dataSource.transaction()`, an outbox entity with a cron job | `outbox.add(queue, payload)`, `outbox.emit(event, payload)` inside `this.transaction()`, with `private outbox = inject(Outbox)` and the plugin `outbox({ database: Database, table })` from `hinojs/outbox`. Outside a transaction it rejects. A message may come twice, with the same `job.id` ([Outbox](outbox.md)) |
 | a Redis lock around a `@Cron()` method, `@nestjs/microservices` with the Redis transport for events | `@Cron(expression, { lock: true })` with `redisLock(redis)`, and `EventBus.broadcast()` with `redisTransport(redis)` ([More than one instance](instances.md)) |
 | `@nestjs/typeorm`, `@nestjs/mongoose`, a Prisma module | one provider that holds the connection ([Database](database.md)) |
 | `@nestjs/swagger` | the `openapi()` plugin from `hinojs/openapi` ([OpenAPI](openapi.md)) |
 | `@nestjs/terminus` | a `checkHealth()` method on a provider, and `health: { live, ready }` ([Lifecycle](lifecycle.md)) |
 | `new Logger(MyService.name)`, `nestjs-pino` | `inject(Logger).child({ part: 'my-service' })`, `logger.forRequest(c)`, `createApp({ accessLog: true })` ([Lifecycle](lifecycle.md#logging)) |
+| `nestjs-otel`, `@Span()`, `@opentelemetry/instrumentation-nestjs-core` | the `otel()` plugin from `hinojs/otel`, and `tracer.startActiveSpan()` of `@opentelemetry/api` for a span of your own ([OpenTelemetry](opentelemetry.md)) |
 | `@Render('index')` with `app.setViewEngine('hbs')` and `app.setBaseViewsDir()` | `@Render('index')` and the `braceml({ views })` plugin from `hinojs/braceml`; the views are BraceML files ([Views](views.md)) |
-| an MCP server module, or a second set of handlers for an agent | `@Tool()` on the route and the `mcp()` plugin from `hinojs/mcp` ([MCP](mcp.md)) |
+| an MCP server module, or a second set of handlers for an agent | `@Tool()`, `@Resource()` or `@Prompt()` on the route and the `mcp()` plugin from `hinojs/mcp` ([MCP](mcp.md)) |
+| a list of recent events in the service, to send again after a reconnect | `EventLog`: `yield*` of `log.read(headers['last-event-id'], signal)` in an `@Sse()` route ([Streaming](streaming.md#resuming-after-a-lost-connection)) |
+| `typeorm-extension` factories, or `insert` helpers written for each test | `factory()`, `assertRow()` and `assertNoRow()` from `hinojs/drizzle/factory` ([Testing](testing.md#rows-for-a-test)) |
 | `@Sse()` that returns an Observable | `@Sse()` on an async generator ([Streaming](streaming.md)) |
+| a first event sent only so that the client connects, or to keep a stream open | `yield ssePing`: no client gets an event for it ([Streaming](streaming.md#a-stream-that-begins-quietly)) |
+| `@nestjs/websockets`, `@nestjs/platform-ws`, `@nestjs/platform-socket.io`, `RedisIoAdapter` | `@Socket()` and the `sockets({ caller, transport: redisTransport(redis, { channel: 'shop:sockets' }) })` plugin from `hinojs/ws` ([WebSockets](websockets.md)) |
 | `NestFactory.create(AppModule)`, `app.listen(3000)` | `createApp({ controllers })`, `listen(app, { port: 3000 })` from `hinojs/node` |
-| `helmet`, `app.enableCors()`, `@nestjs/throttler`, `compression` | Hono middleware ([Middleware](middleware.md)) |
+| `helmet`, `app.enableCors()`, `compression` | Hono middleware ([Middleware](middleware.md)) |
+| `ThrottlerModule.forRoot()` with `ThrottlerGuard`, `@Throttle()`, `@SkipThrottle()`, `getTracker()` | the `rateLimit({ limit, window, key })` plugin, `@RateLimit({ limit, window })` and `@RateLimit(false)` from `hinojs/rate-limit` ([Rate limiting](rate-limiting.md)) |
+| `CacheModule.register()`, `@Inject(CACHE_MANAGER)`, `CacheInterceptor`, `@CacheKey()`, `@CacheTTL()` | the `cache()` plugin of `hinojs/cache`, then `inject(Cache)` in the service: `cache.getOrSet(key, load, { ttl: 60_000, tags })`, `ttl` in milliseconds. No route's response is cached ([Cache](cache.md)) |
+| `MailerModule`, `MailerService.sendMail()` | `plugins: [queues(), mail({ transport: smtp({ url }), from })]` of `hinojs/mail` and `hinojs/mail/smtp`, then `inject(Mailer).send({ to, subject, text })`, which queues; `sendNow()` sends at once ([Mail](mail.md)) |
+| `nestjs-i18n`, `I18nService`, `@I18nLang()` | `defineMessages('en', en, { de })` and `plugins: [i18n(messages)]` of `hinojs/i18n`, then `messages.current().t(key, params)` in a request, `messages.translator(language)` elsewhere ([Translations](i18n.md)) |
+| `redlock`, `nestjs-redlock`, `@Redlock()` around a method | the `locks({ store: redisStore(redis) })` plugin and `inject(Locks).run(name, work)` from `hinojs/lock` ([Locks](locks.md)) |
+| an interceptor that keeps responses by `Idempotency-Key` | `@Idempotent()` on the route and the `idempotency({ caller, store })` plugin from `hinojs/idempotency` ([Idempotency keys](idempotency.md)) |
+| `app.set('trust proxy', 1)`, `req.ip` | `createApp({ trustProxy: 1 })`, `clientAddress(c)` ([Rate limiting](rate-limiting.md#the-clients-address)) |
 | a dynamic module (`forRoot()`), `DiscoveryService`, `OnModuleInit` in a library | a plugin: an object with `providers`, `controllers`, `setup`, `start`, `stop` ([Writing a plugin](plugins.md)) |
 | several `@Catch()` filters | `mapError: [a, b]`, and a plugin's own `mapError` ([Errors](errors.md#errors-of-your-own)) |
 | `forwardRef(() => OrderService)`, `ModuleRef.get()` for a cycle | `private orders = inject.lazy(OrderService)`, then `this.orders()` ([Dependency injection](dependency-injection.md#two-services-that-need-each-other)) |
@@ -465,12 +570,16 @@ transaction is `transaction(fn, { retry: 3 })`. See [Concurrency](concurrency.md
 | `app.enableVersioning()`, `@Version('2')` | `createApp({ versioning })`, and the same decorators ([Controllers](controllers.md#api-versions)) |
 | `cookie-parser`, `request.cookies` | a `cookies` schema, or `input.cookies` ([Validation](validation.md#cookies)) |
 | `@Res() res`, then `res.status(202).json(value)` | `return reply(202, value)` ([Validation](validation.md#more-than-one-response)) |
-| `app.useBodyParser('json', { limit })` | `createApp({ bodyLimit })`, `@BodyLimit()` ([Validation](validation.md#body-size)) |
+| `app.useBodyParser('json', { limit })` | `createApp({ bodyLimit })`, `@BodyLimit()`; 1 MiB by default ([Validation](validation.md#body-size)) |
+| `FileInterceptor('avatar')`, `FilesInterceptor()`, `@UploadedFile()`, `ParseFilePipe`, `MaxFileSizeValidator` | `body: z.object({ avatar: z.file().max(bytes).mime([...]) })` and `@BodyLimit()` ([Uploads](uploads.md)) |
+| multer with `diskStorage` or a storage engine | `for await (const part of uploadParts(c, { maxFileSize }))` from `hinojs/upload`, on a route without a `body` schema ([Uploads](uploads.md#large-files)) |
+| `StreamableFile`, an S3 client wrapped in a module (`S3Module`, `@InjectS3()`) | `plugins: [storage({ adapter: s3Storage(…) })]` and `inject(Storage)` of `hinojs/storage`: `put(key, stream)`, `get(key)` (or `undefined`), `signDownload`, `signUpload`. Make the key in the application, not from a file name ([File storage](storage.md)) |
+| `NestFactory.create(AppModule, { rawBody: true })` and a guard that checks `req.rawBody` | `@UseGuards(webhookSignature({ secret: () => inject(Env).SECRET, scheme: 'stripe' }))` of `hinojs/webhooks`, with `@Public()` on a route without a login; the route keeps its `body` schema. `rawBody(c)` gives the bytes, with `@Use(keepRawBody)` on a route that has a `body` schema and no such guard ([Webhooks received](webhooks.md)) |
 
 ## Not there
 
 Modules, dynamic modules, pipes, interceptors, exception-filter classes, parameter
-decorators, WebSocket gateways, microservice transports and the CLI are not part of Hino.
+decorators, gateway classes, Socket.IO, microservice transports and the CLI are not part of Hino.
 Do not import them and do not write a replacement for them: the sections above say what
 does the job. [Coming from Nest](coming-from-nest.md) has the same differences as a short
 reference.

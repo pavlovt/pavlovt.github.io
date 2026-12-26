@@ -1,13 +1,13 @@
 # Example: queues
 
-Queues: the handler stores a job and answers, and a consumer runs the job afterwards, with retries.
+Queues: do work after the response, with retries, and be told when a job failed for good, with a limit on who may add jobs.
 
 ## examples/queues/app.ts
 
 ```ts
 /**
- * Queues: the handler stores a job and answers, and a consumer runs the job afterwards,
- * with retries.
+ * Queues: do work after the response, with retries, and be told when a job failed for good,
+ * with a limit on who may add jobs.
  *
  * Guide: docs/queues.md
  *
@@ -26,7 +26,18 @@ import {
   inject,
   Post,
 } from 'hinojs'
-import { Consume, createQueue, type JobContext, Queues, queues, UnrecoverableJobError } from 'hinojs/queue'
+import { events, OnEvent } from 'hinojs/events'
+import {
+  Consume,
+  createQueue,
+  type FailedJobEvent,
+  type JobContext,
+  JobFailed,
+  Queues,
+  queues,
+  UnrecoverableJobError,
+} from 'hinojs/queue'
+import { RateLimit, rateLimit } from 'hinojs/rate-limit'
 import { z } from 'zod'
 
 const Email = z.object({ to: z.email(), template: z.enum(['invite', 'receipt']) })
@@ -59,9 +70,24 @@ export class Mailer {
   }
 }
 
+/** A job that used up its attempts, or cannot succeed. Stands for an alert to a person. */
+@Injectable()
+export class Alerts {
+  readonly failed: string[] = []
+
+  @OnEvent(JobFailed)
+  onFailed(job: FailedJobEvent) {
+    // Not the payload: it has an address in it.
+    this.failed.push(`${job.queue} job ${job.id} after attempt ${job.attempt}`)
+  }
+}
+
 const invite = { body: z.object({ email: z.email() }) }
 
+// Anyone can call this and it sends mail to any address they name: without a limit it is a
+// tool for spam. Five an hour from one address. Behind a proxy, set `trustProxy`.
 @Controller('invites')
+@RateLimit({ limit: 5, window: 3_600_000, key: 'address' })
 export class InviteController {
   private queues = inject(Queues)
 
@@ -75,9 +101,10 @@ export class InviteController {
 
 export const options = {
   controllers: [InviteController],
-  plugins: [queues()],
+  // With events(), a failed job is an event; without it, it is only logged.
+  plugins: [events(), queues(), rateLimit({ limit: 100, window: 60_000 })],
   // Nothing injects a consumer, so list it. A process that lists no consumer only adds jobs.
-  providers: [Mailer],
+  providers: [Mailer, Alerts],
 } satisfies AppOptions
 
 export const buildApp = () => createApp(options)
@@ -95,15 +122,20 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/queues/app.test.ts
 
 ```ts
-import { memoryQueue, queues } from 'hinojs/queue'
+import { events } from 'hinojs/events'
+import { memoryQueue, QueuePayloadError, Queues, queues } from 'hinojs/queue'
+import { rateLimit } from 'hinojs/rate-limit'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
-import { options, Smtp } from './app.js'
+import { Alerts, Emails, options, Smtp } from './app.js'
 
 // A test keeps the adapter, so that it can wait until every job has run.
 async function build() {
   const adapter = memoryQueue()
-  const app = await createTestApp({ ...options, plugins: [queues({ adapter })] })
+  const app = await createTestApp({
+    ...options,
+    plugins: [events(), queues({ adapter }), rateLimit({ limit: 100, window: 60_000 })],
+  })
   return { app, adapter, smtp: app.get(Smtp) }
 }
 
@@ -137,5 +169,23 @@ test('a failed attempt is tried again, and an unrecoverable job is not', async (
     { to: 'eve@blocked.example', template: 'invite' },
   ])
   await app.close()
+})
+
+test('a job that cannot succeed is reported, and a bad payload is not added', async () => {
+  const { app, adapter } = await build()
+  await app.request('/invites', invite('ada@blocked.example'))
+  await adapter.idle()
+  expect(app.get(Alerts).failed).toEqual([expect.stringContaining('emails job')])
+
+  // The producer is told: that is where the bug is.
+  const added = app.get(Queues).add(Emails, { to: 'not an address', template: 'invite' })
+  await expect(added).rejects.toThrow(QueuePayloadError)
+})
+
+test('one address cannot make the app send mail without end', async () => {
+  const { app } = await build()
+  const statuses = []
+  for (let i = 0; i < 6; i++) statuses.push((await app.request('/invites', invite('ada@example.com'))).status)
+  expect(statuses).toEqual([202, 202, 202, 202, 202, 429])
 })
 ```

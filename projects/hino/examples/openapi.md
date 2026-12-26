@@ -1,13 +1,13 @@
 # Example: openapi
 
-OpenAPI: the API description is generated from the routes' schemas, with a Swagger UI page.
+OpenAPI and Swagger UI: the API description generated from the route schemas, with security per route, routes left out, and the document as a value for CI.
 
 ## examples/openapi/app.ts
 
 ```ts
 /**
- * OpenAPI: the API description is generated from the routes' schemas, with a Swagger UI
- * page.
+ * OpenAPI and Swagger UI: the API description generated from the route schemas, with security
+ * per route, routes left out, and the document as a value for CI.
  *
  * Guide: docs/openapi.md
  *
@@ -16,10 +16,12 @@ OpenAPI: the API description is generated from the routes' schemas, with a Swagg
  * decorators only add what a schema cannot say. They come from `hinojs/openapi`.
  */
 import {
+  type App,
   type AppOptions,
   type CanActivate,
   Controller,
   createApp,
+  Delete,
   Get,
   type Input,
   NotFoundException,
@@ -27,7 +29,16 @@ import {
   Public,
   UseGuards,
 } from 'hinojs'
-import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags, openapi } from 'hinojs/openapi'
+import {
+  ApiExcludeController,
+  ApiExcludeEndpoint,
+  ApiOperation,
+  ApiResponse,
+  ApiSecurity,
+  ApiTags,
+  createOpenApiDocument,
+  openapi,
+} from 'hinojs/openapi'
 import { z } from 'zod'
 
 // `.meta({ id })` gives a schema a name, so the document has it once under components.
@@ -51,7 +62,7 @@ export class BookController {
   // Public routes are documented without a security requirement.
   @Public()
   @Get('', listBooks)
-  @ApiOperation({ summary: 'List books', description: 'Newest first.' })
+  @ApiOperation({ summary: 'List books', description: 'Newest first.', operationId: 'listBooks' })
   list({ query }: Input<typeof listBooks>) {
     return this.books.filter((book) => !query.year || book.year === query.year)
   }
@@ -75,6 +86,15 @@ export class BookController {
     return book
   }
 
+  // In place of the default requirement: this one takes the key of a machine.
+  @Delete(':id', { params: getBook.params })
+  @UseGuards(TokenGuard)
+  @ApiSecurity('apiKey')
+  @ApiResponse({ status: 204, description: 'Removed' })
+  remove({ params }: Input<{ params: typeof getBook.params }>) {
+    this.books = this.books.filter((book) => book.id !== params.id)
+  }
+
   @Public()
   @Get('internal/stats')
   @ApiExcludeEndpoint()
@@ -83,12 +103,33 @@ export class BookController {
   }
 }
 
+// None of its routes are in the document.
+@Controller('ops')
+@ApiExcludeController()
+export class OpsController {
+  @Public()
+  @Get()
+  status() {
+    return { up: true }
+  }
+}
+
+const info = { title: 'Library API', version: '1.0.0' }
+
+// The document as a value, to write to a file in CI or to compare with the last release.
+export const document = (app: App) => createOpenApiDocument(app, { info })
+
 export const options = {
-  controllers: [BookController],
+  controllers: [BookController, OpsController],
   plugins: [
     openapi({
-      info: { title: 'Library API', version: '1.0.0' },
-      securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
+      info,
+      servers: [{ url: 'https://api.example.com' }],
+      tags: [{ name: 'Books', description: 'The catalogue' }],
+      securitySchemes: {
+        bearer: { type: 'http', scheme: 'bearer' },
+        apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' },
+      },
       security: [{ bearer: [] }],
       ui: 'docs', // Swagger UI at /docs; needs @hono/swagger-ui. The document is at /openapi.json.
     }),
@@ -112,7 +153,7 @@ await listen(await buildApp(), { port: 3000 })
 ```ts
 import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
-import { options } from './app.js'
+import { document as buildDocument, options } from './app.js'
 
 test('the document describes the routes from their schemas', async () => {
   const app = await createTestApp(options)
@@ -129,7 +170,7 @@ test('the document describes the routes from their schemas', async () => {
 
   const add = document.paths['/books'].post
   expect(add.security).toEqual([{ bearer: [] }])
-  expect(Object.keys(add.responses)).toEqual(['201', '400', '401', '403', '415'])
+  expect(Object.keys(add.responses)).toEqual(['201', '400', '401', '403', '413', '415'])
   expect(add.requestBody.content['application/json'].schema.required).toEqual(['title', 'year'])
 
   expect(document.paths['/books/{id}'].get.responses['404'].description).toBe('No book has this id')
@@ -140,5 +181,13 @@ test('the Swagger UI page is served', async () => {
   const page = await app.request('/docs')
   expect(page.status).toBe(200)
   expect(page.headers.get('content-type')).toContain('text/html')
+})
+
+test('the document can be built as a value, without the routes that are left out', async () => {
+  const app = await createTestApp(options)
+  const { paths } = buildDocument(app) as { paths: Record<string, Record<string, { security?: unknown }>> }
+  expect(Object.keys(paths)).toContain('/books/{id}')
+  expect(paths['/ops']).toBeUndefined()
+  expect(paths['/books/{id}']?.delete?.security).toEqual([{ apiKey: [] }])
 })
 ```

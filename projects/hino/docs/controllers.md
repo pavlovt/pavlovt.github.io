@@ -35,7 +35,8 @@ The path is the app `prefix`, the controller prefix and the route path joined:
 `GET /api/articles/:slug`. Paths use Hono's syntax, so `:id{[0-9]+}` and `*` work.
 
 Route decorators: `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`, `@Options`, `@All`. Hono
-answers `HEAD` from the `GET` route.
+answers `HEAD` from the `GET` route. An `@All()` answers what no route before it does: declared before
+another route of the same path it would hide that one and its guards, so the app does not start.
 
 ## The handler
 
@@ -54,7 +55,7 @@ use `Input<typeof schemas>`; see [Validation and contracts](validation.md).
 
 | Returned value | Response |
 |---|---|
-| a `Response` (for example `c.json(...)`) | sent as it is |
+| a `Response` (for example `c.json(...)`) | sent as it is, with the headers of `@Header()` that it does not have |
 | an object or array | JSON |
 | a string | `text/plain` |
 | nothing | `204 No Content` |
@@ -73,6 +74,9 @@ start() {
 ```
 
 ## Headers and redirects
+
+`@Header()` adds a header to what the handler returns. A `Response` that has the header already
+keeps its own.
 
 ```ts
 @Get('report')
@@ -141,6 +145,31 @@ created at boot; a request-scoped one is created for each request it runs in. Th
 Nest's interceptors and middleware classes become. To decide whether a request may pass,
 use a [guard](guards.md): `requireGuards` and the route table see guards, not middleware.
 
+### Which route the middleware runs for
+
+Middleware on a controller runs in front of each of its routes. `routeOf(c)` gives the row
+of the route table it is running for, so it can read what `@SetMetadata()` put on the route,
+its path or the handler's name:
+
+```ts
+async function audit(c: Context, next: Next) {
+  await next()
+  const route = routeOf(c)
+  if (route?.metadata.get('audited')) console.log(route.method, route.path, c.res.status)
+}
+
+@Controller('accounts')
+@Use(audit)
+class AccountController {
+  @Delete(':id')
+  @SetMetadata('audited', true)
+  remove() {}
+}
+```
+
+It is `undefined` where no route of a controller is running: in the app's `middleware`,
+which runs before a route is chosen, and in a plain Hono route.
+
 ## Plain Hono routes
 
 `app.hono` is the Hono instance, and `createApp({ hono })` registers onto one you already
@@ -150,12 +179,97 @@ have. Plain routes and controllers live side by side:
 app.hono.get('/ping', (c) => c.text('pong'))
 ```
 
-Guards and `requireGuards` apply to controller routes only.
+Guards and `requireGuards` apply to controller routes only. `app.plainRoutes()` lists what is
+on the Hono instance and is not Hino's, so a test can say what is allowed to be there:
+
+```ts
+expect(app.plainRoutes()).toEqual([{ method: 'GET', path: '/ping' }])
+```
+
+### A router behind guards
+
+A whole Hono router, such as the handler of an auth library or routes that are not
+controllers yet, goes in `mount`. Hino mounts it under the app's prefix, in front of the
+controllers, and runs guards before it:
+
+```ts
+const legacy = new Hono().get('/export', (c) => c.text('rows'))
+const signIn = new Hono().post('/login', (c) => c.json({}))
+
+const app = await createApp({
+  controllers,
+  guards: [AuthGuard],
+  mount: [
+    { path: 'reports', router: legacy, guards: [AdminGuard] },
+    { path: 'auth', router: signIn, public: true },
+  ],
+  requireGuards: true,
+})
+```
+
+`router` may also be a function that returns the router. It runs once at boot, when the
+singletons exist, and can `inject()`: for a router that is made from a provider.
+
+```ts no-check
+mount: [{ path: 'auth', public: true, router: () => makeSignIn(inject(Database)) }]
+```
+
+The app's `guards` run first, then the router's own; `public: true` runs none. With
+`requireGuards` a router that has neither stops the boot, as a route does. `app.mounts()`
+lists them with their guards and routes. A guard there gets an `ExecutionContext` whose
+route has no controller method: `handlerName` is `'(mounted router)'`.
+
+The app's `bodyLimit` does not cover a mounted router, which may take larger bodies than Hino
+knows of. Where it should have one, use Hono's:
+`legacy.use(bodyLimit({ maxSize: 1024 * 1024 }))` from `hono/body-limit`.
+
+## Routes from data
+
+A controller is a class, and a class can be made in a function. That is how routes that are
+only known at boot are written: one per entry of a list, or a controller that exists only
+when a feature is configured. The decorators are applied where the class is made:
+
+```ts
+interface Endpoint {
+  method: 'GET' | 'POST'
+  path: string
+  run: (c: Context) => unknown
+}
+
+const verbs = new Map([
+  ['GET', Get],
+  ['POST', Post],
+])
+
+function endpointController(endpoint: Endpoint) {
+  const route = verbs.get(endpoint.method)!(endpoint.path)
+
+  @Controller('custom')
+  class EndpointController {
+    @route
+    @UseGuards(AuthGuard)
+    handle(_: unknown, c: Context) {
+      return endpoint.run(c)
+    }
+  }
+  return EndpointController
+}
+
+const app = await createApp({
+  controllers: [...controllers, ...endpoints.map(endpointController)],
+})
+```
+
+Each call makes a class of its own, with its own routes, so the route table, the guards and
+`requireGuards` see every one. Look the decorator up in a `Map`, not in a plain object, when
+the method's name comes from a file or a request. Values the class needs can also come from
+a provider: `inject()` works in it as in any controller.
 
 ## Inheritance
 
-Routes are inherited. A subclass can add routes or replace a handler; the route decorator
-stays on the base method.
+Routes are inherited, with their guards and middleware. A subclass can add routes or replace a handler;
+the route decorator stays on the base method. What a subclass adds to the guards, and what
+`@Public()` does there, is under [Where guards apply](guards.md#where-guards-apply).
 
 ```ts
 abstract class CrudController {

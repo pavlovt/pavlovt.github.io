@@ -80,9 +80,38 @@ class AdminController {
 They run in that order: app, controller, route. Guards run after middleware and before
 validation.
 
+**A subclass keeps the guards of its base class**, and adds its own after them. So do a method that
+replaces one, `@Use()` middleware, `@Header()`, and what `@SetMetadata()` and `@Roles()` say; for the same
+header or key the subclass's value wins. A guard that the subclass lists again runs once, in the
+subclass's place, so it can put another in front of it. These do not start, since a guard would be out
+of its place or gone without a word:
+
+- a guard listed again that would then run after another one of the base's: list both, or neither;
+- `@Public()` on a subclass of a guarded class;
+- a subclass with guards or `@Roles()` of its own, and a method that the base made `@Public()`. Say it
+  again when it is to be open: `@Public() override health() { return super.health() }`.
+
+`@Public()` on a base **class** does not open a subclass, which says it itself. Nor does it on a base
+method that the subclass replaces with a route of its own: `@Get('internal') override status()` has the
+guards of the app, and is open only with a `@Public()` there.
+
+**A guard is for a route.** It runs for a request, and not when code calls the method. So `@UseGuards()`,
+`@Permission()`, `@Roles()`, `@Public()`, `@Use()`, `@BodyLimit()`, `@RateLimit()` and `@Idempotent()` stop the
+boot where no request comes by: on a method of a controller that has no `@Get()` or its like, and on
+a service, its class or a method, also one with `@OnEvent()`, `@Consume()` or `@Interval()`. A base class
+may have them on a method that only some subclasses make a route. Not seen are a base class whose
+method no subclass makes a route, and a class that Hino never creates; a service that is first created after the boot
+is a warning in the log.
+
 ## Public routes
 
-`@Public()` on a route or a controller means no guards run for it.
+`@Public()` on a route or a controller means no guards run for it. The one exception is
+[`webhookSignature()`](webhooks.md), which proves who sent the request and is not about who is
+logged in: it runs on a public route too. A guard declared where the `@Public()` is, or below
+it, would never run, so the app does not start: a guard of a route with `@Public()`, or of a
+controller that is `@Public()`. The same holds for a mounted router with `public: true`, and for
+`@Roles()` in those places. `@Public()` on one method of a controller with `@Roles()` or guards is fine:
+that is how one route of it is opened.
 
 ```ts
 @Public()
@@ -118,6 +147,15 @@ class AdminController {
 }
 ```
 
+**A route with `@Roles()` that nothing checks stops the boot**: it is not `@Public()` and has no guard, or
+only ones of Hino's that do not read roles, such as `SignedIn`. A guard of your own counts as one that
+may. When middleware or a handler reads the roles, a guard does not, so use a decorator of your own in
+the place of `@Roles()`: `const NeedsRole = createDecorator<string[]>()`, read with
+`routeOf(c)?.metadata.get(NeedsRole.KEY)`.
+
+For rules finer than roles, `@Permission('order', 'update')` of `hinojs/auth` has typed names and
+brings its own guard. The check of one record is in the handler: see [Permissions](permissions.md).
+
 For your own rules, `createDecorator` makes a typed decorator and `@SetMetadata` stores any
 value:
 
@@ -133,7 +171,8 @@ class ReportController {
 
 class PlanGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
-    const plan = context.getMetadata(Plan.KEY) // 'pro' on the route above, undefined without @Plan()
+    // 'free' | 'pro' | undefined: 'pro' on the route above, undefined without @Plan()
+    const plan = context.getMetadata(Plan.KEY)
     return plan !== 'pro' || CurrentUser.get(context.c).plan === 'pro'
   }
 }
@@ -153,7 +192,34 @@ hino: `requireGuards` is on, and these routes have neither a guard nor @Public()
   GET /reports/export (ReportController.export)
 ```
 
-A new route can then never be open by accident.
+A new route can then never be open by accident. The same holds for a plain Hono router that
+Hino mounts: see [A router behind guards](controllers.md#a-router-behind-guards).
+
+## Paths that have no route
+
+A path that no route answers is a `404`, and no guard runs for it. So a caller who is not
+signed in gets `401` from `GET /keys` and `404` from `GET /keys/nope`, and can tell from the
+answers which routes exist. `guardUnknownPaths` asks the guards first:
+
+```ts
+const app = await createApp({ controllers, guards: [AuthGuard], guardUnknownPaths: true })
+```
+
+Under a controller's prefix the app's guards and the controller's own are asked; anywhere
+else under the app's `prefix`, the app's `guards`. A caller who passes them gets the `404`.
+The guards of a single route are not asked, since no route was chosen, and a `@Public()`
+controller adds none. In such a guard `context.route.handlerName` is `'(no route)'`.
+
+Where the prefixes of several controllers match, one of them is asked: the one with the most
+segments, and of those the one with fixed text where another has a parameter, compared from the left.
+So `:tenant/admin` is asked before `acme`, and `users/admin` before `users/:id`. A pattern is one
+segment, also with a slash in it.
+
+**Only that one is asked.** With the controllers `admin` and `:tenant/x`, `/admin/x/nope` asks the guards
+of `:tenant/x` and not those of `admin`. A guard that must hold everywhere belongs into the app's `guards`.
+
+It also covers what is added to `app.hono` after `createApp` under those paths: a plain
+route there is behind the same guards.
 
 ## Audit the routes
 
@@ -165,6 +231,9 @@ for (const route of app.routes()) {
   console.log(route.method, route.path, rule, route.metadata.get(ROLES_KEY) ?? '')
 }
 ```
+
+The guard of a `@Permission()` has a field `permission`, `{ resource: 'order', action: 'update' }`:
+[Permissions](permissions.md#tests) has the test that every route has one.
 
 ## Example
 

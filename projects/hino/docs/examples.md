@@ -1,8 +1,9 @@
 # Examples
 
-Hino comes with 25 small apps, one per feature, in [`examples`](../examples/README.md).
-Each is complete, type-checked and tested with the package, so it matches the version it
-comes with. They are in the npm package too, in `node_modules/hinojs/examples`.
+Hino comes with small apps for one feature each, and a few [whole projects](#whole-projects),
+in [`examples`](../examples/README.md). Each is complete, type-checked and tested with the
+package, so it matches the version it comes with. They are in the npm package too, in
+`node_modules/hinojs/examples`.
 
 A guide explains a feature and shows fragments. The example is the same feature as an app
 that starts, with its imports and a test. Read the guide to understand, and copy from the
@@ -13,17 +14,15 @@ This page says what each example shows. To find one by what you want to do ("ret
 
 ## What is in an example
 
-Every folder has the same three files, and no folder needs another, so one can be copied
-alone:
+No folder needs another, so one can be copied alone. Each has at least these:
 
 | File | What it is |
 | --- | --- |
-| `app.ts` | The code. A comment at the top says what it shows, which guide explains it, and what Nest would have had in its place. It exports the app's `options` and `buildApp()`. |
-| `main.ts` | Starts the app with `listen()`, on port 3000. |
+| `app.ts` | The code, or for a project its root. A comment at the top says what it shows, which guide explains it, and what Nest would have had in its place. It exports the app's `options` and `buildApp()`. |
+| `main.ts` | Starts the app, on port 3000. |
 | `app.test.ts` | Calls the routes through `createTestApp`, so it also shows how to test the feature. |
 
-Four examples have more files, which the tables below name: `site`, `drizzle`,
-`repository` and `better-auth`.
+Some have more files, which their rows below or their own READMEs name.
 
 ## Run one
 
@@ -45,24 +44,37 @@ In a project of your own, copy the folder from `node_modules/hinojs/examples` an
 The imports are the ones an application writes (`hinojs`, `hinojs/node`, `hinojs/testing`), so
 they work as they are.
 
-## Start here
+## Whole projects
 
-| Example | What it shows |
-| --- | --- |
-| [basic-api](https://pavlovt.github.io/projects/hino/examples/basic-api.md) | The features together in one small API: configuration, a service, a global guard with a public route, validated routes, a health endpoint, shutdown and OpenAPI. Guide: [Getting started](getting-started.md). |
+Start with `basic-api` for a first app. Take a project when you want to see how the features
+live together; for one feature, take its example below.
 
-The other examples show one feature each.
+| Project | What it shows | To start it |
+| --- | --- | --- |
+| [basic-api](https://pavlovt.github.io/projects/hino/examples/basic-api.md) | The features together in one small API: configuration, a service, a global guard with a public route, validated routes, a health endpoint, shutdown and OpenAPI. | Nothing else. |
+| [better-auth](https://pavlovt.github.io/projects/hino/examples/better-auth.md) | Accounts, a user's own notes and an admin area. better-auth keeps the users, passwords and sessions. | PostgreSQL with the migrations applied, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the packages `better-auth` and `@better-auth/drizzle-adapter`. |
+| [shop](https://pavlovt.github.io/projects/hino/examples/shop.md) | An API over products, orders and payment: a transaction over several services, sign-in by token, permissions for each order, idempotent payment, a signed webhook, mail through the outbox, a cache and files. | See [its README](https://pavlovt.github.io/projects/hino/examples/shop.md): PostgreSQL, and its settings. |
+| [helpdesk](https://pavlovt.github.io/projects/hino/examples/helpdesk.md) | Tickets with server-rendered pages and forms, a JSON API, a WebSocket room per ticket, a feed that resumes, two languages, uploads, a job on one instance and tools for an AI agent, behind one access rule. | See [its README](https://pavlovt.github.io/projects/hino/examples/helpdesk.md). |
 
 ## Routes and requests
 
 | Example | What it shows | Guide |
 | --- | --- | --- |
 | [controllers](https://pavlovt.github.io/projects/hino/examples/controllers.md) | Paths, what a handler returns, status codes such as `201` and `204`, headers and redirects. | [Controllers and routes](controllers.md) |
+| [inheritance](https://pavlovt.github.io/projects/hino/examples/inheritance.md) | A base controller for the routes of several resources, and what a subclass keeps of its guards and of `@Public()`. | [Controllers and routes](controllers.md), [Guards](guards.md) |
 | [versioning](https://pavlovt.github.io/projects/hino/examples/versioning.md) | Two versions of a controller side by side, and one route that both share. | [Controllers and routes](controllers.md#api-versions) |
-| [validation](https://pavlovt.github.io/projects/hino/examples/validation.md) | One set of schemas per route that checks the body, the path parameters, the query string and the cookies, types the handler and filters the response. Also several response statuses and a limit on the body's size. | [Validation and contracts](validation.md) |
-| [errors](https://pavlovt.github.io/projects/hino/examples/errors.md) | Exceptions as RFC 9457 problem documents, and `mapError`, which turns the errors of your own services into HTTP errors in one place. | [Errors](errors.md) |
-| [middleware](https://pavlovt.github.io/projects/hino/examples/middleware.md) | Hono's middleware for CORS, security headers, request ids and ETags, and a middleware class of your own that uses a service. | [Middleware](middleware.md) |
-| [streaming](https://pavlovt.github.io/projects/hino/examples/streaming.md) | A route that sends server-sent events from an async generator. | [Streaming](streaming.md) |
+| [validation](https://pavlovt.github.io/projects/hino/examples/validation.md) | One set of schemas per route that checks the body, the path parameters, the query string and the cookies, types the handler and filters the response. Also several response statuses and a limit on the body's size. Responses filtered by their schema. | [Validation and contracts](validation.md) |
+| [uploads](https://pavlovt.github.io/projects/hino/examples/uploads.md) | A picture checked by the schema and by its first bytes, a video streamed to disk without holding it in memory, and both sent back as downloads. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | [Uploads](uploads.md) |
+| [storage](https://pavlovt.github.io/projects/hino/examples/storage.md) | An upload streamed into a folder of the disk under a key of the application, given back as a download and removed. With S3 the same code. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | [File storage](storage.md) |
+| [errors](https://pavlovt.github.io/projects/hino/examples/errors.md) | Exceptions as RFC 9457 problem documents, and `mapError`, which turns the errors of your own services into HTTP errors in one place. A table of every built-in exception, and `renderProblem`. An account is its owner's: sign in as `token-of-ada`. | [Errors](errors.md) |
+| [own-server](https://pavlovt.github.io/projects/hino/examples/own-server.md) | Plain Hono routers mounted behind the guards, a prefix, `@Options()` and `@All()`, and your own Node server with Hino's graceful shutdown. `API_KEY` opens the guarded routes. | [Guards and access rules](guards.md), [Lifecycle](lifecycle.md) |
+| [middleware](https://pavlovt.github.io/projects/hino/examples/middleware.md) | Hono's middleware for CORS, security headers, request ids and ETags, and a middleware class of your own that uses a service. Secrets kept out of the log. | [Middleware](middleware.md) |
+| [rate-limiting](https://pavlovt.github.io/projects/hino/examples/rate-limiting.md) | A default limit for the app, a stricter one for signing in, none for a status route, and callers counted by user. Counts in Redis with `REDIS_URL`. The client's address behind a proxy. | [Rate limiting](rate-limiting.md) |
+| [idempotency](https://pavlovt.github.io/projects/hino/examples/idempotency.md) | A payment that a client may send again and that is made once, an error that frees its key, and keys that belong to their caller. Keeps the answers in Redis with `REDIS_URL`. | [Idempotency keys](idempotency.md) |
+| [webhooks](https://pavlovt.github.io/projects/hino/examples/webhooks.md) | Signed webhooks of a Standard Webhooks sender and of GitHub, behind a global login, with their work queued under the id of the delivery. The raw body kept beside a validated one. | [Webhooks received](webhooks.md) |
+| [tasks](https://pavlovt.github.io/projects/hino/examples/tasks.md) | A seed command with typed arguments and a console, run with the app's services and without its server. `task.ts` runs work once with `runTask()`. | [Tasks from the command line](tasks.md) |
+| [streaming](https://pavlovt.github.io/projects/hino/examples/streaming.md) | A route that sends server-sent events from an async generator. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. `EventLog` resumes a feed. | [Streaming](streaming.md) |
+| [websockets](https://pavlovt.github.io/projects/hino/examples/websockets.md) | A chat with rooms behind a cookie login, with a schema for each event, a service that sends to a room, a sign-out that closes the sockets, and a page to try it in. | [WebSockets](websockets.md) |
 
 ## Services and configuration
 
@@ -71,6 +83,7 @@ The other examples show one feature each.
 | [dependency-injection](https://pavlovt.github.io/projects/hino/examples/dependency-injection.md) | Services, tokens, the four provider shapes, a list of providers under one token, scopes, and two services that need each other. | | [Dependency injection](dependency-injection.md) |
 | [config](https://pavlovt.github.io/projects/hino/examples/config.md) | Environment variables checked against a schema at boot and injected with their types. | Set `PUBLIC_URL`. Without it the app does not start, which is the point. | [Configuration](configuration.md) |
 | [lifecycle](https://pavlovt.github.io/projects/hino/examples/lifecycle.md) | Code at startup and at shutdown, health endpoints, a graceful shutdown, and logs with the request id. | | [Lifecycle, health and shutdown](lifecycle.md) |
+| [cache](https://pavlovt.github.io/projects/hino/examples/cache.md) | Single products and searches kept for a minute with `getOrSet`, dropped by the write that changes them, with tags. Keeps them in Redis with `REDIS_URL`. | | [Cache](cache.md) |
 | [testing](https://pavlovt.github.io/projects/hino/examples/testing.md) | The test file is the example: routes called without a server, with a fake for a service, for a value behind a token and for the configuration. | | [Testing](testing.md) |
 
 ## Who may call a route
@@ -78,17 +91,22 @@ The other examples show one feature each.
 | Example | What it shows | To start it | Guide |
 | --- | --- | --- | --- |
 | [guards](https://pavlovt.github.io/projects/hino/examples/guards.md) | A guard of your own, public routes, roles, and the signed-in user passed from the guard to the handler. | | [Guards and access rules](guards.md) |
+| [decorators](https://pavlovt.github.io/projects/hino/examples/decorators.md) | Decorators of your own with `createDecorator()` and `SetMetadata`, read by a guard, and `routeOf()`. | | [Guards and access rules](guards.md) |
+| [credentials](https://pavlovt.github.io/projects/hino/examples/credentials.md) | A JWT for people and an API key for machines in one app, with `firstOf()`. | `JWT_SECRET` (32 characters or more) and `PRINTER_API_KEY` (16 or more). | [Authentication](auth.md) |
 | [auth-jwt](https://pavlovt.github.io/projects/hino/examples/auth-jwt.md) | Sign-in with a JSON Web Token: `jwtAuth()` reads the token, and the guards of `hinojs/auth` decide. Its test calls a guarded route without a token. | | [Authentication](auth.md) |
-| [better-auth](https://pavlovt.github.io/projects/hino/examples/better-auth.md) | A small project in several files: accounts, a user's own notes and an admin area. better-auth keeps the users, passwords and sessions. | PostgreSQL with the migrations applied, and `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`. It needs two more packages, `better-auth` and `@better-auth/drizzle-adapter`. | [Sign-in with better-auth](better-auth.md) |
+| [permissions](https://pavlovt.github.io/projects/hino/examples/permissions.md) | `@Permission()` in front of a route and the check of one record in its handler, both answered by one plain function, with a test that no route gives a record to a stranger. | | [Permissions](permissions.md) |
+| [brace-auth](https://pavlovt.github.io/projects/hino/examples/brace-auth.md) | Sign-in, API keys and forced two-factor login with brace-auth, over `node:sqlite`. | Node 22.13 or later (22.12 needs `--experimental-sqlite`). `DATABASE_FILE` keeps the users, `TWO_FACTOR_REQUIRED=true` asks for a second factor. | [Sign-in with brace-auth](brace-auth.md) |
+| [better-auth](https://pavlovt.github.io/projects/hino/examples/better-auth.md) | Sign-in with better-auth, as a small project: see [Whole projects](#whole-projects). | As above. | [Sign-in with better-auth](better-auth.md) |
 
 ## Database
 
 | Example | What it shows | To start it | Guide |
 | --- | --- | --- | --- |
-| [drizzle](https://pavlovt.github.io/projects/hino/examples/drizzle.md) | Drizzle on PostgreSQL: a provider for the connection, tables that give the routes their schemas, a transaction, and migrations by Drizzle Kit. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Database](database.md) |
-| [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app on `hinojs/drizzle`: services that extend `Repository`, a transaction across services, an event after commit, a page with a cursor, and a note with a version, so two edits cannot undo each other. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Repositories](repositories.md), [Concurrency](concurrency.md) |
+| [drizzle](https://pavlovt.github.io/projects/hino/examples/drizzle.md) | Drizzle on PostgreSQL: a provider for the connection, tables that give the routes their schemas, a transaction, and migrations by Drizzle Kit. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Database](database.md) |
+| [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app as drizzle on `hinojs/drizzle`, with sign-in: services that extend `Repository`, a transaction across services, an event after commit, pages by cursor and by number, and each note only for its owner, with a version against lost edits. | PostgreSQL with the migrations applied, `DATABASE_URL` and `JWT_SECRET` (32 characters or more). | [Repositories](repositories.md), [Concurrency](concurrency.md) |
+| [outbox](https://pavlovt.github.io/projects/hino/examples/outbox.md) | An order whose receipt job and event are stored in its transaction and sent after the commit, and a consumer that does a message once though it comes twice. | PostgreSQL with the migrations applied, and `DATABASE_URL`. Set `REDIS_URL` for a queue that outlives the process. | [Outbox](outbox.md) |
 
-Each of the two has its tables in `schema.ts`, the connection in `database.ts`, a
+Each of the three has its tables in `schema.ts`, the connection in `database.ts`, a
 `drizzle.config.ts` and a `migrations` folder. Their tests run on PGlite, PostgreSQL in
 memory, so they need no database server.
 
@@ -98,20 +116,24 @@ memory, so they need no database server.
 | --- | --- | --- | --- |
 | [jobs](https://pavlovt.github.io/projects/hino/examples/jobs.md) | Methods that run on a clock (cron, interval), with injected services. | | [Scheduled jobs](jobs.md) |
 | [events](https://pavlovt.github.io/projects/hino/examples/events.md) | One provider says that something happened and others react, in one process. | | [Events](events.md) |
-| [queues](https://pavlovt.github.io/projects/hino/examples/queues.md) | A handler stores a job and answers, and a consumer runs it afterwards, with retries. | | [Queues](queues.md) |
+| [queues](https://pavlovt.github.io/projects/hino/examples/queues.md) | A handler stores a job and answers, and a consumer runs it afterwards, with retries. A listener for a job that failed for good, and a limit by address. | | [Queues](queues.md) |
+| [mail](https://pavlovt.github.io/projects/hino/examples/mail.md) | Mail sent through a queue: a service that sends a welcome mail, and a test that reads it. A failure of the server handled, and a limit by address. | With Mailpit on your machine; see the header of `app.ts`. | [Mail](mail.md) |
+| [i18n](https://pavlovt.github.io/projects/hino/examples/i18n.md) | Messages in the caller's language: typed keys, plurals, validation messages, and a cached value for each language. | | [Translations](i18n.md) |
 | [instances](https://pavlovt.github.io/projects/hino/examples/instances.md) | The app as several processes: a cron job that one of them runs, and an event that all of them hear. | Runs as one process as it is. To see two share, set the same `REDIS_URL` and start it on `PORT=3000` and `PORT=3001`. | [More than one instance](instances.md) |
+| [locks](https://pavlovt.github.io/projects/hino/examples/locks.md) | A slow report that one caller at a time builds, over all instances, and an order that the data lets be paid once. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | Runs as one process as it is. Set `REDIS_URL` for locks that instances share. | [Locks](locks.md) |
+| [opentelemetry](https://pavlovt.github.io/projects/hino/examples/opentelemetry.md) | One trace from a request through a queue to the consumer, a span of the app's own, and the trace's id in the log. `telemetry.ts` starts the SDK. | It sends to a collector on `http://localhost:4318`; `OTEL_TRACES_EXPORTER=console` prints instead. It needs `@opentelemetry/api` and `@opentelemetry/sdk-node`. | [OpenTelemetry](opentelemetry.md) |
 
 ## Pages, documents and clients
 
 | Example | What it shows | Guide |
 | --- | --- | --- |
 | [site](https://pavlovt.github.io/projects/hino/examples/site.md) | Server-rendered pages with BraceML views (a layout, a form, error pages) beside a JSON API in the same app. The views are in its `views` folder. | [Views](views.md) |
-| [openapi](https://pavlovt.github.io/projects/hino/examples/openapi.md) | An OpenAPI document generated from the routes' schemas, with a Swagger UI page. | [OpenAPI](openapi.md) |
+| [openapi](https://pavlovt.github.io/projects/hino/examples/openapi.md) | An OpenAPI document generated from the routes' schemas, with a Swagger UI page. Security per route, routes left out, and the document as a value. | [OpenAPI](openapi.md) |
 | [client](https://pavlovt.github.io/projects/hino/examples/client.md) | The API called from TypeScript through the controllers' own types, with no generated code. | [Typed client](client.md) |
-| [mcp](https://pavlovt.github.io/projects/hino/examples/mcp.md) | Routes that an AI agent calls as tools, over the Model Context Protocol, with their guards. The endpoint is `http://localhost:3000/mcp`. | [MCP](mcp.md) |
+| [mcp](https://pavlovt.github.io/projects/hino/examples/mcp.md) | Routes that an AI agent calls as tools, over the Model Context Protocol, with their guards. The endpoint is `http://localhost:3000/mcp`. Resources and prompts too. | [MCP](mcp.md) |
 
 ## Extending Hino
 
 | Example | What it shows | Guide |
 | --- | --- | --- |
-| [plugin](https://pavlovt.github.io/projects/hino/examples/plugin.md) | A plugin of your own: a decorator, the plugin that collects the decorated methods, an event, a middleware, an error mapper and a clean stop. | [Writing a plugin](plugins.md) |
+| [plugin](https://pavlovt.github.io/projects/hino/examples/plugin.md) | A plugin of your own: a decorator, the plugin that collects the decorated methods, an event, a middleware, an error mapper and a clean stop. A decorator that stops the boot without its plugin. | [Writing a plugin](plugins.md) |

@@ -44,10 +44,12 @@ On `SIGTERM` or `SIGINT`, `listen`:
 1. marks the app as closing, so the [readiness endpoint](#liveness-and-readiness) answers
    `503`, and waits `shutdownDelay` (0 by default) while requests are served as usual,
 2. stops accepting connections,
-3. tells open [streams](streaming.md) to finish, and ends those that are still open after
-   `streamGrace`,
-4. lets requests that are running finish, up to `shutdownTimeout` (10 seconds by default),
-5. calls `app.close(signal)`, which runs the shutdown hooks.
+3. tells open [streams](streaming.md) to finish, closes open [WebSockets](websockets.md#the-server)
+   with the code 1001, and ends those that are still open after `streamGrace`,
+4. lets requests and the message handlers of sockets that are running finish, up to `shutdownTimeout` (10 seconds by default),
+5. calls `app.close(signal)`. It waits up to five seconds for [`@Idempotent()`](idempotency.md#when-the-process-dies)
+   requests that go on without their client, and for messages that the [outbox](outbox.md#shutdown) is
+   sending, stops the plugins, and runs the shutdown hooks.
 
 `server.close()` does the same from code. Options: `port`, `hostname`, `signals`
 (`false` to install none), `shutdownTimeout`, `shutdownDelay` and `closeTimeout`.
@@ -69,9 +71,40 @@ const server = await listen(app, { port: 3000, shutdownDelay: 5_000 })
 A little more than the period of the readiness probe is enough. A second `SIGINT` during
 the delay ends the process at once, which is what Ctrl+C twice should do.
 
+### A server of your own
+
+`listen` makes the server. When you make it yourself, because it also serves what is not the
+app or has options of its own, `gracefulShutdown` gives it the same shutdown:
+
+```ts
+import { createServer } from 'node:http'
+import { getRequestListener } from '@hono/node-server'
+import { gracefulShutdown } from 'hinojs/node'
+
+const api = getRequestListener(app.fetch)
+const server = createServer((req, res) => {
+  if (req.url?.startsWith('/api')) return void api(req, res)
+  res.end('a page that is not the app')
+})
+server.listen(3000)
+
+const { close } = gracefulShutdown(app, server, { shutdownDelay: 5_000 })
+```
+
+It installs the signal listeners at once and returns `close()`, which does the five steps
+above from code. The options are those of `listen` without `port` and `hostname`. It works
+with any server that has `close()`: `node:http`, `node:https` and `node:http2`. An app with
+[WebSockets](websockets.md#the-server) also gives its server `websocket: await websocket(app)`.
+
 A request that arrives on a kept-alive connection at the very moment the server stops can
 still be cut off; clients should retry idempotent requests. This is true of every HTTP
 server.
+
+## Without a server
+
+A seed, a script or a console boots the same app with `serve: false`: hooks run as above, and no
+plugin's `start` is called, so no job is consumed and no schedule runs. `runTask()` of
+`hinojs/tasks` does it and closes the app ([Tasks from the command line](tasks.md)).
 
 ## Health
 
@@ -108,7 +141,8 @@ The endpoint answers `503` when any check is down, and says which:
 ```
 
 A check that takes longer than five seconds is down, so a store that does not answer cannot
-keep the endpoint from answering; `health: { timeout: 2000 }` sets another limit. Two
+keep the endpoint from answering; `health: { timeout: 2000 }` sets another limit. Requests that
+come while the checks run share their result, so many of them are one query of the database. Two
 indicators with one class name are `Database` and `Database#2`. Use
 `health: { path: 'healthz' }` for another path, or call `app.health()` yourself.
 
@@ -155,6 +189,39 @@ The console logger writes an error with its own fields (the `code` of a database
 `BigInt` as a string and an object that contains itself as `[Circular]`. A field named
 `level`, `time` or `message` is written as `_level`, `_time` or `_message`: those three are
 the line's own.
+
+**Secrets.** The console logger writes `[redacted]` for the value of a field whose name has one of
+these words: `password`, `passphrase`, `passcode`, `pwd`, `pin`, `otp`, `totp`, `recoveryCode`, `secret`,
+`token`, `jwt`, `session`, `sid`, `authorization`, `cookie`, `credential`, and `Key` after `api`, `access`,
+`private`, `signing`, `encryption`, `master` or `hmac`. That holds at any depth, in errors, and for a pair
+such as `['authorization', 'Bearer …']`. So `accessToken`, `Set-Cookie`, `sessionId` and `password2` are not
+written, and neither is a number: `pin: 1234`.
+
+Written are `true`, `false` and `null`, a number under a plural that counts (`inputTokens: 512`,
+`sessions: 3`), and a name that is only about a secret (`tokenId`, `cookieName`, `passwordChangedAt`). So are
+**`key`, `auth` and `pass`** by themselves, which are often something else. It goes by the names of fields:
+a secret in a message, in the query of a URL, as its user name, or in a field called `data` is written.
+**The password of a URL** is not, in any text: `redis://[redacted]@cache`.
+`new ConsoleLogger({ redact: /email|iban/i })` has a list of your own **in place of** this one, and
+`redact: false` none. Another logger redacts by itself, as pino does with its option `redact`.
+
+Very deep or large fields and long texts are cut, and the line says so: `[Too deep]`, `[Too much]`,
+`[990000 more characters]`. Bytes are written as their number.
+
+**Errors of a database or of Redis** carry what the statement was given, and that is your users'
+data. Where Hino logs an error that it was given, for any logger, it leaves that out: the
+parameters of Drizzle, PostgreSQL and postgres.js, the arguments of an ioredis command,
+PostgreSQL's `detail` and `where`, mysql2's `sql`, which has the values in it, and what MySQL quotes in a message (`Duplicate entry '…' for key 'users.email'`). There everything between the first quote and the last is cut, except the name of a key, a column or a table in the messages whose form is known: the part of a statement near a syntax error is lost too, and `code` and `errno` stay. The statement with its `$1`, the `code`, the `constraint`, the table and the
+stack stay. An error without such data is logged as it is, the same object. One that has it, or that holds
+a driver's error (as its cause, in `errors`, or in a field, a list, a `Map`, a `Set` or another object at any depth), is logged as **a copy**: a plain `Error` with the name, the message, the
+stack and the fields, and without the class, its getters and its methods. A logger that asks
+`error instanceof OrderError` does not know it; `error.name` does. When you need the values, log
+them where you catch the error, or use [`queryLogger({ params: true })`](repositories.md) on your machine. Limits: a database may put a
+value in the message itself (`invalid input syntax for type integer: "abc"`); what you log with a
+logger of your own is not changed; and what an object keeps in private fields or behind a getter of
+its class is not looked at, except `cause` and `errors` of an error. An object of a class that holds a
+driver's error is logged as a plain one with its fields. Beyond 50 levels or 5,000 objects in one error
+the rest is left out.
 
 To use pino or another library, pass an object with the four methods `debug`, `info`,
 `warn` and `error`, each taking a message and optional fields. A class that extends
@@ -215,6 +282,12 @@ const app = await createApp({ controllers: [OrderController], middleware: [reque
 The lines Hino writes for a request itself, such as an unhandled error, carry the id too.
 A service that has no `c` gets the logger, or the id, as an argument: Hino does not keep
 the current request in a global.
+
+### The trace id
+
+With [`otel()`](opentelemetry.md) each line written inside a span also has `trace_id` and
+`span_id`. Nothing has to be passed on for it: OpenTelemetry knows the active span, so the
+lines of a service, of a consumer and of a scheduled job have them too.
 
 ### Access log
 

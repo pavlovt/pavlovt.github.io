@@ -19,6 +19,7 @@ the code to write.
 | `HttpException`, `NotFoundException`, `BadRequestException`, ... | the same |
 | `OnApplicationBootstrap`, `OnApplicationShutdown` | the same |
 | `@Sse()` | the same name; the handler returns an async iterable, not an Observable |
+| a replay of missed events by `Last-Event-ID`, written by hand | `EventLog` ([Streaming](streaming.md#resuming-after-a-lost-connection)) |
 | `@Version()`, `@Controller({ path, version })` | the same; `createApp({ versioning })` instead of `app.enableVersioning()` |
 
 ## Different
@@ -75,7 +76,16 @@ factories, replacements, and classes that must exist even though nothing injects
 | Nest | Hino |
 |---|---|
 | `ValidationPipe`, `ParseIntPipe` | the route's schemas |
-| `helmet`, `app.enableCors()`, `@nestjs/throttler` | Hono's middleware: see [Middleware](middleware.md) |
+| `helmet`, `app.enableCors()` | Hono's middleware: see [Middleware](middleware.md) |
+| `@nestjs/throttler`, `@Throttle()`, `@SkipThrottle()` | the `rateLimit()` plugin, `@RateLimit()` and `@RateLimit(false)`: see [Rate limiting](rate-limiting.md) |
+| `@nestjs/cache-manager`, `CACHE_MANAGER`, `CacheInterceptor`, `@CacheTTL()` | the `cache()` plugin and `inject(Cache)` in the service. `get`, then `set` on a miss, is `getOrSet`: `set` says that a value has changed, and other instances drop theirs. No route's response is cached: see [Cache](cache.md) |
+| `@nestjs-modules/mailer`, `MailerModule.forRoot()`, `MailerService.sendMail()` | the `mail()` plugin and `inject(Mailer).send()`, which queues; `sendNow()` sends at once: see [Mail](mail.md) |
+| `nestjs-i18n`, `I18nService.t()`, `@I18nLang()`, `I18nValidationPipe` | `defineMessages()`, the `i18n()` plugin, `messages.current().t()`: see [Translations](i18n.md) |
+| `redlock`, `nestjs-redlock`, `@Redlock()` | `inject(Locks).run(name, work)` and the `locks()` plugin: see [Locks](locks.md) |
+| an interceptor that keeps responses by `Idempotency-Key` | `@Idempotent()` and the `idempotency()` plugin: see [Idempotency keys](idempotency.md) |
+| `rawBody: true` of `NestFactory.create`, and a guard that checks a signature | `webhookSignature()` from `hinojs/webhooks`; `rawBody(c)` and `@Use(keepRawBody)` for the bytes: see [Webhooks received](webhooks.md) |
+| `createApplicationContext()`, nest-commander, the REPL | `runTask()`, `runCommands()` and `consoleCommand` from `hinojs/tasks` ([Tasks](tasks.md)) |
+| `nestjs-otel`, `@opentelemetry/instrumentation-nestjs-core` | the `otel()` plugin of `hinojs/otel`; the SDK is set up as before: see [OpenTelemetry](opentelemetry.md) |
 | Interceptors | middleware with `@Use()`: a Hono function, or a class with `use(c, next)` that can `inject()` |
 | `ClassSerializerInterceptor` | the route's `response` schema |
 | Exception filters | every error is rendered as `application/problem+json`; `createApp({ mapError })` turns your own errors into HTTP errors |
@@ -85,13 +95,19 @@ factories, replacements, and classes that must exist even though nothing injects
 | `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hinojs/auth`; for tokens `jwtAuth()` from `hinojs/auth/jwt` |
 | `@nestjs/jwt`, `JwtModule`, `JwtService` | `sign()` and `verify()` from `hono/jwt` |
 | a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hinojs/auth`, with `roles: (user) => user.roles` |
+| `@casl/ability`, a `PoliciesGuard` and `@CheckPolicies()` | `@Permission('order', 'update')` from `definePermissions()` of `hinojs/auth`, and `may.require('order', 'update', order)` in the handler for the record. The CASL ability goes behind the `permissions` option: see [Permissions](permissions.md#casl) |
+| `AuthGuard(['api-key', 'jwt'])` | `firstOf(apiKeys, jwtAuthenticator({ … }))` as the `authenticator` of `auth()`. Wrong credentials of the first are a `401`; Passport would try the next |
 | `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
 | `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hinojs/better-auth`, and `SignedIn` |
 | its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](better-auth.md) |
 | `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
 | `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
 | `@Res()`, `res.status(202).json(value)` | `return reply(202, value)`; with `responses` on the route each status has its schema |
-| the body parser's `limit` | `createApp({ bodyLimit })` and `@BodyLimit()` |
+| the body parser's `limit`, 100 kB by default | `createApp({ bodyLimit })` and `@BodyLimit()`, 1 MiB by default |
+| `FileInterceptor`, `@UploadedFile()`, `ParseFilePipe` | `z.file()` in the route's `body` schema: see [Uploads](uploads.md) |
+| multer's `diskStorage` | `uploadParts(c, limits)` from `hinojs/upload`, and `put` of `Storage` from `hinojs/storage`: see [File storage](storage.md) |
+| `StreamableFile`, `@aws-sdk/client-s3` in a service of your own | `inject(Storage)`: `put`, `get`, `delete` and signed URLs, on the disk or S3 |
+| `@WebSocketGateway()`, `@SubscribeMessage()`, `handleConnection()`, `server.to(room).emit()` | `@Socket(path, schemas)` on a method of a controller, which returns one handler for each event; `socket.onClose()`, `socket.room(name).send()`, and the `sockets()` plugin of `hinojs/ws`: see [WebSockets](websockets.md#not-like-nest) |
 
 ### The database
 
@@ -107,6 +123,7 @@ that needs no `manager`, a service can extend a base class for its table:
 | `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hinojs/drizzle` |
 | `@VersionColumn()`, `setLock('pessimistic_write')` | `Repository('users', { version: 'version' })`, `getById(id, { lock: 'update' })`: see [Concurrency](concurrency.md) |
 | `dataSource.transaction((manager) => ...)` | `this.transaction(() => ...)`; nothing is passed on |
+| an outbox entity and a cron job that sends its rows | `inject(Outbox).add(queue, payload)` inside `transaction()`, and the `outbox()` plugin: see [Outbox](outbox.md) |
 | entity classes with decorators | tables in `schema.ts`, with no decorators |
 | a DTO class next to the entity | `createInsertSchema(users)` |
 | `synchronize: true` | `drizzle-kit push`, on a local database only |
@@ -130,4 +147,7 @@ body.
 ## Not there
 
 Modules, dynamic modules, pipes, interceptors, exception-filter classes, parameter
-decorators, WebSocket gateways, microservice transports and the CLI are not part of Hino.
+decorators, gateway classes, Socket.IO, microservice transports and the CLI are not part of Hino.
+
+What `NestFactory.createApplicationContext()` and nest-commander do, `runTask()` and
+`runCommands()` of [`hinojs/tasks`](tasks.md) do.
