@@ -93,6 +93,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -152,6 +155,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -166,7 +172,94 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
-<p>Nothing is published to npm yet; the versions below mark the state of the repository.</p>
+<p>On npm from 0.47.0 on. The versions before it mark the state of the repository.</p>
+<h2 id="0480">0.48.0</h2>
+<p>Hino on Cloudflare Workers: the <a href="../cloudflare/">guide</a> has a table of every module. It was tried on
+<code>workerd</code>, Cloudflare&#39;s runtime, on a developer&#39;s machine, and not on a real account. Nothing has to be
+changed in an application on Node.</p>
+<p>Added:</p>
+<ul>
+<li><code>hinojs/cloudflare</code>: <code>createWorker()</code> makes a Worker from what <code>createApp()</code> takes, and <code>inject(Bindings)</code> gives
+a service its <code>env</code>. What Cloudflare would silently never run stops the boot, with a message that says what
+to use.</li>
+<li><code>durableStores()</code> keeps locks, rate limits, idempotency keys, webhook deliveries and the cache in Durable
+Objects. <code>HinoStore</code> in <code>hinojs/cloudflare/objects</code> is their class.</li>
+<li><code>@Cron()</code> through Cron Triggers, and <code>cronTriggers(app)</code> to compare them with the configuration in a test.</li>
+<li><code>cloudflareQueues()</code>, a queue adapter for Cloudflare Queues, for mail too.</li>
+<li><code>@Socket()</code> in one Durable Object: <code>socketObjects</code> of <code>createWorker()</code> and <code>socketObject()</code> of
+<code>hinojs/cloudflare/objects</code>. <code>Sockets</code> reaches them from requests, cron jobs and queue consumers.</li>
+<li><code>defineDatabase()</code> works through Hyperdrive, with one connection for each request.</li>
+<li><code>r2Storage()</code> keeps files in R2 through its binding, without keys.</li>
+<li>For plugins: <code>Plugin.startOnDemand</code>, <code>app.onDemand</code> and <code>QueueAdapter.receive</code>.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li><code>s3Storage</code> takes a buffer of 64 KiB for an upload and lets it grow to 8 MiB. It took 8 MiB for each.</li>
+<li>Whoever bundles an app that calls <code>memoryDatabase()</code> needs PGlite installed where it runs: bundlers do not
+follow that import any more.</li>
+<li>Without <code>croner</code>, <code>@Cron()</code> stops the boot with a message that says what to install.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li><code>rateLimit()</code> with a <code>key</code> and guards: with several requests waiting, one could end another&#39;s wait for a turn.</li>
+<li>A cache or rate-limit store that was away stayed away for this instance when the call that tried it again
+never ended. After a second the next call tries.</li>
+<li>A cache value that a slow load brings after its tag was dropped no longer removes the newer one.</li>
+</ul>
+<h2 id="0470">0.47.0</h2>
+<p>What the load tests found. Nothing has to be changed in an application.</p>
+<p>Changed:</p>
+<ul>
+<li>On Node, a request body without <code>Content-Length</code> (chunked, or HTTP/2) is counted where the server receives
+it, and costs about as much as one with a length. It used to cost about twice the CPU time. A handler that
+reads <code>c.env.incoming</code> itself is behind the body limit too, for a body without a length or with a
+<code>Content-Encoding</code>.</li>
+<li><code>@Header(&#39;content-type&#39;, ...)</code> replaces the type that Hino gives a text or an object. It had no effect there.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li><code>paginate()</code> and <code>batches()</code> with an <code>orderBy</code> other than the key no longer get slower with depth: an index on
+the filter, the <code>orderBy</code> column and the key now serves the cursor too. Cursors that a client has stay valid.</li>
+<li><code>@Header(&#39;content-type&#39;, ...)</code> on a handler that returns a <code>Response</code> without a type, such as <code>stream()</code>,
+was lost over HTTP, though not in <code>app.request()</code>.</li>
+<li>When a middleware has read a part of <code>c.req.raw.body</code> before the body limit, the rest is counted too. It
+passed without a limit.</li>
+<li>A connection stays open after a chunked body over the limit that the handler did not read.</li>
+</ul>
+<h2 id="0460">0.46.0</h2>
+<p>Hino behind a load balancer, on Kubernetes and on a Redis Cluster. Nothing has to be changed in an application.</p>
+<p>Added:</p>
+<ul>
+<li><code>listen()</code> takes <code>keepAliveTimeout</code>: how long an idle connection stays open. Behind a load balancer set it
+longer than the balancer&#39;s idle time (an AWS ALB: <code>65_000</code>), so that it does not get a <code>502</code> on a
+connection that the server is closing. The default stays Node&#39;s.</li>
+<li><code>otel()</code> reports how many jobs wait, are delayed, run and have failed in each queue the app consumes
+(<code>hino.queue.job.count</code>), and how many messages wait in the outbox and how old the oldest is
+(<code>hino.outbox.message.count</code>, <code>hino.outbox.message.oldest_age</code>).</li>
+<li><code>QueueAdapter</code> has an optional <code>counts(queue)</code>. <code>bullmq()</code> and <code>memoryQueue()</code> have it; an adapter
+without it works as before.</li>
+<li>Redis Cluster. The stores for locks and the cache, and <code>bullmq()</code>, work with the <code>Cluster</code> of ioredis
+without a hash tag in the prefix. <code>redisStore(redis, { cluster: true })</code> in <code>hinojs/lock</code> and
+<code>hinojs/cache</code> is for a cluster behind one address. Keys on a single Redis are the same as before; on a
+cluster those of locks, the cache and queues are others.</li>
+<li>A guide, <a href="../deployment/">Deployment</a>, and the example <code>deployment</code>: a Dockerfile, Kubernetes
+manifests, a worker and a migration job. <code>pnpm check:image</code> builds that image in CI and checks its probes
+and its shutdown.</li>
+<li>The example <code>orders</code>: a database, an outbox, a queue, a cache and a rate limit in one API.
+<code>pnpm bench:orders</code> puts it under load, next to the same application on plain Hono.</li>
+<li>A guide, <a href="../graphql/">GraphQL</a>, and an example, with <code>@hono/graphql-server</code>.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li><code>Queues.add()</code> with <code>bullmq()</code> rejects when Redis does not take the job in <code>readyTimeout</code>, 10 seconds by
+default. It waited for ever, and the request with it. The job may still be added when Redis is back.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li>A database that restarts, or cuts an idle connection, no longer ends the process: the class of
+<code>defineDatabase()</code> listens to the pool of <code>pg</code> and logs a warning. With a <code>drizzle()</code> of your own, add the
+listener as in <a href="../database/">the guide</a>.</li>
+</ul>
 <h2 id="0450">0.45.0</h2>
 <p>The last part of the audit: the features that it missed. Nothing has to be changed in an application.</p>
 <p>Added:</p>

@@ -93,6 +93,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/" aria-current="page">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -152,6 +155,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/" aria-current="page">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -169,7 +175,8 @@
 <p>In production an app usually runs as two or more copies of the same process behind a load
 balancer. Each copy is a whole app: it has its own singletons, its own timers and its own
 event bus. A request needs nothing for that, because one instance answers it. This page
-lists what each instance has for itself, and what to do when that is not what you want.</p>
+lists what each instance has for itself, and what to do when that is not what you want.
+<a href="../deployment/">Deployment</a> has the image, the manifests for Kubernetes and a checklist of the stores.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -239,6 +246,11 @@ lists what each instance has for itself, and what to do when that is not what yo
 <td>nothing</td>
 </tr>
 <tr>
+<td>the <a href="../opentelemetry/#what-waits">gauges of what waits</a> in a queue or the outbox</td>
+<td>both report the same number</td>
+<td>take the <code>max</code> over the instances, not the sum</td>
+</tr>
+<tr>
 <td>an <code>@Sse()</code> stream</td>
 <td>open on the instance that got the request</td>
 <td><code>broadcast</code> the event, and let each instance write to its own streams</td>
@@ -291,7 +303,8 @@ already has. They use <a href="https://github.com/redis/ioredis">ioredis</a>, th
 <code>redisTransport(redis, { channel: &#39;shop:events&#39; })</code> (and a third name, <code>shop:sockets</code>, for <a href="../websockets/#more-than-one-instance"><code>sockets()</code></a>) and
 <code>redisStore(redis, { prefix: &#39;shop:rate-limit:&#39; })</code>. The defaults are <code>hino:lock:</code>,
 <code>hino:events</code> and <code>hino:rate-limit:</code>; the one of <code>hinojs/lock</code> has <code>hino:locks:</code> and
-the one of <code>hinojs/idempotency</code> has <code>hino:idempotency:</code>, with the same option.</p>
+the one of <code>hinojs/idempotency</code> has <code>hino:idempotency:</code>, with the same option. The client may be one of a
+<a href="#redis-cluster">Redis Cluster</a>.</p>
 <p>Each module calls its store <code>redisStore</code>. An app that uses several names them as it imports them, and
 all of them share the connection:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { cache, redisStore </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> cacheStore } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/cache'</span></span>
@@ -313,6 +326,89 @@ all of them share the connection:</p>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
 <p>Locks and idempotency keys must not be evicted, and a cache wants to be. On one Redis the policy is
 <code>noeviction</code>; the entries of the cache then go when their time is over.</p>
+<h2 id="redis-cluster">Redis Cluster</h2>
+<p>A Redis Cluster is several Redis servers that share the keys among them. &quot;Cluster mode enabled&quot; on AWS
+ElastiCache is one, and so is Azure Managed Redis with the clustering policy &quot;OSS&quot;. Give the plugins the
+<code>Cluster</code> of ioredis in the place of <code>Redis</code>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Cluster } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'ioredis'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> redis</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> new</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Cluster</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">([</span></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">  // Any of its servers. With more than one, the app also starts while one of them is down.</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  { host: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'redis-1.internal'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">6379</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  { host: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'redis-2.internal'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">6379</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">])</span></span></code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>On a cluster</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>redisStore</code> of <a href="../rate-limiting/#more-than-one-instance">rate limits</a></td>
+<td>works</td>
+</tr>
+<tr>
+<td><code>redisStore</code> of <a href="../idempotency/">idempotency keys</a>, also for <a href="../webhooks/"><code>once</code></a> of a webhook</td>
+<td>works</td>
+</tr>
+<tr>
+<td><code>redisLock</code> of <code>@Cron({ lock: true })</code></td>
+<td>works</td>
+</tr>
+<tr>
+<td><code>redisStore</code> of <a href="../locks/#stores">locks</a>, also for <code>{ lock: &#39;exclusive&#39; }</code></td>
+<td>works. Each lock has a counter of its own for the fencing token</td>
+</tr>
+<tr>
+<td><code>redisStore</code> of the <a href="../cache/#stores">cache</a></td>
+<td>works. A read of an entry with tags asks Redis twice</td>
+</tr>
+<tr>
+<td><code>redisTransport</code> for <a href="../events/">events</a> and <a href="../websockets/#more-than-one-instance">sockets</a></td>
+<td>works. Redis sends each message to all servers of the cluster</td>
+</tr>
+<tr>
+<td><a href="../queues/#bullmq"><code>bullmq()</code></a></td>
+<td>works with <code>new Cluster(nodes, { redisOptions: { maxRetriesPerRequest: null } })</code> as <code>connection</code>. Each queue has its own prefix, <code>{bull:mail}</code> for the queue <code>mail</code></td>
+</tr>
+</tbody></table></div>
+<p>A cluster places a key by its name, and one step can only use keys that are in one place. The stores see to
+that, and spread the rest over the servers. A prefix with a <strong>hash tag</strong>, a part in braces such as
+<code>{shop}:cache:</code>, puts all keys of a store on one server: do that only if you want it.</p>
+<ul>
+<li><strong><code>new Redis()</code> is the wrong client for a cluster.</strong> Most calls then fail with <code>MOVED</code>, and locks and the
+cache with <code>CROSSSLOT</code>. A rate limit lets requests through when its store fails, and the cache loads each
+time, so look at the log after the change.</li>
+<li><strong>A service that shows a cluster as one server</strong>, behind one address, such as Azure Managed Redis with
+the policy &quot;Enterprise&quot;, should take <code>new Redis()</code>. That was not tried. Tell the two stores that use
+several keys: <code>redisStore(redis, { cluster: true })</code> of <code>hinojs/lock</code> and of <code>hinojs/cache</code>. For
+<code>bullmq()</code> set a <code>prefix</code> with a hash tag, <code>{shop}</code>.</li>
+<li><strong>From one Redis to a cluster</strong>, locks, cache entries and queues have other keys. Stop the instances that
+use the old Redis before those with the cluster start, and let the queues run empty first. On one Redis
+the keys are what they were.</li>
+</ul>
+<p><strong>When a server of the cluster dies</strong>, a replica takes its place after some seconds:
+<code>cluster-node-timeout</code> and a little more. Until then every call for a key of that server fails, about a
+third of the keys with three of them. In a test with a timeout of 2 seconds it took 5. The rest goes on.</p>
+<ul>
+<li>A lock with the usual <code>lifetime</code> of 30 seconds was still held after that; one with 6 seconds was lost,
+and its <code>signal</code> aborted. Choose a lifetime well above the time a replacement takes.</li>
+<li>A <code>delete</code> or a <code>deleteTags</code> of the cache rejects. It may have dropped some of its tags and not others:
+call it again.</li>
+<li><strong>The last writes may be missing on the replica</strong>, since Redis answers before it has them. So a lock that was
+just taken can be taken again, which is what the <a href="../locks/">fencing token</a> is for, a rate limit can
+count too few, and an entry of the cache that was just dropped can come back, until its lifetime ends.
+That holds for every Redis with a replica, cluster or not.</li>
+<li>A broadcast that is on its way can be lost. Subscribers connect again by themselves.</li>
+</ul>
+<p><strong>While a slot moves to another server</strong> (a reshard), what uses one key goes on: a count, the extension of a
+lock. Taking a lock and storing an entry use two, and may fail for as long as the keys of that slot
+are on their way.</p>
+<p>Hino&#39;s tests run on a cluster of three servers and three replicas on one machine, with Redis 7, and move a
+slot and replace a server there. The server that dies was tried by hand. Nothing was tried in a cloud: what
+is said here about AWS and Azure is from their documentation. ElastiCache with encryption needs two more options of ioredis, <code>dnsLookup</code> and
+<code>redisOptions: { tls: {} }</code>: see <a href="https://github.com/redis/ioredis#special-note-aws-elasticache-clusters-with-tls">its guide</a>.</p>
 <h2 id="a-cron-job-that-one-instance-runs">A cron job that one instance runs</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Injectable } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Cron } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/schedule'</span></span>
@@ -545,7 +641,7 @@ and it is tried again when it fails.</p>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
 <p>The <a href="../../examples/instances.md">instances example</a> has both tests, and a <code>main.ts</code> that
 runs as two processes on one Redis.</p>
-<nav class="turns"><a href="../opentelemetry/">← OpenTelemetry</a><a href="../openapi/">Next: OpenAPI</a></nav>
+<nav class="turns"><a href="../opentelemetry/">← OpenTelemetry</a><a href="../deployment/">Next: Deployment: containers, Kubernetes, AWS and Azure</a></nav>
 </main>
 </div>
 

@@ -104,6 +104,8 @@ export class UserService extends Repository('users') {
 
 ## What happens then
 
+On Cloudflare Workers nothing sends by itself; a `@Cron()` job does: see [Cloudflare Workers](cloudflare.md#outbox).
+
 After the commit the message is sent at once, by this process. `transaction()` does not wait for it, so
 a queue that is down makes no request slow. Every instance also looks into the table every five
 seconds and sends what is left there: by a process that died, or while the queue was down.
@@ -202,7 +204,9 @@ message, code and stack, and never the payload. Alert on the last two:
 | `Outbox: messages are waiting to be sent` | there are messages older than a minute, whatever the reason: `waiting` and `oldestSeconds`. Once a minute, from each instance |
 | `Outbox: a message was given up. Outbox.retry() sends it again` | it failed `maxAttempts` times. It has the error, the queue and the id. Once for each message |
 
-For a dashboard, ask the table:
+With [`otel()`](opentelemetry.md#what-waits) there are two gauges: `hino.outbox.message.oldest_age`, the
+one to alert on, and `hino.outbox.message.count`. They read the table by its index, so they stay cheap when many
+messages wait. For a dashboard by queue and event, ask the table:
 
 ```sql
 select kind, name, due_at = 'infinity' as given_up, count(*), min(created_at) as oldest, max(attempts) as attempts

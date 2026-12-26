@@ -1,6 +1,99 @@
 # Changelog
 
-Nothing is published to npm yet; the versions below mark the state of the repository.
+On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.48.0
+
+Hino on Cloudflare Workers: the [guide](cloudflare.md) has a table of every module. It was tried on
+`workerd`, Cloudflare's runtime, on a developer's machine, and not on a real account. Nothing has to be
+changed in an application on Node.
+
+Added:
+
+- `hinojs/cloudflare`: `createWorker()` makes a Worker from what `createApp()` takes, and `inject(Bindings)` gives
+  a service its `env`. What Cloudflare would silently never run stops the boot, with a message that says what
+  to use.
+- `durableStores()` keeps locks, rate limits, idempotency keys, webhook deliveries and the cache in Durable
+  Objects. `HinoStore` in `hinojs/cloudflare/objects` is their class.
+- `@Cron()` through Cron Triggers, and `cronTriggers(app)` to compare them with the configuration in a test.
+- `cloudflareQueues()`, a queue adapter for Cloudflare Queues, for mail too.
+- `@Socket()` in one Durable Object: `socketObjects` of `createWorker()` and `socketObject()` of
+  `hinojs/cloudflare/objects`. `Sockets` reaches them from requests, cron jobs and queue consumers.
+- `defineDatabase()` works through Hyperdrive, with one connection for each request.
+- `r2Storage()` keeps files in R2 through its binding, without keys.
+- For plugins: `Plugin.startOnDemand`, `app.onDemand` and `QueueAdapter.receive`.
+
+Changed:
+
+- `s3Storage` takes a buffer of 64 KiB for an upload and lets it grow to 8 MiB. It took 8 MiB for each.
+- Whoever bundles an app that calls `memoryDatabase()` needs PGlite installed where it runs: bundlers do not
+  follow that import any more.
+- Without `croner`, `@Cron()` stops the boot with a message that says what to install.
+
+Fixed:
+
+- `rateLimit()` with a `key` and guards: with several requests waiting, one could end another's wait for a turn.
+- A cache or rate-limit store that was away stayed away for this instance when the call that tried it again
+  never ended. After a second the next call tries.
+- A cache value that a slow load brings after its tag was dropped no longer removes the newer one.
+
+## 0.47.0
+
+What the load tests found. Nothing has to be changed in an application.
+
+Changed:
+
+- On Node, a request body without `Content-Length` (chunked, or HTTP/2) is counted where the server receives
+  it, and costs about as much as one with a length. It used to cost about twice the CPU time. A handler that
+  reads `c.env.incoming` itself is behind the body limit too, for a body without a length or with a
+  `Content-Encoding`.
+- `@Header('content-type', ...)` replaces the type that Hino gives a text or an object. It had no effect there.
+
+Fixed:
+
+- `paginate()` and `batches()` with an `orderBy` other than the key no longer get slower with depth: an index on
+  the filter, the `orderBy` column and the key now serves the cursor too. Cursors that a client has stay valid.
+- `@Header('content-type', ...)` on a handler that returns a `Response` without a type, such as `stream()`,
+  was lost over HTTP, though not in `app.request()`.
+- When a middleware has read a part of `c.req.raw.body` before the body limit, the rest is counted too. It
+  passed without a limit.
+- A connection stays open after a chunked body over the limit that the handler did not read.
+
+## 0.46.0
+
+Hino behind a load balancer, on Kubernetes and on a Redis Cluster. Nothing has to be changed in an application.
+
+Added:
+
+- `listen()` takes `keepAliveTimeout`: how long an idle connection stays open. Behind a load balancer set it
+  longer than the balancer's idle time (an AWS ALB: `65_000`), so that it does not get a `502` on a
+  connection that the server is closing. The default stays Node's.
+- `otel()` reports how many jobs wait, are delayed, run and have failed in each queue the app consumes
+  (`hino.queue.job.count`), and how many messages wait in the outbox and how old the oldest is
+  (`hino.outbox.message.count`, `hino.outbox.message.oldest_age`).
+- `QueueAdapter` has an optional `counts(queue)`. `bullmq()` and `memoryQueue()` have it; an adapter
+  without it works as before.
+- Redis Cluster. The stores for locks and the cache, and `bullmq()`, work with the `Cluster` of ioredis
+  without a hash tag in the prefix. `redisStore(redis, { cluster: true })` in `hinojs/lock` and
+  `hinojs/cache` is for a cluster behind one address. Keys on a single Redis are the same as before; on a
+  cluster those of locks, the cache and queues are others.
+- A guide, [Deployment](deployment.md), and the example `deployment`: a Dockerfile, Kubernetes
+  manifests, a worker and a migration job. `pnpm check:image` builds that image in CI and checks its probes
+  and its shutdown.
+- The example `orders`: a database, an outbox, a queue, a cache and a rate limit in one API.
+  `pnpm bench:orders` puts it under load, next to the same application on plain Hono.
+- A guide, [GraphQL](graphql.md), and an example, with `@hono/graphql-server`.
+
+Changed:
+
+- `Queues.add()` with `bullmq()` rejects when Redis does not take the job in `readyTimeout`, 10 seconds by
+  default. It waited for ever, and the request with it. The job may still be added when Redis is back.
+
+Fixed:
+
+- A database that restarts, or cuts an idle connection, no longer ends the process: the class of
+  `defineDatabase()` listens to the pool of `pg` and logs a warning. With a `drizzle()` of your own, add the
+  listener as in [the guide](database.md).
 
 ## 0.45.0
 

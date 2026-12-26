@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>OpenTelemetry · Hino · pavlovt</title>
-<meta name="description" content="Hino OpenTelemetry: otel() of hinojs/otel gives an application traces and metrics: a span for each request, job, scheduled run and event listener, durations as histograms, and…">
+<meta name="description" content="Hino OpenTelemetry: otel() of hinojs/otel gives an application traces and metrics: a span for each request, job, scheduled run and event listener, durations as histograms, how…">
 <link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/opentelemetry/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="OpenTelemetry · Hino · pavlovt">
-<meta property="og:description" content="Hino OpenTelemetry: otel() of hinojs/otel gives an application traces and metrics: a span for each request, job, scheduled run and event listener, durations as histograms, and…">
+<meta property="og:description" content="Hino OpenTelemetry: otel() of hinojs/otel gives an application traces and metrics: a span for each request, job, scheduled run and event listener, durations as histograms, how…">
 <meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/opentelemetry/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -93,6 +93,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/" aria-current="page">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -152,6 +155,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/" aria-current="page">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -167,7 +173,8 @@
 <main>
 <h1 id="opentelemetry">OpenTelemetry</h1>
 <p><code>otel()</code> of <code>hinojs/otel</code> gives an application traces and metrics: a span for each request, job,
-scheduled run and event listener, durations as histograms, and the trace&#39;s id in every log line.
+scheduled run and event listener, durations as histograms, how many jobs wait, and the trace&#39;s id in
+every log line.
 Hino uses the OpenTelemetry API only. The SDK, which sends all this somewhere, is yours.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { otel } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/otel'</span></span>
@@ -427,6 +434,89 @@ written, is there in the request and does not go into the queue.</li>
 <code>error.type</code>. For a queue that counts attempts, not jobs. No attribute has a path, an id or
 anything of a user, so the number of time series stays small. An <code>@Sse()</code> stream counts with
 the time it was open.</p>
+<h3 id="what-waits">What waits</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Gauge</th>
+<th>Attributes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>hino.queue.job.count</code></td>
+<td><code>messaging.destination.name</code> (the queue), <code>messaging.system.name</code>, <code>hino.queue.job.state</code>: <code>waiting</code>, <code>delayed</code>, <code>active</code> or <code>failed</code></td>
+</tr>
+<tr>
+<td><code>hino.outbox.message.count</code></td>
+<td><code>hino.outbox.message.kind</code>: <code>job</code>, <code>emit</code> or <code>broadcast</code></td>
+</tr>
+<tr>
+<td><code>hino.outbox.message.oldest_age</code>, in seconds</td>
+<td>the same. 0 when none waits</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong><code>waiting</code></strong> could run now and has no consumer yet. <strong><code>delayed</code></strong> waits for its <code>delay</code> or for the next
+try. <strong><code>failed</code></strong> has used up its attempts: <code>bullmq()</code> keeps the last 1000 (<code>keepFailed</code>), so it is no
+count of all failures.</li>
+<li><strong>The outbox</strong> counts what is not sent yet, without what was
+<a href="../outbox/#giving-up">given up</a>. The count stops at 10,000 for each kind, so that it costs the same when a
+million wait. The age tells a relay or a queue that is stuck. With more than 10,000 messages that
+were tried before, the oldest may be older than it says.</li>
+<li>Redis and the database are asked each time the metrics are collected, by default once a minute.
+Without <code>otel()</code> or without an SDK nobody asks.</li>
+<li><strong>When the store does not answer</strong> in two seconds, the export goes on without it, and one line in the
+log says so. The SDK for JavaScript then sends the last number again, with OTLP and with Prometheus. So during
+an outage these gauges stand still: have an alert on Redis and the database themselves.</li>
+</ul>
+<p><strong>Every process that has a consumer reports its queue, and every instance the outbox.</strong> They look at the
+same Redis and the same table, so each of them has the whole number. Take the largest, and never the sum: with
+five workers a sum is five times too much. There is no option that picks one process to report, because
+that process could be the one that is down. A web process that only adds jobs reports no queue. Two
+apps in one process report the larger number, for the same reason. In PromQL:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>max by (messaging_destination_name, hino_queue_job_state) (hino_queue_job_count)</span></span>
+<span class="line"><span>max by (job, hino_outbox_message_kind) (hino_outbox_message_oldest_age_seconds) > 300</span></span></code></pre>
+<ul>
+<li><strong><code>job</code></strong> is Prometheus&#39;s label for the service. The outbox needs it, because each service has a table of its own
+and one would hide the other. Queues need it when two services have one of the same name in different
+Redis servers.</li>
+<li><strong>The name of the age</strong> depends on the way to Prometheus. Over OTLP, straight to Prometheus or through a
+collector, the unit is added by default: <code>hino_outbox_message_oldest_age_seconds</code>. The exporter for
+JavaScript, <code>@opentelemetry/exporter-prometheus</code>, adds none: <code>hino_outbox_message_oldest_age</code>. An alert on the
+wrong name never fires, so look the name up first. The two counts have the same name either way.</li>
+<li><strong>The queue in memory</strong> is another matter: there each process has its own jobs, and the sum over the
+processes is right.</li>
+</ul>
+<h3 id="scaling-the-workers">Scaling the workers</h3>
+<p>What waits together with what runs, divided by the <code>concurrency</code> of the consumer, is the number of
+workers. Without the <code>active</code> ones a worker would be taken away as soon as it has emptied the queue, in
+the middle of its jobs. <a href="https://keda.sh/docs/latest/scalers/prometheus/">KEDA</a> asks Prometheus and does
+the division:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">apiVersion</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">keda.sh/v1alpha1</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">kind</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">ScaledObject</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">metadata</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">worker</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">spec</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  scaleTargetRef</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">    name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">worker</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D"> # the Deployment of the workers</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  minReplicaCount</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  maxReplicaCount</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">20</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  triggers</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    - </span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">prometheus</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">      metadata</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">        serverAddress</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">http://prometheus:9090</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">        query</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">>-</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">          sum(max by (hino_queue_job_state) (hino_queue_job_count{</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">          messaging_destination_name="emails", hino_queue_job_state=~"waiting|active"}))</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">        threshold</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'5'</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D"> # the concurrency of the consumer</span></span></code></pre>
+<ul>
+<li><strong>Keep at least one worker.</strong> The workers report the queue, so with none of them nobody does, and
+nothing would start the first.</li>
+<li>A number is as old as the last export. <code>OTEL_METRIC_EXPORT_INTERVAL=15000</code>, in milliseconds, exports four
+times a minute.</li>
+<li>A worker that has gone may count for some minutes more, until Prometheus drops its series. That delays
+scaling down, and never scaling up.</li>
+</ul>
 <h2 id="logs">Logs</h2>
 <p>Each line that the app&#39;s logger writes inside a span has <code>trace_id</code> and <code>span_id</code>: your own
 lines, the access log, and Hino&#39;s lines about errors and failed jobs.</p>

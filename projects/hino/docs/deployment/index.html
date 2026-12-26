@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Deployment · Hino · pavlovt</title>
+<meta name="description" content="Hino Deployment: How to run an application on Node as containers: the image, Kubernetes, migrations, workers, and what AWS and Azure add. The files are in the deployment…">
+<link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/deployment/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Deployment · Hino · pavlovt">
+<meta property="og:description" content="Hino Deployment: How to run an application on Node as containers: the image, Kubernetes, migrations, workers, and what AWS and Azure add. The files are in the deployment…">
+<meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/deployment/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../projects/hino/docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/" aria-current="page">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<p>Start</p>
+<ul>
+<li><a href="../getting-started/">Getting started</a></li>
+<li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
+<li><a href="../examples/">Examples</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../controllers/">Controllers and routes</a></li>
+<li><a href="../dependency-injection/">Dependency injection</a></li>
+<li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
+<li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
+<li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
+<li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
+<li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
+<li><a href="../jobs/">Scheduled jobs</a></li>
+<li><a href="../events/">Events</a></li>
+<li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
+<li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/" aria-current="page">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
+<li><a href="../openapi/">OpenAPI</a></li>
+<li><a href="../client/">Typed client</a></li>
+<li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../build-tools/">Build tools</a></li>
+<li><a href="../performance/">Performance</a></li>
+<li><a href="../changelog/">Changelog</a></li>
+</ul>
+</details>
+<nav class="docs-side" aria-label="Documentation">
+<p>Start</p>
+<ul>
+<li><a href="../getting-started/">Getting started</a></li>
+<li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
+<li><a href="../examples/">Examples</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../controllers/">Controllers and routes</a></li>
+<li><a href="../dependency-injection/">Dependency injection</a></li>
+<li><a href="../validation/">Validation and contracts</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+<li><a href="../i18n/">Translations</a></li>
+<li><a href="../guards/">Guards and access rules</a></li>
+<li><a href="../webhooks/">Webhooks received</a></li>
+<li><a href="../tasks/">Tasks from the command line</a></li>
+<li><a href="../auth/">Authentication: who the caller is</a></li>
+<li><a href="../permissions/">Permissions: who may do what</a></li>
+<li><a href="../better-auth/">Sign-in with better-auth</a></li>
+<li><a href="../brace-auth/">Sign-in with brace-auth</a></li>
+<li><a href="../errors/">Errors</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
+<li><a href="../views/">Views: pages with BraceML</a></li>
+<li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
+<li><a href="../configuration/">Configuration</a></li>
+<li><a href="../database/">Database: Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories: a layer over Drizzle</a></li>
+<li><a href="../concurrency/">Concurrency: two requests and one row</a></li>
+<li><a href="../lifecycle/">Lifecycle, health and shutdown</a></li>
+<li><a href="../jobs/">Scheduled jobs</a></li>
+<li><a href="../events/">Events</a></li>
+<li><a href="../queues/">Queues</a></li>
+<li><a href="../outbox/">Outbox: a job with the data</a></li>
+<li><a href="../locks/">Locks</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
+<li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/" aria-current="page">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
+<li><a href="../openapi/">OpenAPI</a></li>
+<li><a href="../client/">Typed client</a></li>
+<li><a href="../testing/">Testing</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../build-tools/">Build tools</a></li>
+<li><a href="../performance/">Performance</a></li>
+<li><a href="../changelog/">Changelog</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="deployment">Deployment</h1>
+<p>How to run an application on Node as containers: the image, Kubernetes, migrations, workers, and what
+AWS and Azure add. The files are in the <a href="../../examples/deployment.md">deployment example</a>, a small app
+that runs as a server, as a worker and as a migration from one image.</p>
+<p><strong>What was tried.</strong> CI builds the image of the example and runs it: the probes, the user, and a <code>SIGTERM</code>
+during a request and during a job. The manifests were tried by hand on a local cluster of one node with
+<a href="https://kind.sigs.k8s.io">kind</a> (Kubernetes 1.36):</p>
+<ul>
+<li>a rolling update under constant requests: none of 19,337 failed when each opened a connection. With
+connections that are kept, one of 12,941 did, cut as its server stopped
+(<a href="../lifecycle/#a-server-of-your-own">Lifecycle</a>): let clients repeat a request that may be repeated;</li>
+<li>more and fewer pods under 9,858 requests: none failed. All 8,429 jobs of the three runs were done;</li>
+<li>a database that restarted and one that was gone: the pods were not ready, none was restarted, and all were
+ready again when it was back.</li>
+</ul>
+<p><strong>Nothing was tried on a real cloud.</strong> What this page says about AWS and Azure is from their documentation as
+it was in December 2026, with a link to each page.</p>
+<h2 id="the-image">The image</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">FROM</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> node:24-alpine </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">AS</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> build</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">WORKDIR</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> /app</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> package.json package-lock.json ./</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">RUN</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> npm ci</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> . .</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">RUN</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> npm run build &#x26;&#x26; npm prune --omit=dev</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">FROM</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> node:24-alpine</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">WORKDIR</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> /app</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">ENV</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> NODE_ENV=production</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> --from=build /app/package.json ./</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> --from=build /app/node_modules ./node_modules</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> --from=build /app/migrations ./migrations</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">COPY</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> --from=build /app/dist ./dist</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">USER</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> 1000:1000</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">EXPOSE</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> 3000</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">CMD</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"node"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"dist/main.js"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">]</span></span></code></pre>
+<ul>
+<li><strong>Two stages.</strong> The compiler, the sources and the development dependencies stay in the first one.</li>
+<li><strong><code>node</code> is process 1</strong>, so it gets the <code>SIGTERM</code> itself. <code>CMD npm start</code> puts a shell and npm in front of
+it: the signal goes to them, and the app may be killed before its requests are finished. A list in brackets
+starts no shell.</li>
+<li><strong>Not root.</strong> <code>1000</code> is the user <code>node</code> of the base image. Kubernetes checks <code>runAsNonRoot</code> by the
+number and refuses a name. The files belong to root, so the process cannot change them.</li>
+<li><strong>A <code>.dockerignore</code></strong> keeps <code>.env</code>, <code>.git</code> and your own <code>node_modules</code> out of the build.</li>
+<li>A package with native code may have no build for Alpine. Take <code>node:24-slim</code> then.</li>
+<li>With pnpm, copy <code>pnpm-lock.yaml</code> and <code>pnpm-workspace.yaml</code>, and use <code>pnpm install --frozen-lockfile</code> and
+<code>pnpm prune --prod</code>.</li>
+</ul>
+<h3 id="a-signal-while-the-app-starts">A signal while the app starts</h3>
+<p>Linux gives process 1 no signal that it does not listen to. <code>listen()</code> listens once the app is made, so a
+<code>SIGTERM</code> that comes before is lost: the app starts all the same, and is killed when its grace period is
+over. A pod that is replaced as it starts, or a worker that waits for Redis, meets this. Listen from the
+beginning until <code>listen()</code> does:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { listen } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/node'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { buildApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> './app.js'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> stop</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> process.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">exit</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">143</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// 128 + 15, as for a process that SIGTERM ended</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">process.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">on</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'SIGTERM'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, stop)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> listen</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> buildApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(), { port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">process.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">off</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'SIGTERM'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, stop)</span></span></code></pre>
+<p><code>runTask()</code> and <code>runCommands()</code> <a href="../tasks/#how-it-ends">listen from the start</a>. An init process in front of
+<code>node</code>, such as <code>docker run --init</code>, solves it as well.</p>
+<h2 id="configuration">Configuration</h2>
+<p>Read everything that differs between environments from environment variables, with
+<a href="../configuration/"><code>createConfig</code></a>: a variable that is missing stops the start, and the rolling update with
+it, while the old version still serves. In Kubernetes the open settings are in a <code>ConfigMap</code> and the
+secrets in a <code>Secret</code>, and <code>envFrom</code> gives both to the container. A process reads them once: after a
+change, restart it (<code>kubectl rollout restart deployment/texts-web</code>).</p>
+<h2 id="the-end-of-a-pod">The end of a pod</h2>
+<p>When Kubernetes ends a pod it does two things at the same time: it takes the pod out of the service, and
+sends <code>SIGTERM</code>. The first takes a moment to reach every node, and requests arrive until then. That is
+what <code>shutdownDelay</code> is for (<a href="../lifecycle/#serving-on-node">Lifecycle</a>). After
+<code>terminationGracePeriodSeconds</code>, 30 by default, the process is killed as it stands. So this period must be
+longer than everything the process may do:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Server in the example</th>
+<th>Worker</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shutdownDelay</code>: still serves, while the balancer learns of it</td>
+<td>5 s</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>shutdownTimeout</code>: requests in flight</td>
+<td>10 s</td>
+<td>5 s</td>
+</tr>
+<tr>
+<td><code>closeTimeout</code>: jobs that run, connections, hooks</td>
+<td>10 s</td>
+<td>30 s</td>
+</tr>
+<tr>
+<td>the <a href="../opentelemetry/#setup-on-node">end of the telemetry</a>, when no collector answers</td>
+<td>10 s</td>
+<td>10 s</td>
+</tr>
+<tr>
+<td><code>terminationGracePeriodSeconds</code>, at least the sum</td>
+<td>45 s</td>
+<td>50 s</td>
+</tr>
+</tbody></table></div>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> listen</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(app, {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  port: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  keepAliveTimeout: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">65_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  shutdownDelay: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  shutdownTimeout: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">10_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  closeTimeout: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">10_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">spec</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  terminationGracePeriodSeconds</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">45</span></span></code></pre>
+<p>These are limits. An app with nothing to finish ends right after <code>shutdownDelay</code>.</p>
+<p><strong>When Redis is gone</strong>, the queue waits for its connection as it closes, and <code>app.close()</code> does not end. The
+limit then holds: once the first three times of the table have passed, <code>listen()</code> logs <code>Shutdown timed out; exiting</code> and ends the process with code 1. In a trial that was after 25 seconds for the server of the example,
+and after 35 for its worker, so both are gone within their grace period. What comes later in the shutdown is
+left out: the hooks of the app, and the telemetry that was not sent yet. A worker that starts without Redis
+ends after 10 seconds with the reason in its log, and Kubernetes starts it again until Redis is there.</p>
+<h2 id="probes">Probes</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">readinessProbe</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  httpGet</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { </span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">path</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">/health/ready</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">port</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">http</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  periodSeconds</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  timeoutSeconds</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  failureThreshold</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">2</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">livenessProbe</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  httpGet</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { </span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">path</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">/health/live</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">port</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">http</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  periodSeconds</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">10</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  timeoutSeconds</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3</span></span>
+<span class="line"><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">  failureThreshold</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">3</span></span></code></pre>
+<p>The two endpoints come from <code>health: { live: true, ready: true }</code>
+(<a href="../lifecycle/#liveness-and-readiness">Liveness and readiness</a>). Never use <code>ready</code> for the liveness probe: a
+database that is down would restart every pod, again and again. Kubernetes waits one second for an answer
+unless <code>timeoutSeconds</code> says otherwise, and a health check may take five: make <code>health: { timeout }</code> the
+shorter of the two, so that the answer says what is down.</p>
+<h3 id="a-database-that-all-pods-share">A database that all pods share</h3>
+<p><code>ready</code> runs every <code>checkHealth()</code>. When the database is down, every pod is not ready, and all of them
+leave the balancer <strong>at once</strong>. The caller then gets the error of the balancer, a refused connection or a
+<code>503</code>, and none of yours.</p>
+<ul>
+<li><strong>Keep the check</strong> when no route can answer without the database. The callers lose nothing, a new
+version that cannot reach its database is never rolled out, and a single pod that has lost its
+connection leaves the others to serve.</li>
+<li><strong>Leave it out</strong> when part of the app works without it: pages from a cache, a public route, or an error
+page of your own. Leave out as well what only a few routes need, such as Redis for a cache or another
+service&#39;s API. Otherwise the outage of a small part is an outage of everything.</li>
+</ul>
+<p>A check that is left out of the decision can still tell what it saw. It returns, where it would throw:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> HealthIndicator, Injectable } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Injectable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> SearchService</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> implements</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> HealthIndicator</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  async</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> checkHealth</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() {</span></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">    // A detail in the answer, and still `up`: the app works without the search.</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { reachable: </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">ping</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">().</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">catch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> false</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  private</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> async</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> ping</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Promise</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">boolean</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> fetch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'http://search:9200'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { signal: AbortSignal.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">timeout</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">1_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) })).ok</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<h3 id="when-the-database-restarts">When the database restarts</h3>
+<p>It closes its connections. The pool of <code>pg</code> reports that for each idle one as an <code>error</code> event, and an event
+of that name without a listener ends a Node process: every pod at once. The class of
+<a href="../repositories/"><code>defineDatabase()</code></a> listens and logs it. With a <code>drizzle()</code> of your own, add the listener
+where you make the connection. The pool then connects again by itself:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { drizzle } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm/node-postgres'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> db</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> drizzle</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(process.env.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">DATABASE_URL</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">!</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">db.$client.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">on</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'error'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">error</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> console.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">warn</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Database connection lost'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, error.message))</span></span></code></pre>
+<p>Count the connections too. Each pod has a pool of its own, and a rolling update has more pods than usual:
+<code>max</code> of the pool times all pods, servers and workers, must be less than <code>max_connections</code> of the server.</p>
+<h2 id="migrations">Migrations</h2>
+<p>Apply them as a job of their own, before the new version starts, and stop there when the job fails:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">job</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">$(</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">kubectl</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> create</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -f</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> k8s/migrate.yaml</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -o</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">kubectl</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> wait</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --for=condition=complete</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --timeout=5m</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">$job</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> &#x26;&#x26;</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  kubectl</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> apply</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -f</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> k8s/web.yaml</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -f</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> k8s/worker.yaml</span></span></code></pre>
+<p><code>kubectl wait</code> does not see that a job failed: it ends with an error after the five minutes, and the <code>&amp;&amp;</code>
+then keeps the old version running.</p>
+<p>The job runs the image of the new version with another command, <code>node dist/migrate.js</code>. Drizzle Kit is a
+development dependency and not in the image; the ORM applies the same files:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { drizzle } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm/node-postgres'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { migrate } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm/node-postgres/migrator'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> db</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> drizzle</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(process.env.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">DATABASE_URL</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">!</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">try</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> migrate</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(db, { migrationsFolder: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'./migrations'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">} </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">finally</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> db.$client.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">end</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// an error goes on from here, and makes the exit code 1</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<ul>
+<li><strong>A connection of its own:</strong> a <code>statement_timeout</code> that is right for requests would cut a long migration.</li>
+<li><strong>The old version still runs</strong> while the job does, and for a while beside the new one. Add a column in one
+release, and drop or require one in a later release, when nothing uses the old shape.</li>
+<li><strong>Not in the start of the app</strong>, and not in an init container of the server: every pod would try.</li>
+<li><strong>Going back</strong> is a deployment of the old image. It works as long as the old version can use the new
+tables, by the same rule. The migrations stay.</li>
+</ul>
+<h2 id="workers">Workers</h2>
+<p>Run the consumers of a <a href="../queues/#bullmq">queue</a> as a deployment of their own, from the same image. The
+server lists no consumers and adds jobs, and the worker lists the consumers and has no routes but the probes:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> options</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { controllers: [TextController], providers: [Database], health }</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> workerOptions</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { providers: [Database, Counter], health }</span></span></code></pre>
+<p>The number of workers then follows the queue and not the requests
+(<a href="../opentelemetry/#scaling-the-workers">Scaling the workers</a>, by <a href="../opentelemetry/#what-waits">what waits</a>), a job that needs much memory cannot end a
+server, and a worker may take longer to stop. After a <code>SIGTERM</code> it takes no new job and finishes those that
+run, for up to <code>closeTimeout</code>. A job that is killed runs again on another worker, so write each consumer so
+that a second run does no harm. Scheduled jobs belong in the worker as well: with several of them, use
+<a href="../instances/#a-cron-job-that-one-instance-runs"><code>{ lock: true }</code></a>.</p>
+<h2 id="what-the-pods-share">What the pods share</h2>
+<p>The default stores are in the memory of one process, which is wrong as soon as there are two.
+<a href="../instances/">More than one instance</a> says what each does then. Before the second pod, go through this list:</p>
+<ul>
+<li><input disabled="" type="checkbox"> the queue: <a href="../queues/#bullmq"><code>bullmq()</code></a></li>
+<li><input disabled="" type="checkbox"> rate limits: <a href="../rate-limiting/#more-than-one-instance"><code>redisStore(redis)</code></a> of <code>hinojs/rate-limit</code></li>
+<li><input disabled="" type="checkbox"> the cache: <a href="../cache/#more-than-one-instance"><code>redisStore(redis)</code></a> of <code>hinojs/cache</code>, or an events
+transport that tells the others what to drop</li>
+<li><input disabled="" type="checkbox"> locks: <a href="../locks/"><code>redisStore(redis)</code></a> of <code>hinojs/lock</code></li>
+<li><input disabled="" type="checkbox"> idempotency keys: <a href="../idempotency/"><code>redisStore(redis)</code></a> of <code>hinojs/idempotency</code></li>
+<li><input disabled="" type="checkbox"> scheduled jobs: <a href="../instances/#a-cron-job-that-one-instance-runs"><code>redisLock(redis)</code></a> and <code>{ lock: true }</code></li>
+<li><input disabled="" type="checkbox"> events for every pod: <a href="../instances/#an-event-for-every-instance"><code>redisTransport(redis)</code></a> and <code>broadcast</code></li>
+<li><input disabled="" type="checkbox"> WebSockets: <a href="../websockets/#more-than-one-instance"><code>sockets({ transport })</code></a></li>
+<li><input disabled="" type="checkbox"> files: <a href="../storage/">S3</a>, and not the disk of a pod, which is gone with it</li>
+</ul>
+<p>Set <code>maxmemory-policy noeviction</code> on that Redis: jobs, locks and keys must not be dropped when it is full.</p>
+<h2 id="aws-and-azure">AWS and Azure</h2>
+<p>This is for containers. For AWS Lambda and Azure Functions see <a href="../runtimes/">runtimes</a>, and for
+Cloudflare Workers see <a href="../cloudflare/">Cloudflare Workers</a>.</p>
+<h3 id="the-idle-time-of-the-balancer">The idle time of the balancer</h3>
+<p>A balancer for HTTP keeps connections to the app open and sends requests over them. When the app closes one
+first, a request can be lost, and its caller gets a <code>502</code>. Make <code>keepAliveTimeout</code>
+<a href="../lifecycle/#serving-on-node">longer than the idle time of the balancer</a>. Node&#39;s own is 5 seconds.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>In front of the app</th>
+<th>Its idle time</th>
+<th><code>keepAliveTimeout</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AWS Application Load Balancer</td>
+<td><a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html">60 seconds, up to 4000</a>. The page asks for a longer one in the app</td>
+<td><code>65_000</code></td>
+</tr>
+<tr>
+<td>Azure Application Gateway</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-faq">120 seconds</a> for its clients. It reuses its connections to the app, and the page gives no time for those</td>
+<td><code>125_000</code>, to be longer than what is known</td>
+</tr>
+<tr>
+<td>Azure Front Door</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/frontdoor/front-door-faq">90 seconds</a> for its clients, and no time for the side of the app</td>
+<td><code>95_000</code>, for the same reason</td>
+</tr>
+<tr>
+<td>AWS Network Load Balancer</td>
+<td><a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/network/update-idle-timeout.html">350 seconds</a> for TCP</td>
+<td>shorter than that: see below</td>
+</tr>
+<tr>
+<td>Azure Load Balancer</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-tcp-idle-timeout">4 minutes, up to 100</a></td>
+<td>shorter than that: see below</td>
+</tr>
+</tbody></table></div>
+<p>The last two pass connections on and send no requests of their own, so what counts is whatever is behind
+them: an ingress controller, or the clients. There the app should close an idle connection <em>before</em> the
+balancer forgets it, and <code>65_000</code> does. With an ingress controller between the balancer and the app, the app
+sees the connections of the controller: compare with its idle time.</p>
+<h3 id="the-clients-address">The client&#39;s address</h3>
+<p><a href="../rate-limiting/#the-clients-address"><code>trustProxy</code></a> is the number of proxies that write <code>X-Forwarded-For</code>:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>In front of the app</th>
+<th><code>trustProxy</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Application Load Balancer</td>
+<td><code>1</code>. It <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html">appends the client</a> by default. Leave the attribute <code>routing.http.xff_header_processing.mode</code> at <code>append</code>: with <code>preserve</code> the app would believe what a client wrote</td>
+</tr>
+<tr>
+<td>Application Gateway</td>
+<td><code>1</code>. Its entries are <a href="https://learn.microsoft.com/en-us/azure/application-gateway/how-application-gateway-works"><code>IP:port</code></a>, which Hino reads</td>
+</tr>
+<tr>
+<td>Azure Container Apps</td>
+<td><code>1</code>. Its ingress <a href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview">appends the client</a></td>
+</tr>
+<tr>
+<td>Front Door</td>
+<td>one more than without it: it <a href="https://learn.microsoft.com/en-us/azure/frontdoor/front-door-http-headers-protocol">appends the client</a>. The app must then <a href="https://learn.microsoft.com/en-us/azure/frontdoor/origin-security">refuse who comes past it</a></td>
+</tr>
+<tr>
+<td>Network Load Balancer</td>
+<td><code>0</code>: it writes no header. The app sees the client only with <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-target-group-attributes.html">client IP preservation</a>, which is off by default for TCP and TLS targets that are given by address. Hino does not read the proxy protocol</td>
+</tr>
+</tbody></table></div>
+<p>Add one for each proxy of your own behind them, such as an ingress controller that appends as well. A number
+that is too high lets a client choose its address. Check it once: log <code>clientAddress(c)</code> for a request that you
+send with an <code>X-Forwarded-For</code> of your own.</p>
+<h3 id="how-long-a-container-may-take-to-stop">How long a container may take to stop</h3>
+<ul>
+<li><strong>Kubernetes behind an Application Load Balancer:</strong> the balancer hears of an ending pod from its controller,
+which takes longer than inside the cluster. Raise <code>shutdownDelay</code>, and the grace period with it. For new
+pods, turn on the controller&#39;s <a href="https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/pod_readiness_gate/">readiness gate</a>:
+an old pod then stays until the balancer finds the new one healthy.</li>
+<li><strong>Amazon ECS</strong> waits <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html"><code>stopTimeout</code></a>:
+30 seconds by default, and at most 120 on Fargate. The times above add up to 35 for the server and
+45 for the worker, so set it for both.</li>
+<li><strong>Azure Container Apps</strong> kills a container <a href="https://learn.microsoft.com/en-us/azure/container-apps/application-lifecycle-management">30 seconds</a>
+after the <code>SIGTERM</code>. Make the times of the app fit into that.</li>
+</ul>
+<h3 id="redis">Redis</h3>
+<p>The connection is an address in <code>REDIS_URL</code>, with <code>rediss://</code> for TLS. What matters when you create the
+service is whether it is a cluster:</p>
+<ul>
+<li><strong>Amazon ElastiCache</strong> has <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Replication.Redis-RedisCluster.html">cluster mode</a>
+disabled, which is a single shard, or enabled. <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.deployment.html">ElastiCache Serverless</a>
+has it enabled always.</li>
+<li><strong>Azure Managed Redis</strong> has <a href="https://learn.microsoft.com/en-us/azure/redis/architecture">three policies</a>:
+<code>OSS</code> is a cluster that the client must know. <code>Enterprise</code> looks like one server, with limits for commands
+over several keys. <code>Non-clustered</code> is one, up to 25 GB. The older Azure Cache for Redis
+<a href="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq">ends on 30 September 2028</a>.</li>
+</ul>
+<p>What of Hino runs on a cluster is in <a href="../instances/#redis-cluster">Redis Cluster</a>.</p>
+<h3 id="secrets">Secrets</h3>
+<p>Hino has no client for a store of secrets, because the platform gives them as environment variables:</p>
+<ul>
+<li><strong>ECS:</strong> <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html">Secrets Manager in the container definition</a>.</li>
+<li><strong>EKS:</strong> the <a href="https://docs.aws.amazon.com/eks/latest/userguide/manage-secrets.html">Secrets Store CSI driver</a>
+mounts them as files.</li>
+<li><strong>AKS:</strong> the same driver for Key Vault, which can also <a href="https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-configuration-options">fill a <code>Secret</code> for environment variables</a>.
+The pod must be restarted to get a new value.</li>
+<li><strong>Azure Container Apps:</strong> <a href="https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets">secrets that refer to Key Vault</a>.</li>
+</ul>
+<p>For files, give <code>createConfig</code> a <a href="../configuration/#other-sources"><code>source</code></a> that reads them.</p>
+<h3 id="metrics-traces-and-logs">Metrics, traces and logs</h3>
+<p>Logs are JSON lines on the standard output, which every platform collects. Traces and metrics go from
+<a href="../opentelemetry/"><code>otel()</code></a> over OTLP to an OpenTelemetry collector, whose address is
+<code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, and the collector sends them on. The app does not change with the platform:</p>
+<ul>
+<li><strong>Prometheus:</strong> the collector has <a href="https://opentelemetry.io/docs/collector/components/exporter/">exporters</a> for
+it, one that Prometheus reads and one that writes to it. Hino has no <code>/metrics</code> endpoint for that reason.</li>
+<li><strong>AWS:</strong> its own build of the collector runs <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/application-metrics-prometheus.html">beside the container on ECS</a>,
+and sends metrics to Amazon Managed Service for Prometheus.</li>
+<li><strong>Azure Monitor</strong> <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/containers/opentelemetry-protocol-ingestion">takes OTLP</a>
+from a collector. Container Apps has <a href="https://learn.microsoft.com/en-us/azure/container-apps/opentelemetry-agents">an agent of its own</a>,
+which sends no metrics to Application Insights: give it another destination for those.</li>
+</ul>
+<h2 id="example">Example</h2>
+<p>The <a href="../../examples/deployment.md">deployment example</a> has all the files of this page, and the commands to
+try them on a local cluster.</p>
+<p>All the examples are described in <a href="../examples/">Examples</a>.</p>
+<nav class="turns"><a href="../instances/">← More than one instance</a><a href="../runtimes/">Next: Bun, Deno, AWS Lambda and Azure Functions</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

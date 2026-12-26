@@ -93,6 +93,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -152,6 +155,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -272,6 +278,7 @@ workers are different apps, the event of a web app is lost that way, so the log 
 event. Register the listener in the app that emits, or use a job or a <code>broadcast</code>.</li>
 </ul>
 <h2 id="what-happens-then">What happens then</h2>
+<p>On Cloudflare Workers nothing sends by itself; a <code>@Cron()</code> job does: see <a href="../cloudflare/#outbox">Cloudflare Workers</a>.</p>
 <p>After the commit the message is sent at once, by this process. <code>transaction()</code> does not wait for it, so
 a queue that is down makes no request slow. Every instance also looks into the table every five
 seconds and sends what is left there: by a process that died, or while the queue was down.</p>
@@ -368,7 +375,9 @@ message, code and stack, and never the payload. Alert on the last two:</p>
 <td>it failed <code>maxAttempts</code> times. It has the error, the queue and the id. Once for each message</td>
 </tr>
 </tbody></table></div>
-<p>For a dashboard, ask the table:</p>
+<p>With <a href="../opentelemetry/#what-waits"><code>otel()</code></a> there are two gauges: <code>hino.outbox.message.oldest_age</code>, the
+one to alert on, and <code>hino.outbox.message.count</code>. They read the table by its index, so they stay cheap when many
+messages wait. For a dashboard by queue and event, ask the table:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">select</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> kind, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, due_at </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'infinity'</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> given_up, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">count</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">*</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">), </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">min</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(created_at) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> oldest, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">max</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(attempts) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> attempts</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> outbox_messages </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">group by</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> kind, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, given_up;</span></span></code></pre>
 <p>A message that can never be sent, such as one for a queue that Redis has under another type, is deleted by hand:

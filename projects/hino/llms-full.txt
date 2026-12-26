@@ -14,7 +14,7 @@ Hino adds structure to a [Hono](https://hono.dev) app: controllers, services, va
 guards and lifecycle. The result is still a plain Hono instance, so every Hono middleware,
 helper and deployment guide keeps working.
 
-Hino is in development and not on npm yet. This page shows the setup as it will be once it is.
+Hino is before 1.0: a minor version may break something, and the changelog says what.
 
 ## A new project
 
@@ -326,7 +326,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.45.0 | not on npm yet | none | 1, and Hono as a peer |
+| Hino | 0.48.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -358,8 +358,11 @@ in a small service, less to read.
 the answer for Hino is probably no today: there is no 1.0, no support policy, and little to find when you
 search for an error.
 
-**Where does it run?** For Cloudflare Workers and other edge runtimes, take Hono. Hino is tested on
-Node only.
+**Where does it run?** Hino is tested on Node, Bun, Deno and AWS Lambda, not all of it on each:
+see [runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md). It also runs on [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md), which was tried
+on `workerd`, Cloudflare's runtime, and not deployed to a real account. Plain Hono is still the
+better choice there when the size of the bundle or the start time counts, or when the Worker is one
+route: Hino adds code that is loaded and an app that is made at the first request.
 
 ## The same route in each
 
@@ -528,7 +531,7 @@ Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md) shows th
 
 ### Hono instead of Hino
 
-- It runs on Workers, Deno, Bun or at the edge.
+- The size of the bundle or the start time counts, as on Workers or at the edge.
 - It is small: a few routes need no controllers and no injection.
 - You prefer functions to classes.
 
@@ -620,6 +623,7 @@ Where to go for common tasks:
 | Upload and download files | [uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) | `examples/uploads` |
 | Live updates to a browser | [streaming](https://pavlovt.github.io/projects/hino/docs/streaming.md) | `examples/streaming` |
 | Rate limit | [rate-limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) | `examples/rate-limiting` |
+| Run on Cloudflare Workers | [cloudflare](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) | `examples/cloudflare` |
 | Payment made once | [idempotency](https://pavlovt.github.io/projects/hino/docs/idempotency.md) | `examples/idempotency` |
 | Receive a webhook | [webhooks](https://pavlovt.github.io/projects/hino/docs/webhooks.md) | `examples/webhooks` |
 | Tools for an AI agent | [mcp](https://pavlovt.github.io/projects/hino/docs/mcp.md) | `examples/mcp` |
@@ -1260,8 +1264,9 @@ live together; for one feature, take its example below.
 | [drizzle](https://pavlovt.github.io/projects/hino/examples/drizzle.md) | Drizzle on PostgreSQL: a provider for the connection, tables that give the routes their schemas, a transaction, and migrations by Drizzle Kit. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Database](https://pavlovt.github.io/projects/hino/docs/database.md) |
 | [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app as drizzle on `hinojs/drizzle`, with sign-in: services that extend `Repository`, a transaction across services, an event after commit, pages by cursor and by number, and each note only for its owner, with a version against lost edits. | PostgreSQL with the migrations applied, `DATABASE_URL` and `JWT_SECRET` (32 characters or more). | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
 | [outbox](https://pavlovt.github.io/projects/hino/examples/outbox.md) | An order whose receipt job and event are stored in its transaction and sent after the commit, and a consumer that does a message once though it comes twice. | PostgreSQL with the migrations applied, and `DATABASE_URL`. Set `REDIS_URL` for a queue that outlives the process. | [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
+| [orders](https://pavlovt.github.io/projects/hino/examples/orders.md) | Products, customers and orders with lines: a list with filters and a cursor, an order with its relations in one query, an order placed in a transaction with its job in the outbox, a cached read and a rate limit for each customer. | `JWT_SECRET` (32 characters or more). The database is in memory; with `DATABASE_URL` it is PostgreSQL with the migrations applied. Set `REDIS_URL` for several processes. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md), [Cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
 
-Each of the three has its tables in `schema.ts`, the connection in `database.ts`, a
+Each of the four has its tables in `schema.ts`, the connection in `database.ts`, a
 `drizzle.config.ts` and a `migrations` folder. Their tests run on PGlite, PostgreSQL in
 memory, so they need no database server.
 
@@ -1276,6 +1281,8 @@ memory, so they need no database server.
 | [i18n](https://pavlovt.github.io/projects/hino/examples/i18n.md) | Messages in the caller's language: typed keys, plurals, validation messages, and a cached value for each language. | | [Translations](https://pavlovt.github.io/projects/hino/docs/i18n.md) |
 | [instances](https://pavlovt.github.io/projects/hino/examples/instances.md) | The app as several processes: a cron job that one of them runs, a slow one that no two run at once, and an event that all of them hear. | Runs as one process as it is. To see two share, set the same `REDIS_URL` and start it on `PORT=3000` and `PORT=3001`. | [More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md) |
 | [locks](https://pavlovt.github.io/projects/hino/examples/locks.md) | A slow report that one caller at a time builds, over all instances, and an order that the data lets be paid once. Its routes need a sign-in: `token-of-ada` or `token-of-bob` as a bearer token. | Runs as one process as it is. Set `REDIS_URL` for locks that instances share. | [Locks](https://pavlovt.github.io/projects/hino/docs/locks.md) |
+| [deployment](https://pavlovt.github.io/projects/hino/examples/deployment.md) | One image as a server, a worker and a migration, with its Dockerfile, its Kubernetes manifests and a shutdown that loses no request and no job. | PostgreSQL with the migrations applied, `DATABASE_URL` and `REDIS_URL`. | [Deployment](https://pavlovt.github.io/projects/hino/docs/deployment.md) |
+| [cloudflare](https://pavlovt.github.io/projects/hino/examples/cloudflare.md) | A Worker: a notice that goes through a Cloudflare Queue to a board and to open WebSockets, a Cron Trigger, and a rate limit, a lock and a cache in Durable Objects. | `npx wrangler dev` in its folder, not `tsx`; in a clone, after `pnpm build`. No account. | [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) |
 | [opentelemetry](https://pavlovt.github.io/projects/hino/examples/opentelemetry.md) | One trace from a request through a queue to the consumer, a span of the app's own, and the trace's id in the log. `telemetry.ts` starts the SDK. | It sends to a collector on `http://localhost:4318`; `OTEL_TRACES_EXPORTER=console` prints instead. It needs `@opentelemetry/api` and `@opentelemetry/sdk-node`. | [OpenTelemetry](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) |
 
 ## Pages, documents and clients
@@ -1374,7 +1381,8 @@ start() {
 
 ## Headers and redirects
 
-`@Header()` adds a header to what the handler returns. A `Response` that has the header already
+`@Header()` adds a header to what the handler returns; `@Header('content-type', 'text/csv')` replaces the
+type that Hino gives a text or an object. A `Response` that has the header already
 keeps its own.
 
 ```ts
@@ -2357,7 +2365,8 @@ await listen(app, { port: 3000, requestTimeout: 60 * 60 * 1000 }) // an hour: 4.
 It holds for every route of the server. `0` turns it off, and then a client that sends one byte
 now and then keeps its connection for as long as it likes, and enough of them use up the
 server's connections: do that only behind a proxy with a limit of its own. A server that you make
-yourself has the same setting, `server.requestTimeout`. Proxies and load balancers in front
+yourself has the same setting, `server.requestTimeout`. The time that a connection with no
+request stays open is another option, [`keepAliveTimeout`](https://pavlovt.github.io/projects/hino/docs/lifecycle/#serving-on-node). Proxies and load balancers in front
 have their own times and body sizes, such as nginx's `client_max_body_size`.
 
 ### In the OpenAPI document
@@ -2657,6 +2666,8 @@ export const app = await createApp({
 `http://127.0.0.1:9000/my-bucket` for a server on your machine. The bucket must exist. The key
 needs to read, write and delete objects and to abort multipart uploads. With `s3:ListBucket`
 too, AWS answers `404` for a file that is not there; without it `403`, and `get` then throws.
+
+On Cloudflare Workers, `r2Storage()` uses the bucket's binding without keys: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#files).
 
 - A stream of more than 8 MiB is sent as a multipart upload, one part at a time from one
   buffer, so what an upload holds does not grow with the file. The largest file is 78 GiB.
@@ -3793,6 +3804,8 @@ a `--dry-run` is never dropped in silence. Neither sees these, so check them you
 - a schema or a list of options that is not typed in detail (`any`, `Record<string, CommandOption>`).
 
 ## What does not start
+
+A task is a Node process. For an app on Cloudflare Workers, run it with Node too: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#every-module).
 
 A task runs beside the app in production, so the app is made with `serve: false`: no plugin's
 `start` is called.
@@ -5867,6 +5880,8 @@ The key is part of the name in the store, so return an id and not a token.
 
 ## More than one instance
 
+On Cloudflare Workers the store is `durableStores(env.HINO).rateLimit`: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#shared-state).
+
 By default each process counts in its own memory, so two instances allow twice the limit,
 and the app logs a warning at boot. Give them a store they share:
 
@@ -5888,6 +5903,7 @@ const app = await createApp({
 
 - **Two different apps on one Redis** need two prefixes:
   `redisStore(redis, { prefix: 'shop:rate-limit:' })`. The default is `hino:rate-limit:`.
+- **A [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster)** works, with the `Cluster` of ioredis.
 - **For one process on purpose**, pass `memoryStore()`, and there is no warning.
 - **When the store fails**, or does not answer in a second, the request passes uncounted. With
   `onStoreError: 'refuse'` it is answered with `503`. Choose that where a request that is not
@@ -6137,6 +6153,8 @@ for the longest goes. `cache({ store: memoryStore({ max: 1000 }) })` sets anothe
 limit counts entries and not their size. Each instance has its own memory, and a restart
 empties it. `deleteTags` looks at every entry.
 
+On Cloudflare Workers, take `durableStores(env.HINO).cache`: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#shared-state).
+
 **Redis**, with the ioredis instance the app already has:
 
 ```ts
@@ -6161,9 +6179,12 @@ const app = await createApp({
   memory until their lifetime ends.
 - Every key expires. What Redis removes for lack of memory costs a miss, never an old value.
 - A load that takes more than ten minutes is not stored.
-- One Redis server, with or without replicas. **Redis Cluster is not supported.** A replica
-  that is promoted after a failure may lack the last writes, a `delete` among them: that
+- A replica that is promoted after a failure may lack the last writes, a `delete` among them: that
   entry then stays until its lifetime ends.
+- On a [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster), give it the `Cluster` of ioredis. An entry and its tags
+  are on different servers there, so a read asks for the entry and then for its tags. What this page
+  promises about a `delete`, a `deleteTags` and a `set` holds, with one difference: a `deleteTags`
+  that rejects may have dropped some of its tags.
 
 A store of your own has five functions: see the type `CacheStore`. Its `claim` is what keeps a
 value that was old before it was stored out.
@@ -6470,6 +6491,8 @@ with small answers. Therefore:
 - **Answer with little**: the id of what was made, not all of it.
 - **Choose `keep`** as long as your clients try again, and not longer. A key without an answer stays
   for a day in any case.
+
+The Redis may be a [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster), with the `Cluster` of ioredis.
 
 **When Redis is full**, with `noeviction`, a request with a new key gets a `503` and its handler does
 not run. Known keys still get their answers. An answer that no longer fits is sent and not kept: the log
@@ -7343,8 +7366,8 @@ server leaves out. `app.request()` cannot open a socket.
 
 ## The server
 
-Sockets need Node, with `@hono/node-server` 2.1.13 or later and `ws` 8.17.1 or later. `listen()` does
-the rest.
+Sockets on Node need `@hono/node-server` 2.1.13 or later and `ws` 8.17.1 or later. `listen()` does
+the rest. On Cloudflare Workers a Durable Object has them: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#websockets).
 
 **Use Node 22.21, 24.9 or later.** An older one gives every request with an `Upgrade` header to the
 WebSocket server. A plain request that offers another protocol, as Java's HTTP client does with
@@ -8554,7 +8577,14 @@ export default defineConfig({
 // database.ts
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hinojs'
+import {
+  createConfig,
+  type HealthIndicator,
+  Injectable,
+  inject,
+  Logger,
+  type OnApplicationShutdown,
+} from 'hinojs'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -8563,6 +8593,13 @@ export const Env = createConfig(z.object({ DATABASE_URL: z.url() }), { name: 'en
 @Injectable()
 export class Database implements HealthIndicator, OnApplicationShutdown {
   readonly db = drizzle(inject(Env).DATABASE_URL, { relations })
+
+  constructor() {
+    // When the database restarts, the pool tells of each idle connection that it lost, and makes new
+    // ones. Without a listener this event ends the process.
+    const logger = inject(Logger)
+    this.db.$client.on('error', ({ message }) => logger.warn('Database connection lost', { message }))
+  }
 
   async checkHealth() {
     await this.db.execute(sql`select 1`)
@@ -8576,6 +8613,8 @@ export class Database implements HealthIndicator, OnApplicationShutdown {
 
 - It is created at boot, from the checked [configuration](https://pavlovt.github.io/projects/hino/docs/configuration.md). A missing
   `DATABASE_URL` stops the boot. The pool connects on the first query.
+- The listener for `error` keeps the process alive when the database restarts or a connection is cut.
+  The class of [`defineDatabase()`](https://pavlovt.github.io/projects/hino/docs/repositories.md) has one already.
 - `checkHealth()` makes the [health endpoint](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) ask the database.
 - `onApplicationShutdown()` closes the pool on `app.close()`, after the requests in flight
   have finished.
@@ -8790,6 +8829,9 @@ again are in [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurre
 
 ## Other databases
 
+On Cloudflare Workers, PostgreSQL goes through Hyperdrive and D1 is used with Drizzle itself: see
+[Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#database), and turn Hyperdrive's query cache off.
+
 The parts stay the same; the imports change.
 
 | Database | Tables from | `drizzle()` from | Driver package |
@@ -8927,6 +8969,12 @@ class UserService extends Repository('users') {
 
 `this.db` is the transaction when there is one, so such a query takes part too.
 `this.query` is `db.query.users`, for `prepare()` and `toSQL()`.
+
+The repository does not prepare its own queries. PostgreSQL plans each one anew, which costs it a
+fraction of a millisecond, and in return they work behind a pooler that gives each transaction another
+connection. For a query that runs very often, `prepare('name')` once and `execute()` saves
+that. A prepared query stays on the connection it was made from: one made outside `transaction()`
+is not part of a transaction.
 
 A service that should not show `insert` and `delete` to its callers holds a repository in
 a field instead of extending it:
@@ -9093,7 +9141,27 @@ and "a row changed" is rarely what a listener wants to know: emit what happened.
 ## Pages
 
 `paginate()` returns one page and a cursor for the next. It pages by key, not by offset:
-a row that is added in between moves nothing, and page 500 is as fast as page 1.
+a row that is added in between moves nothing, and page 500 is as fast as page 1. For that the
+table needs an index that has the columns that `where` compares with one value first, then `orderBy`, then
+the primary key, the last two in the same direction. It serves `asc` and `desc`. With a range or a list in
+`where`, such as `{ in: [...] }`, PostgreSQL still sorts all rows that match, for each page:
+
+```ts
+import { index, integer, pgTable, timestamp } from 'drizzle-orm/pg-core'
+
+const orders = pgTable(
+  'orders',
+  {
+    id: integer().primaryKey(),
+    customerId: integer('customer_id').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+  },
+  // For paginate({ where: { customerId }, orderBy: 'createdAt', limit: 20 }).
+  (t) => [index('orders_customer').on(t.customerId, t.createdAt, t.id)],
+)
+```
+
+Without it PostgreSQL reads and sorts every row that matches, for each page.
 
 `hinojs/drizzle/zod` has the two schemas that make a page a [contract](https://pavlovt.github.io/projects/hino/docs/validation.md), so
 validation, the response filter, the [OpenAPI document](https://pavlovt.github.io/projects/hino/docs/openapi.md) and the
@@ -9192,6 +9260,9 @@ of its own, by key as `paginate()` does it, so a batch is as fast at the end of 
 as at its start. The batches are not one snapshot: a row that is added behind the place
 the loop has reached is not seen. The table needs a primary key of one column.
 
+`insertMany()` is one statement, and PostgreSQL takes at most 65,535 values in one: 6,000 rows of ten
+columns are fine, 7,000 are refused. Give it parts of 500 or 1,000 rows, inside `transaction()` when all or none
+have to be there. Larger ones are not faster.
 ## Errors
 
 `databaseErrors()` is an [error mapper](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own):
@@ -9712,6 +9783,8 @@ request. See [Dependency injection](https://pavlovt.github.io/projects/hino/docs
 
 ## Serving on Node
 
+For Bun, Deno, AWS Lambda and Azure Functions see [runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md).
+
 ```ts
 import { listen } from 'hinojs/node'
 
@@ -9749,6 +9822,22 @@ const server = await listen(app, { port: 3000, shutdownDelay: 5_000 })
 
 A little more than the period of the readiness probe is enough. A second `SIGINT` during
 the delay ends the process at once, which is what Ctrl+C twice should do.
+
+A balancer also keeps its connections to an instance open and sends several requests over
+each. Node closes a connection that has had no request for 5 seconds (in practice about 6), and
+an AWS Application Load Balancer keeps one for 60. The balancer can then send a request on a
+connection that the server is just closing, and its client gets a `502`. Make
+`keepAliveTimeout`, in milliseconds, longer than the idle time of the balancer:
+
+```ts
+const server = await listen(app, { port: 3000, keepAliveTimeout: 65_000 })
+```
+
+A shutdown does not wait for it: idle connections are closed at once. A server of your own has
+the setting itself, `server.keepAliveTimeout`.
+
+How long an orchestrator must wait for all of that, and which idle times the balancers of AWS and Azure
+have, is in [Deployment](https://pavlovt.github.io/projects/hino/docs/deployment/#the-end-of-a-pod).
 
 ### A server of your own
 
@@ -9852,6 +9941,9 @@ when you serve the app another way and stop the server yourself. From then on th
 endpoint answers `503` with `{ "status": "closing", "checks": {} }`. `app.endStreams()` ends
 the open `@Sse()` streams: call it before you stop such a server, which would otherwise wait
 for them. `app.close()` calls both.
+
+A check of something that all instances share takes all of them out of the balancer at once when it
+fails: [Deployment](https://pavlovt.github.io/projects/hino/docs/deployment/#a-database-that-all-pods-share) says when to leave one out.
 
 ## Logging
 
@@ -10010,6 +10102,8 @@ services as your controllers.
 pnpm add croner
 ```
 
+(Not on [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#schedules), where Cloudflare is the clock.)
+
 ```ts
 import { createApp, Injectable, inject } from 'hinojs'
 import { Cron, Interval, schedule, Timeout } from 'hinojs/schedule'
@@ -10135,6 +10229,8 @@ Timers are behind a small `ScheduleAdapter` interface (`cron`, `interval`, `time
 `schedule({ adapter })` replaces the default, which uses croner and Node timers. An
 adapter's `cron` can pass its `tick` the moment the schedule named; a job with `lock`
 names the tick by it.
+
+On Cloudflare Workers, `@Cron()` runs from Cron Triggers: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#schedules).
 
 ## Example
 
@@ -10387,6 +10483,8 @@ shutdown hooks run. Jobs that have not started stay in the queue.
 
 ## Adapters
 
+On Cloudflare Workers, `cloudflareQueues()` keeps jobs in Cloudflare Queues: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#queues).
+
 ### Memory
 
 The default. Jobs live in the process's memory: right for development and tests, and
@@ -10422,8 +10520,14 @@ queues({ adapter: bullmq({ connection: { host: 'localhost', port: 6379 } }) })
 Options: `connection`, `prefix`, `keepFailed` (failed jobs kept in Redis, default 1000),
 `readyTimeout` and `queue` and `worker` for BullMQ's own options. When a consumer cannot
 reach Redis in `readyTimeout` milliseconds (default 10000) the boot fails with the reason;
-BullMQ itself would keep trying for ever. A connection that is lost later is logged as
+BullMQ itself would keep trying for ever. `Queues.add()` waits as long and then rejects, so a request
+does not hang while Redis is gone. The job may still be added when Redis is back: give it an
+`id` when the caller tries again, or write it to the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md). A connection that is lost later is logged as
 `Queue worker error` and BullMQ connects again by itself.
+
+On a [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster) the `connection` is a `Cluster` of ioredis. BullMQ wants all
+keys of a queue on one server, so the queue `mail` then has the prefix `{bull:mail}`; a tool that
+shows the queues needs that prefix too. A `prefix` with a hash tag of your own, `{shop}`, stays as it is.
 
 A web process and a worker process are two apps that share the queue definitions: the web
 app lists no consumers and only adds jobs; the worker app lists the consumer providers.
@@ -10438,11 +10542,22 @@ payload, such as its trace. Store them beside the payload and give them back as 
 the `AdapterJob`. An adapter that leaves them out still works, and each of its jobs starts a
 trace of its own.
 
-## Traces
+With `counts` it says how many jobs a queue has: `{ waiting, delayed }`, and `active` and `failed` when it
+knows them. Only [`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#what-waits) asks, about once a minute from every process that consumes
+the queue, so it must be cheap also when many wait. Without `counts` the queue has no such gauge.
+
+## Traces and metrics
 
 With [`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) in the app's plugins, adding a job and running it are spans of
 one trace, across processes too. The payload stays as it is, and jobs that were in the queue
 before still run. `messaging.process.duration` measures the consumers.
+
+`hino.queue.job.count` says how many jobs wait, run and have failed, for each queue that the app
+consumes: see [What waits](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#what-waits), also for
+[scaling the workers](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#scaling-the-workers) by it. For this `bullmq()` opens one more
+connection for each queue that the process consumes and does not add to, unless you give it a client.
+It only reads. BullMQ before 5.21 writes `streams.events.maxLen` to Redis with each such connection, though:
+with one of those, give the workers the same `queue` options as the producers.
 
 ## One consumer per queue
 
@@ -10566,6 +10681,8 @@ export class UserService extends Repository('users') {
 
 ## What happens then
 
+On Cloudflare Workers nothing sends by itself; a `@Cron()` job does: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#outbox).
+
 After the commit the message is sent at once, by this process. `transaction()` does not wait for it, so
 a queue that is down makes no request slow. Every instance also looks into the table every five
 seconds and sends what is left there: by a process that died, or while the queue was down.
@@ -10664,7 +10781,9 @@ message, code and stack, and never the payload. Alert on the last two:
 | `Outbox: messages are waiting to be sent` | there are messages older than a minute, whatever the reason: `waiting` and `oldestSeconds`. Once a minute, from each instance |
 | `Outbox: a message was given up. Outbox.retry() sends it again` | it failed `maxAttempts` times. It has the error, the queue and the id. Once for each message |
 
-For a dashboard, ask the table:
+With [`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#what-waits) there are two gauges: `hino.outbox.message.oldest_age`, the
+one to alert on, and `hino.outbox.message.count`. They read the table by its index, so they stay cheap when many
+messages wait. For a dashboard by queue and event, ask the table:
 
 ```sql
 select kind, name, due_at = 'infinity' as given_up, count(*), min(created_at) as oldest, max(attempts) as attempts
@@ -10969,9 +11088,12 @@ same time.
 | `memoryStore()` | one process, and tests. The default; the app logs a warning at boot unless you pass it yourself |
 | `redisStore(redis, { prefix })` | several instances. Each step is one script, so only the owner extends or releases |
 
+On Cloudflare Workers, take `durableStores(env.HINO).locks`: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#shared-state).
+
 - **Two different apps on one Redis** need two prefixes. The default is `hino:locks:`.
-- **A Redis Cluster** needs a prefix with a hash tag, `{shop}:locks:`, because a lock and the
-  counter of the fencing token must be on one node.
+- **On a [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster)**, give it the `Cluster` of ioredis. Each lock then has
+  its own counter for the fencing token, so compare the numbers of one lock and not those of two. With a hash
+  tag in the prefix, `{shop}:locks:`, all locks are on one server and share one counter, as before.
 - **Redis must not evict keys**, or a lock can disappear: `maxmemory-policy noeviction`, as
   [BullMQ](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq) asks too.
 
@@ -11011,7 +11133,8 @@ constraint that holds when the lock does not.
 URL: https://pavlovt.github.io/projects/hino/docs/opentelemetry.md
 
 `otel()` of `hinojs/otel` gives an application traces and metrics: a span for each request, job,
-scheduled run and event listener, durations as histograms, and the trace's id in every log line.
+scheduled run and event listener, durations as histograms, how many jobs wait, and the trace's id in
+every log line.
 Hino uses the OpenTelemetry API only. The SDK, which sends all this somewhere, is yours.
 
 ```ts
@@ -11207,6 +11330,82 @@ A histogram has the count as well: requests by route, and failures as the points
 anything of a user, so the number of time series stays small. An `@Sse()` stream counts with
 the time it was open.
 
+### What waits
+
+| Gauge | Attributes |
+|---|---|
+| `hino.queue.job.count` | `messaging.destination.name` (the queue), `messaging.system.name`, `hino.queue.job.state`: `waiting`, `delayed`, `active` or `failed` |
+| `hino.outbox.message.count` | `hino.outbox.message.kind`: `job`, `emit` or `broadcast` |
+| `hino.outbox.message.oldest_age`, in seconds | the same. 0 when none waits |
+
+- **`waiting`** could run now and has no consumer yet. **`delayed`** waits for its `delay` or for the next
+  try. **`failed`** has used up its attempts: `bullmq()` keeps the last 1000 (`keepFailed`), so it is no
+  count of all failures.
+- **The outbox** counts what is not sent yet, without what was
+  [given up](https://pavlovt.github.io/projects/hino/docs/outbox/#giving-up). The count stops at 10,000 for each kind, so that it costs the same when a
+  million wait. The age tells a relay or a queue that is stuck. With more than 10,000 messages that
+  were tried before, the oldest may be older than it says.
+- Redis and the database are asked each time the metrics are collected, by default once a minute.
+  Without `otel()` or without an SDK nobody asks.
+- **When the store does not answer** in two seconds, the export goes on without it, and one line in the
+  log says so. The SDK for JavaScript then sends the last number again, with OTLP and with Prometheus. So during
+  an outage these gauges stand still: have an alert on Redis and the database themselves.
+
+**Every process that has a consumer reports its queue, and every instance the outbox.** They look at the
+same Redis and the same table, so each of them has the whole number. Take the largest, and never the sum: with
+five workers a sum is five times too much. There is no option that picks one process to report, because
+that process could be the one that is down. A web process that only adds jobs reports no queue. Two
+apps in one process report the larger number, for the same reason. In PromQL:
+
+```text
+max by (messaging_destination_name, hino_queue_job_state) (hino_queue_job_count)
+max by (job, hino_outbox_message_kind) (hino_outbox_message_oldest_age_seconds) > 300
+```
+
+- **`job`** is Prometheus's label for the service. The outbox needs it, because each service has a table of its own
+  and one would hide the other. Queues need it when two services have one of the same name in different
+  Redis servers.
+- **The name of the age** depends on the way to Prometheus. Over OTLP, straight to Prometheus or through a
+  collector, the unit is added by default: `hino_outbox_message_oldest_age_seconds`. The exporter for
+  JavaScript, `@opentelemetry/exporter-prometheus`, adds none: `hino_outbox_message_oldest_age`. An alert on the
+  wrong name never fires, so look the name up first. The two counts have the same name either way.
+- **The queue in memory** is another matter: there each process has its own jobs, and the sum over the
+  processes is right.
+
+### Scaling the workers
+
+What waits together with what runs, divided by the `concurrency` of the consumer, is the number of
+workers. Without the `active` ones a worker would be taken away as soon as it has emptied the queue, in
+the middle of its jobs. [KEDA](https://keda.sh/docs/latest/scalers/prometheus/) asks Prometheus and does
+the division:
+
+```yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef:
+    name: worker # the Deployment of the workers
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus:9090
+        query: >-
+          sum(max by (hino_queue_job_state) (hino_queue_job_count{
+          messaging_destination_name="emails", hino_queue_job_state=~"waiting|active"}))
+        threshold: '5' # the concurrency of the consumer
+```
+
+- **Keep at least one worker.** The workers report the queue, so with none of them nobody does, and
+  nothing would start the first.
+- A number is as old as the last export. `OTEL_METRIC_EXPORT_INTERVAL=15000`, in milliseconds, exports four
+  times a minute.
+- A worker that has gone may count for some minutes more, until Prometheus drops its series. That delays
+  scaling down, and never scaling up.
+
 ## Logs
 
 Each line that the app's logger writes inside a span has `trace_id` and `span_id`: your own
@@ -11257,6 +11456,7 @@ In production an app usually runs as two or more copies of the same process behi
 balancer. Each copy is a whole app: it has its own singletons, its own timers and its own
 event bus. A request needs nothing for that, because one instance answers it. This page
 lists what each instance has for itself, and what to do when that is not what you want.
+[Deployment](https://pavlovt.github.io/projects/hino/docs/deployment.md) has the image, the manifests for Kubernetes and a checklist of the stores.
 
 | What | With two instances | What to do |
 |---|---|---|
@@ -11272,6 +11472,7 @@ lists what each instance has for itself, and what to do when that is not what yo
 | an idempotency key | each knows its own, so a repeat may run on the other | [`redisStore(redis)`](https://pavlovt.github.io/projects/hino/docs/idempotency.md) of `hinojs/idempotency` |
 | the queue in memory | each has its own, and loses it when it stops | [`bullmq()`](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq) |
 | the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) | both send from one table, and each message is taken by one of them | nothing |
+| the [gauges of what waits](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#what-waits) in a queue or the outbox | both report the same number | take the `max` over the instances, not the sum |
 | an `@Sse()` stream | open on the instance that got the request | `broadcast` the event, and let each instance write to its own streams |
 | a [WebSocket](https://pavlovt.github.io/projects/hino/docs/websockets.md) | open on the instance that got the request; a send to a room reaches the sockets of that instance | [`sockets({ transport })`](https://pavlovt.github.io/projects/hino/docs/websockets/#more-than-one-instance): then a send and `disconnect()` reach all of them |
 | the count of a caller's sockets, `maxPerCaller` | each counts for itself | right for what it protects, the memory of the instance |
@@ -11318,7 +11519,8 @@ Two different apps on one Redis must not share keys or a channel:
 `redisTransport(redis, { channel: 'shop:events' })` (and a third name, `shop:sockets`, for [`sockets()`](https://pavlovt.github.io/projects/hino/docs/websockets/#more-than-one-instance)) and
 `redisStore(redis, { prefix: 'shop:rate-limit:' })`. The defaults are `hino:lock:`,
 `hino:events` and `hino:rate-limit:`; the one of `hinojs/lock` has `hino:locks:` and
-the one of `hinojs/idempotency` has `hino:idempotency:`, with the same option.
+the one of `hinojs/idempotency` has `hino:idempotency:`, with the same option. The client may be one of a
+[Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster).
 
 Each module calls its store `redisStore`. An app that uses several names them as it imports them, and
 all of them share the connection:
@@ -11345,6 +11547,70 @@ const app = await createApp({
 
 Locks and idempotency keys must not be evicted, and a cache wants to be. On one Redis the policy is
 `noeviction`; the entries of the cache then go when their time is over.
+
+## Redis Cluster
+
+A Redis Cluster is several Redis servers that share the keys among them. "Cluster mode enabled" on AWS
+ElastiCache is one, and so is Azure Managed Redis with the clustering policy "OSS". Give the plugins the
+`Cluster` of ioredis in the place of `Redis`:
+
+```ts
+import { Cluster } from 'ioredis'
+
+const redis = new Cluster([
+  // Any of its servers. With more than one, the app also starts while one of them is down.
+  { host: 'redis-1.internal', port: 6379 },
+  { host: 'redis-2.internal', port: 6379 },
+])
+```
+
+| What | On a cluster |
+|---|---|
+| `redisStore` of [rate limits](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#more-than-one-instance) | works |
+| `redisStore` of [idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md), also for [`once`](https://pavlovt.github.io/projects/hino/docs/webhooks.md) of a webhook | works |
+| `redisLock` of `@Cron({ lock: true })` | works |
+| `redisStore` of [locks](https://pavlovt.github.io/projects/hino/docs/locks/#stores), also for `{ lock: 'exclusive' }` | works. Each lock has a counter of its own for the fencing token |
+| `redisStore` of the [cache](https://pavlovt.github.io/projects/hino/docs/cache/#stores) | works. A read of an entry with tags asks Redis twice |
+| `redisTransport` for [events](https://pavlovt.github.io/projects/hino/docs/events.md) and [sockets](https://pavlovt.github.io/projects/hino/docs/websockets/#more-than-one-instance) | works. Redis sends each message to all servers of the cluster |
+| [`bullmq()`](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq) | works with `new Cluster(nodes, { redisOptions: { maxRetriesPerRequest: null } })` as `connection`. Each queue has its own prefix, `{bull:mail}` for the queue `mail` |
+
+A cluster places a key by its name, and one step can only use keys that are in one place. The stores see to
+that, and spread the rest over the servers. A prefix with a **hash tag**, a part in braces such as
+`{shop}:cache:`, puts all keys of a store on one server: do that only if you want it.
+
+- **`new Redis()` is the wrong client for a cluster.** Most calls then fail with `MOVED`, and locks and the
+  cache with `CROSSSLOT`. A rate limit lets requests through when its store fails, and the cache loads each
+  time, so look at the log after the change.
+- **A service that shows a cluster as one server**, behind one address, such as Azure Managed Redis with
+  the policy "Enterprise", should take `new Redis()`. That was not tried. Tell the two stores that use
+  several keys: `redisStore(redis, { cluster: true })` of `hinojs/lock` and of `hinojs/cache`. For
+  `bullmq()` set a `prefix` with a hash tag, `{shop}`.
+- **From one Redis to a cluster**, locks, cache entries and queues have other keys. Stop the instances that
+  use the old Redis before those with the cluster start, and let the queues run empty first. On one Redis
+  the keys are what they were.
+
+**When a server of the cluster dies**, a replica takes its place after some seconds:
+`cluster-node-timeout` and a little more. Until then every call for a key of that server fails, about a
+third of the keys with three of them. In a test with a timeout of 2 seconds it took 5. The rest goes on.
+
+- A lock with the usual `lifetime` of 30 seconds was still held after that; one with 6 seconds was lost,
+  and its `signal` aborted. Choose a lifetime well above the time a replacement takes.
+- A `delete` or a `deleteTags` of the cache rejects. It may have dropped some of its tags and not others:
+  call it again.
+- **The last writes may be missing on the replica**, since Redis answers before it has them. So a lock that was
+  just taken can be taken again, which is what the [fencing token](https://pavlovt.github.io/projects/hino/docs/locks.md) is for, a rate limit can
+  count too few, and an entry of the cache that was just dropped can come back, until its lifetime ends.
+  That holds for every Redis with a replica, cluster or not.
+- A broadcast that is on its way can be lost. Subscribers connect again by themselves.
+
+**While a slot moves to another server** (a reshard), what uses one key goes on: a count, the extension of a
+lock. Taking a lock and storing an entry use two, and may fail for as long as the keys of that slot
+are on their way.
+
+Hino's tests run on a cluster of three servers and three replicas on one machine, with Redis 7, and move a
+slot and replace a server there. The server that dies was tried by hand. Nothing was tried in a cloud: what
+is said here about AWS and Azure is from their documentation. ElastiCache with encryption needs two more options of ioredis, `dnsLookup` and
+`redisOptions: { tls: {} }`: see [its guide](https://github.com/redis/ioredis#special-note-aws-elasticache-clusters-with-tls).
 
 ## A cron job that one instance runs
 
@@ -11578,6 +11844,1341 @@ test('a price change reaches every instance', async () => {
 
 The [instances example](https://pavlovt.github.io/projects/hino/examples/instances.md) has both tests, and a `main.ts` that
 runs as two processes on one Redis.
+
+---
+
+# Deployment
+
+URL: https://pavlovt.github.io/projects/hino/docs/deployment.md
+
+How to run an application on Node as containers: the image, Kubernetes, migrations, workers, and what
+AWS and Azure add. The files are in the [deployment example](https://pavlovt.github.io/projects/hino/examples/deployment.md), a small app
+that runs as a server, as a worker and as a migration from one image.
+
+**What was tried.** CI builds the image of the example and runs it: the probes, the user, and a `SIGTERM`
+during a request and during a job. The manifests were tried by hand on a local cluster of one node with
+[kind](https://kind.sigs.k8s.io) (Kubernetes 1.36):
+
+- a rolling update under constant requests: none of 19,337 failed when each opened a connection. With
+  connections that are kept, one of 12,941 did, cut as its server stopped
+  ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle/#a-server-of-your-own)): let clients repeat a request that may be repeated;
+- more and fewer pods under 9,858 requests: none failed. All 8,429 jobs of the three runs were done;
+- a database that restarted and one that was gone: the pods were not ready, none was restarted, and all were
+  ready again when it was back.
+
+**Nothing was tried on a real cloud.** What this page says about AWS and Azure is from their documentation as
+it was in December 2026, with a link to each page.
+
+## The image
+
+```dockerfile
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/migrations ./migrations
+COPY --from=build /app/dist ./dist
+USER 1000:1000
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
+```
+
+- **Two stages.** The compiler, the sources and the development dependencies stay in the first one.
+- **`node` is process 1**, so it gets the `SIGTERM` itself. `CMD npm start` puts a shell and npm in front of
+  it: the signal goes to them, and the app may be killed before its requests are finished. A list in brackets
+  starts no shell.
+- **Not root.** `1000` is the user `node` of the base image. Kubernetes checks `runAsNonRoot` by the
+  number and refuses a name. The files belong to root, so the process cannot change them.
+- **A `.dockerignore`** keeps `.env`, `.git` and your own `node_modules` out of the build.
+- A package with native code may have no build for Alpine. Take `node:24-slim` then.
+- With pnpm, copy `pnpm-lock.yaml` and `pnpm-workspace.yaml`, and use `pnpm install --frozen-lockfile` and
+  `pnpm prune --prod`.
+
+### A signal while the app starts
+
+Linux gives process 1 no signal that it does not listen to. `listen()` listens once the app is made, so a
+`SIGTERM` that comes before is lost: the app starts all the same, and is killed when its grace period is
+over. A pod that is replaced as it starts, or a worker that waits for Redis, meets this. Listen from the
+beginning until `listen()` does:
+
+```ts
+import { listen } from 'hinojs/node'
+import { buildApp } from './app.js'
+
+const stop = () => process.exit(143) // 128 + 15, as for a process that SIGTERM ended
+process.on('SIGTERM', stop)
+await listen(await buildApp(), { port: 3000 })
+process.off('SIGTERM', stop)
+```
+
+`runTask()` and `runCommands()` [listen from the start](https://pavlovt.github.io/projects/hino/docs/tasks/#how-it-ends). An init process in front of
+`node`, such as `docker run --init`, solves it as well.
+
+## Configuration
+
+Read everything that differs between environments from environment variables, with
+[`createConfig`](https://pavlovt.github.io/projects/hino/docs/configuration.md): a variable that is missing stops the start, and the rolling update with
+it, while the old version still serves. In Kubernetes the open settings are in a `ConfigMap` and the
+secrets in a `Secret`, and `envFrom` gives both to the container. A process reads them once: after a
+change, restart it (`kubectl rollout restart deployment/texts-web`).
+
+## The end of a pod
+
+When Kubernetes ends a pod it does two things at the same time: it takes the pod out of the service, and
+sends `SIGTERM`. The first takes a moment to reach every node, and requests arrive until then. That is
+what `shutdownDelay` is for ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle/#serving-on-node)). After
+`terminationGracePeriodSeconds`, 30 by default, the process is killed as it stands. So this period must be
+longer than everything the process may do:
+
+| | Server in the example | Worker |
+| --- | --- | --- |
+| `shutdownDelay`: still serves, while the balancer learns of it | 5 s | 0 |
+| `shutdownTimeout`: requests in flight | 10 s | 5 s |
+| `closeTimeout`: jobs that run, connections, hooks | 10 s | 30 s |
+| the [end of the telemetry](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#setup-on-node), when no collector answers | 10 s | 10 s |
+| `terminationGracePeriodSeconds`, at least the sum | 45 s | 50 s |
+
+```ts
+await listen(app, {
+  port: 3000,
+  keepAliveTimeout: 65_000,
+  shutdownDelay: 5_000,
+  shutdownTimeout: 10_000,
+  closeTimeout: 10_000,
+})
+```
+
+```yaml
+spec:
+  terminationGracePeriodSeconds: 45
+```
+
+These are limits. An app with nothing to finish ends right after `shutdownDelay`.
+
+**When Redis is gone**, the queue waits for its connection as it closes, and `app.close()` does not end. The
+limit then holds: once the first three times of the table have passed, `listen()` logs `Shutdown timed out;
+exiting` and ends the process with code 1. In a trial that was after 25 seconds for the server of the example,
+and after 35 for its worker, so both are gone within their grace period. What comes later in the shutdown is
+left out: the hooks of the app, and the telemetry that was not sent yet. A worker that starts without Redis
+ends after 10 seconds with the reason in its log, and Kubernetes starts it again until Redis is there.
+
+## Probes
+
+```yaml
+readinessProbe:
+  httpGet: { path: /health/ready, port: http }
+  periodSeconds: 3
+  timeoutSeconds: 3
+  failureThreshold: 2
+livenessProbe:
+  httpGet: { path: /health/live, port: http }
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+```
+
+The two endpoints come from `health: { live: true, ready: true }`
+([Liveness and readiness](https://pavlovt.github.io/projects/hino/docs/lifecycle/#liveness-and-readiness)). Never use `ready` for the liveness probe: a
+database that is down would restart every pod, again and again. Kubernetes waits one second for an answer
+unless `timeoutSeconds` says otherwise, and a health check may take five: make `health: { timeout }` the
+shorter of the two, so that the answer says what is down.
+
+### A database that all pods share
+
+`ready` runs every `checkHealth()`. When the database is down, every pod is not ready, and all of them
+leave the balancer **at once**. The caller then gets the error of the balancer, a refused connection or a
+`503`, and none of yours.
+
+- **Keep the check** when no route can answer without the database. The callers lose nothing, a new
+  version that cannot reach its database is never rolled out, and a single pod that has lost its
+  connection leaves the others to serve.
+- **Leave it out** when part of the app works without it: pages from a cache, a public route, or an error
+  page of your own. Leave out as well what only a few routes need, such as Redis for a cache or another
+  service's API. Otherwise the outage of a small part is an outage of everything.
+
+A check that is left out of the decision can still tell what it saw. It returns, where it would throw:
+
+```ts
+import { type HealthIndicator, Injectable } from 'hinojs'
+
+@Injectable()
+class SearchService implements HealthIndicator {
+  async checkHealth() {
+    // A detail in the answer, and still `up`: the app works without the search.
+    return { reachable: await this.ping().catch(() => false) }
+  }
+
+  private async ping(): Promise<boolean> {
+    return (await fetch('http://search:9200', { signal: AbortSignal.timeout(1_000) })).ok
+  }
+}
+```
+
+### When the database restarts
+
+It closes its connections. The pool of `pg` reports that for each idle one as an `error` event, and an event
+of that name without a listener ends a Node process: every pod at once. The class of
+[`defineDatabase()`](https://pavlovt.github.io/projects/hino/docs/repositories.md) listens and logs it. With a `drizzle()` of your own, add the listener
+where you make the connection. The pool then connects again by itself:
+
+```ts
+import { drizzle } from 'drizzle-orm/node-postgres'
+
+const db = drizzle(process.env.DATABASE_URL!)
+db.$client.on('error', (error) => console.warn('Database connection lost', error.message))
+```
+
+Count the connections too. Each pod has a pool of its own, and a rolling update has more pods than usual:
+`max` of the pool times all pods, servers and workers, must be less than `max_connections` of the server.
+
+## Migrations
+
+Apply them as a job of their own, before the new version starts, and stop there when the job fails:
+
+```bash
+job=$(kubectl create -f k8s/migrate.yaml -o name)
+kubectl wait --for=condition=complete --timeout=5m "$job" &&
+  kubectl apply -f k8s/web.yaml -f k8s/worker.yaml
+```
+
+`kubectl wait` does not see that a job failed: it ends with an error after the five minutes, and the `&&`
+then keeps the old version running.
+
+The job runs the image of the new version with another command, `node dist/migrate.js`. Drizzle Kit is a
+development dependency and not in the image; the ORM applies the same files:
+
+```ts
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { migrate } from 'drizzle-orm/node-postgres/migrator'
+
+const db = drizzle(process.env.DATABASE_URL!)
+try {
+  await migrate(db, { migrationsFolder: './migrations' })
+} finally {
+  await db.$client.end() // an error goes on from here, and makes the exit code 1
+}
+```
+
+- **A connection of its own:** a `statement_timeout` that is right for requests would cut a long migration.
+- **The old version still runs** while the job does, and for a while beside the new one. Add a column in one
+  release, and drop or require one in a later release, when nothing uses the old shape.
+- **Not in the start of the app**, and not in an init container of the server: every pod would try.
+- **Going back** is a deployment of the old image. It works as long as the old version can use the new
+  tables, by the same rule. The migrations stay.
+
+## Workers
+
+Run the consumers of a [queue](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq) as a deployment of their own, from the same image. The
+server lists no consumers and adds jobs, and the worker lists the consumers and has no routes but the probes:
+
+```ts
+export const options = { controllers: [TextController], providers: [Database], health }
+export const workerOptions = { providers: [Database, Counter], health }
+```
+
+The number of workers then follows the queue and not the requests
+([Scaling the workers](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#scaling-the-workers), by [what waits](https://pavlovt.github.io/projects/hino/docs/opentelemetry/#what-waits)), a job that needs much memory cannot end a
+server, and a worker may take longer to stop. After a `SIGTERM` it takes no new job and finishes those that
+run, for up to `closeTimeout`. A job that is killed runs again on another worker, so write each consumer so
+that a second run does no harm. Scheduled jobs belong in the worker as well: with several of them, use
+[`{ lock: true }`](https://pavlovt.github.io/projects/hino/docs/instances/#a-cron-job-that-one-instance-runs).
+
+## What the pods share
+
+The default stores are in the memory of one process, which is wrong as soon as there are two.
+[More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md) says what each does then. Before the second pod, go through this list:
+
+- [ ] the queue: [`bullmq()`](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq)
+- [ ] rate limits: [`redisStore(redis)`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#more-than-one-instance) of `hinojs/rate-limit`
+- [ ] the cache: [`redisStore(redis)`](https://pavlovt.github.io/projects/hino/docs/cache/#more-than-one-instance) of `hinojs/cache`, or an events
+      transport that tells the others what to drop
+- [ ] locks: [`redisStore(redis)`](https://pavlovt.github.io/projects/hino/docs/locks.md) of `hinojs/lock`
+- [ ] idempotency keys: [`redisStore(redis)`](https://pavlovt.github.io/projects/hino/docs/idempotency.md) of `hinojs/idempotency`
+- [ ] scheduled jobs: [`redisLock(redis)`](https://pavlovt.github.io/projects/hino/docs/instances/#a-cron-job-that-one-instance-runs) and `{ lock: true }`
+- [ ] events for every pod: [`redisTransport(redis)`](https://pavlovt.github.io/projects/hino/docs/instances/#an-event-for-every-instance) and `broadcast`
+- [ ] WebSockets: [`sockets({ transport })`](https://pavlovt.github.io/projects/hino/docs/websockets/#more-than-one-instance)
+- [ ] files: [S3](https://pavlovt.github.io/projects/hino/docs/storage.md), and not the disk of a pod, which is gone with it
+
+Set `maxmemory-policy noeviction` on that Redis: jobs, locks and keys must not be dropped when it is full.
+
+## AWS and Azure
+
+This is for containers. For AWS Lambda and Azure Functions see [runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md), and for
+Cloudflare Workers see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md).
+
+### The idle time of the balancer
+
+A balancer for HTTP keeps connections to the app open and sends requests over them. When the app closes one
+first, a request can be lost, and its caller gets a `502`. Make `keepAliveTimeout`
+[longer than the idle time of the balancer](https://pavlovt.github.io/projects/hino/docs/lifecycle/#serving-on-node). Node's own is 5 seconds.
+
+| In front of the app | Its idle time | `keepAliveTimeout` |
+| --- | --- | --- |
+| AWS Application Load Balancer | [60 seconds, up to 4000](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html). The page asks for a longer one in the app | `65_000` |
+| Azure Application Gateway | [120 seconds](https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-faq) for its clients. It reuses its connections to the app, and the page gives no time for those | `125_000`, to be longer than what is known |
+| Azure Front Door | [90 seconds](https://learn.microsoft.com/en-us/azure/frontdoor/front-door-faq) for its clients, and no time for the side of the app | `95_000`, for the same reason |
+| AWS Network Load Balancer | [350 seconds](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/update-idle-timeout.html) for TCP | shorter than that: see below |
+| Azure Load Balancer | [4 minutes, up to 100](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-tcp-idle-timeout) | shorter than that: see below |
+
+The last two pass connections on and send no requests of their own, so what counts is whatever is behind
+them: an ingress controller, or the clients. There the app should close an idle connection *before* the
+balancer forgets it, and `65_000` does. With an ingress controller between the balancer and the app, the app
+sees the connections of the controller: compare with its idle time.
+
+### The client's address
+
+[`trustProxy`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#the-clients-address) is the number of proxies that write `X-Forwarded-For`:
+
+| In front of the app | `trustProxy` |
+| --- | --- |
+| Application Load Balancer | `1`. It [appends the client](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html) by default. Leave the attribute `routing.http.xff_header_processing.mode` at `append`: with `preserve` the app would believe what a client wrote |
+| Application Gateway | `1`. Its entries are [`IP:port`](https://learn.microsoft.com/en-us/azure/application-gateway/how-application-gateway-works), which Hino reads |
+| Azure Container Apps | `1`. Its ingress [appends the client](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview) |
+| Front Door | one more than without it: it [appends the client](https://learn.microsoft.com/en-us/azure/frontdoor/front-door-http-headers-protocol). The app must then [refuse who comes past it](https://learn.microsoft.com/en-us/azure/frontdoor/origin-security) |
+| Network Load Balancer | `0`: it writes no header. The app sees the client only with [client IP preservation](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-target-group-attributes.html), which is off by default for TCP and TLS targets that are given by address. Hino does not read the proxy protocol |
+
+Add one for each proxy of your own behind them, such as an ingress controller that appends as well. A number
+that is too high lets a client choose its address. Check it once: log `clientAddress(c)` for a request that you
+send with an `X-Forwarded-For` of your own.
+
+### How long a container may take to stop
+
+- **Kubernetes behind an Application Load Balancer:** the balancer hears of an ending pod from its controller,
+  which takes longer than inside the cluster. Raise `shutdownDelay`, and the grace period with it. For new
+  pods, turn on the controller's [readiness gate](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/pod_readiness_gate/):
+  an old pod then stays until the balancer finds the new one healthy.
+- **Amazon ECS** waits [`stopTimeout`](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html):
+  30 seconds by default, and at most 120 on Fargate. The times above add up to 35 for the server and
+  45 for the worker, so set it for both.
+- **Azure Container Apps** kills a container [30 seconds](https://learn.microsoft.com/en-us/azure/container-apps/application-lifecycle-management)
+  after the `SIGTERM`. Make the times of the app fit into that.
+
+### Redis
+
+The connection is an address in `REDIS_URL`, with `rediss://` for TLS. What matters when you create the
+service is whether it is a cluster:
+
+- **Amazon ElastiCache** has [cluster mode](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Replication.Redis-RedisCluster.html)
+  disabled, which is a single shard, or enabled. [ElastiCache Serverless](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.deployment.html)
+  has it enabled always.
+- **Azure Managed Redis** has [three policies](https://learn.microsoft.com/en-us/azure/redis/architecture):
+  `OSS` is a cluster that the client must know. `Enterprise` looks like one server, with limits for commands
+  over several keys. `Non-clustered` is one, up to 25 GB. The older Azure Cache for Redis
+  [ends on 30 September 2028](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq).
+
+What of Hino runs on a cluster is in [Redis Cluster](https://pavlovt.github.io/projects/hino/docs/instances/#redis-cluster).
+
+### Secrets
+
+Hino has no client for a store of secrets, because the platform gives them as environment variables:
+
+- **ECS:** [Secrets Manager in the container definition](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html).
+- **EKS:** the [Secrets Store CSI driver](https://docs.aws.amazon.com/eks/latest/userguide/manage-secrets.html)
+  mounts them as files.
+- **AKS:** the same driver for Key Vault, which can also [fill a `Secret` for environment variables](https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-configuration-options).
+  The pod must be restarted to get a new value.
+- **Azure Container Apps:** [secrets that refer to Key Vault](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets).
+
+For files, give `createConfig` a [`source`](https://pavlovt.github.io/projects/hino/docs/configuration/#other-sources) that reads them.
+
+### Metrics, traces and logs
+
+Logs are JSON lines on the standard output, which every platform collects. Traces and metrics go from
+[`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) over OTLP to an OpenTelemetry collector, whose address is
+`OTEL_EXPORTER_OTLP_ENDPOINT`, and the collector sends them on. The app does not change with the platform:
+
+- **Prometheus:** the collector has [exporters](https://opentelemetry.io/docs/collector/components/exporter/) for
+  it, one that Prometheus reads and one that writes to it. Hino has no `/metrics` endpoint for that reason.
+- **AWS:** its own build of the collector runs [beside the container on ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/application-metrics-prometheus.html),
+  and sends metrics to Amazon Managed Service for Prometheus.
+- **Azure Monitor** [takes OTLP](https://learn.microsoft.com/en-us/azure/azure-monitor/containers/opentelemetry-protocol-ingestion)
+  from a collector. Container Apps has [an agent of its own](https://learn.microsoft.com/en-us/azure/container-apps/opentelemetry-agents),
+  which sends no metrics to Application Insights: give it another destination for those.
+
+## Example
+
+The [deployment example](https://pavlovt.github.io/projects/hino/examples/deployment.md) has all the files of this page, and the commands to
+try them on a local cluster.
+
+All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
+
+---
+
+# Bun, Deno, AWS Lambda and Azure Functions
+
+URL: https://pavlovt.github.io/projects/hino/docs/runtimes.md
+
+Hino is made for Node, and it runs where a `Request` goes in and a `Response` comes out.
+This page says what was tried, and how to start an app on each runtime.
+`pnpm check:runtimes` runs the examples below and the checks behind the table against the
+packed library, on Bun 1.5.0, Deno 2.9.10, Node 24 and the Node 24 image of Lambda. Azure
+Functions has no column: its handler was called on Node, not on an Azure host. Cloudflare
+Workers has its own page: [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md).
+
+## What works
+
+| | |
+|---|---|
+| **yes** | it was used in the check and did what it should. For Node, the package's own tests |
+| **loads** | it can be imported. Nothing more was tried |
+| **limit** | it works, with the limit that the row or the section says |
+| **no** | it has nothing to run on there |
+| **not tried** | nothing is known |
+
+| Entry | Node | Bun | Deno | Lambda |
+|---|---|---|---|---|
+| `hinojs`: routes, validation, guards, body limit, `@Sse()`, shutdown hooks | yes | yes | limit: [the signal](https://pavlovt.github.io/projects/hino/docs/runtimes/#deno-the-signal-of-an-answered-request) | limit: a stream comes whole |
+| `hinojs/node`: `listen()` | yes | yes | yes | no |
+| `hinojs/testing` | yes | yes | yes | not tried |
+| `hinojs/ws`, with `listen()` | yes | yes | yes | no |
+| `hinojs/schedule` | yes | yes | yes | no |
+| `hinojs/events` | yes | yes | yes | limit: in the request |
+| `hinojs/queue`, in memory | yes | yes | yes | no consumers |
+| `hinojs/queue/bullmq` | yes | yes | yes | no consumers |
+| `hinojs/outbox` | yes | loads | loads | no relay |
+| `hinojs/cache` | yes | yes | yes | not tried; memory is per instance |
+| `hinojs/lock` | yes | yes | yes | not tried; memory is per instance |
+| `hinojs/rate-limit` | yes | yes, in memory | yes, in memory | not tried; memory is per instance |
+| `hinojs/idempotency` | yes | yes, in memory | yes, in memory | not tried; memory is per instance |
+| `hinojs/storage`: memory and disk | yes | yes | yes | not tried |
+| `hinojs/storage/s3` | yes | loads | loads | not tried |
+| `hinojs/upload` and forms | yes | yes | yes | not tried |
+| `hinojs/openapi` | yes | yes | yes | not tried |
+| `hinojs/mcp` | yes | yes | yes | not tried |
+| `hinojs/client`, `hinojs/client/manifest` (HTTP) | yes | yes | yes | not tried |
+| `hinojs/auth`, `hinojs/auth/jwt` | yes | yes | yes | not tried |
+| `hinojs/better-auth`, `hinojs/brace-auth` | yes | loads | loads | not tried |
+| `hinojs/webhooks` | yes | yes | yes | not tried |
+| `hinojs/mail`, with `memoryMail()` | yes | yes | yes | not tried |
+| `hinojs/mail/smtp` | yes | loads | loads | not tried |
+| `hinojs/i18n` | yes | yes | yes | not tried |
+| `hinojs/drizzle`, on PGlite | yes | yes | yes | not tried |
+| `hinojs/drizzle/zod`, `hinojs/drizzle/factory` | yes | loads | loads | not tried |
+| `hinojs/braceml` | yes | limit: boot tried, no page | limit: boot tried, no page | not tried |
+| `hinojs/tasks`: `runCommand()` | yes | yes | yes | not tried |
+| `hinojs/otel`, without an SDK | yes | yes | yes | not tried |
+| `hinojs/vite` | yes | loads | loads | not tried |
+
+With Redis, the check used the BullMQ adapter and the Redis stores of `cache`, `lock` and
+`events` on Node, Bun and Deno.
+
+The examples on this page import `options` from the file of your app, a function that
+returns what `createApp()` takes.
+
+## Bun
+
+Bun runs the TypeScript as it is, standard decorators included.
+
+```ts no-check
+import { createApp } from 'hinojs'
+import { options } from './app.ts'
+
+const app = await createApp(options())
+// Bun closes a connection that is silent for 10 seconds. An EventLog stream says something every 15.
+const server = Bun.serve({ port: 3000, idleTimeout: 30, fetch: app.fetch })
+console.log(`listening on ${server.port}`)
+
+async function shutDown(signal: string) {
+  app.beginShutdown() // the readiness endpoint answers 503 from here on
+  const stopped = server.stop() // no new connections; the requests that run go on
+  await app.endStreams() // an open stream would hold the server
+  // A client that never finishes its request must not hold the process.
+  await Promise.race([stopped, new Promise((resolve) => setTimeout(resolve, 10_000))])
+  await app.close(signal)
+  console.log('closed')
+  process.exit(0)
+}
+process.once('SIGTERM', () => void shutDown('SIGTERM'))
+process.once('SIGINT', () => void shutDown('SIGINT'))
+```
+
+`Bun.serve` closes a connection that sends nothing for `idleTimeout` seconds, 10 by default,
+which cuts a slow handler or a quiet `@Sse()` stream. Set it above the longest silence, such as
+the 15 seconds between the heartbeats of an [`EventLog`](https://pavlovt.github.io/projects/hino/docs/streaming.md) stream. It is at most
+255, and 0 turns it off. For one request, a handler calls
+`(c.env as { timeout(r: Request, s: number): void }).timeout(c.req.raw, 0)`.
+
+A request that is not over 10 seconds after `SIGTERM`, here and on Deno, is cut.
+
+`clientAddress()` knows the other end of the connection, so `trustProxy` and the rate limit
+work as on Node.
+
+## Deno
+
+Deno runs the TypeScript as it is too. Name the files as they are (`./app.ts`). The server
+needs `--allow-net --allow-env --allow-read`:
+
+```ts
+import { createApp } from 'hinojs'
+import { options } from './app.ts'
+
+const app = await createApp(options())
+const server = Deno.serve({ port: 3000 }, app.fetch)
+
+async function shutDown(signal: string) {
+  app.beginShutdown() // the readiness endpoint answers 503 from here on
+  const stopped = server.shutdown() // no new connections; the requests that run go on
+  await app.endStreams() // an open stream would hold the server
+  // A client that never finishes its request must not hold the process.
+  await Promise.race([stopped, new Promise((resolve) => setTimeout(resolve, 10_000))])
+  await app.close(signal)
+  console.log('closed')
+  process.exit(0)
+}
+process.once('SIGTERM', () => void shutDown('SIGTERM'))
+process.once('SIGINT', () => void shutDown('SIGINT'))
+```
+
+The check installs the packages with npm into `node_modules`. `deno add` and `npm:`
+specifiers without a `package.json` are not tried.
+
+### Deno: the signal of an answered request
+
+`Deno.serve` aborts `request.signal` also when a request was answered well, and prints a
+warning that says so. The `signal` of a handler is that signal. So do not give it to work
+that goes on after the answer, or run Deno with `--unstable-no-legacy-abort`. A client that
+leaves aborts the signal, as on Node and Bun.
+
+## `listen()` on Bun and Deno
+
+`listen()` of `hinojs/node` runs on the Node compatibility of both. It does the
+[shutdown](https://pavlovt.github.io/projects/hino/docs/lifecycle/#serving-on-node) for you, and it is what WebSockets need. It needs
+`@hono/node-server`. A request that runs at `SIGTERM` is answered, and the process ends with
+code 0. HTTPS, HTTP/2, its timeouts and its speed are not tried there.
+
+```ts
+import { createApp } from 'hinojs'
+import { listen } from 'hinojs/node'
+import { options } from './app.js'
+
+const app = await createApp(options())
+await listen(app, { port: 3000 })
+console.log('listening on 3000')
+```
+
+On Deno the import is `./app.ts`.
+
+## AWS Lambda
+
+Hono 5 has its Lambda adapter in a package of its own, `@hono/aws-lambda`. Give its
+`handle()` the Hono instance of your app, `app.hono`. Lambda runs JavaScript: compile the
+TypeScript first. The check compiles each file with esbuild; a bundle is not tried.
+
+```ts
+import { handle } from '@hono/aws-lambda'
+import { type App, createApp } from 'hinojs'
+import { options } from './app.js'
+
+let booting: Promise<App> | undefined
+
+/** One app for each instance of the function, outside the handler. A boot that failed is tried again. */
+function boot(): Promise<App> {
+  booting ??= createApp({
+    ...options(),
+    serve: false, // no schedule, consumer or relay: the instance is frozen between invocations
+    trustProxy: 1, // the gateway or balancer adds the client's address to X-Forwarded-For
+  }).catch((error: unknown) => {
+    booting = undefined
+    throw error
+  })
+  return booting
+}
+
+// Boots while Lambda starts the instance. When that fails, the first invocation boots again.
+await boot().catch((error: unknown) => console.error('The app did not boot', error))
+
+// Without a registered extension Lambda gives no time to shut down, so no hook can be counted on.
+process.once('SIGTERM', () => {
+  void booting?.then((app) => app.close('SIGTERM')).finally(() => process.exit(0))
+})
+
+export const handler = async (event: Parameters<ReturnType<typeof handle>>[0], context?: any) =>
+  handle((await boot()).hono)(event, context)
+```
+
+Tried with events of an HTTP API (payload 2.0), a function URL and an Application Load
+Balancer with and without multi-value headers, and in Lambda's runtime interface emulator.
+Not tried on AWS, and not with a REST API (payload 1.0) or VPC Lattice.
+
+- **Cookies.** A balancer without multi-value headers takes one value for each header name,
+  so of two `Set-Cookie` headers one arrives. Turn multi-value headers on.
+- **The client's address.** It comes from `X-Forwarded-For`, so keep `trustProxy`. With
+  CloudFront in front it is `trustProxy: 2`, which is not tried. Then refuse who comes past
+  CloudFront, straight to the gateway, the function URL or the balancer: such a caller can write
+  the address that the app reads.
+- **Sizes.** Lambda takes [6 MB for a request and 6 MB for a response](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html),
+  and a balancer in front of it [1 MB each](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html).
+  Binary data travels in base64, a third larger. Send large files to [storage](https://pavlovt.github.io/projects/hino/docs/storage.md), and
+  not through the function.
+- **Streams.** `handle()` collects the answer and sends it whole. An `@Sse()` stream that
+  does not end holds the invocation until its timeout (not tried). The adapter's
+  `streamHandle()` is not tried.
+- **Shutdown.** AWS gives a function without a registered extension
+  [0 ms to shut down](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html),
+  so do not count on `onApplicationShutdown`. A function with an extension was not tried.
+- **Work after the answer** stops when the instance is frozen. Await it before you answer.
+  `callbackWaitsForEmptyEventLoop` is about handlers with a callback, and this one is
+  `async` (AWS's documentation, not tried).
+
+## Azure Functions
+
+The Node model v4 takes one function for every path. This is the whole adapter:
+
+```ts
+import { type Cookie, app as functions, type HttpRequest, type HttpResponseInit } from '@azure/functions'
+import { type App, createApp } from 'hinojs'
+import { options } from './app.js'
+
+let booting: Promise<App> | undefined
+
+/** One app for each instance, made by its first request. A boot that failed is tried again. */
+function boot(): Promise<App> {
+  booting ??= createApp({ ...options(), serve: false, trustProxy: 1 }).catch((error: unknown) => {
+    booting = undefined
+    throw error
+  })
+  return booting
+}
+
+/** The value as it was: Hono has encoded it, and the host encodes it once more. */
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+/** `Set-Cookie` lines as Azure's cookies: in `headers` it keeps only one of them. */
+function cookiesOf(headers: Headers): Cookie[] {
+  return headers.getSetCookie().map((line) => {
+    const [pair = '', ...attributes] = line.split(';')
+    const cookie: Cookie = {
+      name: pair.slice(0, pair.indexOf('=')),
+      value: decoded(pair.slice(pair.indexOf('=') + 1)),
+    }
+    for (const attribute of attributes) {
+      const [key = '', value = ''] = attribute.trim().split('=')
+      const name = key.toLowerCase()
+      if (name === 'path') cookie.path = value
+      else if (name === 'domain') cookie.domain = value
+      else if (name === 'max-age') cookie.maxAge = Number(value)
+      else if (name === 'expires') cookie.expires = new Date(value)
+      else if (name === 'samesite') cookie.sameSite = value as Cookie['sameSite']
+      else if (name === 'secure') cookie.secure = true
+      else if (name === 'httponly') cookie.httpOnly = true
+    }
+    return cookie
+  })
+}
+
+export async function hino(request: HttpRequest): Promise<HttpResponseInit> {
+  const { method, url } = request
+  const body = method === 'GET' || method === 'HEAD' ? null : request.body
+  const init = { method, headers: [...request.headers], body, duplex: 'half' }
+  const response = await (await boot()).fetch(new Request(url, init as RequestInit))
+  const headers = new Headers(response.headers)
+  headers.delete('set-cookie')
+  return {
+    status: response.status,
+    headers: [...headers],
+    cookies: cookiesOf(response.headers),
+    body: response.body as HttpResponseInit['body'],
+  }
+}
+
+functions.http('hino', {
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  authLevel: 'anonymous', // the app's guards decide
+  route: '{*path}',
+  handler: hino,
+})
+
+functions.hook.appTerminate(async () => {
+  await (await booting)?.close()
+})
+```
+
+The routes are under `/api` unless `host.json` says
+`{ "extensions": { "http": { "routePrefix": "" } } }`.
+
+Tried: the function `hino` with requests made by `@azure/functions` 4.17.1, on Node. Not
+tried: an Azure host, so neither the registration, the hook, how the host writes the cookies,
+the address in `X-Forwarded-For`, nor HTTP streaming. Without streaming the answer is
+collected and sent whole.
+
+## What does not fit Lambda and Azure Functions
+
+An instance runs when a request arrives, and there may be none, one or many of them. With
+`serve: false` the app starts nothing of its own.
+
+| Not there | Use instead |
+|---|---|
+| `@Cron()`, `@Interval()` | a schedule of the platform (EventBridge Scheduler, a timer trigger) that calls a function which runs the work with [`runTask()`](https://pavlovt.github.io/projects/hino/docs/tasks.md) |
+| consumers of `hinojs/queue` | a queue of the platform with a function of its own (SQS, Service Bus), or a worker in a container that consumes BullMQ |
+| the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) relay | the relay in a worker in a container, on the same database |
+| [WebSockets](https://pavlovt.github.io/projects/hino/docs/websockets.md) | a service that holds the connections (API Gateway WebSockets, Web PubSub), or a container |
+| stores in memory: cache, locks, rate limit, idempotency, events | the Redis stores, or a limit of the gateway |
+
+**A job or a mail that is added is lost without a sign.** With `queues()` in memory, `add()`
+resolves and nothing runs the job, and a mail goes through the queue, so `send()` resolves and no
+mail is sent. Use the BullMQ adapter, with a worker elsewhere that consumes and sends.
+
+None of the replacements is tried. A container is the other way: see
+[Deployment](https://pavlovt.github.io/projects/hino/docs/deployment.md).
+
+---
+
+# Cloudflare Workers
+
+URL: https://pavlovt.github.io/projects/hino/docs/cloudflare.md
+
+A Hino app runs on Cloudflare Workers with `hinojs/cloudflare`. The controllers, guards and
+services stay as on Node. What changes is who runs them: no process of yours waits for requests.
+Cloudflare calls your Worker for a request, a Cron Trigger or a batch of queue messages, and
+ends it when it likes.
+
+Everything here ran on `workerd`, Cloudflare's own runtime, on a developer's machine. **Nothing
+was deployed to a real account.**
+
+A small app with a queue, a Cron Trigger, a socket and Durable Objects is in
+[examples/cloudflare](https://pavlovt.github.io/projects/hino/examples/cloudflare.md).
+
+## The smallest app
+
+```ts
+// src/main.ts
+import { Controller, Get } from 'hinojs'
+import { createWorker } from 'hinojs/cloudflare'
+
+@Controller('hello')
+class HelloController {
+  @Get()
+  hello() {
+    return { hello: 'world' }
+  }
+}
+
+export default createWorker({ controllers: [HelloController] })
+```
+
+`createWorker()` takes what `createApp()` takes, or a function that returns it and gets `env`.
+Give a function when something needs `env`, a connection, a timer or a random value: outside of
+a request Cloudflare allows none of them.
+
+```jsonc
+// wrangler.jsonc
+{
+  "name": "hello",
+  "main": "src/main.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+}
+```
+
+The flag `nodejs_compat` is required. The date must be 2026-11-17 or later, or add the flag
+`enable_request_signal`, so that `input.signal` aborts when the client leaves. `observability` keeps
+the logs. Without it Cloudflare stores none, and Hino's warnings, failed jobs and boot errors are
+seen only while `npx wrangler tail` runs.
+
+```sh
+npm install hinojs hono
+npm install --save-dev wrangler
+npx wrangler dev        # http://127.0.0.1:8787/hello, on your machine, no account
+npx wrangler login
+npx wrangler deploy
+```
+
+`wrangler deploy` puts the app on a public `workers.dev` address at once.
+
+**Decorators.** `wrangler` bundles with esbuild, which compiles standard decorators. You need no
+`tsconfig.json` for it, and no plugin. Do not set `experimentalDecorators`.
+
+## Bindings and configuration
+
+Secrets, variables and services come with `env`. `inject(Bindings)` gives it to a service.
+Plain values go into `vars` of `wrangler.jsonc`, which is in git. A secret never does: set it with
+`npx wrangler secret put NAME`, and for `wrangler dev` write it into `.dev.vars`, which belongs in
+`.gitignore`.
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Bindings } from 'hinojs/cloudflare'
+
+@Injectable()
+export class Greeter {
+  private env = inject(Bindings)
+
+  greet() {
+    return this.env.GREETING
+  }
+}
+```
+
+`npx wrangler types` writes the types of `env` from the configuration. To check them with `tsc`,
+install `@types/node` and take the settings of the example's
+[tsconfig.json](https://pavlovt.github.io/projects/hino/examples/cloudflare/tsconfig.json). Text variables and secrets are in `process.env` too, so
+`createConfig()` reads them as on Node (compatibility date 2025-04-01 or later). A test that
+makes the app without `createWorker()` gives its own: `{ provide: Bindings, useValue: { ... } }`.
+
+## What "on demand" means
+
+The app is made with the first request of an isolate, not at the start of a process. Requests
+that come meanwhile wait for it. When the boot fails, they fail with its error, and the next
+request tries again. An isolate ends without a word. So:
+
+- No `listen()` and no timers that keep running. `@Interval()`, `@Timeout()` and consumers in
+  memory have nothing that would run them.
+- No shutdown: `onApplicationShutdown()` is never called. `onRequestEnd()` is.
+- Nothing in memory is shared. Each isolate has its own, and comes and goes.
+- One request may not use a connection, stream or body that another one opened. A singleton must
+  not keep one. Open it in a provider with `scope: Scope.REQUEST` and close it in
+  `onRequestEnd()`, or use a binding. Hino logs a hint when it sees this error.
+- What goes on after an answer, such as an event listener that nobody awaited, is given to
+  `waitUntil`. Cloudflare allows 30 seconds for it after the answer.
+- The health endpoint is open to the internet, and no orchestrator asks for it. Its result is kept
+  for one second in each isolate. Leave `health` out when nobody uses it, or put a rate limiting
+  rule in front.
+
+Hino refuses at boot what it can see would silently never happen:
+
+| Refused | Instead |
+|---|---|
+| `createWorker({ hono })` with the object form | `createWorker(() => ({ hono: new Hono() }))` |
+| `@Interval()`, `@Timeout()` | `@Cron()` |
+| a `@Cron()` that Cloudflare cannot run as Node does | see [Schedules](https://pavlovt.github.io/projects/hino/docs/cloudflare/#schedules) |
+| `events({ transport })` | leave `transport` out |
+| `@Socket()` without `socketObjects` | see [WebSockets](https://pavlovt.github.io/projects/hino/docs/cloudflare/#websockets) |
+| `sockets({ transport })` | leave `transport` out |
+| `@Consume()` with a queue adapter that needs a process (memory, BullMQ) | `cloudflareQueues()` |
+| `locks()` without a `store` | `durableStores(env.HINO).locks` |
+| `@Idempotent()` routes without a `store` | `durableStores(env.HINO).idempotency` |
+
+It warns, and goes on, about what works worse than it looks:
+
+- `rateLimit()` without a `store`: each isolate counts alone, so the limit protects nothing.
+- `cache()` without a `store`: each isolate keeps its own entries, and a delete in one does not
+  reach the others. Give it `durableStores(env.HINO).cache`.
+- A `@Cron()` job with `lock` and no `schedule({ lock })`.
+- A plugin of your own with `start` and no `startOnDemand`: its `start` is not called.
+- A provider with `onApplicationShutdown()`: it is not called. The warning names the classes.
+
+## Every module
+
+| Module | On Workers |
+|---|---|
+| `hinojs`: routes, DI, validation, guards, body limit, errors, `@Sse()`, config, the health endpoint | works, without shutdown hooks |
+| `hinojs/upload` and forms | works |
+| `hinojs/openapi` | works |
+| `hinojs/webhooks` | works; `once` with `durableStores(env.HINO).idempotency` |
+| `hinojs/events` | works in one isolate; no `transport` |
+| `hinojs/cloudflare`, `hinojs/cloudflare/objects` | this page |
+| `hinojs/schedule` | works with Cron Triggers: `@Cron()` only |
+| `hinojs/queue` | works with `cloudflareQueues()` |
+| `hinojs/queue/bullmq` | does not: its consumers need a process |
+| `hinojs/ws` | works with `socketObjects`, see [WebSockets](https://pavlovt.github.io/projects/hino/docs/cloudflare/#websockets) |
+| `hinojs/outbox` | works with a `@Cron()` job that calls `flush()` |
+| `hinojs/cache`, `hinojs/lock`, `hinojs/rate-limit`, `hinojs/idempotency` | work with `durableStores()`, see [Shared state](https://pavlovt.github.io/projects/hino/docs/cloudflare/#shared-state) |
+| Redis stores with your own `ioredis` client | make the client for each request; `durableStores()` is simpler |
+| `hinojs/drizzle` | works on PostgreSQL through Hyperdrive; on D1 use Drizzle itself, see [Database](https://pavlovt.github.io/projects/hino/docs/cloudflare/#database) |
+| `hinojs/drizzle/zod` | works |
+| `hinojs/drizzle/factory` | works, tried on D1 |
+| `hinojs/auth` | works: a guard with a bearer token or a session cookie |
+| `hinojs/auth/jwt` | works, with a `secret` or `jwks` |
+| `hinojs/better-auth` | works, with its Drizzle adapter: sign-up, sign-in, sessions, sign-out |
+| `hinojs/brace-auth` | works on PostgreSQL through Hyperdrive. Not on D1: it needs transactions, which D1 refuses |
+| `hinojs/storage` | works with `r2Storage()` or `hinojs/storage/s3`; disk does not; memory is per isolate |
+| `hinojs/mail` | works with `queues()` and `cloudflareQueues()`, `max_retries` 7 |
+| `hinojs/mail/smtp` | works, one pool for each invocation; tried without TLS only |
+| `hinojs/mcp` | works: a tool called over HTTP |
+| `hinojs/i18n` | works |
+| `hinojs/otel` | works with an SDK of your own, see [Traces](https://pavlovt.github.io/projects/hino/docs/cloudflare/#traces) |
+| `hinojs/client`, `hinojs/client/manifest` | work: to call a Worker, and inside one |
+| `hinojs/braceml` | does not: it compiles views to code at run time, which Workers forbid |
+| `hinojs/node`: `listen()` | does not |
+| `hinojs/tasks`: `runCommand()` | does not: a command is a process. Run it with Node |
+| `hinojs/testing` | for your tests on Node |
+| `hinojs/vite` | not needed: `wrangler` compiles the decorators |
+
+## Traces
+
+`otel()` uses the OpenTelemetry API, so the app brings the SDK. The exporter for OTLP over HTTP
+(`@opentelemetry/exporter-trace-otlp-http`) works. A Worker may end what is still being sent when
+it has answered, and then the span is lost, so give each export to `waitUntil`:
+
+```sh
+npm install @opentelemetry/api @opentelemetry/context-async-hooks @opentelemetry/exporter-trace-otlp-http @opentelemetry/sdk-trace
+```
+
+```ts
+import { context, trace } from '@opentelemetry/api'
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
+import { SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+import { waitUntil } from 'cloudflare:workers'
+import { createWorker } from 'hinojs/cloudflare'
+import { otel } from 'hinojs/otel'
+
+class KeptSpans extends SimpleSpanProcessor {
+  override onEnd(span: Parameters<SimpleSpanProcessor['onEnd']>[0]) {
+    super.onEnd(span)
+    waitUntil(this.forceFlush())
+  }
+}
+
+export default createWorker(() => {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+  const exporter = new OTLPTraceExporter({ url: 'https://collector.example.com/v1/traces' })
+  trace.setGlobalTracerProvider(new TracerProvider({ spanProcessors: [new KeptSpans({ exporter })] }))
+  return { plugins: [otel()] }
+})
+```
+
+This sends each span by itself. A batch would wait in memory for a timer that a Worker may never
+run. The clock of a Worker moves only when it waits for something, so a span with no I/O in it
+lasts 0 ms.
+
+## Shared state
+
+Isolates share no memory, so what must be shared lives in Durable Objects. `durableStores()`
+gives a store for each plugin, and `HinoStore` is the class behind them.
+
+```ts
+import { createWorker, durableStores } from 'hinojs/cloudflare'
+import { cache } from 'hinojs/cache'
+import { idempotency } from 'hinojs/idempotency'
+import { locks } from 'hinojs/lock'
+import { rateLimit } from 'hinojs/rate-limit'
+import { schedule } from 'hinojs/schedule'
+
+export { HinoStore } from 'hinojs/cloudflare/objects'
+
+export default createWorker((env) => {
+  const stores = durableStores(env.HINO)
+  return {
+    plugins: [
+      locks({ store: stores.locks }),
+      rateLimit({ limit: 100, window: 60_000, store: stores.rateLimit }),
+      // `CurrentUser` is your app's own key for the signed-in user.
+      idempotency({ store: stores.idempotency, caller: (c) => CurrentUser.find(c)?.id }),
+      cache({ store: stores.cache }),
+      schedule({ lock: stores.schedule }),
+    ],
+  }
+})
+```
+
+Add the binding and the class to `wrangler.jsonc`:
+
+```jsonc
+"durable_objects": { "bindings": [{ "name": "HINO", "class_name": "HinoStore" }] },
+"exports": { "HinoStore": { "type": "durable-object", "storage": "sqlite" } }
+```
+
+A Worker that has a `migrations` list already adds
+`{ "tag": "hino", "new_sqlite_classes": ["HinoStore"] }` to it, in the place of `exports`.
+
+- `stores.locks` is also the `ids` of `cloudflareQueues()`, and `stores.idempotency` the `once`
+  of `webhookSignature()`.
+- `stores.schedule` is needed only when two Workers have the same Cron Triggers, and then only for
+  jobs with `lock`.
+- Each lock, rate-limit client, idempotency key, cache key and cache tag has an object of its own.
+  One object answers some hundreds of requests a second (Cloudflare's soft limit is 1,000). A
+  limit that all clients share, or a tag that every request reads, is held up by that.
+- A cache entry lives 30 days at most. One above about 8 MB is not kept: `set` leaves the key empty.
+- Every operation is a request to an object, and most write a row: see
+  [What costs money](https://pavlovt.github.io/projects/hino/docs/cloudflare/#what-costs-money). A rate limit stops writing when a client is over it.
+- `durableStores(env.HINO, { prefix: 'app:' })` keeps two apps that share a binding apart.
+
+## Schedules
+
+`@Cron()` runs from [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+Write each expression in `wrangler.jsonc` too. **A job whose expression is not there never runs, and
+nothing tells you:** Hino cannot see the configuration, so compare the two in a test, as below. A
+change takes up to 15 minutes to arrive. To remove all triggers write `"crons": []`; without the
+key the old ones stay.
+
+```jsonc
+"triggers": { "crons": ["0 3 * * mon-fri"] }
+```
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Cron } from 'hinojs/schedule'
+
+@Injectable()
+export class Reports {
+  private builder = inject(ReportBuilder)
+
+  @Cron('0 3 * * mon-fri')
+  nightly() {
+    return this.builder.build()
+  }
+}
+```
+
+`schedule()` goes into `plugins`, as on Node. The Worker does not need `croner`: Cloudflare is the clock.
+
+Compare the two in a test with `cronTriggers(app)`, so that they cannot drift:
+
+```ts
+import { cronTriggers } from 'hinojs/cloudflare'
+
+const app = await createApp({ ...options, serve: false })
+expect(wranglerConfig.triggers.crons.toSorted()).toEqual(cronTriggers(app))
+```
+
+Locally, `curl "http://127.0.0.1:8787/cdn-cgi/local/scheduled?cron=0+3+*+*+mon-fri"` calls the
+job. It does not ring by itself.
+
+Differences from Node:
+
+- **UTC only.** A time zone other than UTC is refused. Write the time in UTC, or run each hour and
+  look at the local time.
+- **Weekday names only.** Cloudflare counts 1 as Sunday and Node counts 1 as Monday, so write
+  `mon-fri`, not `1-5`. A week begins on `sun`: write `sun,mon-sat`.
+- Five fields, no seconds. Not a day of the month and a weekday in one expression.
+- A run has 15 minutes. Its CPU time is 30 seconds by default for intervals under an hour
+  (`limits.cpu_ms` raises it to 5 minutes) and 15 minutes for longer ones. On the free plan it is 10 ms.
+- A job that failed is not run again before its next time, as on Node.
+- `lock: true` is not needed for one Worker: Cloudflare calls it once for each time. When two Workers
+  have the same triggers, keep it and give `schedule({ lock: stores.schedule })`. `'exclusive'` needs
+  `locks()` too.
+
+## Queues
+
+`cloudflareQueues()` is an adapter for [Cloudflare Queues](https://developers.cloudflare.com/queues/).
+The keys are the names of `createQueue()`.
+
+```ts
+import { createWorker, cloudflareQueues, durableStores } from 'hinojs/cloudflare'
+import { queues } from 'hinojs/queue'
+
+export { HinoStore } from 'hinojs/cloudflare/objects'
+
+export default createWorker((env) => ({
+  providers: [EmailConsumer],
+  plugins: [
+    queues({
+      adapter: cloudflareQueues(
+        { emails: env.EMAILS, 'hinojs.mail': env.EMAILS },
+        { ids: durableStores(env.HINO).locks, maxRetries: 7, failed: env.FAILED },
+      ),
+    }),
+  ],
+}))
+```
+
+```jsonc
+"queues": {
+  "producers": [
+    { "binding": "EMAILS", "queue": "emails" },
+    { "binding": "FAILED", "queue": "emails-failed" }
+  ],
+  "consumers": [
+    { "queue": "emails", "max_retries": 7, "dead_letter_queue": "emails-dead" }
+  ]
+}
+```
+
+Create the queues before the first deploy: `npx wrangler queues create emails`,
+and the same for `emails-failed` and `emails-dead`.
+
+- **Attempts.** `max_retries` of the consumer and `maxRetries` of the adapter are the same
+  number, 3 by default. A job may have one attempt more. More is refused at `add`, or at boot for
+  a consumer's defaults. Mail needs 7, for it has 8 attempts.
+- **`ids`.** Cloudflare has no job ids, so two jobs with one `id` are two jobs. Give a lock store
+  that all isolates share, or `false` when a job that is added twice may run twice. The outbox and
+  the mailer add jobs with an id.
+- **`idTtl`.** How long an id stays taken when Hino is not told how its job ended. Default 4 days,
+  in milliseconds. Set it to the queue's retention: 24 hours on the free plan, up to 14 days on the
+  paid one.
+- **`failed`.** A queue for jobs that failed for the last time, as `{ job, error }`. Without it
+  they are only in the log and in `JobFailed`.
+- **Delays** are whole seconds, rounded up, 24 hours at most. A longer one is refused: keep the
+  time in a table and look for it in a `@Cron()` job.
+- **Size:** 128 KB for a job.
+- **A batch has 14 minutes.** A job that still runs then is cut off and comes again, also with one
+  attempt. Those that had no time to begin come again too. Each uses one of `max_retries`.
+- **At least once.** A job may be delivered twice. Make it safe to run twice.
+- **Cloudflare drops messages** after their last delivery, also while the Worker cannot start.
+  Give each queue a `dead_letter_queue`: it is the only trace of such a job. That queue and the
+  `failed` one lose their messages too, after 4 days (24 hours on the free plan) when nothing
+  consumes them. So consume them, or look at them in time.
+- `concurrency` of `@Consume()` counts within one batch. Cloudflare may run several batches at
+  once: `max_concurrency` of the consumer limits them.
+
+A Worker that also consumes its `failed` queue gets messages that no `createQueue()` sent. Handle
+them before `worker.queue`:
+
+```ts
+const worker = createWorker((env) => ({ plugins: [queues({ adapter: makeAdapter(env) })] }))
+
+export default {
+  ...worker,
+  queue(batch, env, ctx) {
+    if (batch.queue !== 'emails-failed') return worker.queue(batch, env, ctx)
+    for (const message of batch.messages) console.error('A job failed for good', message.body)
+    return Promise.resolve()
+  },
+} satisfies typeof worker
+```
+
+`socketObject()` takes `worker` itself, not the wrapper.
+
+## Outbox
+
+`outbox()` writes its message in the transaction of your data. Nothing waits to send it, so a
+`@Cron()` job does:
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Outbox } from 'hinojs/outbox'
+import { Cron } from 'hinojs/schedule'
+
+@Injectable()
+export class SendOutbox {
+  private outbox = inject(Outbox)
+
+  @Cron('* * * * *')
+  run() {
+    return this.outbox.flush()
+  }
+}
+```
+
+A message waits up to a minute. See [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md).
+
+## Database
+
+**PostgreSQL** goes through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/), with
+`defineDatabase()` as on Node:
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Bindings } from 'hinojs/cloudflare'
+import { defineDatabase } from 'hinojs/drizzle'
+import { drizzle } from 'drizzle-orm/node-postgres'
+
+export const { Database } = defineDatabase(relations, () =>
+  drizzle(inject(Bindings).HYPERDRIVE.connectionString, { relations }),
+)
+
+@Injectable()
+export class Users {
+  private db = inject(Database).db // may be kept, as on Node
+
+  all() {
+    return this.db.select().from(users)
+  }
+}
+```
+
+```jsonc
+"hyperdrive": [
+  { "binding": "HYPERDRIVE", "id": "<from the create command>",
+    "localConnectionString": "postgres://user:password@localhost:5432/app" }
+]
+```
+
+`connect` runs again for each request, Cron Trigger and batch of messages, so the handle belongs
+to it. A prepared statement may not be kept. Outside of a request the database is refused. Run
+migrations with `drizzle-kit` from your machine, against the database itself.
+
+> **Warning: turn Hyperdrive's query cache off.**
+> By default Hyperdrive answers a `select` from its cache for 60 seconds, and for 15 more while it
+> asks anew. A write does not purge it. So reads after writes are old, optimistic locking
+> (`{ version }`) fails again and again, and a revoked session or a removed role stays valid for
+> more than a minute. Make the configuration with `--caching-disabled`:
+>
+> ```sh
+> npx wrangler hyperdrive create app --connection-string="postgres://..." --caching-disabled
+> ```
+>
+> There is no documented way to keep single queries out of the cache, and SQL comments do not do
+> it. For reads that may be old, add a second binding with the cache and a second
+> `defineDatabase()`.
+
+**D1** is SQLite. `hinojs/drizzle` is for PostgreSQL, so use Drizzle itself. The binding is no
+connection, and a singleton may keep it. D1 has `batch()` and no transactions.
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Bindings } from 'hinojs/cloudflare'
+import { drizzle } from 'drizzle-orm/d1'
+
+@Injectable()
+export class Notes {
+  private db = drizzle(inject(Bindings).DB)
+
+  all() {
+    return this.db.select().from(notes)
+  }
+}
+```
+
+## Files
+
+`r2Storage()` keeps files in an R2 bucket through its binding, without keys:
+
+```ts
+import { createWorker, r2Storage } from 'hinojs/cloudflare'
+import { storage } from 'hinojs/storage'
+
+export default createWorker((env) => ({
+  plugins: [storage({ adapter: r2Storage(env.FILES) })],
+}))
+```
+
+```jsonc
+"r2_buckets": [{ "binding": "FILES", "bucket_name": "files" }]
+```
+
+A large stream is sent as a multipart upload, part by part, with three retries. A binding cannot
+sign a URL, so `signDownload` and `signUpload` throw. For signed URLs use `s3Storage` with R2's S3
+address and keys, set as secrets with `npx wrangler secret put`. Both can use one bucket.
+`s3Storage` needs a package: `npm install aws4fetch`.
+
+```ts
+import { createWorker } from 'hinojs/cloudflare'
+import { storage } from 'hinojs/storage'
+import { s3Storage } from 'hinojs/storage/s3'
+
+export default createWorker((env) => ({
+  plugins: [
+    storage({
+      adapter: s3Storage({
+        url: 'https://<account>.r2.cloudflarestorage.com/files',
+        region: 'auto',
+        accessKeyId: env.R2_KEY_ID,
+        secretAccessKey: env.R2_SECRET,
+      }),
+    }),
+  ],
+}))
+```
+
+## WebSockets
+
+`@Socket()` routes run in a Durable Object, one for all sockets of the app:
+
+```ts
+import { createWorker } from 'hinojs/cloudflare'
+import { socketObject } from 'hinojs/cloudflare/objects'
+import { sockets } from 'hinojs/ws'
+
+const worker = createWorker((env) => ({
+  controllers: [ChatController],
+  plugins: [sockets()],
+  socketObjects: env.SOCKETS,
+}))
+
+export default worker
+export class HinoSockets extends socketObject(worker) {}
+```
+
+```jsonc
+"durable_objects": { "bindings": [{ "name": "SOCKETS", "class_name": "HinoSockets" }] },
+"exports": { "HinoSockets": { "type": "durable-object", "storage": "sqlite" } }
+```
+
+With `HinoStore` too, both bindings are in one list and both classes in one `exports`:
+
+```jsonc
+// wrangler.jsonc
+{
+  "name": "chat",
+  "main": "src/main.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      { "name": "HINO", "class_name": "HinoStore" },
+      { "name": "SOCKETS", "class_name": "HinoSockets" }
+    ]
+  },
+  "exports": {
+    "HinoStore": { "type": "durable-object", "storage": "sqlite" },
+    "HinoSockets": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "observability": { "enabled": true }
+}
+```
+
+The Worker hands each handshake for a `@Socket()` route to the object. Middleware, guards and
+validation run there, and `Sockets` reaches it from a request, a `@Cron()` job and a `@Consume()`
+method. The jobs themselves run in the Worker.
+
+Differences from Node:
+
+- The object makes the app a second time. A singleton there is not the one of the HTTP routes.
+- One object holds all sockets, so this is for one app's sockets, not for millions.
+  `socketObject(worker, { maxSockets })` limits them, 2000 by default. One more gets 503. An object
+  has 128 MB; an idle socket takes 10 to 20 KB, besides what your method keeps.
+- No ping frames: an object cannot send one. A connection on which nothing moved gets the text
+  `{}` about every half minute, so that Cloudflare does not close it as idle. Hino's client ignores
+  it. A client of your own must ignore a message without an `event`.
+- A client that vanished, without closing, counts until Cloudflare notices or `maxAge` comes, also
+  against `maxPerCaller`.
+- A list of `origins`, or the default, is checked before the object is asked, so a foreign origin
+  costs no request to it. A function is not, and neither is a guard: put a
+  [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) in front. That needs a
+  [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) in a zone
+  of yours. Then also set `"workers_dev": false` and `"preview_urls": false`, or the `workers.dev`
+  address goes around the rule.
+- The object keeps one database pool for all its handlers. Use a driver that closes idle
+  connections; `pg` does after 10 seconds.
+- No `transport`: all sockets are in one place.
+- No hibernation. A socket method keeps state and handlers in memory, which a hibernating object
+  would lose. So the object stays in memory, and is paid for, while one socket is open.
+- A deployment ends all sockets without a close frame and without `onClose`. The client sees 1006;
+  Hino's client connects again.
+
+An object that is always open uses about 336,000 GB-s a month. The paid plan includes 400,000, so
+one app with sockets fits it. More objects of yours that stay awake add to the bill.
+
+## What costs money
+
+Figures from Cloudflare's price pages, read on 2026-12-26. They change: look at the pages.
+
+| Service | Paid plan includes (per month), then | Free plan | Price page |
+|---|---|---|---|
+| Workers | $5 minimum. 10 million requests, then $0.30 per million. 30 million CPU ms, then $0.02 per million | 100,000 requests a day, 10 ms CPU each | [Workers](https://developers.cloudflare.com/workers/platform/pricing/) |
+| Durable Objects | 1 million requests, then $0.15 per million. 400,000 GB-s, then $12.50 per million. 50 million rows written, then $1 per million. 5 GB stored, then $0.20 per GB-month | 100,000 requests, 13,000 GB-s and 100,000 rows written a day | [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| Queues | 1 million operations, then $0.40 per million. A message is 3 (write, read, delete), per 64 KB | 10,000 operations a day, 24 hours of retention | [Queues](https://developers.cloudflare.com/queues/platform/pricing/) |
+| Hyperdrive | included, no query limit | 100,000 queries a day | [Hyperdrive](https://developers.cloudflare.com/hyperdrive/platform/pricing/) |
+| D1 | 25 billion rows read, then $0.001 per million. 50 million rows written, then $1 per million. 5 GB, then $0.75 per GB-month | 5 million rows read and 100,000 written a day | [D1](https://developers.cloudflare.com/d1/platform/pricing/) |
+| R2 | 10 GB-month free, then $0.015 per GB-month ($0.0185 from 2027-01-01 for new subscriptions, and from 2027-03-15 for older ones). 1 million class A operations, then $4.50 per million. 10 million class B, then $0.36 per million. No egress fee | the same free amounts | [R2](https://developers.cloudflare.com/r2/pricing/) |
+
+For a lock: a request to take it and one to give it back, and each writes a row. A rate-limit check
+is one request and one row. The first use of a name (a client, a lock, a key) writes one row more,
+for the alarm that removes it, and the alarm is a request. A socket message that comes in costs a
+twentieth of a request; one that goes out is free.
+
+**An attack costs money.** `rateLimit()` protects your app and not your bill: a refused request is
+still a request to the Worker and one to an object, and each new address makes a new object. Put a
+rate limiting rule of Cloudflare in front (it needs your own domain), and set a
+[spending limit](https://developers.cloudflare.com/workers/platform/spend-management/). That limit
+covers requests and CPU time of Workers, not Durable Objects, R2 or other products.
+
+The free plan has 10 ms of CPU for a request. Making the app is CPU time too, and it was not
+measured. The example Worker bundles to 1,193 KiB (233 KiB gzipped), the smallest app above to
+214 KiB (58 KiB).
+
+## Not tried
+
+No part was deployed to a real account. The tests run on `workerd` with local Durable Objects,
+queues, D1 and R2, and with a local PostgreSQL in the place of Hyperdrive, so no query cache, no
+limits and no prices were seen. Cold start time was not measured.
 
 ---
 
@@ -12733,7 +14334,7 @@ difference disappears.
 | `@Sse()` | nothing on other routes; on its own route, one abort controller and the stream |
 | App-level `middleware` | Hono's middleware dispatch for every route |
 | `accessLog` | one middleware for every request, and the log line |
-| `bodyLimit`, `@BodyLimit()` | one look at `Content-Length`, on the routes that take a body. A body without one is counted while it is read, which costs a stream around it and about half of the requests per second of a route that does nothing else. Over HTTP/1 a request without a body costs nothing. `false` removes both |
+| `bodyLimit`, `@BodyLimit()` | one look at `Content-Length`, on the routes that take a body. A body without one is counted while it is read. On Node this is done where the server receives it, and costs little. On other runtimes, and for a request made in-process, it costs a stream around the body and about half of the requests per second of a route that does nothing else. Over HTTP/1 a request without a body costs nothing. `false` removes both |
 | [`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) | one middleware for every request, and the span and the measurement of the SDK; without the plugin nothing |
 | Header or media-type versioning | reading the version once for each handler of the routes that share the path |
 
@@ -12743,7 +14344,100 @@ difference disappears.
 
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
-Nothing is published to npm yet; the versions below mark the state of the repository.
+On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.48.0
+
+Hino on Cloudflare Workers: the [guide](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) has a table of every module. It was tried on
+`workerd`, Cloudflare's runtime, on a developer's machine, and not on a real account. Nothing has to be
+changed in an application on Node.
+
+Added:
+
+- `hinojs/cloudflare`: `createWorker()` makes a Worker from what `createApp()` takes, and `inject(Bindings)` gives
+  a service its `env`. What Cloudflare would silently never run stops the boot, with a message that says what
+  to use.
+- `durableStores()` keeps locks, rate limits, idempotency keys, webhook deliveries and the cache in Durable
+  Objects. `HinoStore` in `hinojs/cloudflare/objects` is their class.
+- `@Cron()` through Cron Triggers, and `cronTriggers(app)` to compare them with the configuration in a test.
+- `cloudflareQueues()`, a queue adapter for Cloudflare Queues, for mail too.
+- `@Socket()` in one Durable Object: `socketObjects` of `createWorker()` and `socketObject()` of
+  `hinojs/cloudflare/objects`. `Sockets` reaches them from requests, cron jobs and queue consumers.
+- `defineDatabase()` works through Hyperdrive, with one connection for each request.
+- `r2Storage()` keeps files in R2 through its binding, without keys.
+- For plugins: `Plugin.startOnDemand`, `app.onDemand` and `QueueAdapter.receive`.
+
+Changed:
+
+- `s3Storage` takes a buffer of 64 KiB for an upload and lets it grow to 8 MiB. It took 8 MiB for each.
+- Whoever bundles an app that calls `memoryDatabase()` needs PGlite installed where it runs: bundlers do not
+  follow that import any more.
+- Without `croner`, `@Cron()` stops the boot with a message that says what to install.
+
+Fixed:
+
+- `rateLimit()` with a `key` and guards: with several requests waiting, one could end another's wait for a turn.
+- A cache or rate-limit store that was away stayed away for this instance when the call that tried it again
+  never ended. After a second the next call tries.
+- A cache value that a slow load brings after its tag was dropped no longer removes the newer one.
+
+## 0.47.0
+
+What the load tests found. Nothing has to be changed in an application.
+
+Changed:
+
+- On Node, a request body without `Content-Length` (chunked, or HTTP/2) is counted where the server receives
+  it, and costs about as much as one with a length. It used to cost about twice the CPU time. A handler that
+  reads `c.env.incoming` itself is behind the body limit too, for a body without a length or with a
+  `Content-Encoding`.
+- `@Header('content-type', ...)` replaces the type that Hino gives a text or an object. It had no effect there.
+
+Fixed:
+
+- `paginate()` and `batches()` with an `orderBy` other than the key no longer get slower with depth: an index on
+  the filter, the `orderBy` column and the key now serves the cursor too. Cursors that a client has stay valid.
+- `@Header('content-type', ...)` on a handler that returns a `Response` without a type, such as `stream()`,
+  was lost over HTTP, though not in `app.request()`.
+- When a middleware has read a part of `c.req.raw.body` before the body limit, the rest is counted too. It
+  passed without a limit.
+- A connection stays open after a chunked body over the limit that the handler did not read.
+
+## 0.46.0
+
+Hino behind a load balancer, on Kubernetes and on a Redis Cluster. Nothing has to be changed in an application.
+
+Added:
+
+- `listen()` takes `keepAliveTimeout`: how long an idle connection stays open. Behind a load balancer set it
+  longer than the balancer's idle time (an AWS ALB: `65_000`), so that it does not get a `502` on a
+  connection that the server is closing. The default stays Node's.
+- `otel()` reports how many jobs wait, are delayed, run and have failed in each queue the app consumes
+  (`hino.queue.job.count`), and how many messages wait in the outbox and how old the oldest is
+  (`hino.outbox.message.count`, `hino.outbox.message.oldest_age`).
+- `QueueAdapter` has an optional `counts(queue)`. `bullmq()` and `memoryQueue()` have it; an adapter
+  without it works as before.
+- Redis Cluster. The stores for locks and the cache, and `bullmq()`, work with the `Cluster` of ioredis
+  without a hash tag in the prefix. `redisStore(redis, { cluster: true })` in `hinojs/lock` and
+  `hinojs/cache` is for a cluster behind one address. Keys on a single Redis are the same as before; on a
+  cluster those of locks, the cache and queues are others.
+- A guide, [Deployment](https://pavlovt.github.io/projects/hino/docs/deployment.md), and the example `deployment`: a Dockerfile, Kubernetes
+  manifests, a worker and a migration job. `pnpm check:image` builds that image in CI and checks its probes
+  and its shutdown.
+- The example `orders`: a database, an outbox, a queue, a cache and a rate limit in one API.
+  `pnpm bench:orders` puts it under load, next to the same application on plain Hono.
+- A guide, [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md), and an example, with `@hono/graphql-server`.
+
+Changed:
+
+- `Queues.add()` with `bullmq()` rejects when Redis does not take the job in `readyTimeout`, 10 seconds by
+  default. It waited for ever, and the request with it. The job may still be added when Redis is back.
+
+Fixed:
+
+- A database that restarts, or cuts an idle connection, no longer ends the process: the class of
+  `defineDatabase()` listens to the pool of `pg` and logs a warning. With a `drizzle()` of your own, add the
+  listener as in [the guide](https://pavlovt.github.io/projects/hino/docs/database.md).
 
 ## 0.45.0
 
@@ -15532,6 +17226,262 @@ test('an error status is a ClientError that carries the problem document', async
 
 ---
 
+# Example: cloudflare
+
+Cloudflare Workers: a notice board. A posted notice goes into a Cloudflare Queue, its consumer pins it and tells every open WebSocket, a Cron Trigger sends a summary each hour, and the board, its lock and the rate limit are kept in Durable Objects. main.ts is the Worker.
+
+## examples/cloudflare/app.ts
+
+```ts
+/**
+ * Cloudflare Workers: a notice board. A posted notice goes into a Cloudflare Queue, its consumer
+ * pins it and tells every open WebSocket, a Cron Trigger sends a summary each hour, and the board,
+ * its lock and the rate limit are kept in Durable Objects. `main.ts` is the Worker.
+ *
+ * Guide: docs/cloudflare.md
+ *
+ * Not like Nest: no server is started. Cloudflare calls the Worker for a request, a Cron Trigger or
+ * a batch of a queue, and nothing runs between the calls, so nothing is kept in memory either.
+ */
+import { Controller, createApp, Get, HttpCode, Injectable, type Input, inject, Post } from 'hinojs'
+import { Cache, cache } from 'hinojs/cache'
+import {
+  Bindings,
+  type CreateWorkerOptions,
+  cloudflareQueues,
+  type DurableStoreNamespace,
+  type DurableStores,
+  durableStores,
+  type QueueBinding,
+  type SocketObjectNamespace,
+} from 'hinojs/cloudflare'
+import { Locks, locks } from 'hinojs/lock'
+import { Consume, createQueue, type JobContext, Queues, queues } from 'hinojs/queue'
+import { RateLimit, rateLimit } from 'hinojs/rate-limit'
+import { Cron, schedule } from 'hinojs/schedule'
+import { type Connection, type Handlers, Socket, Sockets, sockets } from 'hinojs/ws'
+import { z } from 'zod'
+
+// The bindings of `wrangler.jsonc`. `npx wrangler types` writes them: then delete this block.
+declare global {
+  namespace Cloudflare {
+    interface Env {
+      BOARD_TITLE: string
+      HINO: DurableStoreNamespace
+      SOCKETS: SocketObjectNamespace
+      NOTICES: QueueBinding
+    }
+  }
+}
+
+// A database belongs here too, as `defineDatabase()` over Hyperdrive: see "Database" in the guide.
+
+const notice = { body: z.object({ text: z.string().trim().min(1).max(500) }) }
+const Notices = createQueue('notices', notice.body, { attempts: 3 })
+
+export interface Pinned {
+  id: string
+  text: string
+}
+
+const live = {
+  send: {
+    board: z.object({ notices: z.array(z.object({ id: z.string(), text: z.string() })) }),
+    pinned: z.object({ id: z.string(), text: z.string() }),
+    summary: z.object({ count: z.number() }),
+  },
+}
+
+/** The last notices. Without a database they are a cache entry, which a day later is gone. */
+@Injectable()
+export class Board {
+  private cache = inject(Cache)
+  private locks = inject(Locks)
+  private sockets = inject(Sockets)
+
+  async notices(): Promise<Pinned[]> {
+    return (await this.cache.get<Pinned[]>('board')) ?? []
+  }
+
+  async pin(pinned: Pinned) {
+    // Two batches of the queue may run at once, in two isolates: the lock is over all of them.
+    await this.locks.run(
+      'board',
+      async () => {
+        const before = await this.notices()
+        // A job may be delivered twice.
+        if (before.some(({ id }) => id === pinned.id)) return
+        await this.cache.set('board', [pinned, ...before].slice(0, 10), { ttl: 86_400_000 })
+      },
+      { wait: 5_000 },
+    )
+    await this.sockets.of(NoticeController, 'watch').all().send('pinned', pinned)
+  }
+
+  async summarize() {
+    const count = (await this.notices()).length
+    await this.sockets.of(NoticeController, 'watch').all().send('summary', { count })
+  }
+}
+
+@Controller('notices')
+export class NoticeController {
+  private board = inject(Board)
+  private queues = inject(Queues)
+  private env = inject(Bindings)
+
+  @Get()
+  async list() {
+    return { title: this.env.BOARD_TITLE, notices: await this.board.notices() }
+  }
+
+  // Five a minute from one address, counted in a Durable Object for all isolates.
+  @RateLimit({ limit: 5, window: 60_000 })
+  @Post('', notice)
+  @HttpCode(202)
+  post({ body }: Input<typeof notice>) {
+    return this.queues.add(Notices, body)
+  }
+
+  // All sockets of the app are in one Durable Object, and this method runs there.
+  @Socket('live', live)
+  async watch(_input: Input, socket: Connection<typeof live>): Promise<Handlers<typeof live>> {
+    void socket.send('board', { notices: await this.board.notices() })
+    return {}
+  }
+}
+
+@Injectable()
+export class BoardJobs {
+  private board = inject(Board)
+
+  @Consume(Notices)
+  pin({ text }: z.infer<typeof notice.body>, job: JobContext) {
+    return this.board.pin({ id: job.id, text })
+  }
+
+  // In UTC, and in `triggers.crons` of wrangler.jsonc too. The test compares the two.
+  @Cron('0 * * * *', { name: 'summary' })
+  summary() {
+    return this.board.summarize()
+  }
+}
+
+type Stores = Pick<DurableStores, 'cache' | 'locks' | 'rateLimit'>
+
+/** What the app is made of. A test gives stores in memory; the Worker takes those of `env.HINO`. */
+export function options(env: Cloudflare.Env, stores: Stores = durableStores(env.HINO)) {
+  return {
+    controllers: [NoticeController],
+    providers: [Board, BoardJobs],
+    plugins: [
+      cache({ store: stores.cache }),
+      locks({ store: stores.locks }),
+      rateLimit({ limit: 100, window: 60_000, store: stores.rateLimit }),
+      // `ids: false`: no job is added with an id of its own here.
+      queues({ adapter: cloudflareQueues({ notices: env.NOTICES }, { ids: false }) }),
+      schedule(),
+      sockets(),
+    ],
+    socketObjects: env.SOCKETS,
+  } satisfies CreateWorkerOptions
+}
+
+/** The app outside of a Worker, as a test makes it. `createWorker()` provides `Bindings` itself. */
+export function buildApp(env: Cloudflare.Env, stores: Stores) {
+  const { providers, ...rest } = options(env, stores)
+  return createApp({
+    ...rest,
+    providers: [...providers, { provide: Bindings, useValue: env }],
+    serve: false,
+    logger: false,
+  })
+}
+```
+
+## examples/cloudflare/main.ts
+
+```ts
+import { createWorker } from 'hinojs/cloudflare'
+import { socketObject } from 'hinojs/cloudflare/objects'
+import { options } from './app.js'
+
+// The classes of the two Durable Objects of wrangler.jsonc.
+export { HinoStore } from 'hinojs/cloudflare/objects'
+
+const worker = createWorker(options)
+export default worker
+export class HinoSockets extends socketObject(worker) {}
+```
+
+## examples/cloudflare/app.test.ts
+
+```ts
+import { readFileSync } from 'node:fs'
+import { memoryStore as cacheStore } from 'hinojs/cache'
+import { cronTriggers } from 'hinojs/cloudflare'
+import { memoryStore as lockStore } from 'hinojs/lock'
+import { memoryStore as limitStore } from 'hinojs/rate-limit'
+import { Scheduler } from 'hinojs/schedule'
+import { connect } from 'hinojs/testing'
+import { expect, test } from 'vitest'
+import { buildApp } from './app.js'
+
+// The app on Node, with fakes for the bindings and stores in memory. How it runs on workerd, with
+// the real queue and Durable Objects, is in test/cloudflare/example.workers.ts of the repository.
+function fakes() {
+  const sent: unknown[] = []
+  const env = {
+    BOARD_TITLE: 'Notices',
+    NOTICES: { send: async (body: unknown) => void sent.push(body) },
+  } as unknown as Cloudflare.Env
+  const stores = { cache: cacheStore(), locks: lockStore(), rateLimit: limitStore() }
+  return { env, stores, sent }
+}
+
+const post = (text: string) => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ text }),
+})
+
+test('a notice goes into the queue, five a minute', async () => {
+  const { env, stores, sent } = fakes()
+  const app = await buildApp(env, stores)
+
+  for (let i = 0; i < 5; i++) expect((await app.request('/notices', post('hello'))).status).toBe(202)
+  expect((await app.request('/notices', post('once more'))).status).toBe(429)
+
+  expect(sent).toHaveLength(5)
+  expect(sent[0]).toMatchObject({ queue: 'notices', payload: { text: 'hello' } })
+  await app.close()
+})
+
+test('the job of the hour tells the open sockets', async () => {
+  const { env, stores } = fakes()
+  const app = await buildApp(env, stores)
+  const socket = await connect(app, '/notices/live')
+  await socket.next('board')
+
+  await app.get(Scheduler).run('summary')
+
+  expect(await socket.next('summary')).toMatchObject({ data: { count: 0 } })
+  await app.close()
+})
+
+test('wrangler.jsonc has the Cron Triggers of the app', async () => {
+  const { env, stores } = fakes()
+  const file = readFileSync(new URL('wrangler.jsonc', import.meta.url), 'utf8')
+  const config = JSON.parse(file.replace(/^\s*\/\/.*$/gm, ''))
+  const app = await buildApp(env, stores)
+
+  expect(config.triggers.crons.toSorted()).toEqual(cronTriggers(app))
+  await app.close()
+})
+```
+
+---
+
 # Example: config
 
 Configuration: environment variables checked against a schema at boot, then injected with their types.
@@ -16338,6 +18288,386 @@ test('a test replaces any provider: a class, an abstract class or a token', asyn
 
 ---
 
+# Example: deployment
+
+Deployment: one image that runs as a server, as a worker and as a migration, with a Dockerfile and Kubernetes manifests.
+
+## examples/deployment/app.ts
+
+```ts
+/**
+ * Deployment: one image that runs as a server, as a worker and as a migration, with a Dockerfile
+ * and Kubernetes manifests.
+ *
+ * Guide: docs/deployment.md
+ *
+ * Not like Nest: no `NestFactory.createMicroservice()` for the worker and no `@nestjs/terminus`. The
+ * server and the worker are two apps made from the same files: one lists the controllers, the other
+ * the consumers.
+ */
+import { eq } from 'drizzle-orm'
+import {
+  type AppOptions,
+  Controller,
+  createApp,
+  Get,
+  HttpCode,
+  Injectable,
+  type Input,
+  inject,
+  NotFoundException,
+  Post,
+} from 'hinojs'
+import { Consume, createQueue, Queues, queues } from 'hinojs/queue'
+import { bullmq } from 'hinojs/queue/bullmq'
+import { z } from 'zod'
+import { type Environment, readEnvironment } from './config.js'
+import { Database } from './database.js'
+import { texts } from './schema.js'
+
+export const WordCount = createQueue('word-count', z.object({ id: z.uuid() }), { attempts: 5 })
+
+const addText = {
+  body: z.object({ text: z.string().max(10_000) }),
+  response: z.object({ id: z.uuid() }),
+}
+const getText = {
+  params: z.object({ id: z.uuid() }),
+  response: z.object({ id: z.uuid(), words: z.number().nullable() }),
+}
+
+// Open to everyone, to keep the example small: an id cannot be guessed, and the text is not given back.
+@Controller('texts')
+export class TextController {
+  private db = inject(Database).db
+  private queues = inject(Queues)
+
+  @Post('', addText)
+  @HttpCode(202)
+  async add({ body }: Input<typeof addText>) {
+    const [row] = await this.db.insert(texts).values(body).returning({ id: texts.id })
+    // A process that dies between these two lines leaves a text that nobody counts. Where that
+    // matters, the outbox stores the job in the transaction of the data: docs/outbox.md. Without it the
+    // request also fails while Redis is gone, though the text is stored.
+    await this.queues.add(WordCount, { id: row!.id })
+    return { id: row!.id }
+  }
+
+  @Get(':id', getText)
+  async get({ params }: Input<typeof getText>) {
+    const [row] = await this.db.select().from(texts).where(eq(texts.id, params.id))
+    if (!row) throw new NotFoundException('No such text')
+    return row
+  }
+}
+
+@Injectable()
+export class Counter {
+  private db = inject(Database).db
+
+  // A job may run twice, when its worker is killed before it could say that the job is done. This
+  // one then writes the same number again.
+  @Consume(WordCount, { concurrency: 5 })
+  async count({ id }: { id: string }) {
+    const [row] = await this.db.select().from(texts).where(eq(texts.id, id))
+    if (!row) return
+    const words = row.text.split(/\s+/).filter(Boolean).length
+    await this.db.update(texts).set({ words }).where(eq(texts.id, id))
+  }
+}
+
+/** Both have the two endpoints that the probes ask: GET /health/live and GET /health/ready. */
+const health = { live: true, ready: true, timeout: 2_000 }
+
+/** The server: it adds jobs and runs none. */
+export const options = {
+  controllers: [TextController],
+  providers: [Database],
+  health,
+} satisfies AppOptions
+
+/** The worker: it runs jobs, and has no routes but the health endpoints. */
+export const workerOptions = {
+  providers: [Database, Counter],
+  health,
+} satisfies AppOptions
+
+const queue = (env: Environment) => queues({ adapter: bullmq({ connection: { url: env.REDIS_URL } }) })
+
+export const buildApp = (env = readEnvironment()) =>
+  createApp({ ...options, trustProxy: env.TRUST_PROXY, plugins: [queue(env)] })
+
+export const buildWorker = (env = readEnvironment()) => createApp({ ...workerOptions, plugins: [queue(env)] })
+```
+
+## examples/deployment/main.ts
+
+```ts
+// The server. In the image: node dist/main.js
+import { listen } from 'hinojs/node'
+import { buildApp } from './app.js'
+import { untilListening } from './boot.js'
+import { readEnvironment } from './config.js'
+
+const env = readEnvironment()
+
+await untilListening(async () =>
+  listen(await buildApp(env), {
+    port: env.PORT,
+    // Longer than the balancer keeps an idle connection: 60 seconds for an AWS Application Load Balancer.
+    keepAliveTimeout: 65_000,
+    // k8s/web.yaml gives these three, together, less than its terminationGracePeriodSeconds.
+    shutdownDelay: 5_000, // the balancer stops sending requests; they are served meanwhile
+    shutdownTimeout: 10_000, // requests in flight finish
+    closeTimeout: 10_000, // the app closes: connections of the queue and the database
+  }),
+)
+```
+
+## examples/deployment/app.test.ts
+
+```ts
+import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { memoryDatabase } from 'hinojs/drizzle'
+import { memoryQueue, queues } from 'hinojs/queue'
+import { createTestApp } from 'hinojs/testing'
+import { expect, test, vi } from 'vitest'
+import { Counter, options, workerOptions } from './app.js'
+import { readEnvironment } from './config.js'
+import { Database } from './database.js'
+
+const file = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const database = () => memoryDatabase(Database, { migrations: file('./migrations') })
+
+const post = (text: string) => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ text }),
+})
+
+// PGlite and the queue in memory belong to one process, so here the two apps are one: the routes of
+// the server with the consumer of the worker.
+test('a text is stored by a request and counted by a job', async () => {
+  const adapter = memoryQueue()
+  const app = await createTestApp({
+    ...options,
+    providers: [Database, Counter],
+    plugins: [queues({ adapter })],
+    overrides: [await database()],
+  })
+
+  const added = await app.request('/texts', post('one two  three'))
+  expect(added.status).toBe(202)
+  const { id } = (await added.json()) as { id: string }
+  await adapter.idle()
+
+  const counted = await app.request(`/texts/${id}`)
+  expect(await counted.json()).toEqual({ id, words: 3 })
+})
+
+const statuses = async (app: Awaited<ReturnType<typeof createTestApp>>) => [
+  (await app.request('/health/live')).status,
+  (await app.request('/health/ready')).status,
+]
+
+test('server and worker answer both probes, and are not ready once they shut down', async () => {
+  for (const part of [options, workerOptions]) {
+    const app = await createTestApp({ ...part, plugins: [queues()], overrides: [await database()] })
+    expect(await statuses(app)).toEqual([200, 200])
+    app.beginShutdown()
+    expect(await statuses(app)).toEqual([200, 503])
+  }
+})
+
+test('the worker has no routes but the probes', async () => {
+  const app = await createTestApp({ ...workerOptions, plugins: [queues()], overrides: [await database()] })
+  expect((await app.request('/texts', post('one'))).status).toBe(404)
+})
+
+test('a variable that is missing stops the start, and is named', () => {
+  vi.stubEnv('DATABASE_URL', undefined)
+  vi.stubEnv('REDIS_URL', undefined)
+  expect(() => readEnvironment()).toThrow(/DATABASE_URL.*\n.*REDIS_URL/)
+  vi.unstubAllEnvs()
+})
+
+// The two are in different files, and only a kill in the middle of a request would show that they
+// no longer fit.
+test('the grace period of each manifest is longer than the shutdown of its process', () => {
+  const number = (text: string, pattern: RegExp) => Number(pattern.exec(text)?.[1]?.replace('_', '') ?? 0)
+  for (const [code, manifest] of [
+    ['main.ts', 'web.yaml'],
+    ['worker.ts', 'worker.yaml'],
+  ]) {
+    const source = readFileSync(file(`./${code}`), 'utf8')
+    const shutdown =
+      number(source, /shutdownDelay: ([\d_]+)/) +
+      number(source, /shutdownTimeout: ([\d_]+)/) +
+      number(source, /closeTimeout: ([\d_]+)/)
+    const grace = number(readFileSync(file(`./k8s/${manifest}`), 'utf8'), /GracePeriodSeconds: (\d+)/)
+    const telemetry = 10_000 // docs/opentelemetry.md, "The end"
+    expect(shutdown).toBeGreaterThan(0)
+    expect(grace * 1000).toBeGreaterThanOrEqual(shutdown + telemetry)
+  }
+})
+
+test('every manifest starts the same version of the image', () => {
+  const images = readdirSync(file('./k8s')).flatMap((name) =>
+    [...readFileSync(file(`./k8s/${name}`), 'utf8').matchAll(/image: (texts:\S+)/g)].map(
+      ([, image]) => image,
+    ),
+  )
+  expect(images).toHaveLength(3)
+  expect(new Set(images).size).toBe(1)
+})
+```
+
+## examples/deployment/boot.ts
+
+```ts
+/**
+ * Lets a SIGTERM end the process while the app is still being made. In a container `node` is process
+ * 1, and Linux gives process 1 no signal that it does not listen to. `listen()` listens once the app
+ * runs; a signal that came before would be lost, and the pod killed when its grace period is over.
+ */
+export async function untilListening<T>(boot: () => Promise<T>): Promise<T> {
+  const stop = () => process.exit(143) // what a process that SIGTERM ended has: 128 + 15
+  process.on('SIGTERM', stop)
+  try {
+    return await boot()
+  } finally {
+    process.off('SIGTERM', stop)
+  }
+}
+```
+
+## examples/deployment/config.ts
+
+```ts
+// The settings of a process are environment variables. The platform gives them: a ConfigMap and a
+// Secret in Kubernetes, Secrets Manager or Key Vault behind them in a cloud.
+import { createConfig, parseConfig } from 'hinojs'
+import { z } from 'zod'
+
+const environment = z.object({
+  DATABASE_URL: z.url(),
+  REDIS_URL: z.url(),
+  PORT: z.coerce.number().int().default(3000),
+  /** How many proxies are in front of the app: docs/rate-limiting.md, "The client's address". */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+})
+export type Environment = z.infer<typeof environment>
+
+/** For the providers. A variable that is missing or wrong stops the boot, and the error names it. */
+export const Env = createConfig(environment, { name: 'environment' })
+
+/** For what is needed before there is an app: the port, and the address of Redis. */
+export const readEnvironment = () => parseConfig(environment, { name: 'environment' })
+```
+
+## examples/deployment/database.ts
+
+```ts
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
+import { Env } from './config.js'
+import { relations } from './schema.js'
+
+// It has a health check, `select 1`, so a pod whose database is down is not ready.
+export const { Database } = defineDatabase(relations, () =>
+  drizzle({
+    connection: {
+      connectionString: inject(Env).DATABASE_URL,
+      // Each pod has a pool of its own: all of them together must fit in the server's
+      // `max_connections`, also during a rolling update, when there are more pods.
+      max: 10,
+      // Without it a request waits for ever for a database that does not answer.
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 10_000,
+    },
+    relations,
+  }),
+)
+```
+
+## examples/deployment/drizzle.config.ts
+
+```ts
+// Read by Drizzle Kit only (`drizzle-kit generate`, `check`), never by the application. Run it from
+// this folder. The image has no Drizzle Kit: there `migrate.ts` applies the migrations.
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: './schema.ts',
+  out: './migrations',
+  dbCredentials: { url: process.env.DATABASE_URL! },
+})
+```
+
+## examples/deployment/migrate.ts
+
+```ts
+// Applies the migrations, before a new version starts. In the image: node dist/migrate.js
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { migrate } from 'drizzle-orm/node-postgres/migrator'
+import { readEnvironment } from './config.js'
+
+// Drizzle Kit is a development dependency, so it is not in the image: this is `drizzle-kit migrate`
+// with the ORM alone. It has a connection of its own and not the `Database` of the app, whose
+// `statement_timeout` would cut a long migration.
+const db = drizzle(readEnvironment().DATABASE_URL)
+try {
+  await migrate(db, { migrationsFolder: './migrations' })
+  console.log('The migrations are applied')
+} finally {
+  await db.$client.end() // an error goes on from here, and makes the exit code 1
+}
+```
+
+## examples/deployment/schema.ts
+
+```ts
+// The tables. Drizzle Kit reads this file to write the migrations, so it imports nothing of the app.
+import { defineRelations } from 'drizzle-orm'
+import { integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+
+export const texts = pgTable('texts', {
+  id: uuid().primaryKey().defaultRandom(),
+  text: text().notNull(),
+  /** Empty until a worker has counted. */
+  words: integer(),
+})
+
+export const relations = defineRelations({ texts })
+```
+
+## examples/deployment/worker.ts
+
+```ts
+// The worker. In the image: node dist/worker.js
+import { listen } from 'hinojs/node'
+import { buildWorker } from './app.js'
+import { untilListening } from './boot.js'
+import { readEnvironment } from './config.js'
+
+const env = readEnvironment()
+
+// It listens for the probes alone. No balancer sends it requests, so there is no `shutdownDelay`.
+await untilListening(async () =>
+  listen(await buildWorker(env), {
+    port: env.PORT,
+    shutdownTimeout: 5_000,
+    // Longer than the longest job takes: after a signal no new job begins, and those that run finish.
+    closeTimeout: 30_000,
+  }),
+)
+```
+
+---
+
 # Example: drizzle
 
 Database: Drizzle on PostgreSQL without a repository layer: a provider for the connection, routes typed by the tables, a transaction, and migrations by Drizzle Kit.
@@ -16624,7 +18954,14 @@ test('the record of somebody else is not found', async () => {
 // that a test can put another one in its place.
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { createConfig, type HealthIndicator, Injectable, inject, type OnApplicationShutdown } from 'hinojs'
+import {
+  createConfig,
+  type HealthIndicator,
+  Injectable,
+  inject,
+  Logger,
+  type OnApplicationShutdown,
+} from 'hinojs'
 import { z } from 'zod'
 import { relations } from './schema.js'
 
@@ -16635,6 +18972,13 @@ export class Database implements HealthIndicator, OnApplicationShutdown {
   // Created at boot from the checked configuration: a missing DATABASE_URL stops the boot.
   // The pool connects on the first query.
   readonly db = drizzle(inject(Env).DATABASE_URL, { relations })
+
+  constructor() {
+    // When the database restarts, the pool tells of each idle connection that it lost, and makes new
+    // ones. Without a listener this event ends the process.
+    const logger = inject(Logger)
+    this.db.$client.on('error', ({ message }) => logger.warn('Database connection lost', { message }))
+  }
 
   // GET /health runs this. Throwing means the database is down.
   async checkHealth() {
@@ -22092,6 +24436,572 @@ sdk.start()
 process.once('beforeExit', () => {
   sdk.shutdown().catch((error) => console.error('Telemetry was not sent', error))
 })
+```
+
+---
+
+# Example: orders
+
+Orders: the database, the outbox, a queue, a cache and a rate limit in one small API. A list with filters and a cursor, an order with its lines in one query, an order that is placed in a transaction with its job, and a product that is read from the cache.
+
+## examples/orders/app.ts
+
+```ts
+/**
+ * Orders: the database, the outbox, a queue, a cache and a rate limit in one small API. A list
+ * with filters and a cursor, an order with its lines in one query, an order that is placed in a
+ * transaction with its job, and a product that is read from the cache.
+ *
+ * Guides: docs/repositories.md, docs/outbox.md, docs/cache.md, docs/rate-limiting.md. A larger
+ * project with stock and payment: examples/shop.
+ *
+ * Not like Nest: no module, no `@InjectRepository(Order)` and no `CacheInterceptor`. A service
+ * extends `Repository('orders')`, and the cache is called where the key is known.
+ */
+import { createSelectSchema } from 'drizzle-orm/zod'
+import {
+  type AppOptions,
+  BadRequestException,
+  Controller,
+  createApp,
+  createConfig,
+  Get,
+  Injectable,
+  type Input,
+  inject,
+  Post,
+  type Provider,
+  Public,
+  UnauthorizedException,
+} from 'hinojs'
+import { callerKey, SignedIn } from 'hinojs/auth'
+import { jwtAuth } from 'hinojs/auth/jwt'
+import { Cache, cache, redisStore as cacheStore } from 'hinojs/cache'
+import { databaseErrors } from 'hinojs/drizzle'
+import { pageOf, pageQuery } from 'hinojs/drizzle/zod'
+import { Outbox, outbox } from 'hinojs/outbox'
+import { Consume, createQueue, type QueueAdapter, queues } from 'hinojs/queue'
+import { redisStore as limitStore, rateLimit } from 'hinojs/rate-limit'
+import type { Context } from 'hono'
+import type { Redis } from 'ioredis'
+import { z } from 'zod'
+import { Database, Repository } from './database.js'
+import { orderLines, orders, outboxMessages, products } from './schema.js'
+
+export const AuthEnv = createConfig(z.object({ JWT_SECRET: z.string().min(32) }), { name: 'environment' })
+
+interface Claims {
+  sub: string // the id of the customer
+  exp: number
+}
+export const Caller = callerKey<Claims>()
+// From the signed token, never from the request.
+const customerOf = (c: Context) => Number(Caller.get(c).sub)
+
+export const ConfirmOrder = createQueue('confirm-order', z.object({ orderId: z.number() }), { attempts: 5 })
+
+const Order = createSelectSchema(orders)
+const Product = createSelectSchema(products)
+const byId = z.object({ id: z.coerce.number().int().positive().max(2_147_483_647) })
+
+const showProduct = { params: byId, response: Product }
+const listOrders = {
+  query: pageQuery({ default: 20, max: 100 }).extend({
+    status: Order.shape.status.optional(),
+    since: z.coerce.date().optional(),
+    until: z.coerce.date().optional(),
+  }),
+  response: pageOf(Order),
+}
+const showOrder = {
+  params: byId,
+  response: Order.extend({
+    customer: z.object({ name: z.string(), email: z.string() }),
+    lines: z.array(
+      createSelectSchema(orderLines)
+        .omit({ orderId: true })
+        .extend({ product: Product.pick({ sku: true, name: true }) }),
+    ),
+  }),
+}
+const placeOrder = {
+  body: z.object({
+    lines: z
+      .array(
+        z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000) }),
+      )
+      .min(1)
+      .max(50)
+      .refine((lines) => new Set(lines.map((line) => line.productId)).size === lines.length, {
+        error: 'A product may be in an order once',
+      }),
+  }),
+  response: Order,
+}
+
+type ListQuery = Input<typeof listOrders>['query']
+type NewLine = Input<typeof placeOrder>['body']['lines'][number]
+
+@Injectable()
+export class ProductService extends Repository('products') {
+  private cache = inject(Cache)
+
+  // `getById` throws for a product that is not there, and then nothing is kept. A changed price
+  // shows after a minute at the latest; an order reads the price from the table.
+  show(id: number) {
+    return this.cache.getOrSet(`product:${id}`, () => this.getById(id), { ttl: 60_000 })
+  }
+}
+
+@Injectable()
+export class OrderService extends Repository('orders') {
+  private products = inject(ProductService)
+  private outbox = inject(Outbox)
+
+  list(customerId: number, { status, since, until, ...page }: ListQuery) {
+    return this.paginate({
+      ...page,
+      // A filter that was not asked for is left out: `undefined` in a `where` throws.
+      where: {
+        customerId,
+        ...(status && { status }),
+        ...((since || until) && { createdAt: { ...(since && { gte: since }), ...(until && { lt: until }) } }),
+      },
+      orderBy: 'createdAt',
+      direction: 'desc',
+    })
+  }
+
+  // The customer is in the `where`, so the order of somebody else is a 404.
+  show(customerId: number, id: number) {
+    return this.findOrThrow({
+      where: { id, customerId },
+      with: {
+        customer: { columns: { name: true, email: true } },
+        lines: {
+          columns: { orderId: false },
+          orderBy: { productId: 'asc' },
+          with: { product: { columns: { sku: true, name: true } } },
+        },
+      },
+    })
+  }
+
+  place(customerId: number, lines: NewLine[]) {
+    return this.transaction(async () => {
+      const found = await this.products.findMany({
+        where: { id: { in: lines.map((line) => line.productId) } },
+      })
+      const prices = new Map(found.map(({ id, price }) => [id, price]))
+      const priced = lines.map((line) => {
+        const price = prices.get(line.productId)
+        if (price === undefined) throw new BadRequestException(`There is no product ${line.productId}`)
+        return { ...line, price }
+      })
+      const total = priced.reduce((sum, { price, quantity }) => sum + price * quantity, 0)
+      const order = await this.insert({ customerId, total })
+      await this.db.insert(orderLines).values(priced.map((line) => ({ ...line, orderId: order.id })))
+      // A row in the same transaction: the job is there with the order, or not at all.
+      await this.outbox.add(ConfirmOrder, { orderId: order.id })
+      return order
+    })
+  }
+
+  // In a real shop this is where the warehouse or the mail is told. A job can come twice, and the
+  // second time there is no placed order to change.
+  @Consume(ConfirmOrder, { concurrency: 5 })
+  confirm({ orderId }: { orderId: number }) {
+    return this.updateMany({ id: orderId, status: 'placed' }, { status: 'confirmed' })
+  }
+}
+
+@Controller('products')
+export class ProductController {
+  private products = inject(ProductService)
+
+  @Public()
+  @Get(':id', showProduct)
+  show({ params }: Input<typeof showProduct>) {
+    return this.products.show(params.id)
+  }
+}
+
+@Controller('orders')
+export class OrderController {
+  private orders = inject(OrderService)
+
+  @Get('', listOrders)
+  list({ query }: Input<typeof listOrders>, c: Context) {
+    return this.orders.list(customerOf(c), query)
+  }
+
+  @Get(':id', showOrder)
+  show({ params }: Input<typeof showOrder>, c: Context) {
+    return this.orders.show(customerOf(c), params.id)
+  }
+
+  @Post('', placeOrder)
+  place({ body }: Input<typeof placeOrder>, c: Context) {
+    return this.orders.place(customerOf(c), body.lines)
+  }
+}
+
+/** What differs between a test, one process and several. Without Redis all of it is in memory. */
+export interface Adapters {
+  redis?: Redis | undefined
+  queue?: QueueAdapter | undefined
+  providers?: Provider[]
+  /** Requests of one customer in a minute, or of one address on a public route. */
+  limit?: number
+  /** What the keys in Redis begin with. Two applications on one Redis need two. */
+  prefix?: string
+}
+
+export const options = ({ redis, queue, providers = [], limit = 300, prefix = 'orders' }: Adapters = {}) =>
+  ({
+    controllers: [ProductController, OrderController],
+    providers,
+    plugins: [
+      // The first plugin stops last: the others still need the connection when they stop.
+      { name: 'redis', stop: async () => void (await redis?.quit()) },
+      jwtAuth<Claims>({ secret: () => inject(AuthEnv).JWT_SECRET, alg: 'HS256' }),
+      rateLimit({
+        limit,
+        window: 60_000,
+        key: (c) => Caller.find(c)?.sub,
+        ...(redis && { store: limitStore(redis, { prefix: `${prefix}:rate-limit:` }) }),
+      }),
+      cache(redis ? { store: cacheStore(redis, { prefix: `${prefix}:cache:` }) } : {}),
+      queues(queue ? { adapter: queue } : {}),
+      outbox({ database: Database, table: outboxMessages }),
+    ],
+    guards: [SignedIn],
+    requireGuards: true,
+    health: true,
+    mapError: databaseErrors({
+      // A token of a customer who was deleted since.
+      orders_customer_id_customers_id_fkey: () => new UnauthorizedException('No such customer'),
+    }),
+  }) satisfies AppOptions
+
+export const buildApp = (adapters?: Adapters) => createApp(options(adapters))
+```
+
+## examples/orders/main.ts
+
+```ts
+import { memoryDatabase } from 'hinojs/drizzle'
+import { listen } from 'hinojs/node'
+import { bullmq } from 'hinojs/queue/bullmq'
+import { sign } from 'hono/jwt'
+import { Redis } from 'ioredis'
+import { AuthEnv, buildApp } from './app.js'
+import { Database, migrations } from './database.js'
+import { customers, products } from './schema.js'
+
+// JWT_SECRET must be set. Without DATABASE_URL and REDIS_URL everything is in this process.
+const { DATABASE_URL, REDIS_URL, PORT = '3000' } = process.env
+
+const app = await buildApp({
+  redis: REDIS_URL ? new Redis(REDIS_URL) : undefined,
+  queue: REDIS_URL ? bullmq({ connection: { url: REDIS_URL }, prefix: 'orders' }) : undefined,
+  providers: DATABASE_URL ? [] : [await memoryDatabase(Database, { migrations })],
+})
+
+if (!DATABASE_URL) {
+  // The database is new and in memory, so there is something to order, and somebody to do it.
+  const { db } = app.get(Database)
+  await db.insert(customers).values({ name: 'Ada', email: 'ada@example.com' })
+  await db.insert(products).values([
+    { sku: 'tea', name: 'Tea', price: 450 },
+    { sku: 'cup', name: 'Cup', price: 1200 },
+  ])
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  console.log(`Authorization: Bearer ${await sign({ sub: '1', exp }, app.get(AuthEnv).JWT_SECRET, 'HS256')}`)
+}
+
+await listen(app, { port: Number(PORT) })
+```
+
+## examples/orders/app.test.ts
+
+```ts
+import type { App } from 'hinojs'
+import { memoryDatabase } from 'hinojs/drizzle'
+import { Outbox, testOutbox } from 'hinojs/outbox'
+import { memoryQueue, Queues } from 'hinojs/queue'
+import { createTestApp } from 'hinojs/testing'
+import { sign } from 'hono/jwt'
+import { expect, test } from 'vitest'
+import { AuthEnv, ConfirmOrder, OrderService, options, ProductService } from './app.js'
+import { Database, migrations } from './database.js'
+import { customers, orders, products } from './schema.js'
+
+const JWT_SECRET = 'a-secret-of-32-characters-for-tests'
+
+/** Ada is customer 1 and Bob is 2. Tea is product 1 and costs 4.50, a cup is 2 and costs 12.00. */
+async function testApp(limit?: number) {
+  const queue = memoryQueue()
+  const app = await createTestApp({
+    ...options({ queue, ...(limit && { limit }) }),
+    // `testOutbox()` writes the messages and does not send them until `flush()`.
+    overrides: [
+      await memoryDatabase(Database, { migrations }),
+      { provide: AuthEnv, useValue: { JWT_SECRET } },
+      testOutbox(),
+    ],
+  })
+  const { db } = app.get(Database)
+  await db.insert(customers).values([
+    { name: 'Ada', email: 'ada@example.com' },
+    { name: 'Bob', email: 'bob@example.com' },
+  ])
+  await db.insert(products).values([
+    { sku: 'tea', name: 'Tea', price: 450 },
+    { sku: 'cup', name: 'Cup', price: 1200 },
+  ])
+  return { app, db, queue }
+}
+
+async function as(app: App, customer: number, path: string, body?: unknown) {
+  const exp = Math.floor(Date.now() / 1000) + 60
+  const authorization = `Bearer ${await sign({ sub: String(customer), exp }, JWT_SECRET, 'HS256')}`
+  if (body === undefined) return app.request(path, { headers: { authorization } })
+  return app.request(path, {
+    method: 'POST',
+    headers: { authorization, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+const teaAndCup = {
+  lines: [
+    { productId: 2, quantity: 1 },
+    { productId: 1, quantity: 2 },
+  ],
+}
+
+test('an order is placed, confirmed by its job, and shown with its lines', async () => {
+  const { app, queue } = await testApp()
+  const placed = await as(app, 1, '/orders', teaAndCup)
+  expect(placed.status).toBe(201)
+  expect(await placed.json()).toMatchObject({ id: 1, customerId: 1, status: 'placed', total: 2100 })
+
+  await app.get(Outbox).flush()
+  await queue.idle()
+  const shown = await as(app, 1, '/orders/1')
+  expect(shown.status).toBe(200)
+  expect(await shown.json()).toEqual({
+    id: 1,
+    customerId: 1,
+    status: 'confirmed',
+    total: 2100,
+    createdAt: expect.any(String),
+    customer: { name: 'Ada', email: 'ada@example.com' },
+    lines: [
+      { productId: 1, quantity: 2, price: 450, product: { sku: 'tea', name: 'Tea' } },
+      { productId: 2, quantity: 1, price: 1200, product: { sku: 'cup', name: 'Cup' } },
+    ],
+  })
+  await app.close()
+})
+
+test('a refused order leaves no row and no message', async () => {
+  const { app } = await testApp()
+  const response = await as(app, 1, '/orders', {
+    lines: [
+      { productId: 1, quantity: 1 },
+      { productId: 99, quantity: 1 },
+    ],
+  })
+  expect(response.status).toBe(400)
+  const [line] = teaAndCup.lines
+  expect((await as(app, 1, '/orders', { lines: [line, line] })).status).toBe(400)
+  // The token is valid, and its customer is not there.
+  expect((await as(app, 77, '/orders', teaAndCup)).status).toBe(401)
+  expect(await app.get(OrderService).count()).toBe(0)
+  expect(await app.get(Outbox).messages()).toEqual([])
+  await app.close()
+})
+
+test('a job that comes twice does not change an order that has moved on', async () => {
+  const { app, queue } = await testApp()
+  await as(app, 1, '/orders', teaAndCup)
+  await app.get(OrderService).update(1, { status: 'shipped' })
+  await app.get(Queues).add(ConfirmOrder, { orderId: 1 })
+  await queue.idle()
+  expect(await app.get(OrderService).getById(1)).toMatchObject({ status: 'shipped' })
+  await app.close()
+})
+
+test('the list has the newest first, page by page, with filters', async () => {
+  const { app, db } = await testApp()
+  // Two of them at the same moment: the id decides, and none is lost between two pages.
+  await db.insert(orders).values(
+    ['01', '02', '02', '03', '04'].map((day, i) => ({
+      customerId: 1,
+      total: 100,
+      status: i % 2 ? ('shipped' as const) : ('confirmed' as const),
+      createdAt: new Date(`2026-01-${day}T12:00:00Z`),
+    })),
+  )
+  await db.insert(orders).values({ customerId: 2, total: 100 })
+
+  const list = async (query: string) => {
+    const response = await as(app, 1, `/orders?${query}`)
+    expect(response.status).toBe(200)
+    const page = (await response.json()) as { items: { id: number }[]; nextCursor: string | null }
+    return { ids: page.items.map(({ id }) => id), next: page.nextCursor }
+  }
+  const first = await list('limit=3')
+  expect(first.ids).toEqual([5, 4, 3])
+  expect(await list(`limit=3&cursor=${first.next}`)).toEqual({ ids: [2, 1], next: null })
+  expect((await list('status=shipped')).ids).toEqual([4, 2])
+  expect((await list('since=2026-01-02&until=2026-01-04')).ids).toEqual([4, 3, 2])
+  expect((await as(app, 1, '/orders?status=lost')).status).toBe(400)
+  await app.close()
+})
+
+test('an order is for its customer only', async () => {
+  const { app } = await testApp()
+  await as(app, 1, '/orders', teaAndCup)
+  expect((await as(app, 2, '/orders/1')).status).toBe(404)
+  expect(await (await as(app, 2, '/orders')).json()).toMatchObject({ items: [] })
+  expect((await app.request('/orders')).status).toBe(401)
+  await app.close()
+})
+
+test('a product comes from the cache, and an order has the price of the table', async () => {
+  const { app } = await testApp()
+  const price = async () => ((await (await app.request('/products/1')).json()) as { price: number }).price
+  expect(await price()).toBe(450)
+  await app.get(ProductService).update(1, { price: 500 })
+  expect(await price()).toBe(450)
+  const placed = await as(app, 1, '/orders', { lines: [{ productId: 1, quantity: 1 }] })
+  expect(await placed.json()).toMatchObject({ total: 500 })
+  expect((await app.request('/products/99')).status).toBe(404)
+  await app.close()
+})
+
+test('a customer has a limit of requests, and another one has their own', async () => {
+  const { app } = await testApp(2)
+  expect((await as(app, 1, '/orders')).status).toBe(200)
+  expect((await as(app, 1, '/orders')).status).toBe(200)
+  expect((await as(app, 1, '/orders')).status).toBe(429)
+  expect((await as(app, 2, '/orders')).status).toBe(200)
+  await app.close()
+})
+```
+
+## examples/orders/database.ts
+
+```ts
+import { fileURLToPath } from 'node:url'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { createConfig, inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle'
+import { z } from 'zod'
+import { relations } from './schema.js'
+
+export const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
+
+export const DatabaseEnv = createConfig(z.object({ DATABASE_URL: z.url() }), { name: 'environment' })
+
+export const { Database, Repository } = defineDatabase(relations, () =>
+  drizzle(inject(DatabaseEnv).DATABASE_URL, { relations }),
+)
+```
+
+## examples/orders/drizzle.config.ts
+
+```ts
+// Read by Drizzle Kit only (`drizzle-kit generate`, `migrate`, `check`, `studio`), never by
+// the application. Run Drizzle Kit from this folder.
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: './schema.ts',
+  out: './migrations',
+  dbCredentials: { url: process.env.DATABASE_URL! },
+})
+```
+
+## examples/orders/schema.ts
+
+```ts
+// The tables, and nothing else from the application. Drizzle Kit loads this file by itself to
+// write migrations, so it imports no service. `hinojs/outbox` is an installed package for it.
+import { defineRelations } from 'drizzle-orm'
+import { index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { outboxTable } from 'hinojs/outbox'
+
+export const customers = pgTable('customers', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: text().notNull(),
+  email: text().notNull().unique('customers_email_unique'),
+})
+
+export const products = pgTable('products', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  sku: text().notNull().unique('products_sku_unique'),
+  name: text().notNull(),
+  price: integer().notNull(), // in cents: a float cannot hold 0.10
+})
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    customerId: integer('customer_id')
+      .notNull()
+      .references(() => customers.id),
+    status: text({ enum: ['placed', 'confirmed', 'shipped', 'cancelled'] })
+      .notNull()
+      .default('placed'),
+    total: integer().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The list, without and with a status. Each index has the filter first and then the order of the
+  // list, so a page is read from the index and nothing is sorted.
+  (t) => [
+    index('orders_customer').on(t.customerId, t.createdAt, t.id),
+    index('orders_customer_status').on(t.customerId, t.status, t.createdAt, t.id),
+  ],
+)
+
+// The price as it was when it was sold: the product may cost more tomorrow.
+export const orderLines = pgTable(
+  'order_lines',
+  {
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    productId: integer('product_id')
+      .notNull()
+      .references(() => products.id),
+    quantity: integer().notNull(),
+    price: integer().notNull(),
+  },
+  // A product is once in an order. The key begins with the order, so it finds the lines too.
+  (t) => [primaryKey({ columns: [t.orderId, t.productId] })],
+)
+
+// The messages that are not sent yet: see docs/outbox.md.
+export const outboxMessages = outboxTable()
+
+export const relations = defineRelations(
+  { customers, products, orders, orderLines, outboxMessages },
+  (r) => ({
+    orders: {
+      customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
+      lines: r.many.orderLines({ from: r.orders.id, to: r.orderLines.orderId }),
+    },
+    orderLines: {
+      product: r.one.products({ from: r.orderLines.productId, to: r.products.id, optional: false }),
+    },
+  }),
+)
 ```
 
 ---

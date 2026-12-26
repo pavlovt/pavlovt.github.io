@@ -93,6 +93,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -152,6 +155,9 @@
 <li><a href="../locks/">Locks</a></li>
 <li><a href="../opentelemetry/">OpenTelemetry</a></li>
 <li><a href="../instances/">More than one instance</a></li>
+<li><a href="../deployment/">Deployment: containers, Kubernetes, AWS and Azure</a></li>
+<li><a href="../runtimes/">Bun, Deno, AWS Lambda and Azure Functions</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../client/">Typed client</a></li>
 <li><a href="../testing/">Testing</a></li>
@@ -308,6 +314,7 @@ back. An entry whose <code>delete</code> failed stays until its lifetime ends.</
 for the longest goes. <code>cache({ store: memoryStore({ max: 1000 }) })</code> sets another limit. The
 limit counts entries and not their size. Each instance has its own memory, and a restart
 empties it. <code>deleteTags</code> looks at every entry.</p>
+<p>On Cloudflare Workers, take <code>durableStores(env.HINO).cache</code>: see <a href="../cloudflare/#shared-state">Cloudflare Workers</a>.</p>
 <p><strong>Redis</strong>, with the ioredis instance the app already has:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { cache, redisStore } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/cache'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Redis } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'ioredis'</span></span>
@@ -329,9 +336,12 @@ costs the same for one entry as for a million. Entries that were dropped by a ta
 memory until their lifetime ends.</li>
 <li>Every key expires. What Redis removes for lack of memory costs a miss, never an old value.</li>
 <li>A load that takes more than ten minutes is not stored.</li>
-<li>One Redis server, with or without replicas. <strong>Redis Cluster is not supported.</strong> A replica
-that is promoted after a failure may lack the last writes, a <code>delete</code> among them: that
+<li>A replica that is promoted after a failure may lack the last writes, a <code>delete</code> among them: that
 entry then stays until its lifetime ends.</li>
+<li>On a <a href="../instances/#redis-cluster">Redis Cluster</a>, give it the <code>Cluster</code> of ioredis. An entry and its tags
+are on different servers there, so a read asks for the entry and then for its tags. What this page
+promises about a <code>delete</code>, a <code>deleteTags</code> and a <code>set</code> holds, with one difference: a <code>deleteTags</code>
+that rejects may have dropped some of its tags.</li>
 </ul>
 <p>A store of your own has five functions: see the type <code>CacheStore</code>. Its <code>claim</code> is what keeps a
 value that was old before it was stored out.</p>
