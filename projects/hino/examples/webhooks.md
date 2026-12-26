@@ -1,13 +1,13 @@
 # Example: webhooks
 
-Webhooks received: a signature is checked over the bytes that were sent, the body is still validated, and the work goes to a queue under the id of the delivery.
+Webhooks received: a signature is checked over the bytes that were sent, the body is still validated, and each delivery is worked on once: through a queue, or with once.
 
 ## examples/webhooks/app.ts
 
 ```ts
 /**
  * Webhooks received: a signature is checked over the bytes that were sent, the body is still
- * validated, and the work goes to a queue under the id of the delivery.
+ * validated, and each delivery is worked on once: through a queue, or with `once`.
  *
  * Guide: docs/webhooks.md
  *
@@ -21,6 +21,7 @@ import {
   Controller,
   createApp,
   createConfig,
+  createToken,
   type ExecutionContext,
   HttpCode,
   Injectable,
@@ -34,6 +35,7 @@ import {
   Use,
   UseGuards,
 } from 'hinojs'
+import { type IdempotencyStore, memoryStore } from 'hinojs/idempotency'
 import { Consume, createQueue, Queues, queues } from 'hinojs/queue'
 import { webhookSignature } from 'hinojs/webhooks'
 import type { Context } from 'hono'
@@ -67,12 +69,30 @@ export class Worker {
   }
 }
 
+/**
+ * The deliveries that were handled. For more than one process:
+ * `factory: () => redisStore(new Redis(url))`.
+ */
+export const HANDLED = createToken<IdempotencyStore>('HANDLED', { factory: () => memoryStore() })
+
+/** Stands for work that is quick enough to be done before the answer. */
+@Injectable()
+export class Deployments {
+  readonly refs: string[] = []
+
+  async deploy(ref: string) {
+    if (ref === 'refs/heads/broken') throw new Error('This cannot be deployed')
+    this.refs.push(ref)
+  }
+}
+
 const orderPaid = { body: z.object({ type: z.literal('order.paid'), orderId: z.string() }) }
 const push = { body: z.object({ ref: z.string() }) }
 
 @Controller('webhooks')
 export class WebhookController {
   private queues = inject(Queues)
+  private deployments = inject(Deployments)
 
   // A sender that follows Standard Webhooks. `@Public()` takes off the login, not the signature.
   @Public()
@@ -94,15 +114,20 @@ export class WebhookController {
 
   @Public()
   @Post('github', push)
-  @UseGuards(webhookSignature({ secret: () => inject(Env).GITHUB_WEBHOOK_SECRET, scheme: 'github' }))
+  @UseGuards(
+    webhookSignature({
+      secret: () => inject(Env).GITHUB_WEBHOOK_SECRET,
+      scheme: 'github',
+      // A repeat is answered with the 204 and does not come here. GitHub signs neither an id nor a
+      // time, so what counts is the body, and a recorded request passes again after `keep`.
+      once: () => inject(HANDLED),
+      keep: 90 * 24 * 60 * 60 * 1000,
+    }),
+  )
   @HttpCode(204)
-  async github({ body }: Input<typeof push>, c: Context) {
-    // GitHub does not sign the id of a delivery, nor a time: whoever has seen one request can
-    // send it again with another id. What is signed is the body, so it is the key.
-    const delivery = createHash('sha256')
-      .update(await rawBody(c))
-      .digest('hex')
-    await this.queues.add(Deliveries, { delivery, what: body.ref }, { id: delivery })
+  async github({ body }: Input<typeof push>) {
+    // When this throws, the delivery has not been handled, and the next try comes here again.
+    await this.deployments.deploy(body.ref)
   }
 }
 
@@ -125,7 +150,7 @@ export class ImportController {
 export const options = () =>
   ({
     controllers: [WebhookController, ImportController],
-    providers: [Worker],
+    providers: [Worker, Deployments],
     plugins: [queues()],
     guards: [TokenGuard],
   }) satisfies AppOptions
@@ -149,7 +174,7 @@ await listen(await buildApp(), { port: Number(process.env.PORT ?? 3000) })
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { Env, options, Worker } from './app.js'
+import { Deployments, Env, options, Worker } from './app.js'
 
 // Made up for this run.
 const secrets = {
@@ -202,17 +227,36 @@ test('a signature of another secret is refused', async () => {
   await app.close()
 })
 
-test('a push of GitHub is keyed by what it signed', async () => {
-  const app = await build()
-  const body = JSON.stringify({ ref: 'refs/heads/main' })
+function pushTo(ref: string, delivery: string) {
+  const body = JSON.stringify({ ref })
   const signature = createHmac('sha256', secrets.github).update(body).digest('hex')
-  const request = {
+  return {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${signature}` },
+    headers: {
+      'content-type': 'application/json',
+      'x-hub-signature-256': `sha256=${signature}`,
+      'x-github-delivery': delivery,
+    },
     body,
   }
-  expect((await app.request('/webhooks/github', request)).status).toBe(204)
-  await vi.waitFor(() => expect([...app.get(Worker).done.values()]).toEqual(['refs/heads/main']))
+}
+
+test('a push of GitHub is deployed once, also when it is sent again under another id', async () => {
+  const app = await build()
+  for (const delivery of ['1', '2']) {
+    const response = await app.request('/webhooks/github', pushTo('refs/heads/main', delivery))
+    expect(response.status).toBe(204)
+  }
+  expect(app.get(Deployments).refs).toEqual(['refs/heads/main'])
+  await app.close()
+})
+
+test('a push that failed runs again when it is sent again', async () => {
+  const app = await build()
+  const deploy = vi.spyOn(app.get(Deployments), 'deploy')
+  const send = () => app.request('/webhooks/github', pushTo('refs/heads/broken', '3'))
+  expect([(await send()).status, (await send()).status]).toEqual([500, 500])
+  expect(deploy).toHaveBeenCalledTimes(2)
   await app.close()
 })
 

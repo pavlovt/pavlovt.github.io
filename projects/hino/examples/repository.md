@@ -235,7 +235,7 @@ await listen(await buildApp(), { port: 3000 })
 
 ```ts
 import { fileURLToPath } from 'node:url'
-import { InvalidCursorError, StaleRowError, testDatabase } from 'hinojs/drizzle'
+import { InvalidCursorError, memoryDatabase, StaleRowError } from 'hinojs/drizzle'
 import { assertNoRow, assertRow, factory } from 'hinojs/drizzle/factory'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
@@ -248,7 +248,7 @@ import { users } from './schema.js'
 const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
 const secret = { provide: AuthEnv, useValue: { JWT_SECRET: 'a secret for tests only, 32 chars' } }
 const testApp = async () =>
-  createTestApp({ ...options, overrides: [secret, await testDatabase(Database, { migrations })] })
+  createTestApp({ ...options, overrides: [secret, await memoryDatabase(Database, { migrations })] })
 
 const post = (body: unknown) => ({
   method: 'POST',

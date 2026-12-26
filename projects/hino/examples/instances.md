@@ -1,23 +1,26 @@
 # Example: instances
 
-More than one instance of the app: a cron job that only one of them runs, and a change that all of them hear of over a shared transport such as Redis.
+More than one instance of the app: a cron job that only one of them runs, a slow one that no two of them run at the same time, and a change that all of them hear of over a shared transport such as Redis.
 
 ## examples/instances/app.ts
 
 ```ts
 /**
- * More than one instance of the app: a cron job that only one of them runs, and a change that
- * all of them hear of over a shared transport such as Redis.
+ * More than one instance of the app: a cron job that only one of them runs, a slow one that no
+ * two of them run at the same time, and a change that all of them hear of over a shared
+ * transport such as Redis.
  *
  * Guide: docs/instances.md
  *
  * Not like Nest: no Redis module and no `@nestjs/schedule` add-on for locks. A cron job
  * asks for one with `{ lock: true }`, and `broadcast` is `emit` for every instance. What
- * the instances share is given to the two plugins: `memoryLock()` and `memoryTransport()`
- * here and in tests, `redisLock(redis)` and `redisTransport(redis)` in production.
+ * the instances share is given to the plugins: `memoryLock()`, `memoryStore()` and
+ * `memoryTransport()` in tests, `redisLock(redis)`, `redisStore(redis)` and
+ * `redisTransport(redis)` in production.
  */
 import { type AppOptions, Controller, createApp, Delete, Get, Injectable, type Input, inject } from 'hinojs'
 import { createEvent, EventBus, type EventTransport, events, OnEvent } from 'hinojs/events'
+import { type HeldLock, type LockStore, locks } from 'hinojs/lock'
 import { Cron, type LockAdapter, schedule } from 'hinojs/schedule'
 import { z } from 'zod'
 
@@ -57,6 +60,25 @@ export class Reports {
   }
 }
 
+@Injectable()
+export class StockImport {
+  pages = 0
+
+  // It may take longer than the five minutes to the next one. `'exclusive'` holds a lock while it
+  // runs, so that the next tick is skipped on every instance and not on this one alone.
+  @Cron('*/5 * * * *', { lock: 'exclusive', name: 'stock-import' })
+  async run({ signal }: HeldLock) {
+    for (let page = 0; page < 3; page++) {
+      signal.throwIfAborted() // the lock was lost: another instance may have begun
+      await this.importPage(page)
+    }
+  }
+
+  protected async importPage(_page: number) {
+    this.pages += 1 // stands for a slow request
+  }
+}
+
 const bySku = { params: z.object({ sku: z.string() }) }
 
 @Controller('prices')
@@ -76,17 +98,22 @@ export class PriceController {
   }
 }
 
-/** What the instances share. Leave both out for an app that runs as one process. */
+/** What the instances share. Leave all of it out for an app that runs as one process. */
 export interface Shared {
   lock?: LockAdapter
+  store?: LockStore
   transport?: EventTransport
 }
 
 export const options = (shared: Shared = {}) =>
   ({
     controllers: [PriceController],
-    plugins: [schedule(shared.lock ? { lock: shared.lock } : {}), events(shared)],
-    providers: [Reports],
+    plugins: [
+      schedule(shared.lock ? { lock: shared.lock } : {}),
+      locks(shared.store ? { store: shared.store } : {}),
+      events({ ...(shared.transport && { transport: shared.transport }) }),
+    ],
+    providers: [Reports, StockImport],
   }) satisfies AppOptions
 
 export const buildApp = (shared?: Shared) => createApp(options(shared))
@@ -97,15 +124,18 @@ export const buildApp = (shared?: Shared) => createApp(options(shared))
 ```ts
 import { createApp } from 'hinojs'
 import { redisTransport } from 'hinojs/events'
+import { redisStore } from 'hinojs/lock'
 import { listen } from 'hinojs/node'
 import { redisLock } from 'hinojs/schedule'
 import { Redis } from 'ioredis'
 import { options } from './app.js'
 
-// One connection for both. Without REDIS_URL the app runs as one process and shares nothing.
+// One connection for all of them. Without REDIS_URL the app runs as one process and shares nothing.
 const url = process.env.REDIS_URL
 const redis = url ? new Redis(url) : undefined
-const base = options(redis ? { lock: redisLock(redis), transport: redisTransport(redis) } : {})
+const base = options(
+  redis ? { lock: redisLock(redis), store: redisStore(redis), transport: redisTransport(redis) } : {},
+)
 
 const app = await createApp({
   ...base,
@@ -121,10 +151,11 @@ await listen(app, { port: Number(process.env.PORT ?? 3000) })
 
 ```ts
 import { memoryTransport } from 'hinojs/events'
+import { memoryStore } from 'hinojs/lock'
 import { memoryLock, Scheduler } from 'hinojs/schedule'
 import { createTestApp } from 'hinojs/testing'
 import { afterEach, expect, test, vi } from 'vitest'
-import { options, PriceCache, Reports } from './app.js'
+import { options, PriceCache, Reports, StockImport } from './app.js'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -166,5 +197,38 @@ test('a cron job with a lock runs on one instance', async () => {
 
   await a.close()
   await b.close()
+})
+
+test('a slow job is skipped while another instance still runs it', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 0, 1, 12, 4, 59, 500) })
+  let finish!: () => void
+  class SlowImport extends StockImport {
+    protected override importPage(page: number) {
+      if (page > 0) return super.importPage(page)
+      return new Promise<void>((resolve) => (finish = resolve))
+    }
+  }
+  const shared = { lock: memoryLock(), store: memoryStore() }
+  const overrides = [{ provide: StockImport, useClass: SlowImport }]
+  const a = await createTestApp({ ...options(shared), overrides })
+  const b = await createTestApp({ ...options(shared), overrides })
+  const jobs = () =>
+    [a, b].map(
+      (app) =>
+        app
+          .get(Scheduler)
+          .jobs()
+          .find((job) => job.name === 'stock-import')!,
+    )
+
+  // At 12:05 one instance begins, and at 12:10 it still runs.
+  await vi.advanceTimersByTimeAsync(5 * 60_000 + 1000)
+  expect(jobs().filter((job) => job.running)).toHaveLength(1)
+  expect(jobs()[0]!.runs + jobs()[1]!.runs).toBe(0)
+
+  finish()
+  await a.close()
+  await b.close()
+  expect(jobs()[0]!.runs + jobs()[1]!.runs).toBe(1)
 })
 ```

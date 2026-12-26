@@ -1,13 +1,14 @@
 # Example: plugin
 
-A plugin of your own: a decorator, a plugin that collects the decorated methods, an event the application can listen to, a middleware, an error mapper, and a clean stop.
+A plugin of your own: a decorator, a plugin that collects the decorated methods, an event the application can listen to, a middleware, an error mapper, a step of some routes that sees their validated input, and a clean stop.
 
 ## examples/plugin/app.ts
 
 ```ts
 /**
  * A plugin of your own: a decorator, a plugin that collects the decorated methods, an
- * event the application can listen to, a middleware, an error mapper, and a clean stop.
+ * event the application can listen to, a middleware, an error mapper, a step of some routes that
+ * sees their validated input, and a clean stop.
  *
  * Guide: docs/plugins.md
  *
@@ -24,18 +25,22 @@ import {
   createApp,
   createMetaKey,
   Get,
+  getMemberMeta,
   getMembersWith,
   Injectable,
+  type Input,
   inject,
   type MemberContext,
   type Middleware,
   NotFoundException,
   needsPlugin,
   type Plugin,
+  Post,
   setMemberMeta,
 } from 'hinojs'
 import { createEvent, EventBus, events, OnEvent } from 'hinojs/events'
 import type { Context, Next } from 'hono'
+import { z } from 'zod'
 
 // ---- The plugin. In a package of its own these would be the exports. ----
 
@@ -65,6 +70,8 @@ export class AuditLog {
   readonly entries: string[] = []
   /** The methods the plugin found, as `Class.method`. */
   readonly watched: string[] = []
+  /** What requests asked the `@Audited` routes to do. */
+  readonly inputs: Array<{ action: string; params: unknown; body: unknown }> = []
 
   record(action: string) {
     this.entries.push(action)
@@ -118,6 +125,19 @@ export function audit(): Plugin {
     middleware: [AuditHeader],
     mapError: (error) =>
       error instanceof AuditEntryNotFound ? new NotFoundException(error.message) : undefined,
+    // Asked once for each route at boot. A route that it returns nothing for is built as if the
+    // plugin were not there.
+    route(route, app) {
+      const action = getMemberMeta(route.controller, route.handlerName, AUDITED)
+      if (action === undefined) return undefined
+      return {
+        // Behind the guards and the validation, right before the handler: `body` is what the
+        // handler gets, and it is not read a second time.
+        afterValidation(_c, { params, body }) {
+          app.get(AuditLog).inputs.push({ action, params, body })
+        },
+      }
+    },
     // Every singleton exists now, and no request has arrived yet.
     setup(app: App) {
       const log = app.get(AuditLog)
@@ -157,12 +177,20 @@ export class Notifier {
   }
 }
 
+const note = { body: z.object({ text: z.string().trim().min(1) }) }
+
 @Controller('accounts')
 export class AccountController {
   @Get(':id/close')
   @Audited('account.closed')
   close(input: { params: { id: string } }) {
     return { closed: input.params.id }
+  }
+
+  @Post(':id/notes', note)
+  @Audited('account.noted')
+  addNote({ body }: Input<typeof note>) {
+    return { text: body.text }
   }
 }
 
@@ -205,7 +233,7 @@ test('the plugin records the decorated method, tells the application, and brings
   // The plugin's controller is part of the app.
   expect(await (await app.request('/audit')).json()).toEqual({
     entries: ['account.closed', 'account.closed'],
-    watched: ['AccountController.close'],
+    watched: ['AccountController.close', 'AccountController.addNote'],
   })
   expect(app.routes().map((route) => route.path)).toContain('/audit/:index')
   // The application heard the plugin's event.
@@ -220,6 +248,22 @@ test('the plugin records the decorated method, tells the application, and brings
   await app.close()
   await app.request('/accounts/9/close')
   expect(app.get(AuditLog).entries).toHaveLength(2)
+})
+
+test('the plugin sees the validated input of its routes, and of no request that is refused', async () => {
+  const app = await createTestApp(options)
+  const note = (text: unknown) =>
+    app.request('/accounts/7/notes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    })
+  expect((await note(' called ')).status).toBe(201)
+  expect((await note(5)).status).toBe(400)
+  expect(app.get(AuditLog).inputs).toEqual([
+    { action: 'account.noted', params: { id: '7' }, body: { text: 'called' } },
+  ])
+  await app.close()
 })
 
 test('the plugin works without events(): nothing is emitted, everything else is the same', async () => {

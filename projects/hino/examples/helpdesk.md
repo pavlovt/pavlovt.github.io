@@ -618,7 +618,7 @@ export class SessionService extends Repository('sessions') {
 // What the app talks to. Without a variable it is in this process, so `npx tsx main.ts` needs no
 // server; with DATABASE_URL, REDIS_URL and FILES_DIR it is the real thing.
 import { type Provider, parseConfig } from 'hinojs'
-import { testDatabase } from 'hinojs/drizzle'
+import { memoryDatabase } from 'hinojs/drizzle'
 import { diskStorage, memoryStorage, type StorageAdapter } from 'hinojs/storage'
 import { Redis } from 'ioredis'
 import { type Environment, environment } from './config.js'
@@ -639,7 +639,7 @@ export async function fromEnvironment(): Promise<Adapters> {
     ...(env.REDIS_URL && { redis: new Redis(env.REDIS_URL) }),
     files: env.FILES_DIR ? diskStorage(env.FILES_DIR) : memoryStorage(),
     // PostgreSQL inside this process (PGlite), with the same migrations, and empty at each start.
-    providers: env.DATABASE_URL ? [] : [await testDatabase(Database, { migrations })],
+    providers: env.DATABASE_URL ? [] : [await memoryDatabase(Database, { migrations })],
   }
 }
 ```
@@ -1481,7 +1481,7 @@ await runCommands(options(await fromEnvironment()), commands)
 // The helpdesk for a test: PostgreSQL in memory, no server and no network. Real sessions, so the
 // tests go the way of a browser or an agent. Each call is a new one with an empty database.
 import { parseConfig } from 'hinojs'
-import { testDatabase } from 'hinojs/drizzle'
+import { memoryDatabase } from 'hinojs/drizzle'
 import { factory } from 'hinojs/drizzle/factory'
 import { memoryStorage } from 'hinojs/storage'
 import { createTestApp } from 'hinojs/testing'
@@ -1504,7 +1504,7 @@ export type Person = Awaited<ReturnType<Awaited<ReturnType<typeof testHelpdesk>>
 export async function testHelpdesk() {
   const app = await createTestApp({
     ...options({ env, files: memoryStorage(), providers: [] }),
-    overrides: [await testDatabase(Database, { migrations })],
+    overrides: [await memoryDatabase(Database, { migrations })],
   })
   const { db } = app.get(Database)
   return {

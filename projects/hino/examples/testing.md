@@ -24,6 +24,8 @@ import {
   Injectable,
   type Input,
   inject,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
   Post,
 } from 'hinojs'
 import { z } from 'zod'
@@ -58,6 +60,23 @@ export class InviteService {
   }
 }
 
+export const RATES = createToken<Map<string, number>>('RATES')
+
+/** A service that is ready only after its hook has run, and that has something to close. */
+@Injectable()
+export class PriceService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private rates = inject(RATES)
+  currencies: string[] = []
+
+  onApplicationBootstrap() {
+    this.currencies = [...this.rates.keys()].sort()
+  }
+
+  onApplicationShutdown() {
+    this.currencies = []
+  }
+}
+
 const invite = { body: z.object({ email: z.email() }) }
 
 @Controller('invites')
@@ -88,9 +107,9 @@ await listen(await buildApp(), { port: 3000 })
 
 ```ts
 import type { Provider } from 'hinojs'
-import { createService, createTestApp } from 'hinojs/testing'
+import { createService, createTestApp, startService } from 'hinojs/testing'
 import { expect, test } from 'vitest'
-import { Env, InviteService, Mailer, NOW, options } from './app.js'
+import { Env, InviteService, Mailer, NOW, options, PriceService, RATES } from './app.js'
 
 // One fake for each thing the app must not really do. `overrides` win over every provider.
 function fakes() {
@@ -144,8 +163,26 @@ test('InviteService sets the expiry one day ahead', async () => {
   expect(sent).toEqual([{ from: 'team@example.com', to: 'bob@example.com' }])
 })
 
-// 3. The same through an app with only that provider, for a service that needs the boot:
-// lifecycle hooks, a plugin, or a provider with an async factory.
+// 3. One service with async factories and lifecycle hooks, still without an app.
+test('PriceService knows its currencies once it has started', async () => {
+  const { service, close } = await startService(PriceService, {
+    overrides: [
+      {
+        provide: RATES,
+        useFactory: async () =>
+          new Map([
+            ['USD', 1.1],
+            ['EUR', 1],
+          ]),
+      },
+    ],
+  })
+  expect(service.currencies).toEqual(['EUR', 'USD'])
+  await close()
+  expect(service.currencies).toEqual([])
+})
+
+// 4. Through an app with only that provider, for a service that a plugin is part of.
 test('InviteService in an app of its own', async () => {
   const { overrides } = fakes()
   const app = await createTestApp({ providers: [InviteService], overrides })

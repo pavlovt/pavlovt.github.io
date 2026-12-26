@@ -107,8 +107,11 @@ export class PaymentService {
   private locks = inject(Locks)
   private orders = inject(Orders)
 
-  /** Waits for its turn. The lock saves work; that an order is paid once, the data says. */
-  pay(orderId: string, user: string) {
+  /**
+   * Waits for its turn, as long as the client waits: `signal` ends the wait and not the payment.
+   * The lock saves work; that an order is paid once, the data says.
+   */
+  pay(orderId: string, user: string, signal?: AbortSignal) {
     if (!this.orders.ownedBy(orderId, user)) throw new NotFoundException('No such order')
     return this.locks.run(
       `order:${orderId}`,
@@ -116,7 +119,7 @@ export class PaymentService {
         if (!this.orders.markPaid(orderId)) throw new ConflictException('The order is paid')
         return { orderId, paid: true }
       },
-      { wait: 2_000 },
+      { wait: 2_000, ...(signal && { signal }) },
     )
   }
 }
@@ -138,8 +141,8 @@ export class OrderController {
   private payments = inject(PaymentService)
 
   @Post(':id/payment')
-  pay({ params }: Input, c: Context) {
-    return this.payments.pay(params.id!, Caller.get(c))
+  pay({ params, signal }: Input, c: Context) {
+    return this.payments.pay(params.id!, Caller.get(c), signal)
   }
 }
 
@@ -181,10 +184,10 @@ await listen(app, { port: Number(process.env.PORT ?? 3000) })
 
 ```ts
 import { signedInAs } from 'hinojs/auth'
-import { memoryStore } from 'hinojs/lock'
+import { LockAbortedError, Locks, memoryStore } from 'hinojs/lock'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
-import { options, ReportService } from './app.js'
+import { options, PaymentService, ReportService } from './app.js'
 
 // The tests are signed in as one user, unless they say otherwise.
 const ada = signedInAs('ada')
@@ -223,6 +226,19 @@ test('payments of one order wait for each other, and the data lets one of them p
   const pay = () => a.request('/orders/7/payment', { method: 'POST' })
   const responses = await Promise.all([pay(), pay(), pay()])
   expect(responses.map((response) => response.status).sort()).toEqual([201, 409, 409])
+})
+
+test('a client that has gone does not stay in line', async () => {
+  const [a] = await twoInstances()
+  const client = new AbortController()
+  const reason = await a.get(Locks).run('order:7', async () => {
+    const waiting = a.get(PaymentService).pay('7', 'ada', client.signal)
+    client.abort('gone')
+    return waiting.catch((error) => error)
+  })
+  expect(reason).toBeInstanceOf(LockAbortedError)
+  // It did not pay when its turn came.
+  expect((await a.request('/orders/7/payment', { method: 'POST' })).status).toBe(201)
 })
 
 test('the nightly run skips what another is building', async () => {

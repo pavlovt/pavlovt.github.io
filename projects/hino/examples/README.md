@@ -72,9 +72,13 @@ npx tsx examples/controllers/main.ts
 | start the server myself, with graceful shutdown                      | [own-server](own-server/main.ts)     |
 | stream a response (server-sent events)                               | [streaming](streaming.md)        |
 | let a client that reconnects get what it missed                      | [streaming](streaming.md)        |
+| keep a feed of events for each user or tenant                        | [streaming](streaming.md)        |
 | keep a connection open that both sides send on (WebSocket)           | [websockets](websockets.md)      |
 | send to everyone in a room, from a route or a service                | [websockets](websockets.md)      |
 | test a WebSocket without a server                                    | [websockets](websockets.md) |
+| offer GraphQL, behind the guards and with my services                | [graphql](graphql.md)            |
+| keep the errors of GraphQL resolvers from the client, and log them   | [graphql](graphql.md)            |
+| refuse a GraphQL query that is too deep                              | [graphql](graphql.md)            |
 
 ### Who may call what, and how often
 
@@ -153,9 +157,11 @@ npx tsx examples/controllers/main.ts
 | run a seed, a script or a console with the app's services           | [tasks](tasks.md)                 |
 | run work once and end (a one-off script)                            | [tasks](tasks/task.ts)                |
 | run a cron job on one instance when the app runs as several         | [instances](instances.md)         |
+| keep two instances from running a slow job at the same time         | [instances](instances.md)         |
 | tell every instance of the app that something changed               | [instances](instances.md)         |
 | let one caller at a time do a piece of work, over all instances     | [locks](locks.md)                 |
 | tell a held, lost and unavailable lock apart                        | [locks](locks.md)                 |
+| stop waiting for a lock when the client has gone                    | [locks](locks.md)                 |
 | trace a request through a queue to its consumer (OpenTelemetry)     | [opentelemetry](opentelemetry.md) |
 | answer in the caller's language (translations, validation messages) | [i18n](i18n.md)                   |
 
@@ -179,14 +185,15 @@ What each one shows, and what it needs to start, is in the guide
 
 `auth-jwt`, `basic-api`, `better-auth`, `brace-auth`, `cache`, `client`, `config`,
 `controllers`, `credentials`, `decorators`, `dependency-injection`, `drizzle`, `errors`,
-`events`, `guards`, `helpdesk`, `i18n`, `idempotency`, `inheritance`, `instances`,
+`events`, `graphql`, `guards`, `helpdesk`, `i18n`, `idempotency`, `inheritance`, `instances`,
 `jobs`, `lifecycle`, `locks`, `mail`, `mcp`, `middleware`, `openapi`, `opentelemetry`,
 `outbox`, `own-server`, `permissions`, `plugin`, `queues`, `rate-limiting`, `repository`,
 `shop`, `site`, `storage`, `streaming`, `tasks`, `testing`, `uploads`, `validation`,
 `versioning`, `webhooks`, `websockets`.
 
 `opentelemetry` has a `telemetry.ts` that starts the SDK, and needs two more packages,
-`@opentelemetry/api` and `@opentelemetry/sdk-node`.
+`@opentelemetry/api` and `@opentelemetry/sdk-node`. `graphql` needs two as well,
+`@hono/graphql-server` and `graphql`.
 
 `site` has a `views` folder with its BraceML files beside its other files, and `websockets` has the page
 to try it in, `page.ts`.

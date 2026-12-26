@@ -78,6 +78,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -136,6 +137,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -221,8 +223,8 @@ logs a warning that its jobs will not run.</p>
 <p>If a run is still going when the next one is due, the next one is skipped and a warning is
 logged. This is what you want for a job that occasionally takes longer than its interval.
 Allow parallel runs with <code>{ overlap: true }</code>.</p>
-<p>Each instance of the app counts its own runs alone, also with <code>{ lock: true }</code>: see
-<a href="../instances/#a-cron-job-that-one-instance-runs">More than one instance</a>.</p>
+<p>Each instance of the app counts its own runs alone, also with <code>{ lock: true }</code>. With
+<a href="../instances/#a-job-that-never-runs-beside-itself"><code>lock: &#39;exclusive&#39;</code></a> a run on any instance counts.</p>
 <h2 id="more-than-one-instance">More than one instance</h2>
 <p>Every instance of the app has the timers, so a job runs once in each. For a cron job that
 one instance should run, ask for a lock, and give the plugin a lock that the instances
@@ -242,14 +244,16 @@ share:</p>
 <p>Each tick is run by the instance that takes the tick&#39;s lock first.
 <a href="../instances/#a-cron-job-that-one-instance-runs">More than one instance</a> has the rules:
 what happens without a shared lock, when Redis is down, and how to write a lock for another
-store.</p>
+store. A job that may take longer than its period has <code>lock: &#39;exclusive&#39;</code>:
+<a href="../instances/#a-job-that-never-runs-beside-itself">A job that never runs beside itself</a>.</p>
 <h2 id="errors">Errors</h2>
 <p>A job that throws is logged with its name and keeps its schedule. It never crashes the
 process.</p>
 <h2 id="shutdown">Shutdown</h2>
 <p>On <code>app.close()</code>, and so on <code>SIGTERM</code> with <code>listen</code>, timers stop and runs that are still
 going are awaited before shutdown hooks run. A job can therefore rely on its database
-connection until it finishes.</p>
+connection until it finishes. A job with <code>lock: &#39;exclusive&#39;</code> keeps its lock until then, and gives it
+back before the hooks.</p>
 <h2 id="the-scheduler">The scheduler</h2>
 <p><code>Scheduler</code> lists jobs and runs one on demand:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Scheduler } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/schedule'</span></span>
@@ -257,7 +261,9 @@ connection until it finishes.</p>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> scheduler</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">get</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Scheduler)</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">scheduler.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">jobs</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// [{ name: 'Maintenance.purgeExpiredSessions', kind: 'cron', schedule: '0 3 * * *', runs, skipped, elsewhere, running, lastError }]</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> scheduler.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">run</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Maintenance.purgeExpiredSessions'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
-<p>A job&#39;s name is <code>ClassName.method</code> unless you pass <code>{ name }</code>.</p>
+<p>A job&#39;s name is <code>ClassName.method</code> unless you pass <code>{ name }</code>. <code>run</code> does not ask for the lock of a job
+with <code>lock: true</code>. With <code>lock: &#39;exclusive&#39;</code> it does, and rejects with a <code>LockHeldError</code> when the job runs
+already.</p>
 <h2 id="testing">Testing</h2>
 <p>Run the job directly instead of waiting for the clock:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createTestApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>

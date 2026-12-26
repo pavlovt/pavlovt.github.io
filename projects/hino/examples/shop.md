@@ -473,7 +473,7 @@ export async function checkPassword(password: string, hash: string | undefined):
 // What the app talks to. Without a variable it is in this process, so `npx tsx main.ts` needs no
 // server; with DATABASE_URL, REDIS_URL, SMTP_URL and FILES_DIR it is the real thing.
 import { type Provider, parseConfig } from 'hinojs'
-import { testDatabase } from 'hinojs/drizzle'
+import { memoryDatabase } from 'hinojs/drizzle'
 import type { MailTransport } from 'hinojs/mail'
 import { smtp } from 'hinojs/mail/smtp'
 import type { QueueAdapter } from 'hinojs/queue'
@@ -523,7 +523,7 @@ export async function fromEnvironment(): Promise<Adapters> {
     providers: [
       { provide: PaymentProvider, useClass: FakePayments },
       // PostgreSQL inside this process (PGlite), with the same migrations, and empty at each start.
-      ...(env.DATABASE_URL ? [] : [await testDatabase(Database, { migrations })]),
+      ...(env.DATABASE_URL ? [] : [await memoryDatabase(Database, { migrations })]),
     ],
   }
 }
@@ -2129,7 +2129,7 @@ await runCommands(options(await fromEnvironment()), commands)
 // the way of a client. Each call is a new shop with an empty database.
 import { randomUUID } from 'node:crypto'
 import { type App, parseConfig } from 'hinojs'
-import { testDatabase } from 'hinojs/drizzle'
+import { memoryDatabase } from 'hinojs/drizzle'
 import { factory } from 'hinojs/drizzle/factory'
 import { memoryMail } from 'hinojs/mail'
 import { memoryQueue } from 'hinojs/queue'
@@ -2180,7 +2180,7 @@ export async function testShop() {
     // What somebody has to look at is an error in the log, so a test can ask for it.
     logger: { debug() {}, info() {}, warn() {}, error: (message: string) => void errors.push(message) },
     overrides: [
-      await testDatabase(Database, { migrations }),
+      await memoryDatabase(Database, { migrations }),
       { provide: PaymentProvider, useValue: payments },
     ],
   })

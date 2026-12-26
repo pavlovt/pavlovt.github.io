@@ -78,6 +78,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -136,6 +137,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -649,7 +651,7 @@ app does not start.</li>
 </tr>
 <tr>
 <td><code>Test.createTestingModule().overrideProvider()</code></td>
-<td><code>createTestApp({ controllers, overrides })</code> from <code>hinojs/testing</code>, or <code>createService(UserService, { overrides })</code> for one service without an app (<a href="../testing/">Testing</a>)</td>
+<td><code>createTestApp({ controllers, overrides })</code> from <code>hinojs/testing</code>, or <code>createService(UserService, { overrides })</code> for one service without an app, <code>await startService(UserService, { overrides })</code> when it has async factories or lifecycle hooks (<a href="../testing/">Testing</a>)</td>
 </tr>
 <tr>
 <td><code>@nestjs/schedule</code>, <code>ScheduleModule.forRoot()</code></td>
@@ -673,7 +675,7 @@ app does not start.</li>
 </tr>
 <tr>
 <td>a Redis lock around a <code>@Cron()</code> method, <code>@nestjs/microservices</code> with the Redis transport for events</td>
-<td><code>@Cron(expression, { lock: true })</code> with <code>redisLock(redis)</code>, and <code>EventBus.broadcast()</code> with <code>redisTransport(redis)</code> (<a href="../instances/">More than one instance</a>)</td>
+<td><code>@Cron(expression, { lock: true })</code> with <code>redisLock(redis)</code>, or <code>lock: &#39;exclusive&#39;</code> with the <code>locks()</code> plugin too when a run may take longer than the period, and <code>EventBus.broadcast()</code> with <code>redisTransport(redis)</code> (<a href="../instances/">More than one instance</a>)</td>
 </tr>
 <tr>
 <td><code>@nestjs/typeorm</code>, <code>@nestjs/mongoose</code>, a Prisma module</td>
@@ -705,7 +707,7 @@ app does not start.</li>
 </tr>
 <tr>
 <td>a list of recent events in the service, to send again after a reconnect</td>
-<td><code>EventLog</code>: <code>yield*</code> of <code>log.read(headers[&#39;last-event-id&#39;], signal)</code> in an <code>@Sse()</code> route (<a href="../streaming/#resuming-after-a-lost-connection">Streaming</a>)</td>
+<td><code>EventLog</code>: <code>yield*</code> of <code>log.read(headers[&#39;last-event-id&#39;], signal)</code> in an <code>@Sse()</code> route, and <code>EventLogs</code> for one of each user or tenant (<a href="../streaming/#resuming-after-a-lost-connection">Streaming</a>)</td>
 </tr>
 <tr>
 <td><code>typeorm-extension</code> factories, or <code>insert</code> helpers written for each test</td>
@@ -749,7 +751,7 @@ app does not start.</li>
 </tr>
 <tr>
 <td><code>redlock</code>, <code>nestjs-redlock</code>, <code>@Redlock()</code> around a method</td>
-<td>the <code>locks({ store: redisStore(redis) })</code> plugin and <code>inject(Locks).run(name, work)</code> from <code>hinojs/lock</code> (<a href="../locks/">Locks</a>)</td>
+<td>the <code>locks({ store: redisStore(redis) })</code> plugin and <code>inject(Locks).run(name, work, { wait, signal })</code> from <code>hinojs/lock</code> (<a href="../locks/">Locks</a>)</td>
 </tr>
 <tr>
 <td>an interceptor that keeps responses by <code>Idempotency-Key</code></td>
@@ -805,7 +807,7 @@ app does not start.</li>
 </tr>
 <tr>
 <td><code>NestFactory.create(AppModule, { rawBody: true })</code> and a guard that checks <code>req.rawBody</code></td>
-<td><code>@UseGuards(webhookSignature({ secret: () =&gt; inject(Env).SECRET, scheme: &#39;stripe&#39; }))</code> of <code>hinojs/webhooks</code>, with <code>@Public()</code> on a route without a login; the route keeps its <code>body</code> schema. <code>rawBody(c)</code> gives the bytes, with <code>@Use(keepRawBody)</code> on a route that has a <code>body</code> schema and no such guard (<a href="../webhooks/">Webhooks received</a>)</td>
+<td><code>@UseGuards(webhookSignature({ secret: () =&gt; inject(Env).SECRET, scheme: &#39;stripe&#39;, once: () =&gt; redisStore(inject(REDIS)) }))</code> of <code>hinojs/webhooks</code> (<code>once</code> runs each delivery once), with <code>@Public()</code> on a route without a login; the route keeps its <code>body</code> schema. <code>rawBody(c)</code> gives the bytes, with <code>@Use(keepRawBody)</code> on a route that has a <code>body</code> schema and no such guard (<a href="../webhooks/">Webhooks received</a>)</td>
 </tr>
 </tbody></table></div>
 <h2 id="not-there">Not there</h2>

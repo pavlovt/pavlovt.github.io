@@ -78,6 +78,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -136,6 +137,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -165,6 +167,34 @@
 <main>
 <h1 id="changelog">Changelog</h1>
 <p>Nothing is published to npm yet; the versions below mark the state of the repository.</p>
+<h2 id="0450">0.45.0</h2>
+<p>The last part of the audit: the features that it missed. Nothing has to be changed in an application.</p>
+<p>Added:</p>
+<ul>
+<li><code>webhookSignature({ once: redisStore(redis) })</code> runs the handler once for each delivery, whatever
+path or version of the handler it comes to. A repeat gets a 2xx, a failed delivery runs again, two at
+once are a <code>409</code>, and a store that is down is a <code>503</code>. <code>keep</code> says for how long, and <code>scheme.id</code> names
+the id in the body for a sender of your own. <code>app.close()</code> waits for deliveries that are being handled.</li>
+<li><code>lock: &#39;exclusive&#39;</code> for <code>@Cron()</code> and <code>@Interval()</code>: no two instances run the job at the same time,
+and a tick that comes meanwhile is skipped. It needs the <code>locks()</code> plugin.</li>
+<li><code>signal</code> in <code>Locks.run()</code>: a request whose client has gone stops waiting, and <code>run</code> rejects with a
+<code>LockAbortedError</code>.</li>
+<li><code>EventLogs</code>, an <code>EventLog</code> for each tenant or user, with a limit on logs without a stream and on events.</li>
+<li><code>startService()</code> of <code>hinojs/testing</code> makes one service without an app, awaits async factories, calls
+the lifecycle hooks and closes.</li>
+<li><code>afterValidation</code> in a plugin&#39;s route steps gets the validated input of a request.</li>
+<li><code>memoryDatabase()</code> in <code>hinojs/drizzle</code>. <code>testDatabase()</code> is its old name, and deprecated.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li><code>/health</code> calls the database in memory <code>MemoryDatabase</code>, no longer <code>TestDatabase</code>.</li>
+<li>The contract of <code>IdempotencyStore.claim</code> says that a repeated claim by the same owner starts its
+lifetime anew. <code>memoryStore()</code> and <code>redisStore()</code> already did.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li>A lock whose <code>acquire</code> was given up on after a second is given back also when the store answers later.</li>
+</ul>
 <h2 id="0440">0.44.0</h2>
 <p>The third part of the audit: tokens, the guards of unknown paths, error answers, the logger and the
 small findings. More mistakes stop the boot, each with a message that says what to write.</p>

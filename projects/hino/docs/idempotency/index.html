@@ -78,6 +78,7 @@
 <li><a href="../idempotency/" aria-current="page">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -136,6 +137,7 @@
 <li><a href="../idempotency/" aria-current="page">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -506,9 +508,12 @@ route needs the header too: give the tool a route without <code>@Idempotent()</c
 </tr>
 </tbody></table></div>
 <p>Another store is three functions, <code>IdempotencyStore</code>. Each must be one step, and each must do the
-same when it is called twice with one owner. A <code>release</code> that is sent after a <code>claim</code> must take
-effect after it, also when nobody waits for the claim any more: Hino gives up after a second and
-releases. Otherwise the late claim keeps the key for a day, for a request that never ran.</p>
+same when it is called twice with one owner. A <code>claim</code> by the owner that has the key starts its
+lifetime anew while there is no response: <a href="../webhooks/#repeats"><code>once</code> of a webhook</a> holds a delivery
+so while its handler runs. Once there is one, <code>claim</code> returns it and changes nothing.</p>
+<p>A <code>release</code> that is sent after a <code>claim</code> must take effect after it, also when nobody waits for the
+claim any more: Hino gives up after a second and releases. Otherwise the late claim keeps the key for
+a day, for a request that never ran.</p>
 <h2 id="testing">Testing</h2>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { idempotency } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/idempotency'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createTestApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/testing'</span></span>

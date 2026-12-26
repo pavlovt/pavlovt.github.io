@@ -78,6 +78,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -136,6 +137,7 @@
 <li><a href="../idempotency/">Idempotency keys</a></li>
 <li><a href="../streaming/">Streaming</a></li>
 <li><a href="../websockets/">WebSockets</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../views/">Views: pages with BraceML</a></li>
 <li><a href="../mcp/">MCP: routes as tools for AI agents</a></li>
 <li><a href="../configuration/">Configuration</a></li>
@@ -194,7 +196,8 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
 <p><code>run(name, work)</code> takes the lock, runs the work, gives the lock back and returns what the work
 returned. There is no <code>lock()</code> and <code>unlock()</code> to call, so none can be forgotten.</p>
-<p>For a cron job that one instance runs, <code>@Cron(..., { lock: true })</code> is enough: see
+<p>For a cron job that one instance runs, <code>@Cron(..., { lock: true })</code> is enough, and <code>lock: &#39;exclusive&#39;</code>
+uses this plugin to keep a run from going on beside the next one: see
 <a href="../instances/#a-cron-job-that-one-instance-runs">More than one instance</a>. Its <code>redisLock</code> of
 <code>hinojs/schedule</code> is something else than <code>redisStore</code> here: it locks one tick of a job and is never
 given back, so it cannot guard work of your own. The two do not share keys: <code>hino:lock:</code> there,
@@ -239,6 +242,12 @@ the time is over:</p>
 <td><code>500</code></td>
 </tr>
 <tr>
+<td><code>LockAbortedError</code></td>
+<td><a href="#when-the-client-has-gone">your <code>signal</code></a> aborted before the work began</td>
+<td>no</td>
+<td><code>499</code>, which nobody gets and no log has; <code>503</code> while the client is there</td>
+</tr>
+<tr>
 <td>the work&#39;s own error</td>
 <td>the work threw it</td>
 <td>yes</td>
@@ -256,6 +265,32 @@ first to ask when the lock is free gets it. For work in order, use a <a href="..
 <li><strong>Do not take a lock inside itself.</strong> <code>run(&#39;a&#39;)</code> within the work of <code>run(&#39;a&#39;)</code> is another
 caller, and finds the lock held.</li>
 <li><strong>The name is a key in the store</strong>, so use an id and not a secret.</li>
+</ul>
+<h2 id="when-the-client-has-gone">When the client has gone</h2>
+<p>A request that waits for a lock goes on waiting when its client has left, and then does the work for
+nobody. Pass the request&#39;s signal, and <code>run</code> gives up at once:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Controller</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'exports'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> ExportController</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  private</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70"> locks</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> inject</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Locks)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  @</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Post</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">''</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  create</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Input</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.locks.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">run</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'export'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">lock</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> writeExport</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(lock.signal), { wait: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">30_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, signal })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<ul>
+<li><strong>Before the work begins</strong>, an abort ends the wait at once, <code>run</code> rejects with a <code>LockAbortedError</code>
+whose <code>cause</code> is the signal&#39;s <code>reason</code>, and the work never runs. A lock that the store was just asked
+for is given back.</li>
+<li><strong>Once the work runs, <code>run</code> does not look at your <code>signal</code> any more.</strong> Whether half-done work
+should stop for a client that has gone, only the work knows. The lock is kept until it ends.</li>
+<li><strong>The two signals are not the same.</strong> <code>lock.signal</code>, which the work is given, says that the lock was
+lost, and nothing else. For work that should stop for either, use
+<code>AbortSignal.any([signal, lock.signal])</code>.</li>
+<li><strong>What the work itself throws is an error as always</strong>, also when it stopped because the client has
+gone, as a <code>fetch</code> with <code>signal</code> does: it is logged.</li>
+<li>In an <code>@Sse()</code> route <code>signal</code> also aborts when the app closes. A client that still waits then gets a <code>503</code>.</li>
+<li>For a limit on the wait use <code>wait</code>, whose <code>LockHeldError</code> is a <code>409</code>, and not <code>AbortSignal.timeout()</code>.</li>
 </ul>
 <h2 id="long-work-and-a-process-that-dies">Long work, and a process that dies</h2>
 <p>The lock has a lifetime, 30 seconds by default. While the work runs, the lock is extended every
@@ -344,9 +379,10 @@ counter of the fencing token must be on one node.</li>
 </ul>
 <p>Another store is three functions, <code>LockStore</code>. Each must be one step, and <code>acquire</code> must succeed
 again for the token that has the lock, because a client sends a command again when its connection
-breaks. A <code>release</code> that is sent after an <code>acquire</code> must take effect after it, also when nobody waits
-for the acquire any more: Hino gives up after a second and releases. Otherwise the late acquire holds
-the lock for a whole lifetime, and nobody works under it.</p>
+breaks. Hino gives up on an <code>acquire</code> after a second, or when the caller&#39;s signal aborts, and releases while
+it may still be on its way. When it settles later with a lock that this release did not find, as can
+happen over a pool of connections, Hino releases again. So an <code>acquire</code> must settle once it has taken effect,
+or nobody works under the lock and it is held for a whole lifetime.</p>
 <h2 id="testing">Testing</h2>
 <p>Two apps with one <code>memoryStore()</code> stand for two instances:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Locks, locks, memoryStore } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/lock'</span></span>
