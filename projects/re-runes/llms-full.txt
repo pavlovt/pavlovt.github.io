@@ -1839,6 +1839,7 @@ In a component, wrap it as with the other classes: `$state(persisted('draft', ''
 
 - **The first paint shows `initial`.** The server cannot read the browser's storage, and hydration must match the server's HTML. So on the server and while hydrating, `current` is `initial`; the stored value follows right after hydration. If that flash is a problem for a value such as a theme, store it in a cookie too and read it on the server, or hide the part until it is known.
 - **It listens to other tabs only while something reads it,** like the other browser values.
+- **Two with the same key in one page hear each other.** A `persisted('draft', …)` made in each mount of a component is a separate object, since its `initial` and options may differ, but a change that one has written to storage is read by the other, as if it came from another tab. When both change in the same turn, the one that is written first wins and the other takes its value. Two copies of `@re-runes/core` on one page do not hear each other.
 - **Options:**
 
 | Option | Default | |
@@ -1999,7 +2000,7 @@ A child cannot write to a state object it got as a prop: it receives the snapsho
 
 URL: https://pavlovt.github.io/projects/re-runes/docs/shared-modules.md
 
-State that several components use lives outside them, in a **rune file**: a file whose name ends in `.rune.ts`, `.rune.js`, `.rune.tsx` or `.rune.jsx`. Runes outside a component or hook are allowed only there.
+State that several components use lives outside them, in a **rune file**: a file whose name ends in `.rune.ts`, `.rune.js`, `.rune.tsx` or `.rune.jsx`. Runes outside a component or hook are allowed only there. So is a `persisted`, `resource`, `searchParam` or `entryState` made at the top level of a file, and a `new ReactiveMap()` or another reactive class made anywhere outside a component or hook, whether imported by name or through `import * as R`. In a plain file those are a compile error that tells you to rename it to `.rune.ts` (for a `.test.`, `.spec.` or `.stories.` file, to move the value into a `.rune.ts` file and import it). A `persisted`, `resource`, `searchParam` or `entryState` inside a function is fine in any file. A `new` is fine only inside a component or a hook.
 
 ```ts file=cart.rune.ts
 import { $derived, $state } from '@re-runes/react';
@@ -2037,7 +2038,7 @@ There is no provider, no hook and no selector.
 
 The compiler looks at one file at a time, so it needs a sign. The sign is an import path that ends in `.rune`.
 
-It also follows imports through plain `.ts`, `.js`, `.mjs` and `.mts` files, so a barrel works:
+It also follows imports through plain `.ts`, `.js`, `.mjs`, `.mts`, `.cjs` and `.cts` files, so a barrel works:
 
 ```ts file=index.ts
 export * from './cart.rune';
@@ -2309,6 +2310,31 @@ export function createToggle(initial = false) {
       on = !on;
     },
   };
+}
+```
+
+A factory may also return an array, such as `[state, actions]`. The component follows the state in it as it follows an object's values, and the state stays writable in handlers. Only state is followed: pushing to the array itself is not.
+
+```ts file=pair.rune.ts
+import { $state } from '@re-runes/react';
+
+export function createPair() {
+  const state = $state({ n: 0 });
+  return [state, { inc: () => state.n++ }] as const;
+}
+```
+
+```tsx file=pair.tsx
+import { useFactory } from '@re-runes/react';
+import { createPair } from './pair.rune';
+
+export function Pair() {
+  const [state, actions] = useFactory(createPair);
+  return (
+    <button onClick={actions.inc}>
+      {state.n}
+    </button>
+  );
 }
 ```
 
@@ -3407,7 +3433,7 @@ In Next.js, code with runes can run in three places: Client Components, which ar
 
 ## Runes in a Server Component
 
-A Server Component renders once, so state there is an ordinary value. `$state` is the value, `$derived` is computed once, and `$effect` does nothing. This lets shared code be imported on both sides.
+A Server Component renders once, so state there is an ordinary value. `$state` is the value, `$derived` is computed once and again when the state it read is written, and `$effect` does nothing. `$effect.tracking()` is `false` inside a `$derived` there. This lets shared code be imported on both sides.
 
 ```tsx file=page.tsx
 import { $derived, $state } from '@re-runes/react';
@@ -3755,12 +3781,20 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const fetchTodos = (status: 'all' | 'open', signal?: AbortSignal) =>
-  request<Todo[]>(`/api/todos?status=${status}`, { signal });
-export const fetchTodo = (id: number, signal?: AbortSignal) => request<Todo>(`/api/todos/${id}`, { signal });
+  request<Todo[]>(`/api/todos?status=${encodeURIComponent(status)}`, { signal });
+export const fetchTodo = (id: number, signal?: AbortSignal) => request<Todo>(`/api/todos/${encodeURIComponent(id)}`, { signal });
 export const addTodo = (todo: { title: string }) =>
-  request<Todo>('/api/todos', { method: 'POST', body: JSON.stringify(todo) });
+  request<Todo>('/api/todos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(todo),
+  });
 export const updateTodo = (id: number, change: Partial<Todo>) =>
-  request<Todo>(`/api/todos/${id}`, { method: 'PATCH', body: JSON.stringify(change) });
+  request<Todo>(`/api/todos/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  });
 ```
 
 ```ts file=todos.rune.ts
@@ -3851,7 +3885,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 
 | Option | Default | What it does |
 |---|---|---|
-| `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). |
+| `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). `dehydrate()` does not carry it: it is not an answer of the server. |
 | `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
 | `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
@@ -3861,7 +3895,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 
 ## Caching in practice
 
-The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
+The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. So does a value that JSON writes as `{}` whatever it holds: a `RegExp` (give `regex.source`), a `URLSearchParams` (give `params.toString()`), an `Error`, or an object of a plain JS class that has no own data (`#` private fields, or accessors on the prototype only). Do not use an instance of a rune class as a source value as a whole: put the fields that matter into the source, as an object of those values (`() => ({ id: user.id, page: user.page })`). Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
 
 - **A change of source** aborts the request that runs, and shows the answer kept for the new value at once, in the same render. If that answer is stale, it is fetched again behind it, with `loading` true. The `error` of the old value is not shown for the new one.
 - **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
@@ -3901,7 +3935,7 @@ export const session = $state({ userId: undefined as number | undefined });
 
 export const orders = resource(
   () => session.userId,
-  (userId, { signal }) => fetch(`/api/users/${userId}/orders`, { signal }).then((r) => r.json() as Promise<string[]>),
+  (userId, { signal }) => fetch(`/api/users/${encodeURIComponent(userId)}/orders`, { signal }).then((r) => r.json() as Promise<string[]>),
   { staleTime: 60_000, name: 'orders' },
 );
 
@@ -4032,7 +4066,7 @@ A resource never fetches on the server, and while a component hydrates it shows 
 To have the data in the HTML, **fetch it on the server and send it to the browser**:
 
 - `load()` fetches for the current source value, on the server too, keeps the answer, and gives the data. It gives `undefined` if the source is idle or the request failed, and never rejects. What is rendered after it shows the data, with `loading` false. If a later `load()`, `refetch()` or change of source replaced its request, it waits for the newest one and gives its data, so a `refetch()` on a timer that is faster than the request keeps `load()` waiting: call it where nothing else refetches (a loader, a Server Component).
-- `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data.
+- `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data. It gives the answer of a fetch, of `load()`, of `set()` or of `hydrate`, and nothing that is only `initial`: that is `undefined`, so a browser whose server never fetched makes its own first request.
 - The browser gives it back as the `hydrate` option.
 
 ```tsx file=server-page.tsx
@@ -4237,7 +4271,7 @@ export type Todo = { id: number; title: string; done: boolean };
 
 const get = async <T>(url: string): Promise<T> => (await fetch(url)).json();
 const send = async <T>(url: string, body: unknown): Promise<T> =>
-  (await fetch(url, { method: 'POST', body: JSON.stringify(body) })).json();
+  (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
 
 export const fetchTodos = (status: 'all' | 'open') => get<Todo[]>(`/api/todos?status=${status}`);
 export const fetchTodo = (id: number) => get<Todo>(`/api/todos/${id}`);
@@ -4468,11 +4502,14 @@ import { fetchTodos } from './api';
 export function TodoPicker() {
   const view = $state({ status: undefined as 'all' | 'open' | undefined });
   const todos = useFactory(() =>
-    createQuery(() => ({
-      queryKey: ['todos', view.status],
-      queryFn: () => fetchTodos(view.status!),
-      enabled: view.status !== undefined,
-    })),
+    createQuery(() => {
+      const status = view.status; // read here, so the key and the fetch use the same value
+      return {
+        queryKey: ['todos', status],
+        queryFn: () => fetchTodos(status!),
+        enabled: status !== undefined,
+      };
+    }),
   );
 
   return (
@@ -4580,6 +4617,8 @@ export function ServerTodos() {
 ```
 
 A query at module level is shared by every request on the server, as all [module state](https://pavlovt.github.io/projects/re-runes/docs/server-components/#module-state-is-shared-by-every-request) is. It renders its loading state there, so do not hydrate its data into the browser's client, or the first render in the browser differs. Module-level queries suit apps that render in the browser, such as the Vite example.
+
+The client has the same limit. The one that `setQueryClient` sets is shared by every request, so what one request puts in it can show in the page of another. On the server, make a client for each request and give it as `client` in the options, as above. In development, a server render that reads the shared client logs a warning that says so. `setQueryClient` is for apps that render in the browser.
 
 ### Staying close to TanStack Query
 
@@ -4749,12 +4788,12 @@ This is the place where TanStack Query is plainly shorter: the three states of a
 
 ### Who is signed in
 
-`Session` is a class with a `user` field in the `resource` shop, because the customer signs in and out, and the Order history reads `session.user` in its source, to wait and to key the list by user (`Shop.signOut` calls `clear()`). In the TanStack shop it is a query with two mutations (`useSession` in `queries.ts`), and every component that needs to know calls the hook; the `enabled` option of the orders query does the waiting:
+`Session` is a class with a `user` field in the `resource` shop, because the customer signs in and out, and the Order history reads `session.user` in its source, to wait and to key the list by user (`Shop.signOut` calls `clear()` on the list, empties the cart, and resets the checkout). In the TanStack shop it is a query with two mutations (`useSession` in `queries.ts`), and every component that needs to know calls the hook; the `enabled` option of the orders query does the waiting, and the key has the user's id, so that another user is another key. Signing out removes the orders from the cache (`removeQueries`), and empties the cart and the checkout form:
 
 ```text
 // shop-tanstack: components/OrderHistory.tsx
 const { user } = useSession();
-const history = useQuery({ ...ordersQuery(orders.filter), enabled: user !== null });
+const history = useQuery({ ...ordersQuery(user?.id ?? '', orders.filter), enabled: user !== null });
 ```
 
 ```text
@@ -5457,7 +5496,7 @@ They go by names within one file: state passed in as a prop, taken from a barrel
 
 URL: https://pavlovt.github.io/projects/re-runes/docs/vue-getting-started.md
 
-`@re-runes/vue` needs Vue 3.5 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt and webpack are not tried yet.
+`@re-runes/vue` needs Vue 3.5 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt 4 is tried for server rendering (see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#nuxt)); webpack is not tried.
 
 ## 1. Create an app
 
@@ -6215,9 +6254,35 @@ export const [provideCart, useCart] = createContextStore((initial: string[]) => 
 
 Module state is shared by every request, so a write to it while a request renders would show one user what another did. `@re-runes/vue` refuses such a write, as `@re-runes/react` and `@re-runes/angular` do. Nothing to add: the Vite plugin compiles state with a check on every write when Vite builds for the server (`ssr`, which Nuxt and `vite build --ssr` set), and a request is rendering while a component's `setup` or render runs. A build for the browser is not changed, and costs nothing.
 
-A write to state that a module made, from a component that renders, throws "module-level state was changed while rendering on the server": a field, a nested object, an array method, a `Map` or `Set`, a `delete`, and a `ref` that was assigned. In Nuxt such a page answers with a 500. State that the request made itself (in `setup`) can be written. Writes outside a component (at start-up, in a route handler) are not refused.
+A write to state that a module made, from a component that renders, throws "module-level state was changed while rendering on the server". This covers a `let` or an object from `$state`, a class instance with rune fields, a `ReactiveMap` or `ReactiveSet`, a `$derived` over any of them (its sources), and a `resource`. It covers a field, a nested object, an array method, a `Map` or `Set`, a `delete`, a `ref` that was assigned, and the ways to get at an item: `map.get(id)`, `.values()`, `.entries()`, `for...of`, `forEach`, `find`, `filter`, `map` and the like give the item with the check on it, so `store.users.get(id).name = 'x'` is refused too. In Nuxt such a page answers with a 500. State that the request made itself (in `setup`) can be written. Writes outside a component (at start-up, in a route handler) are not refused.
+
+State that a module body makes is module state whenever the body first runs. On the server the plugin marks the body of each file that imports a rune (a `*.rune.ts` file) or something from `@re-runes/vue/reactivity` as module code. So a module that is first loaded while the first request renders (a lazy import, a `require` in `setup`) makes shared state too, and a later render may not write it. The body may write its own state, also after a top-level `await`. The time spent waiting for an `await` is not counted as module code.
 
 Keep state that depends on a user in `createContextStore` anyway: the guard finds a mistake, and the store avoids it.
+
+### What the guard cannot reach
+
+The guard is a check on the objects that re-runes makes. A write that does not pass through them is not seen:
+
+- `toRaw(state)` and `markRaw(...)` give the object that Vue wraps, and a write to it is not checked. The same for a `shallowRef` that is put inside state, and for a `reactive` that is imported from `vue`, not made by a rune: Vue's own objects are not guarded.
+- A render function that gives the items of an array of module state out with Vue's `renderList` (`h()` and `renderList`): Vue reads the array without its proxy, so a child that gets an item as a prop and writes it is not refused. A `v-for` in a template of a `.vue` file, built for the server, is checked: it goes through the proxy. Copy what a request needs to change.
+- A `.vue` file with only a plain `<script>` block is compiled, and the state that it makes at its top level is module state and guarded. But a `.vue` file is not marked as module code (a `<script setup>` makes its state per request), so a plain `<script>` that makes state and first loads while a request renders is not covered. Put such state in a `*.rune.ts` file.
+- A module that makes state only through functions of another file, and imports no rune and nothing from `@re-runes/vue/reactivity`, is not marked. If it is first loaded while a request renders, what it makes is taken for the state of that request. Make the state in a file that imports a rune, or load such a module at start-up.
+- State that is made after an `await` inside an async function that the module body calls is not marked as module state (the waiting time of that function is not module time). It is shared, and guarded, when the module loads at start-up. It is not when the module first loads while a request renders: there it counts as that request's state. Make it in the body.
+
+```ts file=src/loaded.rune.ts
+import { $state } from '@re-runes/vue';
+
+async function load() {
+  await fetch('/config.json');
+  const s = $state({ n: 1 }); // not marked as module state: it counts as the request's if one is rendering
+  return s;
+}
+export const store = await load(); // shared by every request, but not guarded if the module first loads during a request
+```
+
+- Vue's own `Set` methods of ES2025 (`union`, `isSubsetOf`, and the rest) do not work on a reactive `Set`, with or without the guard. `getOrInsert` and `getOrInsertComputed` are methods of `ReactiveMap` (the same on the server and in the browser), and a write by them is refused when the key is missing. A plain `Map` in `$state` does not have them with Vue 3.5: the native methods cannot run on Vue's proxy, on the server or in the browser.
+- A `ReactiveMap` or `ReactiveSet` is guarded through the file that makes it: the plugin must have compiled that file for the server. One in code that the plugin does not compile (a package in `node_modules`) is not guarded.
 
 ## Nuxt
 
@@ -6255,7 +6320,7 @@ Checked with Nuxt 4: `<script setup>` runes and a `*.rune.ts` file render on the
 
 URL: https://pavlovt.github.io/projects/re-runes/docs/vue-limits.md
 
-What `@re-runes/vue` does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has had much more use.
+What `@re-runes/vue` does not do, or does differently from what you might expect. It and `@re-runes/angular` are newer than `@re-runes/react`, which has had much more use.
 
 ## Not available
 
@@ -6274,9 +6339,12 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **`vue-tsc` and literal unions.** A `let` with a union type that is given a value of one member, `let mode: 'a' | 'b' = $state('a')`, is the constant `'a'` in a template, as for a plain `let`, so `@click="mode = 'b'"` is a type error in the editor. Write `$state<'a' | 'b'>('a')`. `$state(true)` and `$state(false)` need nothing: they are a `boolean`.
 - **A rune cannot be destructured**, and a `$state` that is assigned in its file, or a `$derived`, cannot be exported as a variable.
 - **A `$derived` field can be assigned only inside its class.** The compiler gives it a setter when the class writes `this.name`. An assignment from outside (`instance.total = 5`) throws, where Svelte allows it. Give the class a method that assigns.
+- **A `$state` field that reads a constructor parameter property is a compile error.** `count = $state(this.svc.start)` with `constructor(private svc: Svc) {}` is refused, because whether it works depends on unrelated plain fields and on `useDefineForClassFields`: it throws a TypeError when the class is made if the setting is `false` and the class has no other field with a value, and the build fails (TS2729) if it is `true`. Set the field in the constructor body, `this.count = $state(this.svc.start)`. A `$derived`, `$derived.by` and a function that read it are fine.
 - **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
 - **A component with both `<script>` and `<script setup>`** has only `<script setup>` compiled. Runes in the plain `<script>` are a compile error: move them into `<script setup>` or a `*.rune.ts` file.
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component keeps its listeners and its timers for the life of the page. One that a component makes stops with that component.
+- **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a render function that gives out an array's items with `renderList`, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#what-the-guard-cannot-reach).
 - **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
 - **Where it differs from Svelte** (from the port of Svelte's rune samples): two `$state` of one object are one state, because that is Vue's `reactive`; `$effect.pre` is batched; a class cannot have a public rune field `n` and a private `#n` together.
 - **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.
@@ -6464,7 +6532,7 @@ re-runes for Angular writes `signal`, `computed`, `linkedSignal` and `afterRende
 | You write | Angular gets |
 |---|---|
 | `count = $state(0)` | a private `signal` with a getter and a setter, so `{{ count }}` is tracked |
-| `$state({…})`, `$state([…])` | a deep proxy of `@re-runes/core`, followed through one signal for the whole object |
+| `$state({…})`, `$state([…])` | a deep proxy of `@re-runes/core`, followed through one signal for each object |
 | `$state.raw(v)` | a signal that does not look inside |
 | `$derived(e)`, `$derived.by(fn)` | `computed`. One that is assigned is a `linkedSignal` |
 | `$effect(fn)` | `afterRenderEffect`, with the cleanup `fn` returns. Not on the server |
@@ -6485,7 +6553,7 @@ re-runes for Angular writes `signal`, `computed`, `linkedSignal` and `afterRende
 
 ## What differs from plain signals
 
-- **Deep.** A signal is flat: changing a field inside it shows nothing, so you replace the value. `$state({...})` and `$state([...])` are deep, so `push` and assigning to a nested field work. The cost is that a change re-runs every binding that read that object, not only those that read the part that changed. In an `OnPush` or zoneless app this only re-runs template functions.
+- **Deep.** A signal is flat: changing a field inside it shows nothing, so you replace the value. `$state({...})` and `$state([...])` are deep, so `push` and assigning to a nested field work. The cost is that a change re-runs every binding that read that object or one that holds it, not only those that read the part that changed. In an `OnPush` or zoneless app this only re-runs template functions.
 - **Fields, not variables.** A component has no `let` in a script, so state is a class field, and a `*.rune.ts` file holds state outside a class.
 - **`$effect` is `afterRenderEffect`.** It runs in the browser after Angular has rendered, and not on the server. Write it in the constructor or a field initializer. Do not write state it reads, or it runs again and Angular reports an infinite change detection loop. Use `untrack` for a read that must not be followed. `$effect.pre` is a plain `effect`, which runs before.
 - **Signals you still use.** `input()`, `output()`, `viewChild()`, `toSignal` and the router's signals stay as they are. A `$derived` can read them.
@@ -6561,7 +6629,7 @@ export class Title {
 - **`$effect(fn)`** is an `afterRenderEffect`: it runs after Angular has rendered, and follows what it reads. A function it returns is its cleanup. `getAbortSignal()` gives a signal that aborts before the cleanup, when the effect runs again or stops; call it before the first `await`.
 - **`$effect.pre(fn)`** is a plain Angular `effect`, which runs before the component is checked.
 - **Where to write it.** In a constructor or a field initializer, because Angular needs an injection context. A component's effects stop with it. At module level use `$effect.root`, which needs no injector and returns the function that stops its effects.
-- **It does not write what it reads.** A write to state that the effect reads makes it run again, and Angular reports an infinite change detection loop. Use `untrack(fn)` for a read that must not be followed.
+- **It does not write what it reads.** A write to state that the effect reads makes it run again, and Angular reports an infinite change detection loop. Use `untrack(fn)` for a read that must not be followed. Calling `push` on a top-level deep array (`log = $state([])`) in an effect does not make the effect follow the array, but `state.log.push(x)` runs it again: reading `state.log` follows `state`.
 - **On the server** a component's effects do not run.
 - **Under `$effect.root`** effects run in a microtask, so two writes in one tick are one run, and the first run sees what the constructor set.
 - **`$effect.tracking()`** says whether a read is followed: `true` in a `$derived`, an effect and a template, `false` in a constructor, an event handler and inside `untrack`.
@@ -7123,7 +7191,28 @@ const serverConfig: ApplicationConfig = {
 export const config = mergeApplicationConfig(appConfig, serverConfig);
 ```
 
-It marks each request with `AsyncLocalStorage`, and the runtime refuses a write to a module `$state` object, or to a module-level handle, inside it. The request ends with an error status (404 or another of 400 and over, as Angular answers a render error) and the message in the server's log, and nothing is leaked to the page.
+It marks each request with `AsyncLocalStorage`, and the runtime refuses a write to a module `$state` object, or to a module-level handle, inside it. The request ends with an error status (404 or another of 400 and over, as Angular answers a render error) and the message in the server's log, and nothing is leaked to the page. The mark ends with the request: once Angular destroys the platform of the request, a write in a route handler or a later task is allowed again. With `renderApplication` that is when its promise settles; with `AngularNodeAppEngine` the destroy is a `void destroy()` on a `setTimeout(0)` after the `Response` is returned, so the mark ends then.
+
+### Lazy routes, and top-level `await`
+
+A lazy route (`loadComponent`, `loadChildren`) is first loaded while the first request renders. The state that its `.rune.ts` files make is still module state, shared by every request: the compiler marks the body of each file that has a rune or imports `@re-runes/angular/reactivity` as module code, whichever request loads it first. What the guard covers is the synchronous parts of the body, and what the body itself creates after its own top-level `await`s, also after one that rejects and is caught. The body may write to its own state and to the state of start-up (it runs once per process); a render may not.
+
+A top-level `await` in such a file is supported. The time spent waiting is not counted as module code, and the rest of the body is again after the `await`. State that is made after an `await` *inside* an async function that the body calls is not covered, since the waiting time of that function is not module time:
+
+```ts file=src/app/loaded.rune.ts
+import { $state } from '@re-runes/angular';
+
+async function load() {
+  await fetch('/config.json');
+  const s = $state({ n: 1 }); // made outside the guard: it counts as the state of the request
+  return s;
+}
+export const store = await load(); // shared by every request, and a write in a render is not refused
+```
+
+Make the state in the body (`export const store = $state({...})`, after the `await`), and not in the helper. A computed key that waits (`class A { [await k]() {} }`, `{ [await k]() {} }`) and `await using` in a file of this kind are compile errors: compute the key first, and use `using` or a function.
+
+If the body throws, the load of the module fails, and what runs after it in the same job (and in the microtasks that were queued before it) still counts as module code, until the end of that job: a write to start-up state is allowed there.
 
 ## A store per request
 
@@ -7155,7 +7244,7 @@ Keep module state for what is the same for everyone.
 
 URL: https://pavlovt.github.io/projects/re-runes/docs/angular-limits.md
 
-What `@re-runes/angular` does not do, or does differently from what you might expect. It is version 0.10, together with `@re-runes/vue` the newest of the packages; the React package has had much more use.
+What `@re-runes/angular` does not do, or does differently from what you might expect. It and `@re-runes/vue` are newer than `@re-runes/react`, which has had much more use.
 
 ## The build
 
@@ -7164,7 +7253,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **A spec sees what a component is after the compiler**, so `readonly` on a rune field is fine in a spec, but a spec that mocks a field as a signal (`{ count: { set: spy } }`) has to follow a field that became `$state`.
 - **It patches TypeScript.** The builders patch `ts.sys.readFile` of your app's own `typescript` to run the compiler on what Angular reads. Angular compiles in a worker thread with a copy of `typescript` of its own, so each worker that is made after that is started with `--require worker-hook.cjs`, which makes the same patch when `typescript` is first loaded there; parallel compilation stays on. The webpack builders read through a system of their own, which is wrapped. A file with a mistake is a TypeScript error (`Type '"re-runes: …"' is not assignable to type 'never'`) in a build that compiles in a worker, with the message and the code frame in it.
 - **`ng add @angular/ssr`** cannot read a project whose builders have other names. Add `@angular/ssr` first, then `ng add @re-runes/angular`.
-- **A mistake in a file** fails the build with its message, location and code frame, not as a TypeScript error.
+- **A mistake in a file** fails the build with its message. In a build that compiles in a worker it shows as the TypeScript error described above; where the builder reads the file itself, it reports the mistake with its location and code frame.
 - **Type errors and the debugger show the compiled text.** The transform makes a source map, but no source map reaches TypeScript: the hook reads a file as a string, and TypeScript does not use the input source map of a file that its host reads (an inline `//# sourceMappingURL` in that string is not chained into the map that it emits, and stays in the output as a second comment). Edits are inline, so lines mostly match.
 - **A monorepo that links `@re-runes/angular`** (a symlink, not an install) needs `"preserveSymlinks": true` in the build options, so that there is one copy of `@angular/core`.
 
@@ -7176,20 +7265,27 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 
 ## Behaviour
 
-- **A change to a deep object re-runs every binding that read the object**, not only the ones that read what changed.
+- **A change to a deep object re-runs every binding that read that object or one that holds it**, not only the ones that read what changed.
+- **A method read from deep state is not bound to it.** `const { push } = list; push(2)`, `[1, 2].forEach(state.inc)`, `setTimeout(state.tick)` and `@Input() onSave = state.save` lose `this`. Call the method on the object, or bind it: `state.inc.bind(state)`.
+- **`list.map(x => x)` follows the list, and follows every item only when the callback reads their fields.** Mapping over a list of 10,000 items that reads fields in a hot path follows every item (about 1 µs each). Use `$state.snapshot(list)` or `$state.raw` there.
+- **`structuredClone` of deep state throws**, as it does for any proxy. Use `structuredClone($state.snapshot(x))` instead of `structuredClone(x)`.
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component or a service keeps its listeners and its timers for the life of the page. One that a component or a service makes stops with it.
+- **The request guard covers a module that uses a rune or `@re-runes/angular/reactivity`.** A module that makes state only through functions of another file, and imports neither a rune nor `/reactivity`, is not marked as module code. If it is first loaded while a request renders, what it makes is taken for the state of that request and is not guarded. Make the state in a file that imports a rune (a `.rune.ts` file), or load such a module at start-up. State that is made after an `await` inside an async helper that the body calls is not guarded either (the waiting time is not module time): make it in the body.
 - **`$effect` runs in the browser only**, and in a constructor or a field initializer. A write to state that it reads makes it run again, and Angular reports an infinite change detection.
 - **A rune cannot be destructured**, and a `$state` that is assigned in its file, or a `$derived`, cannot be exported as a variable. A `const` object from `$state` can be exported.
 - **A `$derived` field can be assigned only inside its class.** The compiler gives it a setter when the class writes `this.name`. An assignment from outside (`instance.total = 5`) throws, where Svelte allows it. Give the class a method that assigns.
 - **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
 - **A decorator on a rune field** (`@Input() value = $state(0)`) moves to the getter that the field becomes. `$state` in a constructor must be a plain `this.name = $state(…)`.
+- **A `$state` field that reads a constructor parameter property is a compile error.** `count = $state(this.svc.start)` with `constructor(private svc: Svc) {}` is refused, because whether it works depends on unrelated plain fields and on `useDefineForClassFields`: it throws a TypeError when the class is made if the setting is `false` and the class has no other field with a value, and the build fails (TS2729) if it is `true`. Set the field in the constructor body, `this.count = $state(this.svc.start)`, or get the service with `inject()`. A `$derived`, `$derived.by` and a function that read it are fine.
 
 ## Checked
 
 - **A fresh `ng new` app (Angular 22, zoneless)**, with `ng add @re-runes/angular` from the packed package: it maps `application`, `dev-server` and `unit-test`. In it: a rune field as the target of `[(value)]` on a child that has `model()`, a `@defer (on timer)` block that reads runes, `i18n` attributes with `ng extract-i18n` and a build with `localize` (the translation is in the bundle), a signal form around a `signal` model with a `$derived` over its value, and a spec under `ng test` (Vitest) that checks all of it.
-- **A lazy route** (`loadComponent` with a component that uses runes): the lazy chunk is compiled.
+- **A lazy route** (`loadComponent` with a component that uses runes): the lazy chunk is compiled. On the server, with `provideRunesServer()` and a real `renderApplication`, the state of a lazy route that is first loaded while a request renders is guarded, also with a top-level `await` (a test in `packages/angular`).
 - **Apps with `zone.js` and NgModules**: a large app, with components that use runes beside `signal()`.
 - **A real `ng add`** on two apps (one zoneless, one with `zone.js`).
+- **The speed on a very large app:** Super Productivity (a development build) takes 19.7 s with parallel compilation, 27 s without and 21 s without re-runes.
 
 ## Signal forms
 
@@ -7198,7 +7294,6 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 ## Not tried
 
 - The Angular language service and Nx.
-- The speed on a very large app: Super Productivity (a development build) takes 19.7 s with parallel compilation, 27 s without and 21 s without re-runes.
 
 ---
 

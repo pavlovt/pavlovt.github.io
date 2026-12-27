@@ -83,6 +83,31 @@ export function createToggle(initial = false) {
 }
 ```
 
+A factory may also return an array, such as `[state, actions]`. The component follows the state in it as it follows an object's values, and the state stays writable in handlers. Only state is followed: pushing to the array itself is not.
+
+```ts file=pair.rune.ts
+import { $state } from '@re-runes/react';
+
+export function createPair() {
+  const state = $state({ n: 0 });
+  return [state, { inc: () => state.n++ }] as const;
+}
+```
+
+```tsx file=pair.tsx
+import { useFactory } from '@re-runes/react';
+import { createPair } from './pair.rune';
+
+export function Pair() {
+  const [state, actions] = useFactory(createPair);
+  return (
+    <button onClick={actions.inc}>
+      {state.n}
+    </button>
+  );
+}
+```
+
 ## When to use it
 
 Use it when the state belongs to one component, but is more than a single `$state` is good for:

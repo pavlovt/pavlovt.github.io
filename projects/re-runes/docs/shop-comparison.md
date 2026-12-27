@@ -148,12 +148,12 @@ This is the place where TanStack Query is plainly shorter: the three states of a
 
 ### Who is signed in
 
-`Session` is a class with a `user` field in the `resource` shop, because the customer signs in and out, and the Order history reads `session.user` in its source, to wait and to key the list by user (`Shop.signOut` calls `clear()`). In the TanStack shop it is a query with two mutations (`useSession` in `queries.ts`), and every component that needs to know calls the hook; the `enabled` option of the orders query does the waiting:
+`Session` is a class with a `user` field in the `resource` shop, because the customer signs in and out, and the Order history reads `session.user` in its source, to wait and to key the list by user (`Shop.signOut` calls `clear()` on the list, empties the cart, and resets the checkout). In the TanStack shop it is a query with two mutations (`useSession` in `queries.ts`), and every component that needs to know calls the hook; the `enabled` option of the orders query does the waiting, and the key has the user's id, so that another user is another key. Signing out removes the orders from the cache (`removeQueries`), and empties the cart and the checkout form:
 
 ```text
 // shop-tanstack: components/OrderHistory.tsx
 const { user } = useSession();
-const history = useQuery({ ...ordersQuery(orders.filter), enabled: user !== null });
+const history = useQuery({ ...ordersQuery(user?.id ?? '', orders.filter), enabled: user !== null });
 ```
 
 ```text

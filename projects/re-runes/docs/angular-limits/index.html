@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Angular limits · re-runes · pavlovt</title>
-<meta name="description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.10, together with @re-runes/vue the newest of the…">
+<meta name="description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It and @re-runes/vue are newer than @re-runes/react, which has had much…">
 <link rel="canonical" href="https://pavlovt.github.io/projects/re-runes/docs/angular-limits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Angular limits · re-runes · pavlovt">
-<meta property="og:description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It is version 0.10, together with @re-runes/vue the newest of the…">
+<meta property="og:description" content="re-runes Angular limits: What @re-runes/angular does not do, or does differently from what you might expect. It and @re-runes/vue are newer than @re-runes/react, which has had much…">
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/angular-limits/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -32,6 +32,9 @@
       <a href="../../../../projects/brace-auth/">brace-auth</a>
       <a href="../../../../projects/kvesto/">Kvesto</a>
       <a href="../../../../projects/re-runes/" aria-current="page">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
       <a href="https://github.com/pavlovt">GitHub</a>
     </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">
@@ -177,7 +180,7 @@
 </nav>
 <main>
 <h1 id="angular-limits">Angular limits</h1>
-<p>What <code>@re-runes/angular</code> does not do, or does differently from what you might expect. It is version 0.10, together with <code>@re-runes/vue</code> the newest of the packages; the React package has had much more use.</p>
+<p>What <code>@re-runes/angular</code> does not do, or does differently from what you might expect. It and <code>@re-runes/vue</code> are newer than <code>@re-runes/react</code>, which has had much more use.</p>
 <h2 id="the-build">The build</h2>
 <ul>
 <li><strong>Seven builders.</strong> <code>application</code>, <code>dev-server</code>, <code>karma</code> and <code>unit-test</code> (of <code>@angular/build</code>) and <code>browser</code>, <code>webpack-dev-server</code> and <code>webpack-karma</code> (the webpack builders of <code>@angular-devkit/build-angular</code>, which Angular has deprecated) are wrapped. <code>ng add</code> maps each one. <code>ng extract-i18n</code> needs no wrapper: it extracts from templates, and runs as it is. The test builders are tried with a full <code>karma</code> run of a large app and with the <code>unit-test</code> builder on Vitest, the webpack ones with a small app (a <code>browser</code> build, <code>ng serve</code> in a browser, a <code>karma</code> run); watch mode and coverage are not tried.</li>
@@ -185,7 +188,7 @@
 <li><strong>A spec sees what a component is after the compiler</strong>, so <code>readonly</code> on a rune field is fine in a spec, but a spec that mocks a field as a signal (<code>{ count: { set: spy } }</code>) has to follow a field that became <code>$state</code>.</li>
 <li><strong>It patches TypeScript.</strong> The builders patch <code>ts.sys.readFile</code> of your app&#39;s own <code>typescript</code> to run the compiler on what Angular reads. Angular compiles in a worker thread with a copy of <code>typescript</code> of its own, so each worker that is made after that is started with <code>--require worker-hook.cjs</code>, which makes the same patch when <code>typescript</code> is first loaded there; parallel compilation stays on. The webpack builders read through a system of their own, which is wrapped. A file with a mistake is a TypeScript error (<code>Type &#39;&quot;re-runes: …&quot;&#39; is not assignable to type &#39;never&#39;</code>) in a build that compiles in a worker, with the message and the code frame in it.</li>
 <li><strong><code>ng add @angular/ssr</code></strong> cannot read a project whose builders have other names. Add <code>@angular/ssr</code> first, then <code>ng add @re-runes/angular</code>.</li>
-<li><strong>A mistake in a file</strong> fails the build with its message, location and code frame, not as a TypeScript error.</li>
+<li><strong>A mistake in a file</strong> fails the build with its message. In a build that compiles in a worker it shows as the TypeScript error described above; where the builder reads the file itself, it reports the mistake with its location and code frame.</li>
 <li><strong>Type errors and the debugger show the compiled text.</strong> The transform makes a source map, but no source map reaches TypeScript: the hook reads a file as a string, and TypeScript does not use the input source map of a file that its host reads (an inline <code>//# sourceMappingURL</code> in that string is not chained into the map that it emits, and stays in the output as a second comment). Edits are inline, so lines mostly match.</li>
 <li><strong>A monorepo that links <code>@re-runes/angular</code></strong> (a symlink, not an install) needs <code>&quot;preserveSymlinks&quot;: true</code> in the build options, so that there is one copy of <code>@angular/core</code>.</li>
 </ul>
@@ -197,27 +200,33 @@
 </ul>
 <h2 id="behaviour">Behaviour</h2>
 <ul>
-<li><strong>A change to a deep object re-runs every binding that read the object</strong>, not only the ones that read what changed.</li>
+<li><strong>A change to a deep object re-runs every binding that read that object or one that holds it</strong>, not only the ones that read what changed.</li>
+<li><strong>A method read from deep state is not bound to it.</strong> <code>const { push } = list; push(2)</code>, <code>[1, 2].forEach(state.inc)</code>, <code>setTimeout(state.tick)</code> and <code>@Input() onSave = state.save</code> lose <code>this</code>. Call the method on the object, or bind it: <code>state.inc.bind(state)</code>.</li>
+<li><strong><code>list.map(x =&gt; x)</code> follows the list, and follows every item only when the callback reads their fields.</strong> Mapping over a list of 10,000 items that reads fields in a hot path follows every item (about 1 µs each). Use <code>$state.snapshot(list)</code> or <code>$state.raw</code> there.</li>
+<li><strong><code>structuredClone</code> of deep state throws</strong>, as it does for any proxy. Use <code>structuredClone($state.snapshot(x))</code> instead of <code>structuredClone(x)</code>.</li>
 <li><strong>No <code>document</code> means the server.</strong> The runtime tells the server from the browser by <code>typeof document === &#39;undefined&#39;</code>, not by <code>window</code>. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a <code>resource</code> never fetches and stays <code>loading</code>, <code>persisted</code> and the browser values (<code>MediaQuery</code>, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.</li>
+<li><strong>Values made at module level never stop following.</strong> A browser value (<code>innerWidth</code>, <code>online</code>, <code>screenLeft</code>), a <code>Persisted</code> or a <code>resource</code> that is made outside a component or a service keeps its listeners and its timers for the life of the page. One that a component or a service makes stops with it.</li>
+<li><strong>The request guard covers a module that uses a rune or <code>@re-runes/angular/reactivity</code>.</strong> A module that makes state only through functions of another file, and imports neither a rune nor <code>/reactivity</code>, is not marked as module code. If it is first loaded while a request renders, what it makes is taken for the state of that request and is not guarded. Make the state in a file that imports a rune (a <code>.rune.ts</code> file), or load such a module at start-up. State that is made after an <code>await</code> inside an async helper that the body calls is not guarded either (the waiting time is not module time): make it in the body.</li>
 <li><strong><code>$effect</code> runs in the browser only</strong>, and in a constructor or a field initializer. A write to state that it reads makes it run again, and Angular reports an infinite change detection.</li>
 <li><strong>A rune cannot be destructured</strong>, and a <code>$state</code> that is assigned in its file, or a <code>$derived</code>, cannot be exported as a variable. A <code>const</code> object from <code>$state</code> can be exported.</li>
 <li><strong>A <code>$derived</code> field can be assigned only inside its class.</strong> The compiler gives it a setter when the class writes <code>this.name</code>. An assignment from outside (<code>instance.total = 5</code>) throws, where Svelte allows it. Give the class a method that assigns.</li>
 <li><strong>Import the runes by name</strong>: <code>import { $state } from …</code>, or renamed with <code>as</code>. Runes reached through <code>import * as</code> are not compiled, and say so when they run.</li>
 <li><strong>A decorator on a rune field</strong> (<code>@Input() value = $state(0)</code>) moves to the getter that the field becomes. <code>$state</code> in a constructor must be a plain <code>this.name = $state(…)</code>.</li>
+<li><strong>A <code>$state</code> field that reads a constructor parameter property is a compile error.</strong> <code>count = $state(this.svc.start)</code> with <code>constructor(private svc: Svc) {}</code> is refused, because whether it works depends on unrelated plain fields and on <code>useDefineForClassFields</code>: it throws a TypeError when the class is made if the setting is <code>false</code> and the class has no other field with a value, and the build fails (TS2729) if it is <code>true</code>. Set the field in the constructor body, <code>this.count = $state(this.svc.start)</code>, or get the service with <code>inject()</code>. A <code>$derived</code>, <code>$derived.by</code> and a function that read it are fine.</li>
 </ul>
 <h2 id="checked">Checked</h2>
 <ul>
 <li><strong>A fresh <code>ng new</code> app (Angular 22, zoneless)</strong>, with <code>ng add @re-runes/angular</code> from the packed package: it maps <code>application</code>, <code>dev-server</code> and <code>unit-test</code>. In it: a rune field as the target of <code>[(value)]</code> on a child that has <code>model()</code>, a <code>@defer (on timer)</code> block that reads runes, <code>i18n</code> attributes with <code>ng extract-i18n</code> and a build with <code>localize</code> (the translation is in the bundle), a signal form around a <code>signal</code> model with a <code>$derived</code> over its value, and a spec under <code>ng test</code> (Vitest) that checks all of it.</li>
-<li><strong>A lazy route</strong> (<code>loadComponent</code> with a component that uses runes): the lazy chunk is compiled.</li>
+<li><strong>A lazy route</strong> (<code>loadComponent</code> with a component that uses runes): the lazy chunk is compiled. On the server, with <code>provideRunesServer()</code> and a real <code>renderApplication</code>, the state of a lazy route that is first loaded while a request renders is guarded, also with a top-level <code>await</code> (a test in <code>packages/angular</code>).</li>
 <li><strong>Apps with <code>zone.js</code> and NgModules</strong>: a large app, with components that use runes beside <code>signal()</code>.</li>
 <li><strong>A real <code>ng add</code></strong> on two apps (one zoneless, one with <code>zone.js</code>).</li>
+<li><strong>The speed on a very large app:</strong> Super Productivity (a development build) takes 19.7 s with parallel compilation, 27 s without and 21 s without re-runes.</li>
 </ul>
 <h2 id="signal-forms">Signal forms</h2>
 <p><code>form()</code> takes a <code>WritableSignal</code>, and a rune field is not one. Keep the model as a <code>signal({...})</code> and read the form from runes: <code>greeting = $derived(this.f.name().value())</code>. The rest of a signal form works as it does without re-runes.</p>
 <h2 id="not-tried">Not tried</h2>
 <ul>
 <li>The Angular language service and Nx.</li>
-<li>The speed on a very large app: Super Productivity (a development build) takes 19.7 s with parallel compilation, 27 s without and 21 s without re-runes.</li>
 </ul>
 <nav class="turns"><a href="../angular-server-rendering/">← Server rendering with Angular</a><a href="../coming-from-zustand/">Next: Coming from Zustand</a></nav>
 </main>

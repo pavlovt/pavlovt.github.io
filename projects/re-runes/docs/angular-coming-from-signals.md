@@ -7,7 +7,7 @@ re-runes for Angular writes `signal`, `computed`, `linkedSignal` and `afterRende
 | You write | Angular gets |
 |---|---|
 | `count = $state(0)` | a private `signal` with a getter and a setter, so `{{ count }}` is tracked |
-| `$state({…})`, `$state([…])` | a deep proxy of `@re-runes/core`, followed through one signal for the whole object |
+| `$state({…})`, `$state([…])` | a deep proxy of `@re-runes/core`, followed through one signal for each object |
 | `$state.raw(v)` | a signal that does not look inside |
 | `$derived(e)`, `$derived.by(fn)` | `computed`. One that is assigned is a `linkedSignal` |
 | `$effect(fn)` | `afterRenderEffect`, with the cleanup `fn` returns. Not on the server |
@@ -28,7 +28,7 @@ re-runes for Angular writes `signal`, `computed`, `linkedSignal` and `afterRende
 
 ## What differs from plain signals
 
-- **Deep.** A signal is flat: changing a field inside it shows nothing, so you replace the value. `$state({...})` and `$state([...])` are deep, so `push` and assigning to a nested field work. The cost is that a change re-runs every binding that read that object, not only those that read the part that changed. In an `OnPush` or zoneless app this only re-runs template functions.
+- **Deep.** A signal is flat: changing a field inside it shows nothing, so you replace the value. `$state({...})` and `$state([...])` are deep, so `push` and assigning to a nested field work. The cost is that a change re-runs every binding that read that object or one that holds it, not only those that read the part that changed. In an `OnPush` or zoneless app this only re-runs template functions.
 - **Fields, not variables.** A component has no `let` in a script, so state is a class field, and a `*.rune.ts` file holds state outside a class.
 - **`$effect` is `afterRenderEffect`.** It runs in the browser after Angular has rendered, and not on the server. Write it in the constructor or a field initializer. Do not write state it reads, or it runs again and Angular reports an infinite change detection loop. Use `untrack` for a read that must not be followed. `$effect.pre` is a plain `effect`, which runs before.
 - **Signals you still use.** `input()`, `output()`, `viewChild()`, `toSignal` and the router's signals stay as they are. A `$derived` can read them.

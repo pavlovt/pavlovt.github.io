@@ -32,7 +32,7 @@ export type Todo = { id: number; title: string; done: boolean };
 
 const get = async <T>(url: string): Promise<T> => (await fetch(url)).json();
 const send = async <T>(url: string, body: unknown): Promise<T> =>
-  (await fetch(url, { method: 'POST', body: JSON.stringify(body) })).json();
+  (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
 
 export const fetchTodos = (status: 'all' | 'open') => get<Todo[]>(`/api/todos?status=${status}`);
 export const fetchTodo = (id: number) => get<Todo>(`/api/todos/${id}`);
@@ -263,11 +263,14 @@ import { fetchTodos } from './api';
 export function TodoPicker() {
   const view = $state({ status: undefined as 'all' | 'open' | undefined });
   const todos = useFactory(() =>
-    createQuery(() => ({
-      queryKey: ['todos', view.status],
-      queryFn: () => fetchTodos(view.status!),
-      enabled: view.status !== undefined,
-    })),
+    createQuery(() => {
+      const status = view.status; // read here, so the key and the fetch use the same value
+      return {
+        queryKey: ['todos', status],
+        queryFn: () => fetchTodos(status!),
+        enabled: status !== undefined,
+      };
+    }),
   );
 
   return (
@@ -375,6 +378,8 @@ export function ServerTodos() {
 ```
 
 A query at module level is shared by every request on the server, as all [module state](server-components.md#module-state-is-shared-by-every-request) is. It renders its loading state there, so do not hydrate its data into the browser's client, or the first render in the browser differs. Module-level queries suit apps that render in the browser, such as the Vite example.
+
+The client has the same limit. The one that `setQueryClient` sets is shared by every request, so what one request puts in it can show in the page of another. On the server, make a client for each request and give it as `client` in the options, as above. In development, a server render that reads the shared client logs a warning that says so. `setQueryClient` is for apps that render in the browser.
 
 ### Staying close to TanStack Query
 

@@ -32,6 +32,9 @@
       <a href="../../../../projects/brace-auth/">brace-auth</a>
       <a href="../../../../projects/kvesto/">Kvesto</a>
       <a href="../../../../projects/re-runes/" aria-current="page">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
       <a href="https://github.com/pavlovt">GitHub</a>
     </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">
@@ -312,10 +315,10 @@
 <span class="line"><span>const canPlace = cart.count > 0 &#x26;&#x26; checkout.filled &#x26;&#x26; !place.isPending;</span></span></code></pre>
 <p>This is the place where TanStack Query is plainly shorter: the three states of a write come with it, and <code>invalidateQueries</code> finds every list of orders by the start of the key. What it costs, with the hooks, is that the rule &quot;can the order be placed&quot; is in the component now, next to the mutation, and a test of it needs React. With <code>resource</code> the rule is a <code>$derived</code> field of <code>Checkout</code>, and the test of the <a href="../classes/#testing-a-store">Classes page</a> needs no component. (<code>createMutation</code> would let <code>Checkout</code> own the mutation and the rule, in React only.)</p>
 <h3 id="who-is-signed-in">Who is signed in</h3>
-<p><code>Session</code> is a class with a <code>user</code> field in the <code>resource</code> shop, because the customer signs in and out, and the Order history reads <code>session.user</code> in its source, to wait and to key the list by user (<code>Shop.signOut</code> calls <code>clear()</code>). In the TanStack shop it is a query with two mutations (<code>useSession</code> in <code>queries.ts</code>), and every component that needs to know calls the hook; the <code>enabled</code> option of the orders query does the waiting:</p>
+<p><code>Session</code> is a class with a <code>user</code> field in the <code>resource</code> shop, because the customer signs in and out, and the Order history reads <code>session.user</code> in its source, to wait and to key the list by user (<code>Shop.signOut</code> calls <code>clear()</code> on the list, empties the cart, and resets the checkout). In the TanStack shop it is a query with two mutations (<code>useSession</code> in <code>queries.ts</code>), and every component that needs to know calls the hook; the <code>enabled</code> option of the orders query does the waiting, and the key has the user&#39;s id, so that another user is another key. Signing out removes the orders from the cache (<code>removeQueries</code>), and empties the cart and the checkout form:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-tanstack: components/OrderHistory.tsx</span></span>
 <span class="line"><span>const { user } = useSession();</span></span>
-<span class="line"><span>const history = useQuery({ ...ordersQuery(orders.filter), enabled: user !== null });</span></span></code></pre>
+<span class="line"><span>const history = useQuery({ ...ordersQuery(user?.id ?? '', orders.filter), enabled: user !== null });</span></span></code></pre>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-resource: shop/orders.rune.ts</span></span>
 <span class="line"><span>resource(</span></span>
 <span class="line"><span>  () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),</span></span>

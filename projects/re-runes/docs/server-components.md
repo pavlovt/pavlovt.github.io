@@ -4,7 +4,7 @@ In Next.js, code with runes can run in three places: Client Components, which ar
 
 ## Runes in a Server Component
 
-A Server Component renders once, so state there is an ordinary value. `$state` is the value, `$derived` is computed once, and `$effect` does nothing. This lets shared code be imported on both sides.
+A Server Component renders once, so state there is an ordinary value. `$state` is the value, `$derived` is computed once and again when the state it read is written, and `$effect` does nothing. `$effect.tracking()` is `false` inside a `$derived` there. This lets shared code be imported on both sides.
 
 ```tsx file=page.tsx
 import { $derived, $state } from '@re-runes/react';

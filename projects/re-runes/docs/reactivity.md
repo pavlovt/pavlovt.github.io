@@ -173,6 +173,7 @@ In a component, wrap it as with the other classes: `$state(persisted('draft', ''
 
 - **The first paint shows `initial`.** The server cannot read the browser's storage, and hydration must match the server's HTML. So on the server and while hydrating, `current` is `initial`; the stored value follows right after hydration. If that flash is a problem for a value such as a theme, store it in a cookie too and read it on the server, or hide the part until it is known.
 - **It listens to other tabs only while something reads it,** like the other browser values.
+- **Two with the same key in one page hear each other.** A `persisted('draft', …)` made in each mount of a component is a separate object, since its `initial` and options may differ, but a change that one has written to storage is read by the other, as if it came from another tab. When both change in the same turn, the one that is written first wins and the other takes its value. Two copies of `@re-runes/core` on one page do not hear each other.
 - **Options:**
 
 | Option | Default | |

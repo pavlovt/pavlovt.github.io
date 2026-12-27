@@ -1,6 +1,6 @@
 # Getting started with Vue
 
-`@re-runes/vue` needs Vue 3.5 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt and webpack are not tried yet.
+`@re-runes/vue` needs Vue 3.5 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt 4 is tried for server rendering (see [Server rendering](vue-server-rendering.md#nuxt)); webpack is not tried.
 
 ## 1. Create an app
 

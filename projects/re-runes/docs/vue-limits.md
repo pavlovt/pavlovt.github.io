@@ -1,6 +1,6 @@
 # Vue limits
 
-What `@re-runes/vue` does not do, or does differently from what you might expect. It is version 0.10, one of the two newest packages; the React package has had much more use.
+What `@re-runes/vue` does not do, or does differently from what you might expect. It and `@re-runes/angular` are newer than `@re-runes/react`, which has had much more use.
 
 ## Not available
 
@@ -19,9 +19,12 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **`vue-tsc` and literal unions.** A `let` with a union type that is given a value of one member, `let mode: 'a' | 'b' = $state('a')`, is the constant `'a'` in a template, as for a plain `let`, so `@click="mode = 'b'"` is a type error in the editor. Write `$state<'a' | 'b'>('a')`. `$state(true)` and `$state(false)` need nothing: they are a `boolean`.
 - **A rune cannot be destructured**, and a `$state` that is assigned in its file, or a `$derived`, cannot be exported as a variable.
 - **A `$derived` field can be assigned only inside its class.** The compiler gives it a setter when the class writes `this.name`. An assignment from outside (`instance.total = 5`) throws, where Svelte allows it. Give the class a method that assigns.
+- **A `$state` field that reads a constructor parameter property is a compile error.** `count = $state(this.svc.start)` with `constructor(private svc: Svc) {}` is refused, because whether it works depends on unrelated plain fields and on `useDefineForClassFields`: it throws a TypeError when the class is made if the setting is `false` and the class has no other field with a value, and the build fails (TS2729) if it is `true`. Set the field in the constructor body, `this.count = $state(this.svc.start)`. A `$derived`, `$derived.by` and a function that read it are fine.
 - **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
 - **A component with both `<script>` and `<script setup>`** has only `<script setup>` compiled. Runes in the plain `<script>` are a compile error: move them into `<script setup>` or a `*.rune.ts` file.
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component keeps its listeners and its timers for the life of the page. One that a component makes stops with that component.
+- **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a render function that gives out an array's items with `renderList`, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](vue-server-rendering.md#what-the-guard-cannot-reach).
 - **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
 - **Where it differs from Svelte** (from the port of Svelte's rune samples): two `$state` of one object are one state, because that is Vue's `reactive`; `$effect.pre` is batched; a class cannot have a public rune field `n` and a private `#n` together.
 - **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.

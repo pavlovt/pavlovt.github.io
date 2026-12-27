@@ -1,6 +1,6 @@
 # Shared modules
 
-State that several components use lives outside them, in a **rune file**: a file whose name ends in `.rune.ts`, `.rune.js`, `.rune.tsx` or `.rune.jsx`. Runes outside a component or hook are allowed only there.
+State that several components use lives outside them, in a **rune file**: a file whose name ends in `.rune.ts`, `.rune.js`, `.rune.tsx` or `.rune.jsx`. Runes outside a component or hook are allowed only there. So is a `persisted`, `resource`, `searchParam` or `entryState` made at the top level of a file, and a `new ReactiveMap()` or another reactive class made anywhere outside a component or hook, whether imported by name or through `import * as R`. In a plain file those are a compile error that tells you to rename it to `.rune.ts` (for a `.test.`, `.spec.` or `.stories.` file, to move the value into a `.rune.ts` file and import it). A `persisted`, `resource`, `searchParam` or `entryState` inside a function is fine in any file. A `new` is fine only inside a component or a hook.
 
 ```ts file=cart.rune.ts
 import { $derived, $state } from '@re-runes/react';
@@ -38,7 +38,7 @@ There is no provider, no hook and no selector.
 
 The compiler looks at one file at a time, so it needs a sign. The sign is an import path that ends in `.rune`.
 
-It also follows imports through plain `.ts`, `.js`, `.mjs` and `.mts` files, so a barrel works:
+It also follows imports through plain `.ts`, `.js`, `.mjs`, `.mts`, `.cjs` and `.cts` files, so a barrel works:
 
 ```ts file=index.ts
 export * from './cart.rune';

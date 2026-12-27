@@ -40,12 +40,20 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const fetchTodos = (status: 'all' | 'open', signal?: AbortSignal) =>
-  request<Todo[]>(`/api/todos?status=${status}`, { signal });
-export const fetchTodo = (id: number, signal?: AbortSignal) => request<Todo>(`/api/todos/${id}`, { signal });
+  request<Todo[]>(`/api/todos?status=${encodeURIComponent(status)}`, { signal });
+export const fetchTodo = (id: number, signal?: AbortSignal) => request<Todo>(`/api/todos/${encodeURIComponent(id)}`, { signal });
 export const addTodo = (todo: { title: string }) =>
-  request<Todo>('/api/todos', { method: 'POST', body: JSON.stringify(todo) });
+  request<Todo>('/api/todos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(todo),
+  });
 export const updateTodo = (id: number, change: Partial<Todo>) =>
-  request<Todo>(`/api/todos/${id}`, { method: 'PATCH', body: JSON.stringify(change) });
+  request<Todo>(`/api/todos/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  });
 ```
 
 ```ts file=todos.rune.ts
@@ -136,7 +144,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 
 | Option | Default | What it does |
 |---|---|---|
-| `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). |
+| `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). `dehydrate()` does not carry it: it is not an answer of the server. |
 | `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
 | `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
@@ -146,7 +154,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 
 ## Caching in practice
 
-The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
+The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. So does a value that JSON writes as `{}` whatever it holds: a `RegExp` (give `regex.source`), a `URLSearchParams` (give `params.toString()`), an `Error`, or an object of a plain JS class that has no own data (`#` private fields, or accessors on the prototype only). Do not use an instance of a rune class as a source value as a whole: put the fields that matter into the source, as an object of those values (`() => ({ id: user.id, page: user.page })`). Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
 
 - **A change of source** aborts the request that runs, and shows the answer kept for the new value at once, in the same render. If that answer is stale, it is fetched again behind it, with `loading` true. The `error` of the old value is not shown for the new one.
 - **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
@@ -186,7 +194,7 @@ export const session = $state({ userId: undefined as number | undefined });
 
 export const orders = resource(
   () => session.userId,
-  (userId, { signal }) => fetch(`/api/users/${userId}/orders`, { signal }).then((r) => r.json() as Promise<string[]>),
+  (userId, { signal }) => fetch(`/api/users/${encodeURIComponent(userId)}/orders`, { signal }).then((r) => r.json() as Promise<string[]>),
   { staleTime: 60_000, name: 'orders' },
 );
 
@@ -317,7 +325,7 @@ A resource never fetches on the server, and while a component hydrates it shows 
 To have the data in the HTML, **fetch it on the server and send it to the browser**:
 
 - `load()` fetches for the current source value, on the server too, keeps the answer, and gives the data. It gives `undefined` if the source is idle or the request failed, and never rejects. What is rendered after it shows the data, with `loading` false. If a later `load()`, `refetch()` or change of source replaced its request, it waits for the newest one and gives its data, so a `refetch()` on a timer that is faster than the request keeps `load()` waiting: call it where nothing else refetches (a loader, a Server Component).
-- `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data.
+- `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data. It gives the answer of a fetch, of `load()`, of `set()` or of `hydrate`, and nothing that is only `initial`: that is `undefined`, so a browser whose server never fetched makes its own first request.
 - The browser gives it back as the `hydrate` option.
 
 ```tsx file=server-page.tsx
