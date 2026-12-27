@@ -2,6 +2,71 @@
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
 
+## 0.52.0
+
+Added:
+
+- `hinojs/loader`: a `Loader` collects the rows that one request asks for one by one and reads them with one
+  call, as `dataloader` does. It is a request-scoped provider, needs no package and works without GraphQL. The
+  [guide](batching.md) shows 51 calls of a database become 2.
+
+Fixed:
+
+- `onRequestEnd` is called for what a router of `mount` resolves in an app without middleware and without guards
+  in front of the router, such as one with `public: true`. It never was. A router that answers with
+  Hono's `stream()` or `streamSSE()` has it called when the response is returned, while the stream still runs,
+  as in an app with middleware. Only an `@Sse()` stream is waited for.
+
+## 0.51.0
+
+Added:
+
+- `hinojs/graphql`: `graphql({ schema, resolvers })` adds a GraphQL endpoint behind the guards of the app, with
+  services as resolvers. It takes JSON by `POST` only, limits the size, the tokens, the depth and the fields of a query, keeps
+  the schema closed unless `introspection` says otherwise, and sends and logs what a resolver throws as an error of a
+  route. It needs `graphql` 16.15 or a later 16. The [guide](graphql.md) has the statuses and the codes.
+- `otel()` puts the type and the name of a GraphQL operation on the span of its request.
+
+## 0.50.0
+
+Added:
+
+- `hinojs/resilience`: `timeout`, `retry` and `circuitBreaker`, functions around one call to another service, with a
+  [guide](resilience.md) and an example. `timeout` aborts a signal and rejects at its time. `retry` wants to know that
+  a second attempt does no harm: `safe: true` or an `idempotencyKey`. `circuitBreaker` counts for one process.
+- `resilienceErrors()` for `mapError`: a timeout is a `504`, and an open circuit a `503` with `Retry-After`.
+- With `otel()`, each attempt of a `retry` is a span, and a circuit that changes its state an event of the active span.
+
+## 0.49.0
+
+The small items that finished milestones had left open.
+
+Added:
+
+- `paginate({ secret })` of `hinojs/drizzle` signs the cursors (HMAC-SHA256), so that a client cannot
+  make or change one.
+- `databaseErrors()` turns an exclusion violation (`23P01`) into a `409`. It was a `500`.
+- `schedule({ lockTtl, lockWait })`.
+- A logger may say `isLevelEnabled(level)`. With `false`, and with `logger: false`, the error of a
+  request is no longer cleaned for a log that nothing writes.
+
+Fixed:
+
+- A stream that waits for its first event when the app closes is waited for up to `streamGrace`, and
+  is ended if the event comes later. It could go on for as long as the handler did. The first event
+  of a stream is bounded on closing as the others are, and the stream of an `async` handler that returns
+  after the close is ended as it begins.
+- A cursor with a number out of the range of `smallint` or `bigint`, or with a day or time that there
+  is not, is an `InvalidCursorError` and not an error of the database.
+- `upsert()` with a column that the table does not have says so.
+- `databaseErrors()` took a constraint named like a property of every object, such as `constructor`,
+  for one that you named.
+- A cron expression that croner cannot read stops the boot before the bootstrap hooks.
+- `attempts`, `backoff` and `delay` that are not such a number throw in `createQueue()` and `add()`.
+- `hinojs/client`: a JSON content type is read in any case; an empty answer without a content type is
+  `undefined` and not `''`; a cookie name with `;`, `=` or a space is refused.
+- `hinojs/vite` leaves out `node_modules` in a path with backslashes too.
+
 ## 0.48.0
 
 Hino on Cloudflare Workers: the [guide](cloudflare.md) has a table of every module. It was tried on

@@ -92,7 +92,7 @@
     const found = new Map([[new URL(site.start, location.origin).pathname, '']]);
     let group = '';
     // a list of links that are not documentation, such as a playground, is left out
-    for (const node of findNav(doc)?.querySelectorAll(':scope > p, a[href]') ?? []) {
+    for (const node of findNav(doc)?.querySelectorAll(':scope > p, .docs-group > summary, .docs-group > p, a[href]') ?? []) {
         if (node.tagName !== 'A') {
           group = tidy(node.textContent);
           continue;

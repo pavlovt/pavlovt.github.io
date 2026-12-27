@@ -92,6 +92,7 @@ instrumented clients are its children.
 | A [WebSocket](websockets.md) | the span is that of the upgrade, with the status 101. Each message has a span in a trace of its own, `socket.message /chat/:room say`: the connection may be hours old |
 | A `Response` with a stream of your own | the span ends when the handler has returned it |
 | A tool call over [MCP](mcp.md) | a span inside that of the request to `/mcp`, of the kind internal. It is not counted as a request |
+| A query over [GraphQL](graphql.md) | the span has `graphql.operation.type` and `graphql.operation.name`, and is named `POST /graphql` like any route |
 
 **With `@opentelemetry/instrumentation-http`** there is a server span before the request
 reaches Hino. Hino then starts none: it gives that span the route's name and `http.route`, and
@@ -177,6 +178,8 @@ const sdk = new NodeSDK({
 | `Outbox.add()` | `send receipts`, producer, when it is called | whatever is active. The job goes on with this trace, whichever process sends it |
 | `Outbox.emit()`, `Outbox.broadcast()` | `event.emit order.placed` when it is called, then `on order.placed` for each listener | whatever is active, and the listener's is the first of the two |
 
+- Each attempt of a [`retry()`](resilience.md#in-the-trace) of `hinojs/resilience` is a span, `attempt bank rates`,
+  and a circuit breaker that opens or closes is an event of the active span.
 - A consumer that throws, a job and a listener that fail are errors, with `error.type`.
 - With `bullmq()` the trace is in BullMQ's own field for it, `telemetry` in the job's options. A
   job that an older version stored has none and starts a trace. Do not give BullMQ a

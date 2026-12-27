@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Retries, timeouts and circuit breakers · Hino · pavlovt</title>
+<meta name="description" content="Hino Retries, timeouts and circuit breakers: A call to another service can hang, fail once, or fail for an hour. hinojs/resilience has a function for each: timeout, retry and circuitBreaker. They wrap…">
+<link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/resilience/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Retries, timeouts and circuit breakers · Hino · pavlovt">
+<meta property="og:description" content="Hino Retries, timeouts and circuit breakers: A call to another service can hang, fail once, or fail for an hour. hinojs/resilience has a function for each: timeout, retry and circuitBreaker. They wrap…">
+<meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/resilience/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/" aria-current="page">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Get started</summary>
+<ul>
+<li><a href="../getting-started/">Getting started</a></li>
+<li><a href="../examples/">Examples</a></li>
+<li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Build an app</summary>
+<p>Fundamentals</p>
+<ul>
+<li><a href="../controllers/">Controllers and routes</a></li>
+<li><a href="../dependency-injection/">Dependency injection</a></li>
+<li><a href="../validation/">Validation</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../errors/">Errors</a></li>
+<li><a href="../configuration/">Configuration</a></li>
+<li><a href="../lifecycle/">Lifecycle and shutdown</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
+</ul>
+<p>APIs and real time</p>
+<ul>
+<li><a href="../openapi/">OpenAPI</a></li>
+<li><a href="../client/">Typed client</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
+<li><a href="../mcp/">MCP</a></li>
+<li><a href="../webhooks/">Webhooks</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
+</ul>
+<p>Pages, files and mail</p>
+<ul>
+<li><a href="../views/">Views</a></li>
+<li><a href="../i18n/">Translations</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Access and data</summary>
+<p>Sign-in and access</p>
+<ul>
+<li><a href="../auth/">Authentication</a></li>
+<li><a href="../guards/">Guards</a></li>
+<li><a href="../permissions/">Permissions</a></li>
+<li><a href="../better-auth/">better-auth</a></li>
+<li><a href="../brace-auth/">brace-auth</a></li>
+</ul>
+<p>Database</p>
+<ul>
+<li><a href="../database/">Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories</a></li>
+<li><a href="../concurrency/">Concurrency</a></li>
+<li><a href="../batching/">Batching</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Background work and reliability</summary>
+<p>Background work</p>
+<ul>
+<li><a href="../jobs/">Scheduled jobs</a></li>
+<li><a href="../queues/">Queues</a></li>
+<li><a href="../events/">Events</a></li>
+<li><a href="../outbox/">Outbox</a></li>
+<li><a href="../tasks/">Command-line tasks</a></li>
+</ul>
+<p>Reliability</p>
+<ul>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
+<li><a href="../resilience/" aria-current="page">Retries and timeouts</a></li>
+<li><a href="../locks/">Locks</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Run in production</summary>
+<p>Test and observe</p>
+<ul>
+<li><a href="../testing/">Testing</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
+</ul>
+<p>Deploy</p>
+<ul>
+<li><a href="../deployment/">Containers and cloud</a></li>
+<li><a href="../instances/">More than one instance</a></li>
+<li><a href="../runtimes/">Other runtimes</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Reference</summary>
+<ul>
+<li><a href="../build-tools/">Build tools</a></li>
+<li><a href="../performance/">Performance</a></li>
+<li><a href="../benchmarks/">Benchmarks</a></li>
+<li><a href="../changelog/">Changelog</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Documentation">
+<details class="docs-group">
+<summary>Get started</summary>
+<ul>
+<li><a href="../getting-started/">Getting started</a></li>
+<li><a href="../examples/">Examples</a></li>
+<li><a href="../coming-from-nest/">Coming from Nest</a></li>
+<li><a href="../comparison/">Hino and other frameworks</a></li>
+<li><a href="../for-agents/">Hino for agents</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Build an app</summary>
+<p>Fundamentals</p>
+<ul>
+<li><a href="../controllers/">Controllers and routes</a></li>
+<li><a href="../dependency-injection/">Dependency injection</a></li>
+<li><a href="../validation/">Validation</a></li>
+<li><a href="../middleware/">Middleware</a></li>
+<li><a href="../errors/">Errors</a></li>
+<li><a href="../configuration/">Configuration</a></li>
+<li><a href="../lifecycle/">Lifecycle and shutdown</a></li>
+<li><a href="../plugins/">Writing a plugin</a></li>
+</ul>
+<p>APIs and real time</p>
+<ul>
+<li><a href="../openapi/">OpenAPI</a></li>
+<li><a href="../client/">Typed client</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
+<li><a href="../mcp/">MCP</a></li>
+<li><a href="../webhooks/">Webhooks</a></li>
+<li><a href="../streaming/">Streaming</a></li>
+<li><a href="../websockets/">WebSockets</a></li>
+</ul>
+<p>Pages, files and mail</p>
+<ul>
+<li><a href="../views/">Views</a></li>
+<li><a href="../i18n/">Translations</a></li>
+<li><a href="../uploads/">Uploads</a></li>
+<li><a href="../storage/">File storage</a></li>
+<li><a href="../mail/">Mail</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Access and data</summary>
+<p>Sign-in and access</p>
+<ul>
+<li><a href="../auth/">Authentication</a></li>
+<li><a href="../guards/">Guards</a></li>
+<li><a href="../permissions/">Permissions</a></li>
+<li><a href="../better-auth/">better-auth</a></li>
+<li><a href="../brace-auth/">brace-auth</a></li>
+</ul>
+<p>Database</p>
+<ul>
+<li><a href="../database/">Drizzle and Drizzle Kit</a></li>
+<li><a href="../repositories/">Repositories</a></li>
+<li><a href="../concurrency/">Concurrency</a></li>
+<li><a href="../batching/">Batching</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Background work and reliability</summary>
+<p>Background work</p>
+<ul>
+<li><a href="../jobs/">Scheduled jobs</a></li>
+<li><a href="../queues/">Queues</a></li>
+<li><a href="../events/">Events</a></li>
+<li><a href="../outbox/">Outbox</a></li>
+<li><a href="../tasks/">Command-line tasks</a></li>
+</ul>
+<p>Reliability</p>
+<ul>
+<li><a href="../cache/">Cache</a></li>
+<li><a href="../rate-limiting/">Rate limiting</a></li>
+<li><a href="../idempotency/">Idempotency keys</a></li>
+<li><a href="../resilience/" aria-current="page">Retries and timeouts</a></li>
+<li><a href="../locks/">Locks</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Run in production</summary>
+<p>Test and observe</p>
+<ul>
+<li><a href="../testing/">Testing</a></li>
+<li><a href="../opentelemetry/">OpenTelemetry</a></li>
+</ul>
+<p>Deploy</p>
+<ul>
+<li><a href="../deployment/">Containers and cloud</a></li>
+<li><a href="../instances/">More than one instance</a></li>
+<li><a href="../runtimes/">Other runtimes</a></li>
+<li><a href="../cloudflare/">Cloudflare Workers</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Reference</summary>
+<ul>
+<li><a href="../build-tools/">Build tools</a></li>
+<li><a href="../performance/">Performance</a></li>
+<li><a href="../benchmarks/">Benchmarks</a></li>
+<li><a href="../changelog/">Changelog</a></li>
+</ul>
+</details>
+</nav>
+<script>
+{
+  const menu = document.querySelector('.docs-side');
+  const current = menu.querySelector('[aria-current="page"]');
+  if (current && current.offsetTop > menu.clientHeight * 0.8) menu.scrollTop = current.offsetTop - menu.clientHeight / 2;
+}
+</script>
+<main>
+<nav class="docs-path" aria-label="Category"><a href="../#background-work-and-reliability">Background work and reliability</a> <span aria-hidden="true">›</span> <a href="../#reliability">Reliability</a></nav>
+<h1 id="retries-timeouts-and-circuit-breakers">Retries, timeouts and circuit breakers</h1>
+<p>A call to another service can hang, fail once, or fail for an hour. <code>hinojs/resilience</code> has a function
+for each: <code>timeout</code>, <code>retry</code> and <code>circuitBreaker</code>. They wrap one call, and can be put into each other.</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createApp, Injectable } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { circuitBreaker, resilienceErrors, retry, timeout } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/resilience'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Injectable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Rates</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  private</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70"> bank</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> circuitBreaker</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'bank'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  of</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">currency</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> AbortSignal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> retry</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">attempt</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span></span>
+<span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">        this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.bank.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">run</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">          () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">            timeout</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">              2_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">              async</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">ending</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">                const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> response</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> fetch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`https://bank.example/rates/${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">currency</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { signal: ending })</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">                if</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">!</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">response.ok) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">throw</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> new</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> BankError</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(response.status)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">                return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> response.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">json</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">              },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">              { signal: attempt.signal },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">            ),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">          { signal: attempt.signal },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">        ),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      { safe: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, signal },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    )</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ controllers, mapError: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">resilienceErrors</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() })</span></span></code></pre>
+<p>Read it from the inside: one attempt takes two seconds at most, the circuit breaker counts the attempts,
+and the retry makes three of them. There is no plugin and no decorator. A decorator on a method would hide
+which of its calls are made again.</p>
+<ul>
+<li><strong><code>fetch</code> does not throw for a <code>503</code>.</strong> Throw an error yourself when <code>response.ok</code> is false, or nothing is
+tried again and nothing is counted. Give the error the <code>status</code> as a field: both look at it.</li>
+<li><strong>For work that may wait, use a <a href="../queues/">queue</a>.</strong> Its attempts outlive the process, and nobody waits
+for them. A retry here is for a caller that needs the answer now.</li>
+</ul>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#a-time-limit">A time limit</a></li>
+<li><a href="#trying-again">Trying again</a></li>
+<li><a href="#a-circuit-breaker">A circuit breaker</a></li>
+<li><a href="#in-a-request">In a request</a></li>
+<li><a href="#in-the-trace">In the trace</a></li>
+<li><a href="#testing">Testing</a></li>
+</ul>
+</nav>
+<h2 id="a-time-limit">A time limit</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { timeout } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/resilience'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> report</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> timeout</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">async</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> response</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> fetch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(url, { signal })</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> response.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">json</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>After five seconds the signal aborts, which ends the request, and <code>timeout</code> rejects with a <code>TimeoutError</code>.</p>
+<ul>
+<li><strong>Pass the signal on.</strong> Most clients take one. A call that ignores it is left behind: nobody waits for it
+any more, and it goes on, with its connection and what it changes.</li>
+<li><strong>The other side may have done it.</strong> A timeout says that no answer came, and not that nothing happened.</li>
+<li><strong>Read the body inside.</strong> <code>timeout</code> is over when the function returns. <code>fetch</code> returns with the headers,
+and a body that is read afterwards has no time limit.</li>
+<li><code>{ signal }</code> as the third argument ends the call too, with that signal&#39;s own reason. Pass the
+<code>signal</code> of the handler&#39;s input, so that nothing goes on for a client that has gone.</li>
+</ul>
+<p>For a limit on a whole route there is <a href="../middleware/"><code>timeout()</code> of <code>hono/timeout</code></a>, which is
+middleware.</p>
+<h2 id="trying-again">Trying again</h2>
+<p>An attempt that failed may have been carried out, with only its answer lost. So <code>retry</code> does not start
+before you have said why a second attempt does no harm:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { retry, timeout } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/resilience'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// It reads, or does the same the second time.</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> user</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> retry</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(({ </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> loadUser</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(id, signal), { safe: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// The other side does it once for each key.</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> receipt</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> retry</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  ({ </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">idempotencyKey</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">    timeout</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">ending</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sendTransfer</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(transfer, { idempotencyKey, signal: ending }), { signal }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  { idempotencyKey: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`transfer-${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">transfer</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">id</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, total: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">20_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<p><strong>Make the key from the data</strong>, as here, and send it: <code>retry</code> gives it to each attempt and cannot see
+whether it arrives. A key that is made up on the spot is another one when a job or a client starts the whole
+thing again. A route of your own takes such keys with <a href="../idempotency/"><code>@Idempotent()</code></a>.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>safe: true</code> or <code>idempotencyKey</code></td>
+<td>none</td>
+<td>one of them must be there</td>
+</tr>
+<tr>
+<td><code>attempts</code></td>
+<td>3</td>
+<td>in all, with the first</td>
+</tr>
+<tr>
+<td><code>backoff</code></td>
+<td>100</td>
+<td>the longest wait before the second attempt, in ms. It doubles for each one after that</td>
+</tr>
+<tr>
+<td><code>maxBackoff</code></td>
+<td>10 000</td>
+<td>the wait does not grow beyond it</td>
+</tr>
+<tr>
+<td><code>total</code></td>
+<td>no limit</td>
+<td>how long all of it may take, in ms. The attempt that runs is then ended, and the error is a <code>TimeoutError</code> with the last error as its <code>cause</code></td>
+</tr>
+<tr>
+<td><code>when</code></td>
+<td>see below</td>
+<td><code>(error) =&gt; boolean</code>: whether to try again after this error</td>
+</tr>
+<tr>
+<td><code>signal</code></td>
+<td>none</td>
+<td>ends the attempt and the waits, with its own reason</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>call</code></td>
+<td>what the attempts are called in a <a href="#in-the-trace">trace</a></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>The wait is random</strong>, between nothing and the longest. Callers that failed together would otherwise
+all come back together, to a service that has just got up.</li>
+<li><strong>An attempt has no time limit of its own.</strong> Put a <code>timeout</code> into it, or set <code>total</code>. With neither, the first
+attempt that hangs is the last one.</li>
+<li><strong>What is tried again</strong>, unless <code>when</code> says otherwise: every error but one that would come again. That
+is an error with a <code>status</code> from 400 to 499, except 408, 425 and 429, and an open circuit. The
+errors of Hino and of the <a href="../client/">typed client</a> have a <code>status</code>. What is thrown need not be an <code>Error</code>:
+<code>{ status: 503 }</code> is tried again too.</li>
+<li><strong>Give <code>retry</code> the signal that ends the call.</strong> Once it has aborted there is no other attempt. A signal that
+only the call knows is invisible to <code>retry</code>: an <code>AbortError</code> from it looks like any error and is tried again,
+which is right for a time limit of the call&#39;s own and pointless for a client that has left.</li>
+<li><strong><code>safe</code> with a <code>when</code></strong> says that the call is safe to repeat after those errors. For one that must not be
+made twice and takes no key, that is only an error that says that it was not made, such as
+<code>ECONNREFUSED</code>.</li>
+<li>When no attempt went well, <code>retry</code> rejects with the error of the last one.</li>
+</ul>
+<p><strong>Try again in one place.</strong> Three attempts in a service that calls a service with three attempts are nine
+calls to the last one, at the moment when it can bear them least. Many clients have a retry of their own:
+turn one of the two off. A database transaction has <a href="../concurrency/#a-transaction-that-is-run-again">its own <code>retry</code></a>.</p>
+<h2 id="a-circuit-breaker">A circuit breaker</h2>
+<p>When a service is down, every call to it waits for its timeout, and the requests pile up behind it. A
+circuit breaker stops calling:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { circuitBreaker } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/resilience'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> search</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> circuitBreaker</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'search'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { failures: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, rest: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">10_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> find</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">words</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> search.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">run</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> querySearch</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(words))</span></span></code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>State</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>closed</code></td>
+<td>calls go through. After <code>failures</code> in a row, 5 by default, it opens</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td><code>run</code> rejects at once with a <code>CircuitOpenError</code>, without the call. For <code>rest</code> milliseconds, 10 000 by default</td>
+</tr>
+<tr>
+<td><code>half-open</code></td>
+<td>the rest is over. One call goes through and the others are refused. When it goes well the circuit closes, and when it fails it rests again</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>One for each service, and keep it</strong>: at the top of a module, or in a field of a singleton. One that is
+made for each request, also in a service with <a href="../dependency-injection/#scopes">request scope</a>, has nothing to
+count.</li>
+<li><strong>It counts for this process alone.</strong> With several instances each has its own count, and each finds out for
+itself: with five instances and <code>failures: 5</code> it takes 25 failures until all have stopped. On Cloudflare each
+isolate counts. There is no count that the instances share.</li>
+<li><strong>Put a <code>timeout</code> inside <code>run</code>.</strong> A call that hangs is no failure until it ends.</li>
+<li><strong>What counts as a failure</strong>: every error, except one with a <code>status</code> from 400 to 499 other than 408, 425
+and 429. That is an answer, and an answer starts the count again. <code>counts: (error) =&gt; boolean</code> decides in
+its place.</li>
+<li><strong>Give <code>run</code> the signal of the caller</strong>, <code>run(call, { signal })</code>, and the call too. A call that fails once it has
+aborted counts as nothing, so clients that leave do not open the circuit. <strong>Without it the breaker cannot
+tell them from failures</strong>: an <code>AbortError</code> counts, as it may be a time limit of the call&#39;s own, and five clients
+that leave in a row open the circuit for all. A signal that aborted because a time was over, as with <code>total</code>
+or <code>AbortSignal.timeout()</code>, is a failure all the same.</li>
+<li><strong>A call that began before the circuit opened changes nothing when it ends.</strong> Neither does its late answer
+close the circuit, nor its late failure make the rest longer. Only the call that tries decides.</li>
+<li>It counts failures in a row, and no percentage. A service that fails every second time does not
+open it.</li>
+<li><code>search.state</code> says how it stands, for a page of your own. Think twice before you use it in the
+<a href="../lifecycle/">readiness check</a>: every instance would leave the load balancer because of a
+service that only some of the routes need.</li>
+</ul>
+<p>Do something in its place where that is possible: <code>CircuitOpenError</code> is a good moment for the last value from the
+<a href="../cache/">cache</a>, or for a page without the search.</p>
+<h2 id="in-a-request">In a request</h2>
+<p><code>mapError: resilienceErrors()</code> gives the errors a status. Without it they are a <code>500</code>, as any error that the
+app does not know. Beside a mapper of your own: <code>mapError: [resilienceErrors(), myErrors]</code>.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TimeoutError</code></td>
+<td><code>504</code></td>
+</tr>
+<tr>
+<td><code>CircuitOpenError</code></td>
+<td><code>503</code> with <code>Retry-After</code>: the seconds that are left of the rest, or 1 while another call tries</td>
+</tr>
+<tr>
+<td>the error of the last attempt</td>
+<td>what your own mapper makes of it, else <code>500</code></td>
+</tr>
+</tbody></table></div>
+<p>The answer does not name the circuit; the log does. A <code>signal</code> that aborts rejects with its own reason and
+with neither of these errors.</p>
+<h2 id="in-the-trace">In the trace</h2>
+<p>With <a href="../opentelemetry/"><code>otel()</code></a> in the plugins, each attempt of a <code>retry</code> is a span, <code>attempt bank rates</code> for
+<code>name: &#39;bank rates&#39;</code>, with <code>hino.retry.name</code> and <code>hino.retry.attempt</code>. An attempt that failed is an error, with
+its <code>error.type</code>. A circuit that changes its state adds the event <code>hino.circuit</code> to the span that is active, with
+<code>hino.circuit.name</code> and <code>hino.circuit.state</code>. The names become names of spans, so keep ids out of them.</p>
+<p>An attempt that ignores its signal ends its span when it ends, and not when <code>retry</code> gave up. Without <code>otel()</code> or
+without an SDK nothing of this is made.</p>
+<h2 id="testing">Testing</h2>
+<p>Pass a function that fails in place of <code>fetch</code>, and move the time instead of waiting for it:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { retry, timeout } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/resilience'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { expect, test, vi } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'vitest'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">test</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'a call that hangs is ended, and made again'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">async</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  vi.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">useFakeTimers</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  let</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> calls </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 0</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  const</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> load</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">++</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">calls </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">===</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> ?</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> new</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Promise</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">never</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>(() </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {}) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'answer'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> answer</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> retry</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(({ </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> timeout</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">1_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, load, { signal }), { safe: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> vi.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">advanceTimersByTimeAsync</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">1_100</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  expect</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> answer).</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">toBe</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'answer'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  vi.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">useRealTimers</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>A circuit breaker at the top of a module keeps its count from one test to the next. In a field of a service each
+test app has its own.</p>
+<p>The <a href="../../examples/resilience.md">resilience example</a> reads from a bank that fails, moves money once though the
+answer was lost, and stops asking when the bank is away.</p>
+<nav class="turns"><a href="../idempotency/">← Idempotency keys</a><a href="../locks/">Next: Locks</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

@@ -58,6 +58,7 @@ Where to go for common tasks:
 | Rate limit | [rate-limiting](rate-limiting.md) | `examples/rate-limiting` |
 | Run on Cloudflare Workers | [cloudflare](cloudflare.md) | `examples/cloudflare` |
 | Payment made once | [idempotency](idempotency.md) | `examples/idempotency` |
+| Call another service: timeout, retry, circuit breaker | [resilience](resilience.md) | `examples/resilience` |
 | Receive a webhook | [webhooks](webhooks.md) | `examples/webhooks` |
 | Tools for an AI agent | [mcp](mcp.md) | `examples/mcp` |
 | Test without a server | [testing](testing.md) | `examples/testing` |
@@ -562,10 +563,12 @@ See [WebSockets](websockets.md) and `examples/websockets`.
 | `MailerModule`, `MailerService.sendMail()` | `plugins: [queues(), mail({ transport: smtp({ url }), from })]` of `hinojs/mail` and `hinojs/mail/smtp`, then `inject(Mailer).send({ to, subject, text })`, which queues; `sendNow()` sends at once ([Mail](mail.md)) |
 | `nestjs-i18n`, `I18nService`, `@I18nLang()` | `defineMessages('en', en, { de })` and `plugins: [i18n(messages)]` of `hinojs/i18n`, then `messages.current().t(key, params)` in a request, `messages.translator(language)` elsewhere ([Translations](i18n.md)) |
 | `redlock`, `nestjs-redlock`, `@Redlock()` around a method | the `locks({ store: redisStore(redis) })` plugin and `inject(Locks).run(name, work, { wait, signal })` from `hinojs/lock` ([Locks](locks.md)) |
+| `@nestjs/resilience`, `cockatiel`, `opossum`, `p-retry`, `retry()` and `timeout()` of RxJS on an `HttpService` | `timeout(ms, call)`, `retry(call, { safe: true })` or `{ idempotencyKey }`, and `circuitBreaker(name).run(call)` from `hinojs/resilience`: functions around one call, no decorators. `mapError: resilienceErrors()` ([Retries, timeouts and circuit breakers](resilience.md)) |
 | an interceptor that keeps responses by `Idempotency-Key` | `@Idempotent()` on the route and the `idempotency({ caller, store })` plugin from `hinojs/idempotency` ([Idempotency keys](idempotency.md)) |
 | `app.set('trust proxy', 1)`, `req.ip` | `createApp({ trustProxy: 1 })`, `clientAddress(c)` ([Rate limiting](rate-limiting.md#the-clients-address)) |
 | a dynamic module (`forRoot()`), `DiscoveryService`, `OnModuleInit` in a library | a plugin: an object with `providers`, `controllers`, `setup`, `start`, `stop` ([Writing a plugin](plugins.md)) |
 | several `@Catch()` filters | `mapError: [a, b]`, and a plugin's own `mapError` ([Errors](errors.md#errors-of-your-own)) |
+| `new DataLoader(keys => ...)` in a request-scoped provider or in `context` | a class that extends `Loader` of `hinojs/loader`, with `@Injectable({ scope: Scope.REQUEST })`; `load()` returns a `Map`, not an array ([Batching](batching.md)) |
 | `forwardRef(() => OrderService)`, `ModuleRef.get()` for a cycle | `private orders = inject.lazy(OrderService)`, then `this.orders()` ([Dependency injection](dependency-injection.md#two-services-that-need-each-other)) |
 | a `useFactory` with `inject: [A, B, C]` to build a list, `DiscoveryService` | `{ provide: Token, useClass: A, multi: true }` and `injectAll(Token)` ([Dependency injection](dependency-injection.md#lists-of-providers)) |
 | `app.enableVersioning()`, `@Version('2')` | `createApp({ versioning })`, and the same decorators ([Controllers](controllers.md#api-versions)) |

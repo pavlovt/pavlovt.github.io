@@ -133,7 +133,7 @@ problem document, and `createApp({ bodyLimit })` and `@BodyLimit()` set another 
 | Access log | none: `createApp({ accessLog: true })` | app | JSON lines with the request id; see [Logging](lifecycle.md#access-log) |
 | Body size limit | none: `createApp({ bodyLimit })` and `@BodyLimit()` | app, controller or route | see [Body size](validation.md#body-size) |
 | Rate limit | none: `rateLimit()` from `hinojs/rate-limit` and `@RateLimit()` | app, controller or route | a plugin, not middleware: see [Rate limiting](rate-limiting.md) |
-| Time limit | `timeout(ms)` from `hono/timeout` | controller or route | answers `504` |
+| Time limit | `timeout(ms)` from `hono/timeout` | controller or route | answers `504`. For one call of a service: [`timeout()` of `hinojs/resilience`](resilience.md) |
 | Compression | `compress()` from `hono/compress` | app | |
 | ETag | `etag()` from `hono/etag` | controller or route | for `GET` routes |
 | JWT | none: `jwtAuth()` from `hinojs/auth/jwt` | app | an authenticator, not middleware: see [Authentication](auth.md). For keys from a JWKS URL, its `jwks` option: see [Tokens of an identity provider](auth.md#tokens-of-an-identity-provider) |
@@ -141,7 +141,7 @@ problem document, and `createApp({ bodyLimit })` and `@BodyLimit()` set another 
 | Allow or deny addresses | `ipRestriction()` from `hono/ip-restriction` | app or controller | takes `getConnInfo` from `@hono/node-server/conninfo`; behind a proxy, `(c) => clientAddress(c) ?? ''` with [`trustProxy`](rate-limiting.md#the-clients-address) |
 | `Server-Timing` header | `timing()` from `hono/timing` | app | |
 | One of several, or all but some paths | `some()`, `every()`, `except()` from `hono/combine` | anywhere | |
-| GraphQL | `graphqlServer()` from `@hono/graphql-server` | a router in `mount` | see [GraphQL](graphql.md) for what to add to it |
+| GraphQL | none: `graphql()` from `hinojs/graphql` | app | a plugin, not middleware: see [GraphQL](graphql.md), also for `@hono/graphql-server` |
 | The context outside a handler | `contextStorage()` from `hono/context-storage` | app | uses `AsyncLocalStorage`; Hino itself does not |
 
 One need has no answer in Hono on Node:

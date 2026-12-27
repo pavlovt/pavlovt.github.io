@@ -121,6 +121,7 @@ npx tsx examples/controllers/main.ts
 | shut down without dropping requests behind a load balancer        | [lifecycle](lifecycle/main.ts)                      |
 | keep what is costly to load, in memory or Redis (cache)           | [cache](cache.md)                               |
 | drop cached values when a write makes them old (tags)             | [cache](cache.md)                               |
+| read rows of a list at once, not one query for each (DataLoader)  | [batching](batching.md)                         |
 | test routes without a server, with fakes for services             | [testing](testing.md)                      |
 | make Vitest read the decorators                                   | [testing](testing/vitest.config.ts)                 |
 | write a plugin: my own decorator, routes, events and a clean stop | [plugin](plugin.md)                             |
@@ -166,6 +167,9 @@ npx tsx examples/controllers/main.ts
 | let one caller at a time do a piece of work, over all instances     | [locks](locks.md)                 |
 | tell a held, lost and unavailable lock apart                        | [locks](locks.md)                 |
 | stop waiting for a lock when the client has gone                    | [locks](locks.md)                 |
+| call another service that is slow or away: timeout, retry           | [resilience](resilience.md)       |
+| call an API that moves money again without paying twice             | [resilience](resilience.md)       |
+| stop calling a service that is down (circuit breaker)               | [resilience](resilience.md)       |
 | run the jobs in a process of their own (a worker)                   | [deployment](deployment.md)       |
 | put the app in a container (Dockerfile)                             | [deployment](deployment.md)    |
 | run server, workers and migrations on Kubernetes                    | [deployment](deployment.md)    |
@@ -191,17 +195,17 @@ npx tsx examples/controllers/main.ts
 What each one shows, and what it needs to start, is in the guide
 [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
-`auth-jwt`, `basic-api`, `better-auth`, `brace-auth`, `cache`, `client`, `cloudflare`, `config`,
+`auth-jwt`, `basic-api`, `batching`, `better-auth`, `brace-auth`, `cache`, `client`, `cloudflare`, `config`,
 `controllers`, `credentials`, `decorators`, `dependency-injection`, `deployment`, `drizzle`,
 `errors`, `events`, `graphql`, `guards`, `helpdesk`, `i18n`, `idempotency`, `inheritance`, `instances`,
 `jobs`, `lifecycle`, `locks`, `mail`, `mcp`, `middleware`, `openapi`, `opentelemetry`,
 `orders`, `outbox`, `own-server`, `permissions`, `plugin`, `queues`, `rate-limiting`, `repository`,
-`shop`, `site`, `storage`, `streaming`, `tasks`, `testing`, `uploads`, `validation`,
+`resilience`, `shop`, `site`, `storage`, `streaming`, `tasks`, `testing`, `uploads`, `validation`,
 `versioning`, `webhooks`, `websockets`.
 
 `opentelemetry` has a `telemetry.ts` that starts the SDK, and needs two more packages,
-`@opentelemetry/api` and `@opentelemetry/sdk-node`. `graphql` needs two as well,
-`@hono/graphql-server` and `graphql`.
+`@opentelemetry/api` and `@opentelemetry/sdk-node`. The example `graphql` needs one,
+`graphql`.
 
 `site` has a `views` folder with its BraceML files beside its other files, and `websockets` has the page
 to try it in, `page.ts`.
