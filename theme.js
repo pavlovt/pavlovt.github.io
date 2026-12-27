@@ -27,3 +27,11 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
 addEventListener('storage', (event) => {
   if (event.key === 'color-scheme' || event.key === null) apply(readStored());
 });
+
+// Documentation pages get the search of search.js. It is loaded from here, so that
+// no page generator has to know about it.
+if (document.querySelector('.docs-side')) {
+  const search = document.createElement('script');
+  search.src = new URL('search.js', document.currentScript.src).href;
+  document.head.append(search);
+}
