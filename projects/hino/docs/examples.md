@@ -12,6 +12,9 @@ example to write.
 This page says what each example shows. To find one by what you want to do ("return a
 `201`", "check roles"), use the [index by task](../examples/README.md).
 
+For Hino inside Next.js, SvelteKit or Nuxt there is a larger app, in a folder of its own that is not part
+of the npm package: see [Web frameworks](web-frameworks.md).
+
 ## What is in an example
 
 No folder needs another, so one can be copied alone. Each has at least these:
@@ -69,7 +72,7 @@ live together; for one feature, take its example below.
 | [errors](https://pavlovt.github.io/projects/hino/examples/errors.md) | Exceptions as RFC 9457 problem documents, and `mapError`, which turns the errors of your own services into HTTP errors in one place. A table of every built-in exception, and `renderProblem`. An account is its owner's: sign in as `token-of-ada`. | [Errors](errors.md) |
 | [own-server](https://pavlovt.github.io/projects/hino/examples/own-server.md) | Plain Hono routers mounted behind the guards, a prefix, `@Options()` and `@All()`, and your own Node server with Hino's graceful shutdown. `API_KEY` opens the guarded routes. | [Guards and access rules](guards.md), [Lifecycle](lifecycle.md) |
 | [middleware](https://pavlovt.github.io/projects/hino/examples/middleware.md) | Hono's middleware for CORS, security headers, request ids and ETags, and a middleware class of your own that uses a service. Secrets kept out of the log. | [Middleware](middleware.md) |
-| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | An endpoint behind a guard, with resolvers that are a service, errors that are logged and hidden, a limit on the depth of a query, and JSON only. Needs one more package, `graphql`. | [GraphQL](graphql.md) |
+| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | An endpoint behind a guard, with resolvers that are a service, errors that are logged and hidden, limits on the depth and the cost of a query, JSON only, and GraphiQL in development. Needs one more package, `graphql`. | [GraphQL](graphql.md) |
 | [rate-limiting](https://pavlovt.github.io/projects/hino/examples/rate-limiting.md) | A default limit for the app, a stricter one for signing in, none for a status route, and callers counted by user. Counts in Redis with `REDIS_URL`. The client's address behind a proxy. | [Rate limiting](rate-limiting.md) |
 | [idempotency](https://pavlovt.github.io/projects/hino/examples/idempotency.md) | A payment that a client may send again and that is made once, an error that frees its key, and keys that belong to their caller. Keeps the answers in Redis with `REDIS_URL`. | [Idempotency keys](idempotency.md) |
 | [webhooks](https://pavlovt.github.io/projects/hino/examples/webhooks.md) | Signed webhooks of a Standard Webhooks sender and of GitHub, behind a global login. Each delivery is worked on once: through a queue under its id, or with `once`. The raw body kept beside a validated one. | [Webhooks received](webhooks.md) |

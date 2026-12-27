@@ -79,6 +79,8 @@ npx tsx examples/controllers/main.ts
 | offer GraphQL, behind the guards and with my services                | [graphql](graphql.md)            |
 | keep the errors of GraphQL resolvers from the client, and log them   | [graphql](graphql.md)            |
 | refuse a GraphQL query that is too deep                              | [graphql](graphql.md)            |
+| refuse a GraphQL query that costs too much                           | [graphql](graphql.md)            |
+| try GraphQL queries on a page while I develop (GraphiQL)             | [graphql](graphql.md)            |
 
 ### Who may call what, and how often
 

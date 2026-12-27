@@ -1,13 +1,13 @@
 # Example: graphql
 
-GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and a limit on how deep a query may go.
+GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on how deep a query may go and on what it may cost.
 
 ## examples/graphql/app.ts
 
 ```ts
 /**
- * GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and a limit on
- * how deep a query may go.
+ * GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on
+ * how deep a query may go and on what it may cost.
  *
  * Guide: docs/graphql.md
  *
@@ -67,7 +67,7 @@ const typeDefs = `
 
   type Query {
     me: String!
-    books: [Book!]!
+    books(first: Int = 10): [Book!]!
     book(id: ID!): Book
     stock(id: ID!): Int
   }
@@ -127,7 +127,7 @@ export class Resolvers {
   private library = inject(Library)
 
   me = (_: unknown, c: Context) => CurrentUser.get(c).name
-  books = () => this.library.all()
+  books = ({ first }: { first: number }) => this.library.all().slice(0, first)
   book = ({ id }: { id: string }) => this.library.find(id)
 
   stock = (): number => {
@@ -144,12 +144,29 @@ export class Resolvers {
   }
 }
 
-export const options = {
-  guards: [AuthGuard],
-  // The plugin takes JSON by `POST` only, hides what is not for the client, and logs it.
-  plugins: [graphql({ schema: buildSchema(typeDefs), resolvers: [Resolvers], maxDepth: 6 })],
-  requireGuards: true,
-} satisfies AppOptions
+export const optionsFor = (development: boolean) =>
+  ({
+    guards: [AuthGuard],
+    plugins: [
+      // It takes JSON by `POST` only, hides what is not for the client, and logs it.
+      graphql({
+        schema: buildSchema(typeDefs),
+        resolvers: [Resolvers],
+        maxDepth: 6,
+        // A field costs 1, and a list what is asked of each item, as many times as it has items.
+        cost: {
+          max: 500,
+          fields: { 'Query.books': { size: 'first', most: 50 }, 'Author.books': { size: 20 } },
+        },
+        // GraphiQL at `/graphiql`: type {"authorization": "Bearer token-of-ada"} under "Headers".
+        introspection: development,
+        ui: development && 'graphiql',
+      }),
+    ],
+    requireGuards: true,
+  }) satisfies AppOptions
+
+export const options = optionsFor(process.env.NODE_ENV === 'development')
 
 export const buildApp = () => createApp(options)
 ```
@@ -169,7 +186,7 @@ await listen(await buildApp(), { port: 3000 })
 import type { AppOptions } from 'hinojs'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { AuthGuard, options } from './app.js'
+import { AuthGuard, options, optionsFor } from './app.js'
 
 async function ask(
   query: string,
@@ -269,6 +286,29 @@ test('a query that is too deep, or that asks for the schema, is refused before i
   expect(byFragments.status).toBe(422)
 
   expect((await ask('{ __schema { types { name } } }')).status).toBe(422)
+})
+
+test('a query that costs too much is refused with its cost, and a list has a largest size', async () => {
+  const query = 'query ($first: Int) { books(first: $first) { author { books { title } } } }'
+  expect((await ask(query)).status).toBe(200)
+
+  const expensive = await ask(query, 'token-of-ada', { first: 50 })
+  expect(expensive.status).toBe(422)
+  expect(expensive.body.errors[0]).toMatchObject({
+    message: 'The query costs 1101, and 500 is the most',
+    extensions: { code: 'COST', cost: 1101, max: 500 },
+  })
+
+  const large = await ask(query, 'token-of-ada', { first: 1000 })
+  expect(large.body.errors[0]).toMatchObject({ extensions: { code: 'ARGUMENT_TOO_LARGE', most: 50 } })
+})
+
+test('the GraphiQL page is there in development only', async () => {
+  const development = await createTestApp(optionsFor(true))
+  const page = await development.request('/graphiql')
+  expect(page.status).toBe(200)
+  expect(await page.text()).toContain('graphiql.min.js')
+  expect((await (await createTestApp(options)).request('/graphiql')).status).toBe(404)
 })
 
 test('only JSON is taken, so a form of another site cannot post a mutation', async () => {

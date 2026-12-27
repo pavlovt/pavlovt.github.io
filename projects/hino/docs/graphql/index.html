@@ -97,6 +97,13 @@
 <li><a href="../storage/">File storage</a></li>
 <li><a href="../mail/">Mail</a></li>
 </ul>
+<p>Web frameworks</p>
+<ul>
+<li><a href="../web-frameworks/">One app with a web framework</a></li>
+<li><a href="../nextjs/">Next.js</a></li>
+<li><a href="../sveltekit/">SvelteKit</a></li>
+<li><a href="../nuxt/">Nuxt</a></li>
+</ul>
 </details>
 <details class="docs-group">
 <summary>Access and data</summary>
@@ -211,6 +218,13 @@
 <li><a href="../storage/">File storage</a></li>
 <li><a href="../mail/">Mail</a></li>
 </ul>
+<p>Web frameworks</p>
+<ul>
+<li><a href="../web-frameworks/">One app with a web framework</a></li>
+<li><a href="../nextjs/">Next.js</a></li>
+<li><a href="../sveltekit/">SvelteKit</a></li>
+<li><a href="../nuxt/">Nuxt</a></li>
+</ul>
 </details>
 <details class="docs-group">
 <summary>Access and data</summary>
@@ -300,6 +314,7 @@ services, its errors go the way of a route&#39;s errors, and a query has limits.
 <li><a href="#what-is-answered">What is answered</a></li>
 <li><a href="#errors">Errors</a></li>
 <li><a href="#limits-on-a-query">Limits on a query</a></li>
+<li><a href="#a-page-to-try-queries-in">A page to try queries in</a></li>
 <li><a href="#testing">Testing</a></li>
 <li><a href="#what-stays-different-from-a-controller">What stays different from a controller</a></li>
 <li><a href="#the-other-way-honographql-server">The other way: @hono/graphql-server</a></li>
@@ -396,6 +411,16 @@ since it is no controller route.</p>
 <td><code>validationRules</code></td>
 <td>none</td>
 <td>rules of your own, which refuse a query before it runs</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td>none</td>
+<td>what an operation may cost: see <a href="#what-a-query-costs">below</a></td>
+</tr>
+<tr>
+<td><code>ui</code>, <code>uiAssets</code>, <code>uiInProduction</code></td>
+<td>no page</td>
+<td>a <a href="#a-page-to-try-queries-in">page to try queries in</a></td>
 </tr>
 <tr>
 <td><code>cache</code></td>
@@ -505,7 +530,7 @@ that is not valid.</p>
 <tr>
 <td>The query is over another limit</td>
 <td><code>422</code></td>
-<td><code>TOO_DEEP</code>, <code>TOO_MANY_FIELDS</code>, <code>INTROSPECTION</code></td>
+<td><code>TOO_DEEP</code>, <code>TOO_MANY_FIELDS</code>, <code>INTROSPECTION</code>, <code>COST</code>, <code>ARGUMENT_TOO_LARGE</code></td>
 </tr>
 <tr>
 <td>The operation is not in the query, or a variable has the wrong type</td>
@@ -602,9 +627,54 @@ of <code>Query</code> or <code>Mutation</code>, counted with their aliases and t
 <code>maxRootFields</code> lower, count the tries in the resolver, or leave the sign-in in a controller with
 <code>@RateLimit()</code>.</p>
 <h3 id="what-the-limits-do-not-cover">What the limits do not cover</h3>
-<p><strong>Depth is not cost.</strong> A flat query for a list of a million rows passes. Limit lists in the resolvers, with a
-<code>first</code> argument that has a largest value. A <a href="../rate-limiting/">rate limit</a> covers the endpoint as it covers a
+<p><strong>Depth is not cost.</strong> A flat query for a list of a million rows passes, unless you set a limit on the
+<a href="#what-a-query-costs">cost</a>, which is off by default. A <a href="../rate-limiting/">rate limit</a> covers the endpoint as it covers a
 route, but it counts requests, and each may hold many operations&#39; worth of work.</p>
+<h3 id="what-a-query-costs">What a query costs</h3>
+<p><code>cost</code> adds up a query before it runs, and refuses one that is too expensive:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">graphql</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  schema,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  resolvers: [Resolvers],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  cost: {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    max: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">1000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    fields: {</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">      'Query.books'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { size: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'first'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, most: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">100</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// the argument `first` says how many, 100 at most</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">      'Author.books'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { size: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">20</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// about 20 for each author</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">      'Query.report'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: { weight: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">50</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// expensive by itself</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>A field costs its <code>weight</code>, 1 unless you say otherwise, and what is asked under it. For a list, what is asked
+under it counts as often as the list has items:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">{</span></span>
+<span class="line"><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">  books</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">first</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">50</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">     # 1 + 50 × 22 = 1101</span></span>
+<span class="line"><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">    author</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">             # 1 + 21 = 22</span></span>
+<span class="line"><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">      books</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">title</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">    # 1 + 20 × 1 = 21</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>The answer is a <code>422</code> with <code>{ &quot;code&quot;: &quot;COST&quot;, &quot;cost&quot;: 1101, &quot;max&quot;: 1000 }</code> in <code>extensions</code>, and the log has a
+<code>warn</code>. A test with a low <code>max</code> shows what the queries of your own front end cost.</p>
+<ul>
+<li><strong><code>size</code></strong> is a number, or the name of an <code>Int</code> argument. The value comes from the query, its variables, or the
+default in the schema. When there is none, or it is negative, the query is refused, since nothing says how
+long the list is. Of several, as in <code>size: [&#39;first&#39;, &#39;last&#39;]</code>, the largest counts.</li>
+<li><strong><code>most</code></strong> is the largest value of that argument. More is refused with <code>ARGUMENT_TOO_LARGE</code>. The resolver need
+not check it again, but it must use the argument: Hino does not count what a resolver returns.</li>
+<li><strong><code>list</code></strong> is for a field that returns a page and not the list itself. With
+<code>type BookPage { items: [Book!]!, next: String }</code>, write <code>{ size: &#39;first&#39;, most: 100, list: &#39;items&#39; }</code>; for the
+connections of Relay, <code>list: [&#39;edges&#39;, &#39;nodes&#39;]</code>.</li>
+<li><strong>Every list of objects needs a size</strong>, and so does a list of strings, numbers or enums whose field has an <code>Int</code>
+argument, or the boot stops and names those without one. <code>listSize: 10</code> beside <code>max</code> gives the rest of them a
+size. Any other list of plain values costs its weight, however long it is: give it a <code>size</code> if it can be long.</li>
+<li><strong>What counts how:</strong> an alias is a field of its own. An item of a list costs 1 at least. Of an interface or a
+union the most expensive type counts, so <code>fields</code> names the fields of object types only. What <code>@skip</code> and
+<code>@include</code> leave out is free, and so are fields that start with <code>__</code>. A field that is asked for twice, for
+example by two fragments, counts twice, though GraphQL answers it once, so the cost may be too high. It is
+too low where a list is longer than the size that you gave, or has none.</li>
+</ul>
+<p>Where the size is in an input object, such as <code>page: { first: 10 }</code>, give the largest size as a number. The
+<a href="../rate-limiting/">rate limit</a> counts requests and does not know their cost.</p>
 <h3 id="reading-the-schema">Reading the schema</h3>
 <p><strong>The schema is closed.</strong> Nobody reads it from the endpoint, and an error does not suggest the name of a field
 that was nearly right. Open it where you develop:</p>
@@ -627,6 +697,45 @@ error is sent:</p>
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">graphql</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ schema, resolvers: [Resolvers], validationRules: [noAliases] })</span></span></code></pre>
 <p>A rule sees the query and not the variables, and it is not asked again for a text that passed and is in the
 <code>cache</code>. So it must not depend on the request.</p>
+<h2 id="a-page-to-try-queries-in">A page to try queries in</h2>
+<p><code>ui</code> is the path of a <a href="https://github.com/graphql/graphiql">GraphiQL</a> page, with the documentation of the schema
+and completion. It reads the schema from the endpoint, so it needs <code>introspection</code>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> development</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> config.env </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">!==</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'production'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">graphql</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ schema, resolvers: [Resolvers], introspection: development, ui: development </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'graphiql'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
+<p>The page is <code>GET /graphiql</code>, outside the app&#39;s <code>prefix</code>. It is a plain Hono route: no guard runs for it, since a
+browser that opens a page cannot send a token, and <code>app.plainRoutes()</code> lists it. It holds no data. What it asks
+goes to the endpoint, through its guards.</p>
+<p>The page must be outside of what guards cover, or the boot stops: a path under a mounted router with guards, and with
+<a href="../guards/"><code>guardUnknownPaths</code></a> every path under the app&#39;s <code>prefix</code> or a guarded controller. An app with
+<code>guards</code>, <code>guardUnknownPaths</code> and no <code>prefix</code> has no place for the page.</p>
+<p>How the caller is known at the endpoint:</p>
+<ul>
+<li><strong>With a cookie</strong> nothing is to do, when the page and the endpoint have the same origin. Sign in, then open
+the page.</li>
+<li><strong>With a token</strong>, type it as JSON under &quot;Headers&quot;, below the query: <code>{ &quot;authorization&quot;: &quot;Bearer ...&quot; }</code>. The
+schema is read again with it by the button &quot;Re-fetch GraphQL schema&quot;. The token is not kept when the page is closed,
+unless you turn that on in the settings of GraphiQL.</li>
+</ul>
+<p><strong>Setting <code>ui</code> in development only, as above, is what keeps the page and the schema out of production.</strong> There is a
+second check, which is no guarantee: where <code>NODE_ENV</code> is exactly <code>production</code>, the boot stops when <code>ui</code> is set.
+Workers, Deno, Bun or a container need not have that variable, and then nothing stops. <code>uiInProduction: true</code> turns the
+check off, for an API whose schema is public.</p>
+<p>The page loads GraphiQL and React from jsDelivr: fixed versions, with an <code>integrity</code> that lets the browser
+run them only unchanged. To serve them yourself, for a network without internet or a strict
+<code>Content-Security-Policy</code>, put these four files into one folder and say where it is:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>https://cdn.jsdelivr.net/npm/graphiql@4.1.2/graphiql.min.js</span></span>
+<span class="line"><span>https://cdn.jsdelivr.net/npm/graphiql@4.1.2/graphiql.min.css</span></span>
+<span class="line"><span>https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js</span></span>
+<span class="line"><span>https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js</span></span></code></pre>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { serveStatic } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@hono/node-server/serve-static'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">graphql</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ schema, resolvers: [Resolvers], introspection: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, ui: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'graphiql'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, uiAssets: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/graphiql-files'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// After createApp, with the files in public/graphiql-files:</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">app.hono.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">use</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/graphiql-files/*'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">serveStatic</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ root: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'./public'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }))</span></span></code></pre>
+<p>The page has an inline script and inline styles, which such a policy has to allow, and the fonts and images of
+GraphiQL are <code>data:</code> URLs in its style sheet: <code>font-src data:</code> and <code>img-src data:</code>.</p>
 <h2 id="testing">Testing</h2>
 <p>Through <code>createTestApp</code>, like any route:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createTestApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(options)</span></span>
@@ -718,7 +827,8 @@ it goes in <code>mount</code>, and gets the same guards and services:</p>
 </tbody></table></div>
 <h2 id="example">Example</h2>
 <p>The <a href="../../examples/graphql.md">graphql example</a> has the endpoint behind a guard and the resolvers as a
-service, with a test for a hidden error, a refused form and a query that is too deep.</p>
+service, with a test for a hidden error, a refused form and a query that is too deep or costs too much. Started with
+<code>NODE_ENV=development</code>, it has the GraphiQL page.</p>
 <p>All the examples are described in <a href="../examples/">Examples</a>.</p>
 <nav class="turns"><a href="../client/">← Typed client</a><a href="../mcp/">Next: MCP</a></nav>
 </main>

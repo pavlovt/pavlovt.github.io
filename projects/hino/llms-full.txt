@@ -173,6 +173,9 @@ example to write.
 This page says what each example shows. To find one by what you want to do ("return a
 `201`", "check roles"), use the [index by task](../examples/README.md).
 
+For Hino inside Next.js, SvelteKit or Nuxt there is a larger app, in a folder of its own that is not part
+of the npm package: see [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md).
+
 ## What is in an example
 
 No folder needs another, so one can be copied alone. Each has at least these:
@@ -230,7 +233,7 @@ live together; for one feature, take its example below.
 | [errors](https://pavlovt.github.io/projects/hino/examples/errors.md) | Exceptions as RFC 9457 problem documents, and `mapError`, which turns the errors of your own services into HTTP errors in one place. A table of every built-in exception, and `renderProblem`. An account is its owner's: sign in as `token-of-ada`. | [Errors](https://pavlovt.github.io/projects/hino/docs/errors.md) |
 | [own-server](https://pavlovt.github.io/projects/hino/examples/own-server.md) | Plain Hono routers mounted behind the guards, a prefix, `@Options()` and `@All()`, and your own Node server with Hino's graceful shutdown. `API_KEY` opens the guarded routes. | [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md), [Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) |
 | [middleware](https://pavlovt.github.io/projects/hino/examples/middleware.md) | Hono's middleware for CORS, security headers, request ids and ETags, and a middleware class of your own that uses a service. Secrets kept out of the log. | [Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md) |
-| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | An endpoint behind a guard, with resolvers that are a service, errors that are logged and hidden, a limit on the depth of a query, and JSON only. Needs one more package, `graphql`. | [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
+| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | An endpoint behind a guard, with resolvers that are a service, errors that are logged and hidden, limits on the depth and the cost of a query, JSON only, and GraphiQL in development. Needs one more package, `graphql`. | [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
 | [rate-limiting](https://pavlovt.github.io/projects/hino/examples/rate-limiting.md) | A default limit for the app, a stricter one for signing in, none for a status route, and callers counted by user. Counts in Redis with `REDIS_URL`. The client's address behind a proxy. | [Rate limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
 | [idempotency](https://pavlovt.github.io/projects/hino/examples/idempotency.md) | A payment that a client may send again and that is made once, an error that frees its key, and keys that belong to their caller. Keeps the answers in Redis with `REDIS_URL`. | [Idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md) |
 | [webhooks](https://pavlovt.github.io/projects/hino/examples/webhooks.md) | Signed webhooks of a Standard Webhooks sender and of GitHub, behind a global login. Each delivery is worked on once: through a queue under its id, or with `once`. The raw body kept beside a validated one. | [Webhooks received](https://pavlovt.github.io/projects/hino/docs/webhooks.md) |
@@ -318,7 +321,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.52.0 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.53.1 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -4500,6 +4503,8 @@ since it is no controller route.
 | `maxTokens` | 2000 | how many tokens the text of a query may have |
 | `introspection` | `false` | whether a caller may read the schema |
 | `validationRules` | none | rules of your own, which refuse a query before it runs |
+| `cost` | none | what an operation may cost: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs) |
+| `ui`, `uiAssets`, `uiInProduction` | no page | a [page to try queries in](https://pavlovt.github.io/projects/hino/docs/graphql/#a-page-to-try-queries-in) |
 | `cache` | 200 | how many parsed and validated queries are kept by their text. One longer than 8 KiB is not kept |
 
 `false` turns a limit or the cache off.
@@ -4562,7 +4567,7 @@ that is not valid.
 | The query has more than `maxTokens` tokens | `400` | `TOO_LARGE` |
 | There is no `query`, or a part of the request has the wrong type | `422` | `BAD_REQUEST` |
 | The query does not fit the schema | `422` | `BAD_REQUEST` |
-| The query is over another limit | `422` | `TOO_DEEP`, `TOO_MANY_FIELDS`, `INTROSPECTION` |
+| The query is over another limit | `422` | `TOO_DEEP`, `TOO_MANY_FIELDS`, `INTROSPECTION`, `COST`, `ARGUMENT_TOO_LARGE` |
 | The operation is not in the query, or a variable has the wrong type | `422` | `BAD_REQUEST` |
 | It is a subscription | `400` | `BAD_REQUEST` |
 | **The query ran** | **`200`**, with `errors` beside `data` when fields failed, also when `data` is `null` | see [Errors](https://pavlovt.github.io/projects/hino/docs/graphql/#errors) |
@@ -4650,9 +4655,64 @@ of `Query` or `Mutation`, counted with their aliases and through fragments. `max
 
 ### What the limits do not cover
 
-**Depth is not cost.** A flat query for a list of a million rows passes. Limit lists in the resolvers, with a
-`first` argument that has a largest value. A [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) covers the endpoint as it covers a
+**Depth is not cost.** A flat query for a list of a million rows passes, unless you set a limit on the
+[cost](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs), which is off by default. A [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) covers the endpoint as it covers a
 route, but it counts requests, and each may hold many operations' worth of work.
+
+### What a query costs
+
+`cost` adds up a query before it runs, and refuses one that is too expensive:
+
+```ts
+graphql({
+  schema,
+  resolvers: [Resolvers],
+  cost: {
+    max: 1000,
+    fields: {
+      'Query.books': { size: 'first', most: 100 }, // the argument `first` says how many, 100 at most
+      'Author.books': { size: 20 }, // about 20 for each author
+      'Query.report': { weight: 50 }, // expensive by itself
+    },
+  },
+})
+```
+
+A field costs its `weight`, 1 unless you say otherwise, and what is asked under it. For a list, what is asked
+under it counts as often as the list has items:
+
+```graphql
+{
+  books(first: 50) {     # 1 + 50 × 22 = 1101
+    author {             # 1 + 21 = 22
+      books { title }    # 1 + 20 × 1 = 21
+    }
+  }
+}
+```
+
+The answer is a `422` with `{ "code": "COST", "cost": 1101, "max": 1000 }` in `extensions`, and the log has a
+`warn`. A test with a low `max` shows what the queries of your own front end cost.
+
+- **`size`** is a number, or the name of an `Int` argument. The value comes from the query, its variables, or the
+  default in the schema. When there is none, or it is negative, the query is refused, since nothing says how
+  long the list is. Of several, as in `size: ['first', 'last']`, the largest counts.
+- **`most`** is the largest value of that argument. More is refused with `ARGUMENT_TOO_LARGE`. The resolver need
+  not check it again, but it must use the argument: Hino does not count what a resolver returns.
+- **`list`** is for a field that returns a page and not the list itself. With
+  `type BookPage { items: [Book!]!, next: String }`, write `{ size: 'first', most: 100, list: 'items' }`; for the
+  connections of Relay, `list: ['edges', 'nodes']`.
+- **Every list of objects needs a size**, and so does a list of strings, numbers or enums whose field has an `Int`
+  argument, or the boot stops and names those without one. `listSize: 10` beside `max` gives the rest of them a
+  size. Any other list of plain values costs its weight, however long it is: give it a `size` if it can be long.
+- **What counts how:** an alias is a field of its own. An item of a list costs 1 at least. Of an interface or a
+  union the most expensive type counts, so `fields` names the fields of object types only. What `@skip` and
+  `@include` leave out is free, and so are fields that start with `__`. A field that is asked for twice, for
+  example by two fragments, counts twice, though GraphQL answers it once, so the cost may be too high. It is
+  too low where a list is longer than the size that you gave, or has none.
+
+Where the size is in an input object, such as `page: { first: 10 }`, give the largest size as a number. The
+[rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) counts requests and does not know their cost.
 
 ### Reading the schema
 
@@ -4687,6 +4747,61 @@ graphql({ schema, resolvers: [Resolvers], validationRules: [noAliases] })
 
 A rule sees the query and not the variables, and it is not asked again for a text that passed and is in the
 `cache`. So it must not depend on the request.
+
+## A page to try queries in
+
+`ui` is the path of a [GraphiQL](https://github.com/graphql/graphiql) page, with the documentation of the schema
+and completion. It reads the schema from the endpoint, so it needs `introspection`:
+
+```ts
+const development = config.env !== 'production'
+
+graphql({ schema, resolvers: [Resolvers], introspection: development, ui: development && 'graphiql' })
+```
+
+The page is `GET /graphiql`, outside the app's `prefix`. It is a plain Hono route: no guard runs for it, since a
+browser that opens a page cannot send a token, and `app.plainRoutes()` lists it. It holds no data. What it asks
+goes to the endpoint, through its guards.
+
+The page must be outside of what guards cover, or the boot stops: a path under a mounted router with guards, and with
+[`guardUnknownPaths`](https://pavlovt.github.io/projects/hino/docs/guards.md) every path under the app's `prefix` or a guarded controller. An app with
+`guards`, `guardUnknownPaths` and no `prefix` has no place for the page.
+
+How the caller is known at the endpoint:
+
+- **With a cookie** nothing is to do, when the page and the endpoint have the same origin. Sign in, then open
+  the page.
+- **With a token**, type it as JSON under "Headers", below the query: `{ "authorization": "Bearer ..." }`. The
+  schema is read again with it by the button "Re-fetch GraphQL schema". The token is not kept when the page is closed,
+  unless you turn that on in the settings of GraphiQL.
+
+**Setting `ui` in development only, as above, is what keeps the page and the schema out of production.** There is a
+second check, which is no guarantee: where `NODE_ENV` is exactly `production`, the boot stops when `ui` is set.
+Workers, Deno, Bun or a container need not have that variable, and then nothing stops. `uiInProduction: true` turns the
+check off, for an API whose schema is public.
+
+The page loads GraphiQL and React from jsDelivr: fixed versions, with an `integrity` that lets the browser
+run them only unchanged. To serve them yourself, for a network without internet or a strict
+`Content-Security-Policy`, put these four files into one folder and say where it is:
+
+```text
+https://cdn.jsdelivr.net/npm/graphiql@4.1.2/graphiql.min.js
+https://cdn.jsdelivr.net/npm/graphiql@4.1.2/graphiql.min.css
+https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js
+https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js
+```
+
+```ts
+import { serveStatic } from '@hono/node-server/serve-static'
+
+graphql({ schema, resolvers: [Resolvers], introspection: true, ui: 'graphiql', uiAssets: '/graphiql-files' })
+
+// After createApp, with the files in public/graphiql-files:
+app.hono.use('/graphiql-files/*', serveStatic({ root: './public' }))
+```
+
+The page has an inline script and inline styles, which such a policy has to allow, and the fonts and images of
+GraphiQL are `data:` URLs in its style sheet: `font-src data:` and `img-src data:`.
 
 ## Testing
 
@@ -4767,7 +4882,8 @@ It was tried with 0.7.4 and `graphql` 16.15 on 2026-12-26. What it leaves to the
 ## Example
 
 The [graphql example](https://pavlovt.github.io/projects/hino/examples/graphql.md) has the endpoint behind a guard and the resolvers as a
-service, with a test for a hidden error, a refused form and a query that is too deep.
+service, with a test for a hidden error, a refused form and a query that is too deep or costs too much. Started with
+`NODE_ENV=development`, it has the GraphiQL page.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
@@ -7551,6 +7667,930 @@ const app = await createTestApp({ plugins: [queues(), mail({ transport, from: 'a
 ```
 
 See [examples/mail](https://pavlovt.github.io/projects/hino/examples/mail.md).
+
+---
+
+# Web frameworks
+
+URL: https://pavlovt.github.io/projects/hino/docs/web-frameworks.md
+
+Next.js, SvelteKit and Nuxt render pages, and each can answer API requests too. Hino can take over that
+second part: controllers, guards, validation, the database, jobs and live updates. The framework keeps
+the pages.
+
+This page explains what is the same for all three. Then read the guide of yours:
+[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs.md), [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit.md) or [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt.md).
+
+The code in these guides comes from one example, built three times: a task tracker with sign-in,
+projects, members, a board, comments, files and live updates. It is in
+[`integrations`](https://github.com/pavlovt/hino/tree/main/integrations), and one browser test runs
+against all three.
+
+## One app or two
+
+| | One app | Two apps |
+| --- | --- | --- |
+| What runs | The framework's server, with Hino inside it, under `/api` | The framework's server, and Hino on a port of its own |
+| A page needs data | It calls Hino in the same process, without a network request | It sends a request over the network |
+| Sign-in cookie | Works without setup: there is one site | Needs one domain for both, or cookie and CORS settings |
+| Deployment | One thing to build, start and update | Two, each with its own number of instances |
+| Choose it when | The API exists for this website | Other clients use the API too, it has heavy background work, or another team owns it |
+
+Start with one app. The code of the API is the same in both, so you can take it out later:
+[Two apps](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#two-apps) shows what changes.
+
+One app needs a server that keeps running, such as Node on a machine or in a container. On a platform
+that starts a function for each request, use two apps: live streams, cron jobs and queues need a
+process that stays.
+
+## The parts
+
+```text
+api/          the Hino app, a package of its own, compiled by tsc
+  dist/index.js     tracker(): the running app, for the server
+  dist/client.js    trackerClient(): the typed client, for the server and the browser
+web/          the Next.js, SvelteKit or Nuxt app
+  one route         /api/* goes to tracker()
+  pages             call the API with trackerClient()
+```
+
+### Why the API is a package of its own
+
+Hino uses the decorators of the JavaScript standard. Web frameworks compile code with their own tools
+and settings, which may not support them or may expect the older kind. As a package, the API is
+compiled by `tsc` first, and the framework receives plain JavaScript. The package also has a build, tests
+and a start command that need no web framework.
+
+In a pnpm workspace, the web app takes it as `"tracker-api": "workspace:*"`. Build the API before the web app.
+
+### One instance per process
+
+A framework may load your server code more than once: once for pages and once for routes, and again after
+a change during development. Each copy would start the app and open the database again. So the package
+keeps the app on `globalThis`, which all copies share:
+
+```ts no-check
+const KEY = Symbol.for('tracker-api')
+const store = globalThis as { [KEY]?: Promise<App> }
+
+export function tracker(env?: Record<string, string | undefined>): Promise<App> {
+  store[KEY] ??= startTracker(env).catch((error: unknown) => {
+    // A start that failed is not kept, so the next request tries again.
+    store[KEY] = undefined
+    throw error
+  })
+  return store[KEY]
+}
+
+export async function stopTracker(): Promise<void> {
+  const app = await store[KEY]
+  store[KEY] = undefined
+  await app?.close()
+}
+```
+
+`startTracker` is a normal `createApp`. The first request starts the app, so a build of the web app
+does not open the database.
+
+### The route
+
+Hino's `app.fetch` takes a standard `Request` and returns a standard `Response`. The three frameworks work with
+these too, so one catch-all route is the whole connection. The routes of Hino have the prefix `/api`, and
+those of better-auth are under `/api/auth`.
+
+### The client
+
+The package's second entry, `tracker-api/client`, is the [typed client](https://pavlovt.github.io/projects/hino/docs/client.md). It imports the types of the
+controllers and a list of the routes, and no server code, so it is safe to send to a browser.
+
+```ts no-check
+import { type ClientOptions, createClient } from 'hinojs/client'
+import type { Api } from './api.js'
+import manifest from './manifest.json' with { type: 'json' }
+
+export const trackerClient = (options?: ClientOptions) => createClient<Api>(manifest as never, options)
+```
+
+In a browser, `trackerClient()` sends requests to `/api` of the same site. On the server it gets a `fetch` that
+calls the app directly. Each guide shows how.
+
+## Things to know
+
+### A page calls the API like any visitor
+
+A page on the server could take a service out of the app and call it. Do not: guards, schemas and
+error handling belong to the routes, and such a call goes around them. With the client, a page has the
+same rights as the person who looks at it, and it costs no network request.
+
+This works only if the call carries the visitor's cookie. Without it, every page is rendered
+for somebody who is not signed in. Create the client for each request, and never keep one with a cookie in
+a variable that all requests share.
+
+### The guards are in the API
+
+A redirect to the sign-in page is a convenience. A form action or an API route can be called without ever
+opening the page, so what somebody may see or change is decided in Hino, for each request. In the
+example, somebody who is not a member of a project gets a `404` from the API, and the page
+shows "Not found" with that status.
+
+### Two body limits
+
+An upload through a form action passes the framework first and Hino second, and each has a limit. The
+guides name the setting of the framework. In Nuxt the browser sends
+the file to `/api` itself, so there Hino's limit is the one to set.
+
+### Paths of files
+
+Bundlers move your compiled code to another folder, so a path made from `import.meta.url` points to a place
+that does not exist. Next.js even stops the build because of it. Give the app such paths as settings, for
+example the folder of the migrations.
+
+### Live updates
+
+A [server-sent events](https://pavlovt.github.io/projects/hino/docs/streaming.md) route works through all three. In the example, an event says that something changed, and
+carries no data. The page then loads its data again, through the same routes and checks:
+
+```ts no-check
+const source = new EventSource(`/api/projects/${projectId}/changes`)
+source.onmessage = () => loadThePageAgain()
+```
+
+When somebody deletes the project, the page finds a `404` and says so. When a visitor closes the page, the
+`signal` of the request ends the stream in Hino.
+
+A WebSocket does not work through a route like this: it needs the HTTP server itself, and here that belongs to the
+framework. Use server-sent events, or run [two apps](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#two-apps).
+
+### The end of the process
+
+The app should close when the server stops: it ends open streams and closes the database. SvelteKit and Nuxt
+tell you when that is, and Next.js does not: its [guide](https://pavlovt.github.io/projects/hino/docs/nextjs/#deploy) says what that means.
+
+## Two apps
+
+The same package starts by itself:
+
+```ts no-check
+import { listen } from 'hinojs/node'
+import { startTracker } from './index.js'
+
+await listen(await startTracker(), { port: Number(process.env.PORT ?? 4000) })
+```
+
+Then change three things in the web app:
+
+1. **Remove the route** for `/api`, and let the reverse proxy in front send `/api/*` to Hino and everything else
+   to the web app. The browser still sees one site, so cookies, the client and live updates stay as they are,
+   and you need no [CORS](https://pavlovt.github.io/projects/hino/docs/middleware/#cors-belongs-on-the-app).
+2. **Give the client of the server an address** in place of the `fetch` that calls the app. The cookie of the visitor
+   is still needed:
+
+   ```ts no-check
+   trackerClient({ baseUrl: process.env.API_URL, headers: { cookie } })
+   ```
+
+3. **Keep `APP_URL` the address that visitors use**, and not the one of Hino. better-auth compares it with the origin
+   of each sign-in.
+
+With several instances of Hino, live changes have to reach all of them:
+see [More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md).
+
+---
+
+# Next.js
+
+URL: https://pavlovt.github.io/projects/hino/docs/nextjs.md
+
+Hino runs inside the Next.js server and answers everything under `/api`. Server components and server
+actions call it in the same process, and client components call it over HTTP, all with one typed client.
+
+Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
+The code here is from the
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nextjs), which was made with Next.js 16
+and the App Router. Its `README` one folder up says how to start it.
+
+## Set up
+
+Add the package with the API to the web app:
+
+```json
+{
+  "dependencies": {
+    "tracker-api": "workspace:*",
+    "next": "^16.5.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "server-only": "^0.0.1"
+  }
+}
+```
+
+Next.js puts server code into bundles. Tell it to leave out Hino and the libraries of the API:
+
+```ts no-check
+// next.config.ts
+import type { NextConfig } from 'next'
+
+export default {
+  serverExternalPackages: [
+    'hinojs',
+    'hono',
+    'better-auth',
+    '@better-auth/drizzle-adapter',
+    'drizzle-orm',
+    '@electric-sql/pglite',
+    'pg',
+  ],
+} satisfies NextConfig
+```
+
+Your own package does not belong in the list. Next.js bundles the packages of a workspace even when they are named here, and that is
+fine, since it is compiled already. Libraries do belong in it. Without `hinojs`, the build stops with
+`Module not found`, because Hino imports optional packages that you may not have installed.
+
+## The route
+
+One file sends every request under `/api` to Hino:
+
+```ts no-check
+// app/api/[[...path]]/route.ts
+import { tracker } from 'tracker-api'
+
+const handler = async (request: Request) => (await tracker()).fetch(request)
+
+export { handler as DELETE, handler as GET, handler as PATCH, handler as POST, handler as PUT }
+```
+
+Add a method here when your API uses another one. Next.js answers those that are not exported with `405`.
+
+## Load data in a page
+
+A server component gets the client from one function. It gives the client the cookie of the visitor, and a `fetch` that
+calls Hino directly:
+
+```ts no-check
+// lib/api.ts
+import 'server-only'
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { cache } from 'react'
+import { tracker } from 'tracker-api'
+import { ClientError, trackerClient } from 'tracker-api/client'
+
+export async function serverApi() {
+  // First: it tells Next to render at request time, so a build does not start the API and its database.
+  const cookie = (await cookies()).toString()
+  const app = await tracker()
+  return trackerClient({
+    // Never contacted. Hino reads only the path.
+    baseUrl: 'http://tracker.internal',
+    headers: { cookie },
+    fetch: async (url, init) => app.fetch(new Request(url, init)),
+  })
+}
+```
+
+What the API refuses should become what Next.js has for it: a redirect, or the "not found" page.
+
+```ts no-check
+export async function load<T>(read: (api: Awaited<ReturnType<typeof serverApi>>) => Promise<T>): Promise<T> {
+  try {
+    return await read(await serverApi())
+  } catch (error) {
+    if (error instanceof ClientError && error.status === 401) redirect('/sign-in')
+    // 400 is an id in the URL that is none.
+    if (error instanceof ClientError && [400, 404].includes(error.status)) notFound()
+    throw error
+  }
+}
+
+/** Who is signed in. `cache()`: the layout and the page both ask, and the session is read once. */
+export const currentUser = cache(async () => (await (await serverApi()).account.me()).user)
+```
+
+A page then says only what it needs:
+
+```tsx no-check
+// app/projects/[id]/page.tsx
+export default async function ProjectPage({ params }: PageProps<'/projects/[id]'>) {
+  const { id } = await params
+  const [project, tasks] = await load((api) =>
+    Promise.all([
+      api.projects.get({ params: { id } }),
+      api.projectTasks.list({ params: { projectId: id }, query: {} }),
+    ]),
+  )
+  return <h1>{project.name}</h1>
+}
+```
+
+## Change data
+
+A server action calls the same client. The browser can send anything to an action, so let the API check the values, and return its
+message to the form:
+
+```ts no-check
+// lib/actions.ts
+'use server'
+
+import { refresh } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { messageOf } from 'tracker-api/client'
+import { serverApi } from './api'
+
+export type FormState = { error?: string; done?: number }
+
+async function change(work: (api: Awaited<ReturnType<typeof serverApi>>) => Promise<unknown>): Promise<FormState> {
+  try {
+    await work(await serverApi())
+  } catch (error) {
+    return { error: messageOf(error) }
+  }
+  refresh()
+  return { done: Date.now() }
+}
+
+export async function addTask(projectId: string, _state: FormState, form: FormData) {
+  const body = { title: String(form.get('title') ?? '') }
+  return change((api) => api.projectTasks.create({ params: { projectId }, body }))
+}
+```
+
+`refresh()` renders the page again, so it shows the change. Call `redirect()` outside the `try`: it works by throwing.
+
+The form is a client component with `useActionState`. It also works before the JavaScript has loaded:
+
+```tsx no-check
+'use client'
+
+export function ActionForm({ action, submit, children }) {
+  const [state, run, pending] = useActionState(action, {})
+  return (
+    <form action={run} onReset={(event) => state.error && event.preventDefault()}>
+      {children}
+      {state.error && <p role="alert">{state.error}</p>}
+      <button type="submit" disabled={pending}>{submit}</button>
+    </form>
+  )
+}
+```
+
+React empties a form after its action, also when the action refused the values. The `onReset` line keeps what the person typed.
+The [whole component](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/action-form.tsx)
+also handles forms that should be empty after a success.
+
+## Sign-in
+
+better-auth runs in Hino, as [its guide](https://pavlovt.github.io/projects/hino/docs/better-auth.md) explains, and the route above already reaches it. Sign in from the browser with
+better-auth's own client, so that its answer can set the cookie:
+
+```tsx no-check
+import { createAuthClient } from 'better-auth/react'
+
+const authClient = createAuthClient()
+
+const result = await authClient.signIn.email({ email, password })
+if (!result.error) {
+  router.push('/projects')
+  router.refresh()
+}
+```
+
+`router.refresh()` is needed because the layout was rendered for somebody who was not signed in.
+
+## Files
+
+A file in a server action has to fit the limit of Next.js, which is 1 MB unless you raise it. Set it a little above the limit of
+the API, so that people get the API's message:
+
+```ts no-check
+experimental: { serverActions: { bodySizeLimit: '6mb' } }
+```
+
+For a download, link to the route of the API with a normal `<a href>`. A `<Link>` would try to load the file as a page.
+
+## Live updates
+
+```tsx no-check
+'use client'
+
+export function Live({ projectId }: { projectId: string }) {
+  const router = useRouter()
+  useEffect(() => watchProject(projectId, () => router.refresh()), [projectId, router])
+  return null
+}
+```
+
+`watchProject` is a function of the example's client around `EventSource`. `router.refresh()` renders the server components again and
+leaves the client components as they are, so a half-written comment stays. Give a form with values from the server a
+`key` that changes with the record, such as its version, to start it again after a change by somebody else.
+
+## Deploy
+
+```powershell
+pnpm --filter tracker-api build
+pnpm --filter tracker-nextjs build
+pnpm --filter tracker-nextjs start
+```
+
+- Next.js reads `.env` itself. Set `APP_URL` to the address that visitors use.
+- Run the server with `next start`. On a serverless platform there is no process that stays, so choose
+  [two apps](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#two-apps) there.
+- Next.js ends by itself when the process is told to stop, and does not wait for Hino to close. PostgreSQL ends the
+  connections, and browsers open their live streams again. Work that must not be cut off, such as
+  [jobs](https://pavlovt.github.io/projects/hino/docs/jobs.md), belongs in a separate worker process.
+
+## Mistakes and what they look like
+
+| What you see | Why |
+| --- | --- |
+| `Can't resolve '../migrations'` in the build | A path from `import.meta.url` in your package. Make it a setting. |
+| `Module not found` for a package you never installed | `hinojs` or another library is missing in `serverExternalPackages`. |
+| Every page says "not signed in", and the API works in the browser | The client on the server has no `cookie` header. |
+| The database opens during `next build` | The API is started before `cookies()` is read, so Next.js renders the page during the build. |
+| `Cannot find module 'tracker-api'` | The API has not been built yet. |
+
+---
+
+# SvelteKit
+
+URL: https://pavlovt.github.io/projects/hino/docs/sveltekit.md
+
+Hino runs inside the SvelteKit server and answers everything under `/api`. `load` functions and form actions call it
+through SvelteKit's own `fetch`, which stays in the process, and components in the browser use the same typed client over HTTP.
+
+Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
+The code here is from the
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/sveltekit), which was made with SvelteKit 3 and
+Svelte 5. The `README` one folder up says how to start it.
+
+## Set up
+
+Add the package with the API as `"tracker-api": "workspace:*"`, and use the adapter for Node:
+
+```ts no-check
+// vite.config.ts
+import adapter from '@sveltejs/adapter-node'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [sveltekit({ adapter: adapter() })],
+  // Node loads the API as it is. Without this Vite would take a package of the workspace for a
+  // part of this app and bundle it.
+  ssr: { external: ['tracker-api'] },
+})
+```
+
+SvelteKit reads `.env`, but it does not put the values into `process.env`. Name the ones the API needs, and pass
+them on. The API checks them when it starts, with its [configuration](https://pavlovt.github.io/projects/hino/docs/configuration.md):
+
+```ts no-check
+// src/env.ts
+import { defineEnvVars } from '@sveltejs/kit/env'
+
+const passedOn = { schema: (value: string | undefined) => value }
+
+export const variables = defineEnvVars({
+  DATABASE_URL: passedOn,
+  BETTER_AUTH_SECRET: passedOn,
+  APP_URL: passedOn,
+})
+```
+
+A variable that is missing here is missing in the API too, even when it is in `.env`.
+
+## The route
+
+```ts no-check
+// src/routes/api/[...path]/+server.ts
+import * as env from '$app/env/private'
+import { tracker } from 'tracker-api'
+import type { RequestHandler } from './$types'
+
+const handler: RequestHandler = async ({ request }) => (await tracker({ ...env })).fetch(request)
+
+export const GET = handler
+// Any other method.
+export const fallback = handler
+```
+
+## Load data in a page
+
+The `fetch` of a `load` function adds the cookie of the visitor and calls the route above without a network request. So the client
+needs nothing else:
+
+```ts no-check
+// src/lib/server/api.ts
+import { error, fail, type RequestEvent, redirect } from '@sveltejs/kit'
+import { ClientError, messageOf, type TrackerClient, trackerClient } from 'tracker-api/client'
+
+type Event = Pick<RequestEvent, 'fetch'>
+
+export const apiOf = ({ fetch }: Event) => trackerClient({ fetch })
+
+export async function read<T>(event: Event, work: (api: TrackerClient) => Promise<T>): Promise<T> {
+  try {
+    return await work(apiOf(event))
+  } catch (cause) {
+    if (cause instanceof ClientError && cause.status === 401) redirect(303, '/sign-in')
+    // 400 is an id in the URL that is none.
+    if (cause instanceof ClientError && [400, 404].includes(cause.status)) error(404, 'Not found')
+    throw cause
+  }
+}
+```
+
+```ts no-check
+// src/routes/projects/[id]/+page.server.ts
+export const load: PageServerLoad = async (event) => {
+  const { id } = event.params
+  const [project, tasks] = await read(event, (api) =>
+    Promise.all([
+      api.projects.get({ params: { id } }),
+      api.projectTasks.list({ params: { projectId: id }, query: {} }),
+    ]),
+  )
+  return { project, tasks }
+}
+```
+
+Always take the `fetch` of the event. The global one knows neither the visitor nor the address of the site.
+
+## Change data
+
+A form action calls the same client. What the API refuses goes back to the form with `fail`:
+
+```ts no-check
+// src/lib/server/api.ts
+export async function change(event: Event, work: (api: TrackerClient) => Promise<unknown>) {
+  try {
+    await work(apiOf(event))
+  } catch (cause) {
+    const message = messageOf(cause)
+    return fail((cause as ClientError).status, { error: message })
+  }
+}
+```
+
+```ts no-check
+// src/routes/projects/[id]/+page.server.ts
+export const actions = {
+  add: async (event) => {
+    const form = await event.request.formData()
+    const body = { title: String(form.get('title') ?? '') }
+    const params = { projectId: event.params.id }
+    return change(event, (api) => api.projectTasks.create({ params, body }))
+  },
+} satisfies Actions
+```
+
+The form works without JavaScript. With it, `enhance` sends the form in the background, and every `load` runs again after a success:
+
+```svelte
+<form
+  method="POST"
+  action="?/add"
+  {@attach enhance(() => async ({ result, update }) => {
+    error = result.type === 'failure' ? String(result.data?.error) : ''
+    if (result.type !== 'failure') await update()
+  })}
+>
+  <input name="title" required />
+  {#if error}<p role="alert">{error}</p>{/if}
+  <button>Add task</button>
+</form>
+```
+
+Give a form with files `enctype="multipart/form-data"`.
+
+## Sign-in
+
+better-auth runs in Hino, as [its guide](https://pavlovt.github.io/projects/hino/docs/better-auth.md) explains, and the route above already reaches it. You do not need its SvelteKit
+handler. Sign in from the browser, so that the answer can set the cookie:
+
+```ts no-check
+import { createAuthClient } from 'better-auth/svelte'
+
+const authClient = createAuthClient()
+
+const result = await authClient.signIn.email({ email, password })
+// The layout was rendered for somebody who is not signed in.
+if (!result.error) await goto('/projects', { refreshAll: true })
+```
+
+The layout loads who is signed in, for the header and for redirects:
+
+```ts no-check
+// src/routes/+layout.server.ts
+export const load: LayoutServerLoad = (event) => apiOf(event).account.me()
+```
+
+## Files
+
+adapter-node refuses a body above 512 KB unless `BODY_SIZE_LIMIT` says otherwise. This counts for form actions and for
+requests to `/api`. Set it a little above the limit of the API, for example `BODY_SIZE_LIMIT=6M`.
+
+A link to a file needs `data-sveltekit-reload`. Without it SvelteKit looks for a page at that address:
+
+```svelte
+<a href="/api/attachments/{file.id}" data-sveltekit-reload>{file.name}</a>
+```
+
+## Live updates
+
+```svelte
+<script lang="ts">
+  import { refreshAll } from '$app/navigation'
+  import { watchProject } from 'tracker-api/client'
+
+  let { projectId }: { projectId: string } = $props()
+
+  $effect(() => watchProject(projectId, () => refreshAll()))
+</script>
+```
+
+`watchProject` is a function of the example's client around `EventSource`. `refreshAll()` runs the `load` functions
+again, and Svelte changes only what is different. Put a form with values from the server in a `{#key}` block with the
+version of the record. Then a change by somebody else starts the form again, and anything else leaves what is typed.
+
+## Deploy
+
+```powershell
+pnpm --filter tracker-api build
+pnpm --filter tracker-sveltekit build
+pnpm --filter tracker-sveltekit start
+```
+
+- The build is started with `node build`, which does not read `.env`. The example starts it with
+  `node --env-file-if-exists=.env build`.
+- Set `ORIGIN` to the address that visitors use, or tell the adapter which headers your proxy sends. SvelteKit refuses a form
+  from another origin with `403`. `APP_URL`, for better-auth, has the same value.
+- adapter-node says when it has finished its requests. Close Hino then:
+
+  ```ts no-check
+  // src/hooks.server.ts
+  import { stopTracker } from 'tracker-api'
+
+  process.on('sveltekit:shutdown', stopTracker)
+  ```
+
+  An open live stream is a request that does not finish, so the adapter waits for `SHUTDOWN_TIMEOUT`, which is 30 seconds, before
+  it closes them. Set a shorter time if your platform waits less.
+
+## Mistakes and what they look like
+
+| What you see | Why |
+| --- | --- |
+| The API says that a setting is missing, and it is in `.env` | It is not named in `src/env.ts`. |
+| `403` for every form in production | `ORIGIN` is not the address in the browser. |
+| `413` for a small file | `BODY_SIZE_LIMIT` is not set. |
+| Every page says "not signed in" | The client has the global `fetch` and not the one of the event. |
+| A download shows the "not found" page | The link has no `data-sveltekit-reload`. |
+
+---
+
+# Nuxt
+
+URL: https://pavlovt.github.io/projects/hino/docs/nuxt.md
+
+Hino runs inside the Nuxt server and answers everything under `/api`. While Nuxt renders a page on the server, the page calls Hino in the
+same process. In the browser, the same typed client sends requests over HTTP.
+
+Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
+The code here is from the
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4. The `README` one
+folder up says how to start it.
+
+## Set up
+
+Add the package with the API as `"tracker-api": "workspace:*"`. The configuration needs nothing for Hino:
+
+```ts no-check
+// nuxt.config.ts
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+  // Gives `useRoute('projects-id')` its parameters.
+  experimental: { typedPages: true },
+})
+```
+
+`nuxt typecheck` uses `vue-tsc`, which does not work with TypeScript 7 yet. Install `typescript@^6` in this package. The
+package with the API can use version 7.
+
+## The route
+
+```ts no-check
+// server/api/[...path].ts
+import { defineHandler } from 'nuxt/server'
+import { tracker } from 'tracker-api'
+
+export default defineHandler(async ({ req }) => {
+  const { method, headers, body, signal } = req
+  const request = body ? new Request(req.url, { method, headers, body, signal, duplex: 'half' } as RequestInit) : req
+  return (await tracker()).fetch(request)
+})
+```
+
+The request is made again from its parts for a reason. When it has a body, `event.req` is a stand-in that behaves like a
+`Request`, but `new Request(event.req)` refuses it. Hino does that to limit the size of a body. If you pass `event.req` as it is, most
+requests work, and one without a `Content-Length`, such as a `DELETE`, answers `500` with
+`Failed to parse URL from [object Request]`.
+
+Pass the `signal` on too. It tells Hino that the visitor has left, which ends a live stream.
+
+## The client
+
+The Vue part of the app must not import server code, or the database would end up in the browser's bundle. So a server middleware puts a `fetch`
+for Hino on the event:
+
+```ts no-check
+// server/middleware/api-fetch.ts
+import { defineHandler } from 'nuxt/server'
+import { tracker } from 'tracker-api'
+
+export default defineHandler((event) => {
+  const cookie = event.req.headers.get('cookie')
+  event.context.apiFetch = async (url: string, init?: RequestInit) => {
+    // The host is never contacted. Hino reads only the path.
+    const request = new Request(new URL(url, 'http://tracker.internal'), init)
+    if (cookie) request.headers.set('cookie', cookie)
+    return (await tracker()).fetch(request)
+  }
+})
+```
+
+A plugin makes the client. On the server it takes that `fetch`, and in the browser the normal one:
+
+```ts no-check
+// app/plugins/api.ts
+import { trackerClient } from 'tracker-api/client'
+
+type ApiFetch = (url: string, init?: RequestInit) => Promise<Response>
+
+export default defineNuxtPlugin(() => {
+  const apiFetch = useRequestEvent()?.context.apiFetch as ApiFetch | undefined
+  return { provide: { api: trackerClient(apiFetch ? { fetch: apiFetch } : {}) } }
+})
+```
+
+Every component now has it as `useNuxtApp().$api`, with the types of your controllers. Nuxt runs the plugin for each request, so no
+visitor gets the client of another.
+
+## Load data in a page
+
+Use the client inside `useAsyncData`. Nuxt then loads the data once, on the server, and sends it along with the page:
+
+```vue
+<script setup lang="ts">
+const { id } = useRoute('projects-id').params
+const { $api } = useNuxtApp()
+
+const { data: project, error } = await useAsyncData(`project:${id}`, () => $api.projects.get({ params: { id } }))
+if (error.value) throw createError({ status: 404, message: 'Not found', fatal: true })
+</script>
+
+<template>
+  <h1>{{ project?.name }}</h1>
+</template>
+```
+
+The key has to name the record. With the key `project`, the second project would show the data of the first.
+
+The example puts this into a composable,
+[`useApi`](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/app/composables/useApi.ts). It gives the error page the status of the
+API, and handles a record that disappears while its page is open. For that case, know that `useAsyncData` empties `data` when loading
+again fails, and a template that reads `project.name` breaks.
+
+## Change data
+
+Nuxt has no form actions. The browser calls the API, and then the page loads its data again:
+
+```vue
+<script setup lang="ts">
+import { messageOf } from 'tracker-api/client'
+
+const { $api } = useNuxtApp()
+const title = ref('')
+const error = ref('')
+
+async function add() {
+  try {
+    await $api.projectTasks.create({ params: { projectId }, body: { title: title.value } })
+    title.value = ''
+    error.value = ''
+    await refreshNuxtData()
+  } catch (cause) {
+    error.value = messageOf(cause)
+  }
+}
+</script>
+
+<template>
+  <form method="post" @submit.prevent="add">
+    <input v-model="title" required>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <button>Add task</button>
+  </form>
+</template>
+```
+
+`refreshNuxtData()` loads everything on the page again. Give it a key to load only one part.
+
+These forms need JavaScript. Keep `method="post"` on them: if somebody is faster than the JavaScript, the browser sends the form
+itself, and the values, perhaps a password, do not end up in the URL.
+
+## Sign-in
+
+better-auth runs in Hino, as [its guide](https://pavlovt.github.io/projects/hino/docs/better-auth.md) explains, and the route above already reaches it:
+
+```ts no-check
+import { createAuthClient } from 'better-auth/vue'
+
+const authClient = createAuthClient()
+
+const result = await authClient.signIn.email({ email, password })
+```
+
+Keep who is signed in in `useState`, load it once in a global route middleware, and send visitors to the page that fits:
+
+```ts no-check
+// app/middleware/session.global.ts
+export default defineNuxtRouteMiddleware(async (to) => {
+  const user = useUser()
+  if (user.value === undefined) await loadUser()
+  const outside = to.path === '/sign-in' || to.path === '/sign-up'
+  if (!user.value && !outside) return navigateTo('/sign-in')
+  if (user.value && (outside || to.path === '/')) return navigateTo('/projects')
+})
+```
+
+Call `clearNuxtData()` when somebody signs in or out, so that nothing stays that was loaded for another person.
+
+## Files
+
+The client sends a `File` from a form as it is: `$api.attachments.add({ params, body: { file } })`. The limit is the one of the
+[upload](https://pavlovt.github.io/projects/hino/docs/uploads.md) route in Hino.
+
+For a download, use a normal `<a href>`. A `<NuxtLink>` looks for a page at that address.
+
+## Live updates
+
+```ts no-check
+// app/composables/useLive.ts
+import { watchProject } from 'tracker-api/client'
+
+export function useLive(projectId: string) {
+  let stop = () => {}
+  onMounted(() => {
+    stop = watchProject(projectId, () => refreshNuxtData())
+  })
+  onUnmounted(() => stop())
+  return () => stop()
+}
+```
+
+`watchProject` is a function of the example's client around `EventSource`. Two things follow from loading data again at any moment:
+
+- **A form needs a copy of the values.** Fields bound to the loaded record lose what is typed and not saved. Copy the values into a
+  `reactive` object, and give the form component the version of the record as its `key`.
+- **A page that deletes its own record stops first.** Otherwise the event about the deletion makes it load a record that is gone. This is
+  why `useLive` gives back a function.
+
+## Deploy
+
+```powershell
+pnpm --filter tracker-api build
+pnpm --filter tracker-nuxt build
+pnpm --filter tracker-nuxt start
+```
+
+- The folder `.output` has everything, with the packages it needs. Copy it to the server alone and start it with
+  `node .output/server/index.mjs`. Files that no code imports are not in it: copy the migrations as well, and give the app their
+  folder as a setting.
+- The build does not read `.env`. The example starts it with `node --env-file-if-exists=.env`.
+- Set `APP_URL` to the address that visitors use.
+- Close Hino when the server stops:
+
+  ```ts no-check
+  // server/plugins/tracker.ts
+  import { defineNitroPlugin } from 'nitropack/runtime'
+  import { stopTracker } from 'tracker-api'
+
+  export default defineNitroPlugin((nitro) => {
+    nitro.hooks.hook('close', stopTracker)
+  })
+  ```
+
+## Mistakes and what they look like
+
+| What you see | Why |
+| --- | --- |
+| `Failed to parse URL from [object Request]` | The route passes `event.req` on as it is. |
+| Server code or a database driver in the browser's bundle | Something in `app/` imports `tracker-api` and not `tracker-api/client`. |
+| Signed in in the browser, and signed out in the first answer of the server | The `fetch` of the server does not set the cookie. |
+| A page shows the record of the page before | The key of `useAsyncData` does not contain the id. |
+| `ERR_PACKAGE_PATH_NOT_EXPORTED` from `nuxt typecheck` | TypeScript 7. Install version 6 in this package. |
 
 ---
 
@@ -16293,6 +17333,20 @@ URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
 
+## 0.53.1
+
+The same code as 0.53.0. Of that version only `create-hinojs` reached npm, so a new project could not install `hinojs`.
+
+## 0.53.0
+
+Added:
+
+- `graphql({ ui: 'graphiql' })`: a [GraphiQL page](https://pavlovt.github.io/projects/hino/docs/graphql/#a-page-to-try-queries-in) to try queries in. It needs
+  `introspection: true`, and where `NODE_ENV` is `production` it stops the boot unless `uiInProduction` is set. `uiAssets`
+  is for files that the app serves itself.
+- `graphql({ cost })`: a [limit on the cost of a query](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs), from a weight for each field
+  and the size of each list. An argument such as `first` gets a largest value.
+
 ## 0.52.0
 
 Added:
@@ -21633,14 +22687,14 @@ test('a test can emit an event itself, or listen for one', async () => {
 
 # Example: graphql
 
-GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and a limit on how deep a query may go.
+GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on how deep a query may go and on what it may cost.
 
 ## examples/graphql/app.ts
 
 ```ts
 /**
- * GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and a limit on
- * how deep a query may go.
+ * GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on
+ * how deep a query may go and on what it may cost.
  *
  * Guide: docs/graphql.md
  *
@@ -21700,7 +22754,7 @@ const typeDefs = `
 
   type Query {
     me: String!
-    books: [Book!]!
+    books(first: Int = 10): [Book!]!
     book(id: ID!): Book
     stock(id: ID!): Int
   }
@@ -21760,7 +22814,7 @@ export class Resolvers {
   private library = inject(Library)
 
   me = (_: unknown, c: Context) => CurrentUser.get(c).name
-  books = () => this.library.all()
+  books = ({ first }: { first: number }) => this.library.all().slice(0, first)
   book = ({ id }: { id: string }) => this.library.find(id)
 
   stock = (): number => {
@@ -21777,12 +22831,29 @@ export class Resolvers {
   }
 }
 
-export const options = {
-  guards: [AuthGuard],
-  // The plugin takes JSON by `POST` only, hides what is not for the client, and logs it.
-  plugins: [graphql({ schema: buildSchema(typeDefs), resolvers: [Resolvers], maxDepth: 6 })],
-  requireGuards: true,
-} satisfies AppOptions
+export const optionsFor = (development: boolean) =>
+  ({
+    guards: [AuthGuard],
+    plugins: [
+      // It takes JSON by `POST` only, hides what is not for the client, and logs it.
+      graphql({
+        schema: buildSchema(typeDefs),
+        resolvers: [Resolvers],
+        maxDepth: 6,
+        // A field costs 1, and a list what is asked of each item, as many times as it has items.
+        cost: {
+          max: 500,
+          fields: { 'Query.books': { size: 'first', most: 50 }, 'Author.books': { size: 20 } },
+        },
+        // GraphiQL at `/graphiql`: type {"authorization": "Bearer token-of-ada"} under "Headers".
+        introspection: development,
+        ui: development && 'graphiql',
+      }),
+    ],
+    requireGuards: true,
+  }) satisfies AppOptions
+
+export const options = optionsFor(process.env.NODE_ENV === 'development')
 
 export const buildApp = () => createApp(options)
 ```
@@ -21802,7 +22873,7 @@ await listen(await buildApp(), { port: 3000 })
 import type { AppOptions } from 'hinojs'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { AuthGuard, options } from './app.js'
+import { AuthGuard, options, optionsFor } from './app.js'
 
 async function ask(
   query: string,
@@ -21902,6 +22973,29 @@ test('a query that is too deep, or that asks for the schema, is refused before i
   expect(byFragments.status).toBe(422)
 
   expect((await ask('{ __schema { types { name } } }')).status).toBe(422)
+})
+
+test('a query that costs too much is refused with its cost, and a list has a largest size', async () => {
+  const query = 'query ($first: Int) { books(first: $first) { author { books { title } } } }'
+  expect((await ask(query)).status).toBe(200)
+
+  const expensive = await ask(query, 'token-of-ada', { first: 50 })
+  expect(expensive.status).toBe(422)
+  expect(expensive.body.errors[0]).toMatchObject({
+    message: 'The query costs 1101, and 500 is the most',
+    extensions: { code: 'COST', cost: 1101, max: 500 },
+  })
+
+  const large = await ask(query, 'token-of-ada', { first: 1000 })
+  expect(large.body.errors[0]).toMatchObject({ extensions: { code: 'ARGUMENT_TOO_LARGE', most: 50 } })
+})
+
+test('the GraphiQL page is there in development only', async () => {
+  const development = await createTestApp(optionsFor(true))
+  const page = await development.request('/graphiql')
+  expect(page.status).toBe(200)
+  expect(await page.text()).toContain('graphiql.min.js')
+  expect((await (await createTestApp(options)).request('/graphiql')).status).toBe(404)
 })
 
 test('only JSON is taken, so a form of another site cannot post a mutation', async () => {
