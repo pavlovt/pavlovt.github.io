@@ -307,166 +307,6 @@ memory, so they need no database server.
 
 ---
 
-# Coming from Nest
-
-URL: https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md
-
-Hino keeps Nest's names where the idea is the same, and differs where standard decorators
-or Hono make another shape better. This page lists both. [Hino for agents](https://pavlovt.github.io/projects/hino/docs/for-agents.md)
-has the same differences as mistakes: the code a Nest habit writes, the error it gets, and
-the code to write.
-
-## The same
-
-| Nest | Hino |
-|---|---|
-| `@Controller('users')` | the same |
-| `@Get()`, `@Post()`, `@Put()`, `@Patch()`, `@Delete()`, `@Options()`, `@All()` | the same |
-| `@HttpCode()`, `@Header()`, `@Redirect()` | the same |
-| `@Injectable({ scope: Scope.REQUEST })` | the same |
-| `{ provide, useValue / useClass / useFactory / useExisting }` | the same |
-| `@UseGuards()`, `CanActivate`, `ExecutionContext` | the same |
-| `@SetMetadata()`, `Reflector.createDecorator()` | `@SetMetadata()`, `createDecorator()` |
-| `HttpException`, `NotFoundException`, `BadRequestException`, ... | the same |
-| `OnApplicationBootstrap`, `OnApplicationShutdown` | the same |
-| `@Sse()` | the same name; the handler returns an async iterable, not an Observable |
-| a replay of missed events by `Last-Event-ID`, written by hand | `EventLog` ([Streaming](https://pavlovt.github.io/projects/hino/docs/streaming/#resuming-after-a-lost-connection)) |
-| `@Version()`, `@Controller({ path, version })` | the same; `createApp({ versioning })` instead of `app.enableVersioning()` |
-
-## Different
-
-### Inputs are declared on the route, not on parameters
-
-Standard decorators have no parameter decorators, so there is no `@Body()` or `@Param()`.
-The route decorator takes the schemas, and the handler receives one `input` object and the
-Hono context.
-
-```ts no-check
-// Nest
-@Post(':id/notes')
-create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateNoteDto) {}
-```
-
-```ts
-// Hino
-const createNote = { params: z.object({ id: z.coerce.number() }), body: CreateNote }
-
-@Controller('users')
-class NoteController {
-  @Post(':id/notes', createNote)
-  create({ params, body }: Input<typeof createNote>, c: Context) {}
-}
-```
-
-The types of `params` and `body` come from the schemas, and the compiler rejects a handler
-that disagrees with them. See [Validation and contracts](https://pavlovt.github.io/projects/hino/docs/validation.md).
-
-### Services are injected with `inject()`
-
-Constructor injection by type needs `emitDecoratorMetadata`. Hino uses a function instead,
-in a field initialiser or in the constructor.
-
-```ts no-check
-// Nest
-constructor(private readonly users: UserService) {}
-```
-
-```ts
-// Hino
-private users = inject(UserService)
-```
-
-### No modules
-
-A class with `@Injectable()` provides itself the first time something injects it. There is
-no `@Module`, no `imports` and no `exports`. `createApp({ providers })` is only for values,
-factories, replacements, and classes that must exist even though nothing injects them.
-
-### Pipes, interceptors and exception filters
-
-| Nest | Hino |
-|---|---|
-| `ValidationPipe`, `ParseIntPipe` | the route's schemas |
-| `helmet`, `app.enableCors()` | Hono's middleware: see [Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md) |
-| `@nestjs/throttler`, `@Throttle()`, `@SkipThrottle()` | the `rateLimit()` plugin, `@RateLimit()` and `@RateLimit(false)`: see [Rate limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
-| `@nestjs/cache-manager`, `CACHE_MANAGER`, `CacheInterceptor`, `@CacheTTL()` | the `cache()` plugin and `inject(Cache)` in the service. `get`, then `set` on a miss, is `getOrSet`: `set` says that a value has changed, and other instances drop theirs. No route's response is cached: see [Cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
-| the `dataloader` package, `nestjs-dataloader` | a `Loader` of `hinojs/loader` with `Scope.REQUEST`: see [Batching](https://pavlovt.github.io/projects/hino/docs/batching.md) |
-| `@nestjs-modules/mailer`, `MailerModule.forRoot()`, `MailerService.sendMail()` | the `mail()` plugin and `inject(Mailer).send()`, which queues; `sendNow()` sends at once: see [Mail](https://pavlovt.github.io/projects/hino/docs/mail.md) |
-| `nestjs-i18n`, `I18nService.t()`, `@I18nLang()`, `I18nValidationPipe` | `defineMessages()`, the `i18n()` plugin, `messages.current().t()`: see [Translations](https://pavlovt.github.io/projects/hino/docs/i18n.md) |
-| `redlock`, `nestjs-redlock`, `@Redlock()` | `inject(Locks).run(name, work)` and the `locks()` plugin: see [Locks](https://pavlovt.github.io/projects/hino/docs/locks.md) |
-| `@nestjs/resilience`, `retry()` and `timeout()` of RxJS on an `HttpService` | the functions `retry()`, `timeout()` and `circuitBreaker()` of `hinojs/resilience`: see [Retries, timeouts and circuit breakers](https://pavlovt.github.io/projects/hino/docs/resilience.md) |
-| an interceptor that keeps responses by `Idempotency-Key` | `@Idempotent()` and the `idempotency()` plugin: see [Idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md) |
-| `rawBody: true` of `NestFactory.create`, and a guard that checks a signature | `webhookSignature()` from `hinojs/webhooks`; `rawBody(c)` and `@Use(keepRawBody)` for the bytes: see [Webhooks received](https://pavlovt.github.io/projects/hino/docs/webhooks.md) |
-| `createApplicationContext()`, nest-commander, the REPL | `runTask()`, `runCommands()` and `consoleCommand` from `hinojs/tasks` ([Tasks](https://pavlovt.github.io/projects/hino/docs/tasks.md)) |
-| `nestjs-otel`, `@opentelemetry/instrumentation-nestjs-core` | the `otel()` plugin of `hinojs/otel`; the SDK is set up as before: see [OpenTelemetry](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) |
-| Interceptors | middleware with `@Use()`: a Hono function, or a class with `use(c, next)` that can `inject()` |
-| `ClassSerializerInterceptor` | the route's `response` schema |
-| Exception filters | every error is rendered as `application/problem+json`; `createApp({ mapError })` turns your own errors into HTTP errors |
-| `@Render()` with a view engine set on the app | `@Render()` with the `braceml()` plugin; an error on a page is a page, from `errorViews`: see [Views](https://pavlovt.github.io/projects/hino/docs/views.md) |
-| `NestMiddleware` classes, configured in a module | a class that implements `Middleware`, in `@Use()` or `createApp({ middleware })` |
-| `request.user`, `@Req()` | `createContextKey<User>('user')`: `set(c, user)` in the guard, `get(c)` in the handler |
-| `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hinojs/auth`; for tokens `jwtAuth()` from `hinojs/auth/jwt` |
-| `@nestjs/jwt`, `JwtModule`, `JwtService` | `sign()` and `verify()` from `hono/jwt` |
-| a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hinojs/auth`, with `roles: (user) => user.roles` |
-| `@casl/ability`, a `PoliciesGuard` and `@CheckPolicies()` | `@Permission('order', 'update')` from `definePermissions()` of `hinojs/auth`, and `may.require('order', 'update', order)` in the handler for the record. The CASL ability goes behind the `permissions` option: see [Permissions](https://pavlovt.github.io/projects/hino/docs/permissions/#casl) |
-| `AuthGuard(['api-key', 'jwt'])` | `firstOf(apiKeys, jwtAuthenticator({ … }))` as the `authenticator` of `auth()`. Wrong credentials of the first are a `401`; Passport would try the next |
-| `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
-| `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hinojs/better-auth`, and `SignedIn` |
-| its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
-| `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
-| `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
-| `@Res()`, `res.status(202).json(value)` | `return reply(202, value)`; with `responses` on the route each status has its schema |
-| the body parser's `limit`, 100 kB by default | `createApp({ bodyLimit })` and `@BodyLimit()`, 1 MiB by default |
-| `FileInterceptor`, `@UploadedFile()`, `ParseFilePipe` | `z.file()` in the route's `body` schema: see [Uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) |
-| multer's `diskStorage` | `uploadParts(c, limits)` from `hinojs/upload`, and `put` of `Storage` from `hinojs/storage`: see [File storage](https://pavlovt.github.io/projects/hino/docs/storage.md) |
-| `StreamableFile`, `@aws-sdk/client-s3` in a service of your own | `inject(Storage)`: `put`, `get`, `delete` and signed URLs, on the disk or S3 |
-| `@WebSocketGateway()`, `@SubscribeMessage()`, `handleConnection()`, `server.to(room).emit()` | `@Socket(path, schemas)` on a method of a controller, which returns one handler for each event; `socket.onClose()`, `socket.room(name).send()`, and the `sockets()` plugin of `hinojs/ws`: see [WebSockets](https://pavlovt.github.io/projects/hino/docs/websockets/#not-like-nest) |
-
-### The database
-
-There is no `TypeOrmModule` and nothing like it. A database is one provider that you write,
-and [Database](https://pavlovt.github.io/projects/hino/docs/database.md) shows it with Drizzle. For `find()`, `save()` and a transaction
-that needs no `manager`, a service can extend a base class for its table:
-[Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md).
-
-| Nest | Hino |
-|---|---|
-| `TypeOrmModule.forRoot()`, `forFeature()` | one `Database` provider; nothing to register for a table |
-| `@InjectRepository(User)` | `inject(Database).db` and the table from `schema.ts` |
-| `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hinojs/drizzle` |
-| `@VersionColumn()`, `setLock('pessimistic_write')` | `Repository('users', { version: 'version' })`, `getById(id, { lock: 'update' })`: see [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
-| `dataSource.transaction((manager) => ...)` | `this.transaction(() => ...)`; nothing is passed on |
-| an outbox entity and a cron job that sends its rows | `inject(Outbox).add(queue, payload)` inside `transaction()`, and the `outbox()` plugin: see [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
-| entity classes with decorators | tables in `schema.ts`, with no decorators |
-| a DTO class next to the entity | `createInsertSchema(users)` |
-| `synchronize: true` | `drizzle-kit push`, on a local database only |
-| TypeORM's migration commands | `drizzle-kit generate` and `drizzle-kit migrate` |
-
-### `ExecutionContext`
-
-A guard reads the request from `context.c`, the Hono context. `context.getClass()`,
-`context.getHandler()` and `context.getMetadata(key)` replace `Reflector`.
-
-### `@Public()` is built in
-
-In Nest, `@Public()` is a pattern you write yourself. In Hino it is a decorator with a
-fixed meaning: no guards run for that route. See [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md).
-
-### Empty results
-
-A handler that returns nothing answers `204 No Content`. Nest answers `200` with an empty
-body.
-
-## Not there
-
-Modules, dynamic modules, pipes, interceptors, exception-filter classes, parameter
-decorators, gateway classes, Socket.IO, microservice transports and the CLI are not part of Hino.
-
-What `NestFactory.createApplicationContext()` and nest-commander do, `runTask()` and
-`runCommands()` of [`hinojs/tasks`](https://pavlovt.github.io/projects/hino/docs/tasks.md) do.
-
----
-
 # Hino and other frameworks
 
 URL: https://pavlovt.github.io/projects/hino/docs/comparison.md
@@ -1306,6 +1146,839 @@ decorators, gateway classes, Socket.IO, microservice transports and the CLI are 
 Do not import them and do not write a replacement for them: the sections above say what
 does the job. [Coming from Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md) has the same differences as a short
 reference.
+
+---
+
+# Plan a migration
+
+URL: https://pavlovt.github.io/projects/hino/docs/migrating.md
+
+You do not have to rewrite an API to move it to Hino. The old app and the new one can run in one
+process, on one port, while routes move over one group at a time. This page is the plan that is the
+same for every framework. Then read the page about yours:
+
+- [From NestJS](https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md)
+- [From Express](https://pavlovt.github.io/projects/hino/docs/coming-from-express.md)
+- [From Fastify](https://pavlovt.github.io/projects/hino/docs/coming-from-fastify.md)
+- [From Hono](https://pavlovt.github.io/projects/hino/docs/coming-from-hono.md), which needs no second app: Hino is added to the one you have
+
+## Is it worth it
+
+Hino gives an app controllers, dependency injection, contracts for its routes, guards and a clean
+shutdown. Move when you miss those, or when you write them by hand. Speed alone is seldom a reason:
+the database usually takes most of the time of a request. [Benchmarks](https://pavlovt.github.io/projects/hino/docs/benchmarks.md) has the numbers.
+
+Two things to know before you start:
+
+- Hino is before 1.0. A minor version may break something, and the changelog says what.
+- [What Hino does not have](https://pavlovt.github.io/projects/hino/docs/comparison/#what-hino-does-not-have) lists what is missing. Look there for
+  what your app needs, such as microservice transports or Socket.IO, before you move the first route.
+
+## The steps
+
+1. **Write tests against the old app over HTTP.** Record the status, the body and the headers that
+   clients use, for each route. The same tests then run against the new route. This is the step that
+   finds the differences below.
+2. **Bring Node and TypeScript up to date.** Hino needs Node 22.12 or later, Hono 5 and standard
+   decorators. See [Build tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md).
+3. **Run both apps on one server**, with no route moved yet, and put that in production.
+4. **Move what the routes share**: configuration, the database connection, and who the caller is.
+5. **Move one group of routes at a time**, the simplest first. Its tests must pass before the next.
+6. **Move the background work last**: jobs, queues and schedules. See [below](https://pavlovt.github.io/projects/hino/docs/migrating/#background-work).
+7. **Remove the old app** and start the new one with `listen()`.
+
+## Both apps on one server
+
+A Node server calls one function for each request, so that function can choose the app. This works for
+Express, Fastify and Nest, and `oldApp` is the only thing that differs:
+
+```ts no-check
+// main.ts
+import { createServer } from 'node:http'
+import { getRequestListener } from '@hono/node-server'
+import { gracefulShutdown } from 'hinojs/node'
+import { buildApp } from './app.js' // Hino
+import { oldApp } from './old/app.js' // a (request, response) function
+
+/** The paths that Hino answers. Add one here when its routes have moved. */
+const MOVED = ['/users', '/orders']
+
+const app = await buildApp()
+const hino = getRequestListener(app.fetch)
+
+const server = createServer((request, response) => {
+  const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const moved = MOVED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+  if (moved) hino(request, response)
+  else oldApp(request, response)
+})
+
+gracefulShutdown(app, server)
+server.listen(3000)
+```
+
+Why the choice is made here and not inside the old app:
+
+- **The body is still unread.** `express.json()` and Fastify's parser read the body, and a request
+  whose body has been read cannot be passed on.
+- **The middleware of the old app does not run for moved routes.** Whatever it did for them, such as
+  CORS, a session or a log line, has to be in Hino as well.
+- **Undoing a move is one line.** Take the path out of `MOVED`, and the old route answers again. So keep
+  the old code of a route until the new one has been in production for a while.
+
+`gracefulShutdown()` closes the server and the Hino app. Close the old app's connections too, for example
+in a provider with [`onApplicationShutdown()`](https://pavlovt.github.io/projects/hino/docs/lifecycle.md).
+
+If the old app is not written for Node, or you want to deploy the two apart, let a reverse proxy or the
+load balancer choose by path. The rest of this page is the same.
+
+## What changes for your clients
+
+These are the differences that a client can notice. Each was tried with Express 5.3, Fastify 5.12 and
+NestJS 12.7, with their default settings.
+
+| | Express | Fastify | NestJS (Express adapter) | Hono 5 | Hino |
+|---|---|---|---|---|---|
+| Status of a `POST` that returns an object | 200 | 200 | 201 | 200 | **201** |
+| A handler that returns nothing | the handler has to answer | 200, empty | 200, empty | the handler has to answer | **204** |
+| A string | `text/html` | `text/plain` | `text/html` | what the helper says | **`text/plain`** |
+| `/users/` for the route `/users` | matches | 404 | matches | 404 | **404** |
+| `/USERS` for the route `/users` | matches | 404 | matches | 404 | **404** |
+| `ETag` | added | no | added | no | **no** |
+| Error body | HTML | JSON | JSON | text | **`application/problem+json`** |
+| The message of an unknown error | sent, unless `NODE_ENV` is `production` | sent | hidden | hidden | **hidden** |
+
+How to keep the old behaviour where a client depends on it:
+
+- **Status:** `@HttpCode(200)` on the route.
+- **HTML from a string:** `return c.html(text)`, or [views](https://pavlovt.github.io/projects/hino/docs/views.md).
+- **`ETag`:** `etag()` from `hono/etag` with `@Use()`.
+- **A slash at the end:** `trimTrailingSlash()` from `hono/trailing-slash` in `createApp({ middleware })`
+  redirects a `GET` to the path without it. Clients that send other methods must use the exact path.
+- **Case:** paths have a case in Hino. Look in your access log for clients that write another one.
+
+### Keep the shape of your errors
+
+Clients often read a field of the error body. `renderProblem` gives every error of Hino the shape they
+know, and you can remove it when they have moved to problem documents:
+
+```ts
+const app = await createApp({
+  controllers: [UserController],
+  // The shape of NestJS and Fastify.
+  renderProblem(problem, c) {
+    return c.json(
+      { statusCode: problem.status, error: problem.title, message: problem.detail ?? problem.title },
+      problem.status as 400,
+    )
+  },
+})
+```
+
+See [Errors](https://pavlovt.github.io/projects/hino/docs/errors/#another-shape-than-a-problem-document).
+
+### Keep users signed in
+
+A user should not have to sign in again because a route has moved. Both apps must accept the same
+credentials for as long as they run together:
+
+- **JSON Web Tokens:** give [`jwtAuth()`](https://pavlovt.github.io/projects/hino/docs/auth.md) the same key, algorithm, issuer and audience.
+- **Sessions in a store:** write [an authenticator](https://pavlovt.github.io/projects/hino/docs/auth/#your-own-authenticator) that reads the same
+  cookie and the same store. Let only one of the apps create and extend sessions.
+- **A sign-in service:** leave its routes in the old app until the end.
+
+Then compare who may do what. In Hino a guard on the app protects every route, and `requireGuards: true`
+stops the start when a route has no guard and is not marked `@Public()`. It is the quickest way to find a
+route whose check was in a middleware that you did not move. See [Guards](https://pavlovt.github.io/projects/hino/docs/guards.md).
+
+## The database
+
+- **One app owns the migrations.** Two tools that both think they own the schema will undo each other's
+  changes. Change over once, when the last table has moved: `drizzle-kit pull` writes the Drizzle schema of
+  a database that exists.
+- **Count the connections.** Two apps are two pools. Together they must stay below the limit of the
+  database. If both use the same driver, give both the same pool.
+- **A transaction cannot cross the two apps.** Move together what is written together.
+- **Keep your data layer if you like it.** A database is one provider in Hino, and Prisma, TypeORM, Kysely
+  or plain `pg` can be behind it. See [Database](https://pavlovt.github.io/projects/hino/docs/database/#other-databases).
+
+## Background work
+
+A job that runs in both apps runs twice. So move each schedule and each queue consumer in one deployment
+that turns it off in the old app and on in the new one:
+
+- **Schedules:** take the old one out in the same change. During a rolling deployment both versions run for
+  a moment, so a job that must not run twice needs a [lock](https://pavlovt.github.io/projects/hino/docs/locks.md).
+- **Queues:** the payload of a waiting job was written by the old app. Accept that shape until the queue is
+  empty, or give the new consumer a queue of its own and let the old one run dry.
+
+## Before you remove the old app
+
+- [ ] `MOVED` holds every path, and the old app's log shows no request.
+- [ ] The tests of step 1 pass against Hino alone.
+- [ ] `requireGuards: true` is set, and the list of `@Public()` routes is what you expect.
+- [ ] CORS, security headers, body limits and rate limits are set in Hino.
+- [ ] [`trustProxy`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#the-clients-address) is set, if you are behind a proxy.
+- [ ] The probes of the platform ask Hino's [health endpoint](https://pavlovt.github.io/projects/hino/docs/lifecycle.md).
+- [ ] Logs and traces reach the same place, with the names your dashboards use.
+
+---
+
+# Coming from Nest
+
+URL: https://pavlovt.github.io/projects/hino/docs/coming-from-nest.md
+
+Hino keeps Nest's names where the idea is the same, and differs where standard decorators
+or Hono make another shape better. This page lists both. [Hino for agents](https://pavlovt.github.io/projects/hino/docs/for-agents.md)
+has the same differences as mistakes: the code a Nest habit writes, the error it gets, and
+the code to write.
+
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating.md) is how to move an app that is in production, step by step.
+[Moving an app](https://pavlovt.github.io/projects/hino/docs/coming-from-nest/#moving-an-app) below is what is special to Nest.
+
+## The same
+
+| Nest | Hino |
+|---|---|
+| `@Controller('users')` | the same |
+| `@Get()`, `@Post()`, `@Put()`, `@Patch()`, `@Delete()`, `@Options()`, `@All()` | the same |
+| `@HttpCode()`, `@Header()`, `@Redirect()` | the same |
+| `@Injectable({ scope: Scope.REQUEST })` | the same |
+| `{ provide, useValue / useClass / useFactory / useExisting }` | the same |
+| `@UseGuards()`, `CanActivate`, `ExecutionContext` | the same |
+| `@SetMetadata()`, `Reflector.createDecorator()` | `@SetMetadata()`, `createDecorator()` |
+| `HttpException`, `NotFoundException`, `BadRequestException`, ... | the same |
+| `OnApplicationBootstrap`, `OnApplicationShutdown` | the same |
+| `@Sse()` | the same name; the handler returns an async iterable, not an Observable |
+| a replay of missed events by `Last-Event-ID`, written by hand | `EventLog` ([Streaming](https://pavlovt.github.io/projects/hino/docs/streaming/#resuming-after-a-lost-connection)) |
+| `@Version()`, `@Controller({ path, version })` | the same; `createApp({ versioning })` instead of `app.enableVersioning()` |
+
+## Different
+
+### Inputs are declared on the route, not on parameters
+
+Standard decorators have no parameter decorators, so there is no `@Body()` or `@Param()`.
+The route decorator takes the schemas, and the handler receives one `input` object and the
+Hono context.
+
+```ts no-check
+// Nest
+@Post(':id/notes')
+create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateNoteDto) {}
+```
+
+```ts
+// Hino
+const createNote = { params: z.object({ id: z.coerce.number() }), body: CreateNote }
+
+@Controller('users')
+class NoteController {
+  @Post(':id/notes', createNote)
+  create({ params, body }: Input<typeof createNote>, c: Context) {}
+}
+```
+
+The types of `params` and `body` come from the schemas, and the compiler rejects a handler
+that disagrees with them. See [Validation and contracts](https://pavlovt.github.io/projects/hino/docs/validation.md).
+
+### Services are injected with `inject()`
+
+Constructor injection by type needs `emitDecoratorMetadata`. Hino uses a function instead,
+in a field initialiser or in the constructor.
+
+```ts no-check
+// Nest
+constructor(private readonly users: UserService) {}
+```
+
+```ts
+// Hino
+private users = inject(UserService)
+```
+
+### No modules
+
+A class with `@Injectable()` provides itself the first time something injects it. There is
+no `@Module`, no `imports` and no `exports`. `createApp({ providers })` is only for values,
+factories, replacements, and classes that must exist even though nothing injects them.
+
+### Pipes, interceptors and exception filters
+
+| Nest | Hino |
+|---|---|
+| `ValidationPipe`, `ParseIntPipe` | the route's schemas |
+| `helmet`, `app.enableCors()` | Hono's middleware: see [Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md) |
+| `@nestjs/throttler`, `@Throttle()`, `@SkipThrottle()` | the `rateLimit()` plugin, `@RateLimit()` and `@RateLimit(false)`: see [Rate limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
+| `@nestjs/cache-manager`, `CACHE_MANAGER`, `CacheInterceptor`, `@CacheTTL()` | the `cache()` plugin and `inject(Cache)` in the service. `get`, then `set` on a miss, is `getOrSet`: `set` says that a value has changed, and other instances drop theirs. No route's response is cached: see [Cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
+| the `dataloader` package, `nestjs-dataloader` | a `Loader` of `hinojs/loader` with `Scope.REQUEST`: see [Batching](https://pavlovt.github.io/projects/hino/docs/batching.md) |
+| `@nestjs-modules/mailer`, `MailerModule.forRoot()`, `MailerService.sendMail()` | the `mail()` plugin and `inject(Mailer).send()`, which queues; `sendNow()` sends at once: see [Mail](https://pavlovt.github.io/projects/hino/docs/mail.md) |
+| `nestjs-i18n`, `I18nService.t()`, `@I18nLang()`, `I18nValidationPipe` | `defineMessages()`, the `i18n()` plugin, `messages.current().t()`: see [Translations](https://pavlovt.github.io/projects/hino/docs/i18n.md) |
+| `redlock`, `nestjs-redlock`, `@Redlock()` | `inject(Locks).run(name, work)` and the `locks()` plugin: see [Locks](https://pavlovt.github.io/projects/hino/docs/locks.md) |
+| `@nestjs/resilience`, `retry()` and `timeout()` of RxJS on an `HttpService` | the functions `retry()`, `timeout()` and `circuitBreaker()` of `hinojs/resilience`: see [Retries, timeouts and circuit breakers](https://pavlovt.github.io/projects/hino/docs/resilience.md) |
+| an interceptor that keeps responses by `Idempotency-Key` | `@Idempotent()` and the `idempotency()` plugin: see [Idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md) |
+| `rawBody: true` of `NestFactory.create`, and a guard that checks a signature | `webhookSignature()` from `hinojs/webhooks`; `rawBody(c)` and `@Use(keepRawBody)` for the bytes: see [Webhooks received](https://pavlovt.github.io/projects/hino/docs/webhooks.md) |
+| `createApplicationContext()`, nest-commander, the REPL | `runTask()`, `runCommands()` and `consoleCommand` from `hinojs/tasks` ([Tasks](https://pavlovt.github.io/projects/hino/docs/tasks.md)) |
+| `nestjs-otel`, `@opentelemetry/instrumentation-nestjs-core` | the `otel()` plugin of `hinojs/otel`; the SDK is set up as before: see [OpenTelemetry](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) |
+| Interceptors | middleware with `@Use()`: a Hono function, or a class with `use(c, next)` that can `inject()` |
+| `ClassSerializerInterceptor` | the route's `response` schema |
+| Exception filters | every error is rendered as `application/problem+json`; `createApp({ mapError })` turns your own errors into HTTP errors |
+| `@Render()` with a view engine set on the app | `@Render()` with the `braceml()` plugin; an error on a page is a page, from `errorViews`: see [Views](https://pavlovt.github.io/projects/hino/docs/views.md) |
+| `NestMiddleware` classes, configured in a module | a class that implements `Middleware`, in `@Use()` or `createApp({ middleware })` |
+| `request.user`, `@Req()` | `createContextKey<User>('user')`: `set(c, user)` in the guard, `get(c)` in the handler |
+| `@nestjs/passport`, a strategy class, `AuthGuard('jwt')` | an authenticator and the guard `SignedIn` from `hinojs/auth`; for tokens `jwtAuth()` from `hinojs/auth/jwt` |
+| `@nestjs/jwt`, `JwtModule`, `JwtService` | `sign()` and `verify()` from `hono/jwt` |
+| a `RolesGuard` of your own with `Reflector` | `RolesGuard` from `hinojs/auth`, with `roles: (user) => user.roles` |
+| `@casl/ability`, a `PoliciesGuard` and `@CheckPolicies()` | `@Permission('order', 'update')` from `definePermissions()` of `hinojs/auth`, and `may.require('order', 'update', order)` in the handler for the record. The CASL ability goes behind the `permissions` option: see [Permissions](https://pavlovt.github.io/projects/hino/docs/permissions/#casl) |
+| `AuthGuard(['api-key', 'jwt'])` | `firstOf(apiKeys, jwtAuthenticator({ … }))` as the `authenticator` of `auth()`. Wrong credentials of the first are a `401`; Passport would try the next |
+| `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
+| `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hinojs/better-auth`, and `SignedIn` |
+| its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
+| `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
+| `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
+| `@Res()`, `res.status(202).json(value)` | `return reply(202, value)`; with `responses` on the route each status has its schema |
+| the body parser's `limit`, 100 kB by default | `createApp({ bodyLimit })` and `@BodyLimit()`, 1 MiB by default |
+| `FileInterceptor`, `@UploadedFile()`, `ParseFilePipe` | `z.file()` in the route's `body` schema: see [Uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) |
+| multer's `diskStorage` | `uploadParts(c, limits)` from `hinojs/upload`, and `put` of `Storage` from `hinojs/storage`: see [File storage](https://pavlovt.github.io/projects/hino/docs/storage.md) |
+| `StreamableFile`, `@aws-sdk/client-s3` in a service of your own | `inject(Storage)`: `put`, `get`, `delete` and signed URLs, on the disk or S3 |
+| `@WebSocketGateway()`, `@SubscribeMessage()`, `handleConnection()`, `server.to(room).emit()` | `@Socket(path, schemas)` on a method of a controller, which returns one handler for each event; `socket.onClose()`, `socket.room(name).send()`, and the `sockets()` plugin of `hinojs/ws`: see [WebSockets](https://pavlovt.github.io/projects/hino/docs/websockets/#not-like-nest) |
+
+### The database
+
+There is no `TypeOrmModule` and nothing like it. A database is one provider that you write,
+and [Database](https://pavlovt.github.io/projects/hino/docs/database.md) shows it with Drizzle. For `find()`, `save()` and a transaction
+that needs no `manager`, a service can extend a base class for its table:
+[Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md).
+
+| Nest | Hino |
+|---|---|
+| `TypeOrmModule.forRoot()`, `forFeature()` | one `Database` provider; nothing to register for a table |
+| `@InjectRepository(User)` | `inject(Database).db` and the table from `schema.ts` |
+| `Repository<User>` and its `find()`, `save()` | `class UserService extends Repository('users')` from `hinojs/drizzle` |
+| `@VersionColumn()`, `setLock('pessimistic_write')` | `Repository('users', { version: 'version' })`, `getById(id, { lock: 'update' })`: see [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
+| `dataSource.transaction((manager) => ...)` | `this.transaction(() => ...)`; nothing is passed on |
+| an outbox entity and a cron job that sends its rows | `inject(Outbox).add(queue, payload)` inside `transaction()`, and the `outbox()` plugin: see [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
+| entity classes with decorators | tables in `schema.ts`, with no decorators |
+| a DTO class next to the entity | `createInsertSchema(users)` |
+| `synchronize: true` | `drizzle-kit push`, on a local database only |
+| TypeORM's migration commands | `drizzle-kit generate` and `drizzle-kit migrate` |
+
+### `ExecutionContext`
+
+A guard reads the request from `context.c`, the Hono context. `context.getClass()`,
+`context.getHandler()` and `context.getMetadata(key)` replace `Reflector`.
+
+### `@Public()` is built in
+
+In Nest, `@Public()` is a pattern you write yourself. In Hino it is a decorator with a
+fixed meaning: no guards run for that route. See [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md).
+
+### Empty results
+
+A handler that returns nothing answers `204 No Content`. Nest answers `200` with an empty
+body.
+
+## Not there
+
+Modules, dynamic modules, pipes, interceptors, exception-filter classes, parameter
+decorators, gateway classes, Socket.IO, microservice transports and the CLI are not part of Hino.
+
+What `NestFactory.createApplicationContext()` and nest-commander do, `runTask()` and
+`runCommands()` of [`hinojs/tasks`](https://pavlovt.github.io/projects/hino/docs/tasks.md) do.
+
+## Moving an app
+
+### Two apps need two builds
+
+Nest needs `experimentalDecorators` and `emitDecoratorMetadata`. Hino needs both of them off. One
+`tsconfig.json` cannot do both, so while the two apps run together they are two projects, each with its own
+settings and its own output:
+
+```text
+apps/old     Nest: experimentalDecorators and emitDecoratorMetadata on
+apps/api     Hino: standard decorators
+packages/*   what both use: schemas, types, the database client. No decorators in here
+```
+
+`apps/api` imports the **compiled** Nest app, not its source. If the compiler of one project reads the source of
+the other, it compiles it with the wrong decorators: the build has errors such as `TS1241`, or the app fails at
+the start.
+
+The Nest app does not listen by itself any more. It gives its request function to the server of
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating/#both-apps-on-one-server):
+
+```ts no-check
+// apps/old/src/app.ts
+export async function startOldApp() {
+  const app = await NestFactory.create(AppModule)
+  await app.init() // not listen()
+  return { oldApp: app.getHttpAdapter().getInstance(), close: () => app.close() }
+}
+```
+
+That is for the Express adapter. With the Fastify adapter, use `getInstance().routing`. A Nest gateway listens
+on a server of its own making, so a gateway needs a port of its own until it has moved.
+
+### In which order
+
+1. **Shared code first.** Replace DTO classes of `class-validator` by zod schemas in a shared package. Nest 12
+   can use the same schemas, so this can be done, and tested, before any route moves.
+2. **A module at a time**, starting with one that few others import. Its providers become `@Injectable()` classes
+   with `inject()`, and the module class goes away.
+3. **Modules that import each other** move together. If a service of a moved module is still needed by Nest,
+   leave the service in the shared package without decorators, and make it with `useFactory` in both apps.
+4. **Global things last**: `APP_GUARD`, `APP_INTERCEPTOR`, `APP_FILTER` and `APP_PIPE`. Write down what each does
+   for a route before you move the first one, since a moved route no longer has it.
+
+### Keep in mind
+
+- **Schemas are stricter about types.** With `transform: true` and `enableImplicitConversion`, Nest turns `"5"`
+  into `5`. In zod only `z.coerce.number()` does.
+- **Unknown fields are dropped**, as with `whitelist: true`. For `forbidNonWhitelisted: true` use
+  `z.strictObject()`.
+- **`@Exclude()` has no counterpart, and does not need one.** The `response` schema says what goes out, so a new
+  column is hidden until someone adds it. In Nest it is the other way round.
+- **An interceptor that wraps every answer**, such as `{ data: ... }`, has no single place in Hino. Return that
+  shape from the handlers, with a small function, so that the types and the OpenAPI document have it too.
+- **Paths are exact.** The Express adapter accepts `/users/` and `/USERS`, and Hino does not.
+- **Text is `text/plain`** and not `text/html`.
+- **The error shape differs.** [`renderProblem`](https://pavlovt.github.io/projects/hino/docs/migrating/#keep-the-shape-of-your-errors) keeps `statusCode`,
+  `message` and `error`. In Nest, `message` of a failed validation is a list of texts; Hino has them in `errors`.
+- **Request-scoped providers do not spread silently**: see [Dependency injection](https://pavlovt.github.io/projects/hino/docs/dependency-injection.md) for
+  what a singleton may inject.
+- **Jobs of `@nestjs/bullmq`** stay in Redis when the consumer moves. See
+  [Background work](https://pavlovt.github.io/projects/hino/docs/migrating/#background-work).
+
+---
+
+# Coming from Express
+
+URL: https://pavlovt.github.io/projects/hino/docs/coming-from-express.md
+
+Express gives you routing and middleware, and leaves the rest to you. Hino has an answer for most of
+that rest, so a move is less about new syntax and more about which of your own code you can delete. Read
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating.md) for running both apps side by side. This page is what is special to
+Express.
+
+## The main differences
+
+- **There is no `req` and `res`.** A handler gets checked input and returns a value. The Hono context `c`
+  is there for the rest.
+- **Express middleware does not run in Hino.** Hono has its own for the usual needs: see
+  [the table](https://pavlovt.github.io/projects/hino/docs/coming-from-express/#middleware).
+- **Order matters less.** A route belongs to a controller. It does not depend on what was registered above
+  it with `app.use()`.
+- **TypeScript is expected.** Hino uses decorators, so plain JavaScript needs a compile step.
+
+## A route, before and after
+
+```ts no-check
+// Express
+router.post('/users', requireUser, async (req, res, next) => {
+  try {
+    const parsed = CreateUser.safeParse(req.body)
+    if (!parsed.success) return res.status(400).json({ issues: parsed.error.issues })
+    const user = await createUser(req.app.locals.db, parsed.data)
+    res.status(201).json(user)
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'email_taken' })
+    next(error)
+  }
+})
+```
+
+```ts
+// Hino
+const createUser = { body: CreateUser }
+
+@Controller('users')
+@UseGuards(SignedIn)
+class UserController {
+  private users = inject(UserService)
+
+  @Post('', createUser)
+  create({ body }: Input<typeof createUser>) {
+    return this.users.create(body)
+  }
+}
+```
+
+The check of the body, its `400` and the `201` come from the route. The database is in the service, and what
+its errors mean is said once, in [`mapError`](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own).
+
+## What becomes what
+
+| Express | Hino |
+|---|---|
+| `express.Router()`, `app.use('/users', router)` | `@Controller('users')` |
+| `req.params`, `req.query`, `req.body`, `req.cookies` | `input.params`, `input.query`, `input.body`, `input.cookies`, with a [schema](https://pavlovt.github.io/projects/hino/docs/validation.md) on the route |
+| `req.get('x-name')` | `input.headers`, or `c.req.header('x-name')` |
+| `res.json(value)` | `return value` |
+| `res.status(202).json(value)` | `return reply(202, value)`, or `@HttpCode(202)` |
+| `res.sendStatus(204)` | return nothing |
+| `res.set(name, value)` | `@Header(name, value)`, or `c.header(name, value)` |
+| `res.redirect(url)` | `@Redirect(url)`, or `return c.redirect(url)` |
+| `res.cookie()` | `setCookie(c, name, value)` from `hono/cookie` |
+| `res.render(view, data)` | `@Render()`: see [Views](https://pavlovt.github.io/projects/hino/docs/views.md) |
+| `res.write()` and `res.end()` | `@Sse()`, or a `Response` with a stream: see [Streaming](https://pavlovt.github.io/projects/hino/docs/streaming.md) |
+| `res.locals.user`, `req.user` | [`createContextKey()`](https://pavlovt.github.io/projects/hino/docs/guards.md), or the caller from [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md) |
+| `app.locals.db`, a module with a global | a provider and `inject()`: see [Dependency injection](https://pavlovt.github.io/projects/hino/docs/dependency-injection.md) |
+| `next(error)`, the error middleware with four arguments | throw; `mapError` and `renderProblem`: see [Errors](https://pavlovt.github.io/projects/hino/docs/errors.md) |
+| `express.static()` | `serveStatic()` from `@hono/node-server/serve-static` on [`app.hono`](https://pavlovt.github.io/projects/hino/docs/controllers/#plain-hono-routes) |
+| `app.set('trust proxy', 1)`, `req.ip` | `createApp({ trustProxy: 1 })`, `clientAddress(c)` |
+| `app.listen(3000)` | `listen(app, { port: 3000 })`, which also shuts down cleanly |
+| `supertest(app)` | `app.request('/users')`, without a server: see [Testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
+
+## Middleware
+
+| Express | Hino |
+|---|---|
+| `express.json()`, `express.urlencoded()` | nothing: a route with a `body` schema reads both |
+| `cors`, `helmet`, `compression` | `cors()`, `secureHeaders()`, `compress()` of Hono |
+| `morgan` | `createApp({ accessLog: true })` |
+| `express-rate-limit` | [`rateLimit()`](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
+| `multer` | `z.file()` in the schema, or `uploadParts()`: see [Uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) |
+| `express-validator`, `celebrate` | the route's schemas |
+| `cookie-parser` | nothing: `input.cookies` |
+| `express-session` | an authenticator that reads the session: see [below](https://pavlovt.github.io/projects/hino/docs/coming-from-express/#sessions-of-express-session) |
+| `passport` | [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), or [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) for sign-in with Google and others |
+| your own that decides who may pass | a [guard](https://pavlovt.github.io/projects/hino/docs/guards.md) |
+| your own that does something around a request | a Hono middleware: `async (c, next) => { await next() }` |
+
+Turn a middleware that checks access into a guard, and do not leave it a middleware. Only guards are seen by
+`requireGuards`, by `@Public()` and by the route table.
+
+## Keep in mind
+
+- **The body limit is higher.** Express takes 100 kB of JSON, Hino 1 MiB. `createApp({ bodyLimit: 100 * 1024 })`
+  keeps the old one.
+- **A form is read too.** A route with a `body` schema reads JSON and forms. Where the browser signs in with a
+  cookie, add `csrf()` from `hono/csrf`.
+- **A field that is not in the schema is dropped.** `req.body` had everything the client sent. With zod, use
+  `z.looseObject()` where the rest is needed.
+- **Values of the query are text.** `z.coerce.number()` makes a number. For a key that comes several times,
+  put a list in the schema: without a schema, `input.query` has only the first value.
+- **A slash at the end and capital letters** matched in Express and do not in Hino.
+- **No `ETag`.** Express adds one to every answer. A client that polls with `If-None-Match` gets full answers
+  until you add `etag()`.
+- **An error page is no longer HTML.** It is `application/problem+json`, and the message of an unknown error
+  is only in the log.
+- **Work that started without `await`** and outlives the answer still runs, but the shutdown does not wait for
+  it. Give it to a [queue](https://pavlovt.github.io/projects/hino/docs/queues.md).
+
+## Sessions of `express-session`
+
+While both apps run, Hino can read the sessions that Express makes. The cookie holds the session's id with a
+signature, and the store holds the rest. This is for the Redis store with its default prefix:
+
+```ts no-check
+import { unsign } from 'cookie-signature'
+import { getCookie } from 'hono/cookie'
+
+const expressSessions = (redis: Redis, secret: string) => ({
+  async authenticate(c: Context) {
+    const cookie = getCookie(c, 'connect.sid')
+    const id = cookie?.startsWith('s:') && unsign(cookie.slice(2), secret)
+    if (!id) return null
+    const stored = await redis.get(`sess:${id}`)
+    return stored ? (JSON.parse(stored).user ?? null) : null
+  },
+})
+
+const app = await createApp({
+  controllers,
+  plugins: [auth({ authenticator: () => expressSessions(inject(RedisClient), inject(Env).SESSION_SECRET) })],
+  guards: [SignedIn],
+})
+```
+
+`user` is the name under which your app keeps the user in the session. Leave signing in and out in Express
+until the last route has moved. An authenticator only reads, so a session that is used by moved routes alone
+is not extended.
+
+## Both apps on one server
+
+An Express app is a `(request, response)` function, so it is the `oldApp` of
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating/#both-apps-on-one-server) as it is:
+
+```ts no-check
+// old/app.ts
+export const oldApp = express()
+```
+
+If the Express app has to stay in front, pass the moved paths on before anything reads the body:
+
+```ts no-check
+const hino = getRequestListener(app.fetch)
+
+oldApp.use((req, res, next) => {
+  if (isMoved(req.originalUrl)) hino(req, res)
+  else next()
+})
+oldApp.use(express.json()) // after it
+```
+
+Do not write `oldApp.use('/users', hino)`: Express takes `/users` off the URL, and Hino does not find the
+route.
+
+---
+
+# Coming from Fastify
+
+URL: https://pavlovt.github.io/projects/hino/docs/coming-from-fastify.md
+
+Fastify and Hino agree on much: a route has schemas, a handler returns its value, and an app is tested
+without a server. What differs is how an app is put together, and what a schema does to the data. Read
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating.md) for running both apps side by side. This page is what is special to
+Fastify.
+
+## A route, before and after
+
+```ts no-check
+// Fastify
+export default async function users(fastify: FastifyInstance) {
+  fastify.addHook('preHandler', fastify.authenticate)
+
+  fastify.post('/users', {
+    schema: { body: CreateUserSchema, response: { 201: UserSchema } },
+    handler: async (request, reply) => {
+      reply.code(201)
+      return fastify.users.create(request.body)
+    },
+  })
+}
+```
+
+```ts
+// Hino
+const createUser = { body: CreateUser, response: User }
+
+@Controller('users')
+@UseGuards(SignedIn)
+class UserController {
+  private users = inject(UserService)
+
+  @Post('', createUser)
+  create({ body }: Input<typeof createUser>) {
+    return this.users.create(body)
+  }
+}
+```
+
+## What becomes what
+
+| Fastify | Hino |
+|---|---|
+| `fastify.register(plugin, { prefix })` for routes | `@Controller(prefix)` |
+| `fastify.decorate('users', service)` | an `@Injectable()` class and `inject()`: see [Dependency injection](https://pavlovt.github.io/projects/hino/docs/dependency-injection.md) |
+| `fastify-plugin`, `dependencies` | not needed: a service is made when something injects it |
+| `request.params`, `query`, `body`, `headers` | the same names on `input` |
+| `reply.code(202).send(value)` | `return reply(202, value)` |
+| `schema.response` for each status | [`response`](https://pavlovt.github.io/projects/hino/docs/validation/#the-response-schema) or [`responses`](https://pavlovt.github.io/projects/hino/docs/validation/#more-than-one-response) |
+| `setErrorHandler()`, `schemaErrorFormatter` | [`mapError` and `renderProblem`](https://pavlovt.github.io/projects/hino/docs/errors.md) |
+| `onRequest`, `preHandler` that decides who may pass | a [guard](https://pavlovt.github.io/projects/hino/docs/guards.md) |
+| `onRequest`, `onResponse` that does something | [middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md): before and after `await next()` |
+| `onSend` that changes the answer | middleware that sets `c.res` |
+| `onReady`, `onClose` | `onApplicationBootstrap()`, `onApplicationShutdown()`: see [Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) |
+| `@fastify/jwt`, `@fastify/auth` | [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md) |
+| `@fastify/cors`, `@fastify/helmet`, `@fastify/compress` | `cors()`, `secureHeaders()`, `compress()` of Hono |
+| `@fastify/rate-limit` | [`rateLimit()`](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
+| `@fastify/multipart` | `z.file()` in the schema, or `uploadParts()`: see [Uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) |
+| `@fastify/websocket` | [`@Socket()`](https://pavlovt.github.io/projects/hino/docs/websockets.md) |
+| `@fastify/swagger` | [`hinojs/openapi`](https://pavlovt.github.io/projects/hino/docs/openapi.md) |
+| `@fastify/env` | [`createConfig()`](https://pavlovt.github.io/projects/hino/docs/configuration.md) |
+| `fastify.inject()` | `app.request()`: see [Testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
+| `trustProxy`, `request.ip` | `createApp({ trustProxy })`, `clientAddress(c)` |
+
+## JSON Schema to zod
+
+Hino takes any [Standard Schema](https://standardschema.dev) library, and a plain JSON Schema object is not
+one. Most schemas have to be written again, in zod or another library. If yours are written with TypeBox or
+with zod already, look whether your version of it implements Standard Schema, and keep them.
+
+The rules of Fastify's validator are looser than those of a zod schema. This is where a move breaks clients
+that worked before:
+
+| Fastify's default | The same in zod |
+|---|---|
+| **changes types**: `"5"` in a JSON body is accepted for an integer | `z.coerce.number().int()`. A plain `z.number()` answers `400` |
+| fills in `default` | `.default(value)` |
+| `additionalProperties: false` removes the field | `z.object()` does so without asking |
+| without it, more fields come through | `z.looseObject()` |
+| stops at the first error | Hino lists all of them |
+
+`z.coerce` is wider than Fastify: it makes `0` of `null` and of an empty string. For a body, ask first
+whether any client sends numbers as text. For `params` and `query`, where every value is text, it is right.
+
+## Keep in mind
+
+- **Encapsulation is gone.** A hook in a Fastify plugin holds for the routes in that plugin. In Hino, what is
+  on the app holds for all routes, and what is on a controller for its routes. Look at each hook, and say
+  which of the two it was.
+- **`POST` answers `201`**, and Fastify `200`. Use `@HttpCode(200)` where a client compares the status.
+- **`null` is `204`.** Fastify sends the text `null` with a `200`. A client that calls `response.json()` on
+  a `204` fails.
+- **`return reply`** means nothing here. What the handler returns is the answer. There is no `reply.hijack()`:
+  return a `Response`.
+- **The response schema checks.** Fastify's serializer leaves out what the schema does not have. Hino does too,
+  and a value that breaks the schema is an error: see [The response schema](https://pavlovt.github.io/projects/hino/docs/validation/#the-response-schema).
+- **The log has another shape.** To keep pino and its fields, give it to `createApp({ logger })` as in
+  [Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md), and use `accessLog` for the line of each request.
+- **The error shape differs.** [`renderProblem`](https://pavlovt.github.io/projects/hino/docs/migrating/#keep-the-shape-of-your-errors) keeps
+  `statusCode`, `error` and `message`. The field `code`, such as `FST_ERR_VALIDATION`, has no counterpart.
+
+## Both apps on one server
+
+After `ready()`, `fastify.routing` is the `(request, response)` function that
+[Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating/#both-apps-on-one-server) calls `oldApp`:
+
+```ts no-check
+// old/app.ts
+const fastify = buildFastify()
+await fastify.ready()
+
+export const oldApp = fastify.routing
+export const closeOldApp = () => fastify.close()
+```
+
+If the Fastify app has to stay in front, take the moved paths out in `onRequest`, before the body is read:
+
+```ts no-check
+const hino = getRequestListener(app.fetch)
+
+fastify.addHook('onRequest', async (request, reply) => {
+  if (!isMoved(request.raw.url)) return
+  reply.hijack() // Fastify does not answer this one
+  await hino(request.raw, reply.raw)
+})
+```
+
+---
+
+# Coming from Hono
+
+URL: https://pavlovt.github.io/projects/hino/docs/coming-from-hono.md
+
+This is the shortest move, because a Hino app is a Hono app. Your routes, your middleware and your
+deployment stay, and you add controllers where you want them. There is no second app, and you can stop
+halfway for as long as you like.
+
+It pays off when the app has outgrown handlers in a few files: services are passed around by hand, each
+route repeats its checks, or nobody can say which routes are open. For a small API, or a worker that has to
+be tiny, plain Hono is the better choice.
+
+## Start with the app you have
+
+Hino needs Hono 5. Move to it first, as a change of its own.
+
+Then give your instance to `createApp()`. Nothing else changes, and the old routes answer as before:
+
+```ts
+import { Hono } from 'hono'
+
+const hono = new Hono()
+hono.get('/health', (c) => c.text('ok')) // your routes and middleware
+
+const app = await createApp({ hono, controllers: [UserController] })
+export default app.hono
+```
+
+**One thing does change: errors.** Hino replaces the `onError` and `notFound` of the instance, so that all
+errors look the same. An error of an old route that your `onError` turned into JSON is now a problem document.
+Move what your `onError` does to [`mapError`](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own), and the shape of the body to
+[`renderProblem`](https://pavlovt.github.io/projects/hino/docs/errors/#another-shape-than-a-problem-document). A sub-app that you add with `route()` and
+that has an `onError` of its own keeps it.
+
+**Middleware counts from where it stands.** `hono.use()` on the instance, before `createApp()`, runs for the
+controllers as well.
+
+## Put the old routes behind guards
+
+Routes on the instance are not seen by Hino's guards, nor by `requireGuards`. A router in `mount` is, so this
+is the better place for routes that stay as they are for a while:
+
+```ts
+const app = await createApp({
+  controllers: [UserController],
+  guards: [SignedIn],
+  mount: [
+    { path: 'reports', router: reports }, // behind SignedIn
+    { path: 'webhooks', router: hooks, public: true },
+  ],
+  requireGuards: true,
+})
+```
+
+`app.plainRoutes()` lists what is still outside. Test that the list only gets shorter. A mounted router has no
+body limit unless you give it one: see [A router behind guards](https://pavlovt.github.io/projects/hino/docs/controllers/#a-router-behind-guards).
+
+## A route, before and after
+
+```ts no-check
+// Hono
+const users = new Hono<{ Variables: { user: User } }>()
+  .use(requireUser)
+  .post('/', zValidator('json', CreateUser), async (c) => {
+    const user = await createUser(c.env.db, c.req.valid('json'))
+    return c.json(user, 201)
+  })
+```
+
+```ts
+// Hino
+const createUser = { body: CreateUser }
+
+@Controller('users')
+@UseGuards(SignedIn)
+class UserController {
+  private users = inject(UserService)
+
+  @Post('', createUser)
+  create({ body }: Input<typeof createUser>) {
+    return this.users.create(body)
+  }
+}
+```
+
+A handler still gets the context as its second argument, and may return `c.json()`, `c.html()` or any
+`Response`. So the inside of a handler can often move as it is.
+
+## What becomes what
+
+| Hono | Hino |
+|---|---|
+| `new Hono().basePath('/api')` | `createApp({ prefix: 'api' })` |
+| `app.route('/users', users)` | `@Controller('users')`, or `mount` for a router that stays |
+| `zValidator('json', schema)`, `sValidator()` | `{ body: schema }` on the route |
+| `c.req.valid('json')` | `input.body` |
+| the targets `param`, `query`, `header`, `cookie`, `form` | `params`, `query`, `headers`, `cookies`, and `body` for JSON and forms |
+| `c.set('user', user)`, `Variables` | [`createContextKey<User>('user')`](https://pavlovt.github.io/projects/hino/docs/guards.md), which needs no type on the app |
+| `createMiddleware()`, `app.use()` | the same function, in `@Use()` or `createApp({ middleware })` |
+| a middleware that needs a service | [a class with `use(c, next)`](https://pavlovt.github.io/projects/hino/docs/middleware/#middleware-that-uses-a-service) |
+| a middleware that decides who may pass | a [guard](https://pavlovt.github.io/projects/hino/docs/guards.md) |
+| `HTTPException` | works; Hino's exceptions can carry more fields |
+| `hc<AppType>()` | [`createClient<Api>()`](https://pavlovt.github.io/projects/hino/docs/client.md) |
+| `streamSSE()` | [`@Sse()`](https://pavlovt.github.io/projects/hino/docs/streaming.md); `streamSSE()` still works |
+| `upgradeWebSocket()` | [`@Socket()`](https://pavlovt.github.io/projects/hino/docs/websockets.md) |
+| `@hono/zod-openapi` | [`hinojs/openapi`](https://pavlovt.github.io/projects/hino/docs/openapi.md), from the schemas of the routes |
+| `app.request()`, `testClient()` | `app.request()`, and the [typed client](https://pavlovt.github.io/projects/hino/docs/client/#in-tests) in tests |
+| `serve({ fetch: app.fetch })` | `listen(app)`, which also shuts down cleanly |
+
+## Keep in mind
+
+- **`POST` answers `201`** when a handler returns a plain value. With `return c.json(value)` it is `200`, as in
+  Hono. So a handler that you change from one to the other changes its status.
+- **The body of a `400` differs.** `zValidator` sends zod's own result, and Hino a problem document with a list
+  of `errors`. Clients that show messages next to a field need the new shape, or `renderProblem`.
+- **There is a body limit.** Hono has none by default. Hino reads at most 1 MiB for a controller route: see
+  [Body size](https://pavlovt.github.io/projects/hino/docs/validation/#body-size).
+- **`hc` does not see controllers.** The type of the Hono instance knows only the routes that were chained on it.
+  Keep `hc` for those, and use `createClient()` for controllers. Both can be in one front end.
+- **Starting is asynchronous.** `createApp()` returns a promise, since services may have to connect. Where a
+  platform wants the app at once, use a top-level `await`.
+- **On Cloudflare Workers** bindings come with a request, not at the start. `createWorker()` takes care of that:
+  see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md).
+- **Decorators have to be compiled.** A Hono app often runs without a build. Look at
+  [Build tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md) for yours.
 
 ---
 

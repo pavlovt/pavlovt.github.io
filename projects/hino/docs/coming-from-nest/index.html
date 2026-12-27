@@ -47,14 +47,23 @@
 <div class="wrap docs">
 <details class="docs-menu">
 <summary>Documentation pages</summary>
-<details class="docs-group" open>
+<details class="docs-group">
 <summary>Get started</summary>
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../examples/">Examples</a></li>
-<li><a href="../coming-from-nest/" aria-current="page">Coming from Nest</a></li>
 <li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Migrate to Hino</summary>
+<ul>
+<li><a href="../migrating/">Plan a migration</a></li>
+<li><a href="../coming-from-nest/" aria-current="page">From NestJS</a></li>
+<li><a href="../coming-from-express/">From Express</a></li>
+<li><a href="../coming-from-fastify/">From Fastify</a></li>
+<li><a href="../coming-from-hono/">From Hono</a></li>
 </ul>
 </details>
 <details class="docs-group">
@@ -152,14 +161,23 @@
 </details>
 </details>
 <nav class="docs-side" aria-label="Documentation">
-<details class="docs-group" open>
+<details class="docs-group">
 <summary>Get started</summary>
 <ul>
 <li><a href="../getting-started/">Getting started</a></li>
 <li><a href="../examples/">Examples</a></li>
-<li><a href="../coming-from-nest/" aria-current="page">Coming from Nest</a></li>
 <li><a href="../comparison/">Hino and other frameworks</a></li>
 <li><a href="../for-agents/">Hino for agents</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Migrate to Hino</summary>
+<ul>
+<li><a href="../migrating/">Plan a migration</a></li>
+<li><a href="../coming-from-nest/" aria-current="page">From NestJS</a></li>
+<li><a href="../coming-from-express/">From Express</a></li>
+<li><a href="../coming-from-fastify/">From Fastify</a></li>
+<li><a href="../coming-from-hono/">From Hono</a></li>
 </ul>
 </details>
 <details class="docs-group">
@@ -264,12 +282,14 @@
 }
 </script>
 <main>
-<nav class="docs-path" aria-label="Category"><a href="../#get-started">Get started</a></nav>
+<nav class="docs-path" aria-label="Category"><a href="../#migrate-to-hino">Migrate to Hino</a></nav>
 <h1 id="coming-from-nest">Coming from Nest</h1>
 <p>Hino keeps Nest&#39;s names where the idea is the same, and differs where standard decorators
 or Hono make another shape better. This page lists both. <a href="../for-agents/">Hino for agents</a>
 has the same differences as mistakes: the code a Nest habit writes, the error it gets, and
 the code to write.</p>
+<p><a href="../migrating/">Plan a migration</a> is how to move an app that is in production, step by step.
+<a href="#moving-an-app">Moving an app</a> below is what is special to Nest.</p>
 <h2 id="the-same">The same</h2>
 <div class="table-scroll"><table>
 <thead>
@@ -572,7 +592,58 @@ body.</p>
 decorators, gateway classes, Socket.IO, microservice transports and the CLI are not part of Hino.</p>
 <p>What <code>NestFactory.createApplicationContext()</code> and nest-commander do, <code>runTask()</code> and
 <code>runCommands()</code> of <a href="../tasks/"><code>hinojs/tasks</code></a> do.</p>
-<nav class="turns"><a href="../examples/">← Examples</a><a href="../comparison/">Next: Hino and other frameworks</a></nav>
+<h2 id="moving-an-app">Moving an app</h2>
+<h3 id="two-apps-need-two-builds">Two apps need two builds</h3>
+<p>Nest needs <code>experimentalDecorators</code> and <code>emitDecoratorMetadata</code>. Hino needs both of them off. One
+<code>tsconfig.json</code> cannot do both, so while the two apps run together they are two projects, each with its own
+settings and its own output:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>apps/old     Nest: experimentalDecorators and emitDecoratorMetadata on</span></span>
+<span class="line"><span>apps/api     Hino: standard decorators</span></span>
+<span class="line"><span>packages/*   what both use: schemas, types, the database client. No decorators in here</span></span></code></pre>
+<p><code>apps/api</code> imports the <strong>compiled</strong> Nest app, not its source. If the compiler of one project reads the source of
+the other, it compiles it with the wrong decorators: the build has errors such as <code>TS1241</code>, or the app fails at
+the start.</p>
+<p>The Nest app does not listen by itself any more. It gives its request function to the server of
+<a href="../migrating/#both-apps-on-one-server">Plan a migration</a>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// apps/old/src/app.ts</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> async</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> function</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> startOldApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> NestFactory.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">create</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(AppModule)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">init</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// not listen()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { oldApp: app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">getHttpAdapter</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">().</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">getInstance</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(), </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">close</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">close</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>That is for the Express adapter. With the Fastify adapter, use <code>getInstance().routing</code>. A Nest gateway listens
+on a server of its own making, so a gateway needs a port of its own until it has moved.</p>
+<h3 id="in-which-order">In which order</h3>
+<ol>
+<li><strong>Shared code first.</strong> Replace DTO classes of <code>class-validator</code> by zod schemas in a shared package. Nest 12
+can use the same schemas, so this can be done, and tested, before any route moves.</li>
+<li><strong>A module at a time</strong>, starting with one that few others import. Its providers become <code>@Injectable()</code> classes
+with <code>inject()</code>, and the module class goes away.</li>
+<li><strong>Modules that import each other</strong> move together. If a service of a moved module is still needed by Nest,
+leave the service in the shared package without decorators, and make it with <code>useFactory</code> in both apps.</li>
+<li><strong>Global things last</strong>: <code>APP_GUARD</code>, <code>APP_INTERCEPTOR</code>, <code>APP_FILTER</code> and <code>APP_PIPE</code>. Write down what each does
+for a route before you move the first one, since a moved route no longer has it.</li>
+</ol>
+<h3 id="keep-in-mind">Keep in mind</h3>
+<ul>
+<li><strong>Schemas are stricter about types.</strong> With <code>transform: true</code> and <code>enableImplicitConversion</code>, Nest turns <code>&quot;5&quot;</code>
+into <code>5</code>. In zod only <code>z.coerce.number()</code> does.</li>
+<li><strong>Unknown fields are dropped</strong>, as with <code>whitelist: true</code>. For <code>forbidNonWhitelisted: true</code> use
+<code>z.strictObject()</code>.</li>
+<li><strong><code>@Exclude()</code> has no counterpart, and does not need one.</strong> The <code>response</code> schema says what goes out, so a new
+column is hidden until someone adds it. In Nest it is the other way round.</li>
+<li><strong>An interceptor that wraps every answer</strong>, such as <code>{ data: ... }</code>, has no single place in Hino. Return that
+shape from the handlers, with a small function, so that the types and the OpenAPI document have it too.</li>
+<li><strong>Paths are exact.</strong> The Express adapter accepts <code>/users/</code> and <code>/USERS</code>, and Hino does not.</li>
+<li><strong>Text is <code>text/plain</code></strong> and not <code>text/html</code>.</li>
+<li><strong>The error shape differs.</strong> <a href="../migrating/#keep-the-shape-of-your-errors"><code>renderProblem</code></a> keeps <code>statusCode</code>,
+<code>message</code> and <code>error</code>. In Nest, <code>message</code> of a failed validation is a list of texts; Hino has them in <code>errors</code>.</li>
+<li><strong>Request-scoped providers do not spread silently</strong>: see <a href="../dependency-injection/">Dependency injection</a> for
+what a singleton may inject.</li>
+<li><strong>Jobs of <code>@nestjs/bullmq</code></strong> stay in Redis when the consumer moves. See
+<a href="../migrating/#background-work">Background work</a>.</li>
+</ul>
+<nav class="turns"><a href="../migrating/">← Plan a migration</a><a href="../coming-from-express/">Next: From Express</a></nav>
 </main>
 </div>
 
