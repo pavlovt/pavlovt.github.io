@@ -6,6 +6,11 @@
   if (window.docsSearch) return;
   window.docsSearch = true;
 
+  // Every page that loads the search also gets the list of its subtitles, from contents.js.
+  const contents = document.createElement('script');
+  contents.src = new URL('contents.js', document.currentScript.src).href;
+  document.head.append(contents);
+
   // Where each project's documentation starts.
   const SITES = [
     { name: 'brace-auth', base: '/brace-auth/', start: '/brace-auth/' },
