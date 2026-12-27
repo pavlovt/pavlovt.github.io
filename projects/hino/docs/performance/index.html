@@ -300,10 +300,21 @@
 <h1 id="performance">Performance</h1>
 <p>Hino does its work when the app boots. Per request it adds one closure and one small object,
 the handler&#39;s input, on top of Hono.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#measured">Measured</a></li>
+<li><a href="#why-it-is-cheap">Why it is cheap</a></li>
+<li><a href="#what-does-cost-something">What does cost something</a></li>
+<li><a href="#two-applications">Two applications</a></li>
+<li><a href="#the-outbox">The outbox</a></li>
+<li><a href="#what-these-numbers-do-not-show">What these numbers do not show</a></li>
+</ul>
+</nav>
 <h2 id="measured">Measured</h2>
 <p><code>pnpm bench</code> sends requests in-process, without a network, to a Hino app and to a plain
-Hono app that does the same work by hand. Hino 0.22, Hono 5, Node 26, 40,000 requests a round,
-median of 9 rounds:</p>
+Hono app that does the same work by hand. Hino 0.56.1, Hono 5, Node 26, 40,000 requests a round,
+median of 9 rounds, the middle one of three runs on 2026-12-27:</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -315,27 +326,69 @@ median of 9 rounds:</p>
 </thead>
 <tbody><tr>
 <td>GET, no schema</td>
-<td align="right">533,188 req/s</td>
-<td align="right">496,435 req/s</td>
-<td align="right">93.1%</td>
+<td align="right">498,988 req/s</td>
+<td align="right">452,580 req/s</td>
+<td align="right">90.7%</td>
 </tr>
 <tr>
 <td>POST, validated JSON body</td>
-<td align="right">205,871 req/s</td>
-<td align="right">187,520 req/s</td>
-<td align="right">91.1%</td>
+<td align="right">192,288 req/s</td>
+<td align="right">162,401 req/s</td>
+<td align="right">84.5%</td>
 </tr>
 <tr>
 <td>GET, guarded</td>
-<td align="right">350,156 req/s</td>
-<td align="right">377,862 req/s</td>
-<td align="right">107.9%</td>
+<td align="right">316,950 req/s</td>
+<td align="right">338,089 req/s</td>
+<td align="right">106.7%</td>
 </tr>
 </tbody></table></div>
 <p>The guarded route is no slower than plain Hono: a Hino guard runs inside the route&#39;s one
 handler, where plain Hono needs a second middleware layer.</p>
-<p>These numbers measure the framework alone. Behind a real network and a database the
-difference disappears.</p>
+<p>These numbers measure the framework alone. Behind a real network and a database most of the
+difference is lost in the rest of the work: see <a href="#two-applications">two applications</a> below.</p>
+<p><code>pnpm bench</code> also sends a POST whose body has no <code>Content-Length</code>. In-process, where the body
+limit costs a stream around the body, Hino gets about 42% of the requests per second of plain
+Hono, which applies no limit. Over HTTP on Node the limit is counted where the server receives
+the body: there a body without a length took 100% to 108% of the CPU time of the same request
+with one (<code>pnpm exec tsx bench/body-limit.ts</code>).</p>
+<p>Answers that are errors cost more, next to a Hono route that answers with a short JSON object: Hino
+makes a problem document, and goes through what an application can hook into on the way. The logger
+is off here.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th align="right">plain Hono</th>
+<th align="right">Hino</th>
+<th align="right">Hino / plain</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET, no route (404)</td>
+<td align="right">451,428 req/s</td>
+<td align="right">396,678 req/s</td>
+<td align="right">87.9%</td>
+</tr>
+<tr>
+<td>GET, thrown 409</td>
+<td align="right">299,041 req/s</td>
+<td align="right">165,129 req/s</td>
+<td align="right">55.2%</td>
+</tr>
+<tr>
+<td>GET, error (500)</td>
+<td align="right">300,582 req/s</td>
+<td align="right">181,071 req/s</td>
+<td align="right">60.2%</td>
+</tr>
+<tr>
+<td>POST, invalid body (400)</td>
+<td align="right">133,075 req/s</td>
+<td align="right">89,213 req/s</td>
+<td align="right">67.0%</td>
+</tr>
+</tbody></table></div>
 <h2 id="why-it-is-cheap">Why it is cheap</h2>
 <ul>
 <li><strong>No scanning, no reflection.</strong> Controllers are listed, and their decorators are read
@@ -409,6 +462,413 @@ not read without a body schema.</li>
 <td>reading the version once for each handler of the routes that share the path</td>
 </tr>
 </tbody></table></div>
+<h2 id="two-applications">Two applications</h2>
+<p>Hino 0.48.0 was also measured over HTTP on two whole applications, with their databases. The
+machine had an Intel Core i5-14500 (20 logical processors), 64 GB of memory, Windows 11 and Node
+26.15.1. The server, its databases and the load generator all ran on it. Each number is the median
+of 5 rounds of 10 seconds, with as many requests as the server takes.</p>
+<h3 id="an-orders-api">An orders API</h3>
+<p><a href="https://github.com/pavlovt/hino/tree/main/examples/orders"><code>examples/orders</code></a>: four routes for
+products and orders, with JWT sign-in, a rate limit, a cache, an outbox and a queue, over
+<code>hinojs/drizzle</code>. The data was 100,000 orders of 1 to 5 lines, 10,000 customers and 1,000
+products. Hono 5.0.4, <code>@hono/node-server</code> 2.1.13, Drizzle 1.0.0-rc.6, <code>pg</code> 8.23.1, Zod 4.6.7,
+BullMQ 6.9.0, PostgreSQL 17.12 and Redis 7.4.12 in Docker, 64 connections.
+<a href="https://github.com/pavlovt/hino/tree/main/bench/orders">The benchmark</a> starts both and needs
+Docker:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm bench:orders </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">--</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">size </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">100000</span></span></code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What it does</th>
+<th align="right">req/s</th>
+<th align="right">p50 ms</th>
+<th align="right">p99 ms</th>
+<th align="right">CPU ms</th>
+<th align="right">SQL statements</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>product</code></td>
+<td>a product from the cache</td>
+<td align="right">16,386 ±4%</td>
+<td align="right">3.80</td>
+<td align="right">5.94</td>
+<td align="right">0.064</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>a page of the caller&#39;s orders</td>
+<td align="right">3,953 ±4%</td>
+<td align="right">15.73</td>
+<td align="right">22.57</td>
+<td align="right">0.287</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>list-filtered</code></td>
+<td>the same with filters</td>
+<td align="right">4,474 ±4%</td>
+<td align="right">14.08</td>
+<td align="right">19.24</td>
+<td align="right">0.245</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>list-deep</code></td>
+<td>a page far down the list</td>
+<td align="right">3,719 ±4%</td>
+<td align="right">16.92</td>
+<td align="right">23.07</td>
+<td align="right">0.295</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>show</code></td>
+<td>an order with its lines, varies</td>
+<td align="right">3,928 ±11%</td>
+<td align="right">15.92</td>
+<td align="right">21.53</td>
+<td align="right">0.282</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>place</code></td>
+<td>a new order, varies</td>
+<td align="right">1,564 ±19%</td>
+<td align="right">40.09</td>
+<td align="right">50.31</td>
+<td align="right">0.863</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td><code>mixed</code></td>
+<td>all of them, 80% reads</td>
+<td align="right">3,108 ±2%</td>
+<td align="right">25.40</td>
+<td align="right">42.05</td>
+<td align="right">0.378</td>
+<td align="right"></td>
+</tr>
+</tbody></table></div>
+<p><code>±</code> is half of the distance from the lowest round to the highest, in requests per second. <code>place</code>
+and <code>show</code> vary more than the rest: compare them only with a large margin. The 6 statements of
+<code>place</code> are those inside the request, <code>begin</code> and <code>commit</code> among them; with the outbox and the job
+it is 7.06. <a href="https://github.com/pavlovt/hino/blob/main/examples/orders/app.test.ts">A test of the example</a>
+fails when a request sends another number of statements, which is the same on every machine.</p>
+<h3 id="brace-cms">Brace CMS</h3>
+<p><a href="https://github.com/pavlovt/brace-cms">Brace CMS</a> is a content management system whose API has 171
+routes in about 22,000 lines. It uses Hino&#39;s core over its own layer on <code>node:sqlite</code> (SQLite
+3.54.1), not <code>hinojs/drizzle</code>, the outbox or the queues. The data was 10,000 or 100,000 posts in
+three languages, with their authors, topics, media records, audit log and more. Three variants
+ran:</p>
+<ul>
+<li>plain Hono: the CMS before it moved to Hino (commit <code>c7331b2</code>, which also has an older
+<code>brace-auth</code>, 0.2.0 instead of 0.6.0). It got only the requests whose code and statements are
+the same;</li>
+<li>Hino 0.29.0 and Hino 0.48.0: the same code (commit <code>bc90a4c</code>) with each version.</li>
+</ul>
+<p>All had Hono 5.0.1, <code>@hono/node-server</code> 2.1.11 and Valibot 1.5.0, with 64 connections for 10,000
+posts and 32 for 100,000. In the Brace CMS repository:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm bench:http </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">--</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> --</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">fresh </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">--</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">size</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">10000</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm bench:http </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">--</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> --</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">fresh </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">--</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">size</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">100000</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> --</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">connections</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">32</span></span></code></pre>
+<p>The benchmark takes plain Hono from the local branch <code>main</code>, which has Hino now. To compare with
+plain Hono again, in a clone of its own check out <code>bc90a4c</code> and point <code>main</code> at <code>c7331b2</code>.</p>
+<p>Requests per second:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th align="right">10,000: plain Hono</th>
+<th align="right">10,000: Hino 0.29.0</th>
+<th align="right">10,000: Hino 0.48.0</th>
+<th align="right">100,000: Hino 0.29.0</th>
+<th align="right">100,000: Hino 0.48.0</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>locales</td>
+<td align="right">28,507</td>
+<td align="right">29,274</td>
+<td align="right">27,419</td>
+<td align="right">29,387</td>
+<td align="right">28,670</td>
+</tr>
+<tr>
+<td>read one</td>
+<td align="right">12,955</td>
+<td align="right">12,018</td>
+<td align="right">11,554</td>
+<td align="right">10,108</td>
+<td align="right">9,600</td>
+</tr>
+<tr>
+<td>read one, depth 2</td>
+<td align="right">868</td>
+<td align="right">865</td>
+<td align="right">856</td>
+<td align="right">134</td>
+<td align="right">134</td>
+</tr>
+<tr>
+<td>list</td>
+<td align="right">1,433</td>
+<td align="right">1,394</td>
+<td align="right">1,389</td>
+<td align="right">93</td>
+<td align="right">93</td>
+</tr>
+<tr>
+<td>list, no total</td>
+<td align="right">2,288</td>
+<td align="right">2,290</td>
+<td align="right">2,244</td>
+<td align="right">2,368</td>
+<td align="right">2,385</td>
+</tr>
+<tr>
+<td>list, in Bulgarian</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">2,160</td>
+<td align="right">2,140</td>
+</tr>
+<tr>
+<td>list, depth 2</td>
+<td align="right">535</td>
+<td align="right">542</td>
+<td align="right">540</td>
+<td align="right">131</td>
+<td align="right">131</td>
+</tr>
+<tr>
+<td>list, sorted by an index</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">2,107</td>
+<td align="right">2,057</td>
+</tr>
+<tr>
+<td>list, filter by an index</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">1,484</td>
+<td align="right">1,456</td>
+</tr>
+<tr>
+<td>list, posts of an author</td>
+<td align="right">103</td>
+<td align="right">102</td>
+<td align="right">103</td>
+<td align="right">28</td>
+<td align="right">28</td>
+</tr>
+<tr>
+<td>list, page 50</td>
+<td align="right">436</td>
+<td align="right">443</td>
+<td align="right">442</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+</tr>
+<tr>
+<td>list, after a cursor</td>
+<td align="right">–</td>
+<td align="right">1,686</td>
+<td align="right">1,635</td>
+<td align="right">1,666</td>
+<td align="right">1,624</td>
+</tr>
+<tr>
+<td>search</td>
+<td align="right">28</td>
+<td align="right">28</td>
+<td align="right">28</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+</tr>
+<tr>
+<td>media library</td>
+<td align="right">4,059</td>
+<td align="right">4,021</td>
+<td align="right">3,926</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+</tr>
+<tr>
+<td>versions</td>
+<td align="right">9,574</td>
+<td align="right">9,191</td>
+<td align="right">8,893</td>
+<td align="right">8,817</td>
+<td align="right">8,648</td>
+</tr>
+<tr>
+<td>where an author is used</td>
+<td align="right">183</td>
+<td align="right">183</td>
+<td align="right">185</td>
+<td align="right">55</td>
+<td align="right">53</td>
+</tr>
+<tr>
+<td>create</td>
+<td align="right">635</td>
+<td align="right">623</td>
+<td align="right">609</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+</tr>
+<tr>
+<td>publish</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">479</td>
+<td align="right">490</td>
+</tr>
+<tr>
+<td>who am I</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">15,252</td>
+<td align="right">14,714</td>
+</tr>
+<tr>
+<td>dashboard</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">756</td>
+<td align="right">773</td>
+</tr>
+<tr>
+<td>drafts in the admin</td>
+<td align="right">–</td>
+<td align="right">1,633</td>
+<td align="right">1,564</td>
+<td align="right">222</td>
+<td align="right">224</td>
+</tr>
+<tr>
+<td>audit log</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">4,639</td>
+<td align="right">4,638</td>
+</tr>
+<tr>
+<td>trash</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">181</td>
+<td align="right">184</td>
+</tr>
+<tr>
+<td>webhook deliveries</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">2,257</td>
+<td align="right">2,342</td>
+</tr>
+<tr>
+<td>automations</td>
+<td align="right">–</td>
+<td align="right">varies</td>
+<td align="right">varies</td>
+<td align="right">3,424</td>
+<td align="right">3,316</td>
+</tr>
+</tbody></table></div>
+<p>&quot;–&quot; was not measured. &quot;varies&quot; stands where the spread (<code>±</code>, as above) of some variant was 15% or
+more; for the numbers shown it was 12% or less. <code>patch</code> and the mixed load varied that much at
+both sizes and are not listed.</p>
+<ul>
+<li>Between Hino 0.29.0 and 0.48.0 the benchmark found no difference in requests per second that
+is larger than the spread.</li>
+<li>Against plain Hono at 10,000 posts it found two: <code>read one</code> (plain Hono 12% more requests per
+second than Hino 0.48.0) and <code>versions</code> (8% more). These are requests with little work of their
+own.</li>
+<li>The slow requests are as slow on plain Hono: the time goes to the CMS&#39;s own queries.</li>
+</ul>
+<p><code>read one</code> with Hino 0.48.0 used 7% to 8% more CPU per request than with 0.29.0:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>CPU ms per <code>read one</code></th>
+<th align="right">plain Hono</th>
+<th align="right">Hino 0.29.0</th>
+<th align="right">Hino 0.48.0</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10,000 posts</td>
+<td align="right">0.080</td>
+<td align="right">0.087</td>
+<td align="right">0.094</td>
+</tr>
+<tr>
+<td>100,000 posts</td>
+<td align="right">–</td>
+<td align="right">0.100</td>
+<td align="right">0.107</td>
+</tr>
+</tbody></table></div>
+<h2 id="the-outbox">The outbox</h2>
+<p><code>bench/database/outbox.ts</code> measures the <a href="../outbox/">outbox</a> on PostgreSQL, without HTTP, with a
+queue that answers at once, so Redis is not in it. It needs <code>POSTGRES_URL</code>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm exec tsx bench</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">/</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">database</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">/</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">outbox.ts</span></span></code></pre>
+<p>From the commit to the queue took 0.83 ms at the median and 1.00 ms at p95, and a transaction with
+one message was 5.0 statements, <code>begin</code> and <code>commit</code> among them. With 20,000 messages waiting, and
+the relays in one process:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="right">Relays</th>
+<th align="right">Messages per second</th>
+<th align="right">Statements per message</th>
+<th align="right">Sent twice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td align="right">38,922</td>
+<td align="right">0.02</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">75,146</td>
+<td align="right">0.02</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">123,168</td>
+<td align="right">0.02</td>
+<td align="right">0</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-these-numbers-do-not-show">What these numbers do not show</h2>
+<ul>
+<li>Another machine or system. All of it is one Windows computer, with the load generator beside the
+server, so compare only runs made on the same machine.</li>
+<li>Latency at a given rate. The connections send as fast as they are answered, so the times are
+mostly waiting in line.</li>
+<li>The orders API against anything: it was measured with Hino 0.48.0 alone. Its databases kept
+their data in memory, so a commit waited for no disk, and writes are slower in production.</li>
+<li>Plain Hono at 100,000 posts. The third variant of that run turned out to be the same code as the
+Hino 0.48.0 one. It still came out 5% lower in <code>list, no total</code>, so a difference of that size
+can be noise.</li>
+</ul>
 <nav class="turns"><a href="../build-tools/">← Build tools</a><a href="../benchmarks/">Next: Benchmarks</a></nav>
 </main>
 </div>

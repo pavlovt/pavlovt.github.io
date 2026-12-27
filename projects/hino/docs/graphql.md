@@ -57,9 +57,10 @@ since it is no controller route.
 | Option | Default | |
 |---|---|---|
 | `schema` | | a `GraphQLSchema` |
-| `resolvers` | none | the classes that answer the fields of `Query` and `Mutation` |
+| `resolvers` | none | the classes that answer the fields |
 | `path` | `graphql` | where the endpoint is. An app can have several, each with a path of its own |
 | `guards`, `public` | the app's guards | who may use it |
+| `fieldGuards` | none | guards for each field of `Query`, `Mutation` and `Subscription`: see [Guards on a field](#guards-on-a-field) |
 | `bodyLimit` | 102400 | the largest body in bytes. The app's `bodyLimit` does not cover a mounted router |
 | `maxDepth` | 8 | how deep the fields of a query may be nested |
 | `maxRootFields` | 10 | how many fields of `Query` or `Mutation` one operation may ask for: see [below](#many-operations-in-one-request) |
@@ -67,6 +68,7 @@ since it is no controller route.
 | `introspection` | `false` | whether a caller may read the schema |
 | `validationRules` | none | rules of your own, which refuse a query before it runs |
 | `cost` | none | what an operation may cost: see [below](#what-a-query-costs) |
+| `subscriptions` | `false` | whether subscriptions run, and their limits: see [Subscriptions](#subscriptions) |
 | `ui`, `uiAssets`, `uiInProduction` | no page | a [page to try queries in](#a-page-to-try-queries-in) |
 | `cache` | 200 | how many parsed and validated queries are kept by their text. One longer than 8 KiB is not kept |
 
@@ -100,11 +102,12 @@ class Resolvers {
 
 - **Who the caller is:** a guard sets it with a key from `createContextKey`, as for a controller, and the
   resolver reads it from the context. See [Guards](guards.md).
-- **Who may do what:** guards decide for the endpoint as a whole. `@Roles()` and `@Public()` belong to
-  controller routes and do not reach a field, so a field that not everybody may ask for checks in its
-  resolver, as `removeBook` does.
+- **Who may do what:** in a class like this one, guards decide for the endpoint as a whole, and a field that
+  not everybody may ask for checks in its method, as `removeBook` does. A decorator such as `@Roles()` in it
+  stops the boot. For guards on one field, use a [`@Resolver()` class](#resolver-classes).
 - **Arguments** are checked by GraphQL against the schema. Hino's schemas are not involved.
-- **Fields of other types**, such as `Book.author`, are read from the object that the resolver returned.
+- **Fields of other types**, such as `Book.author`, are read from the object that the resolver returned, unless
+  a [`@ResolveField()`](#resolver-classes) method answers them.
   Where one is a function, GraphQL calls it as `(args, c, info)`, and only for a query that asks for it.
   A function that reads one row for each object of a list reads them one by one: a
   [loader](batching.md) makes that one call.
@@ -116,11 +119,181 @@ or `Subscription` that nothing answers, a field that two classes answer, a metho
 both `Query` and `Mutation`, a method for a field that has a resolver in the schema already, and a schema
 that is not valid.
 
+## Resolver classes
+
+A class with `@Resolver()` says with a decorator which method answers which field. It can also answer the
+fields of other types, and have guards of its own. The schema stays GraphQL's: the class only answers it.
+
+```ts
+import type { Context } from 'hono'
+import { Mutation, Query, ResolveField, Resolver } from 'hinojs/graphql'
+
+@Resolver('Book')
+class BookResolvers {
+  private library = inject(Library)
+
+  @Query()
+  books(args: { first: number }) {
+    return this.library.page(args.first)
+  }
+
+  @Query('me') // the field, where the method has another name
+  whoAmI(_args: unknown, c: Context) {
+    return CurrentUser.get(c).name
+  }
+
+  @Mutation()
+  removeBook(args: { id: string }) {
+    return this.library.remove(args.id)
+  }
+
+  @ResolveField() // Book.author
+  author(book: Book, _args: unknown, c: Context) {
+    return this.library.authorOf(book, c)
+  }
+}
+```
+
+| | The method answers | It gets |
+|---|---|---|
+| `@Query()`, `@Mutation()` | a field of that type, in any `@Resolver()` class | `(args, c, info)` |
+| `@ResolveField()` | a field of the type in `@Resolver('Book')` | `(parent, args, c, info)` |
+| `@Subscription()` | a field of `Subscription`, with an async iterable: see [Subscriptions](#subscriptions) | `(args, c, info)` |
+
+- **Only decorated methods answer.** A helper that happens to have the name of a field does not.
+- `@Resolver()` makes the class injectable, and it is a singleton. Both kinds of class may be in `resolvers`.
+- **`@ResolveField()` runs for each object** of a list. When it reads a row, let it ask a [loader](batching.md). In a
+  mutation, loaders forget their rows before each field of `Mutation`, so that the second reads what the first wrote.
+- **The object comes first in `@ResolveField()`**, also when the method does not need it. One written as `(args, c)`
+  compiles, and gets the object as `args` and the arguments as `c`.
+- **For an interface or a union**, write the method in a base class, and a `@Resolver('Type')` class for each
+  type: GraphQL asks the type of the object. The method that returns the value says which type that is, in
+  `__typename`: `{ __typename: 'Dog', name: 'Rex' }`, also for each object of a list. Without it, and without `resolveType` or
+  `isTypeOf` in the schema, the client gets `Internal error`, and the log has `must resolve to an Object type at runtime`.
+- **Not like Nest:** the type is a text and not a function, the classes do not make the schema, and there is no
+  `@Args()`, `@Context()` or `@Parent()`, since standard decorators have none for parameters.
+
+A type or a field that the schema does not have stops the boot, and so does `@ResolveField()` in a class
+without a type.
+
+## Guards on a field
+
+`@UseGuards()`, `@Roles()`, `@Permission()`, `@Public()` and metadata of your own go on a `@Resolver()` class or
+on one of its methods, as on a controller. `fieldGuards` are for every field of `Query` and `Mutation`:
+
+```ts
+import { graphql, Mutation, Query, ResolveField, Resolver } from 'hinojs/graphql'
+
+@Resolver('Book')
+class BookResolvers {
+  private library = inject(Library)
+
+  @Query()
+  books(args: { first: number }) {
+    return this.library.page(args.first)
+  }
+
+  @Mutation()
+  @Roles('librarian')
+  removeBook(args: { id: string }) {
+    return this.library.remove(args.id)
+  }
+
+  @ResolveField()
+  @UseGuards(RolesGuard) // `fieldGuards` are not for this one
+  @Roles('librarian')
+  borrower(book: Book) {
+    return book.borrower
+  }
+}
+
+@Resolver()
+@Public()
+class OpenResolvers {
+  private sessions = inject(SessionService)
+
+  @Mutation()
+  login(args: { name: string; password: string }) {
+    return this.sessions.open(args)
+  }
+}
+
+const app = await createApp({
+  requireGuards: true,
+  plugins: [
+    graphql({
+      schema,
+      resolvers: [BookResolvers, OpenResolvers],
+      public: true, // no guard in front of the endpoint, since `login` is behind it
+      fieldGuards: [SignedIn, RolesGuard],
+    }),
+  ],
+})
+```
+
+When every caller has to be signed in, leave `public` and `fieldGuards` out: the guards of the app or of the
+option `guards` answer `401` before a query is read, and `@UseGuards(RolesGuard)` with `@Roles()` on a field
+comes on top.
+
+| Field | Its guards, in order | `@Public()` on the method takes off |
+|---|---|---|
+| of `Query`, `Mutation`, `Subscription` | `fieldGuards`, the class's, the method's | `fieldGuards` and the class's |
+| of another type | the class's, the method's | the class's |
+
+**A refusal is the error of that field.** The field is `null`, the others are answered, and the status is `200`:
+
+```json
+{
+  "data": { "version": "1.4.0", "books": null },
+  "errors": [
+    { "message": "Sign in first", "path": ["books"], "extensions": { "code": "UNAUTHENTICATED", "status": 401 } }
+  ]
+}
+```
+
+- **A field that may be refused is nullable.** With a `!`, its refusal takes the object around it along, up to
+  the whole of `data`.
+- **A refused field of a mutation does not stop the next one.** GraphQL goes on with it.
+- **A guard runs once for a request and a field**, however many rows or aliases ask for it. So it gets neither
+  the arguments nor the object. What depends on one record is decided in the method, as in a handler: see
+  [Permissions](permissions.md).
+- **What a guard sees** is the `ExecutionContext` of a route, so one that reads `context.c` and
+  `getMetadata()` works for both. `context.field` is `{ type: 'Mutation', name: 'removeBook' }`, and `undefined`
+  on a route.
+- **The caller stays the same for the whole operation.** The caller is looked up once for a request, from the cookie or
+  token that it came with. In `mutation { signOut checkout }`, where `signOut` has a guard, `checkout` still runs as the user who has
+  just signed out. In `mutation { signIn checkout }`, `checkout` is refused: the new cookie is on its way to the client and not
+  in this request. So sign-in and sign-out go alone in an operation, and the client sends the next one after the answer.
+- **`@Roles()` needs a guard of the field** that reads them. Those of the endpoint do not see the roles of a field.
+- **`fieldGuards` do not cover reading the schema.** With `introspection: true` and `public: true` anybody
+  reads it.
+- **The limits come first.** A query over one is a `422`, and no guard of a field has run.
+
+With `requireGuards` and `public: true`, each field of `Query`, `Mutation` and `Subscription` needs a guard or
+`@Public()`, or the app does not start. That holds as soon as one class has `@Resolver()`; without one, nothing
+could say `@Public()`, and `public: true` counts for all of them. `graphqlFields(app)` lists the fields with
+their guards, for a test:
+
+```ts
+import { graphqlFields } from 'hinojs/graphql'
+
+const open = graphqlFields(app).filter((field) => field.public)
+expect(open.map(({ type, name }) => `${type}.${name}`)).toEqual(['Mutation.login'])
+```
+
+These stop the boot, since they would do nothing or less than they say:
+
+- `@Public()` on a field of an endpoint that is not `public: true`, whose guards have run already;
+- `@Use()`, `@RateLimit()`, `@Idempotent()`, `@BodyLimit()` and `webhookSignature()`, which are about a whole
+  request. Give the middleware to the app, limit the endpoint, and bound a query with [`cost`](#what-a-query-costs);
+- `fieldGuards` with a field of `Query` or `Mutation` that has a resolver in the schema: move it to a class;
+- a guard on a method that answers no field.
+
 ## What is answered
 
 | The request | Status | `extensions.code` |
 |---|---|---|
-| A guard refuses it | `401`, `403`: a problem document, since GraphQL was not reached | |
+| A guard of the endpoint refuses it | `401`, `403`: a problem document, since GraphQL was not reached | |
 | It is not a `POST` | `405` | `BAD_REQUEST` |
 | The body is over `bodyLimit` | `413` | `TOO_LARGE` |
 | It is not `application/json` in UTF-8 | `415` | `BAD_REQUEST` |
@@ -132,12 +305,16 @@ that is not valid.
 | The query does not fit the schema | `422` | `BAD_REQUEST` |
 | The query is over another limit | `422` | `TOO_DEEP`, `TOO_MANY_FIELDS`, `INTROSPECTION`, `COST`, `ARGUMENT_TOO_LARGE` |
 | The operation is not in the query, or a variable has the wrong type | `422` | `BAD_REQUEST` |
-| It is a subscription | `400` | `BAD_REQUEST` |
+| It is a subscription, and `subscriptions` is off | `400` | `BAD_REQUEST` |
+| It is a subscription, and `Accept` does not name `text/event-stream` | `406` | `BAD_REQUEST` |
+| The caller has too many open subscriptions | `429` | `TOO_MANY_REQUESTS` |
+| The endpoint has too many, or the app closes | `503` | `UNAVAILABLE` |
 | **The query ran** | **`200`**, with `errors` beside `data` when fields failed, also when `data` is `null` | see [Errors](#errors) |
 
-Everything but a guard's refusal has the shape that a GraphQL client reads, `{ "errors": [...] }`. The type
+Everything but the refusal of the endpoint's guards has the shape that a GraphQL client reads, `{ "errors": [...] }`. The type
 of the answer is `application/graphql-response+json` when the request's `Accept` names it, else
-`application/json`. The statuses are the same for both.
+`application/json`. The statuses are the same for both. With `subscriptions`, a client that takes only
+`text/event-stream` gets [events](#what-the-client-sends-and-gets).
 
 These are the rules of the draft of [GraphQL over HTTP](https://http-spec.graphql.org/draft/), as it was on
 2026-12-27, but for one: when some fields failed, the draft recommends the status `294`. That number is not
@@ -170,11 +347,12 @@ other fields:
 | One of Hino's exceptions below `500` | its message and its own extensions, with `code` and `status` |
 | An error that [`mapError`](errors.md) of the app or a plugin turns into one | the same |
 | A `GraphQLError` that a resolver throws | the error as it is: it is a message for the client |
+| Nothing, but a variable is `null` where the argument needs a value | GraphQL's message, with `BAD_REQUEST` |
 | Anything else | `Internal error` with the code `INTERNAL`. The error is in the log |
 
 The codes are `BAD_REQUEST`, `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409),
-`UNPROCESSABLE` (422), `TOO_MANY_REQUESTS` (429) and `INTERNAL`, and those of the limits. The type
-`GraphqlCode` has them. `code` and `status` replace extensions of these names that an exception has.
+`UNPROCESSABLE` (422), `TOO_MANY_REQUESTS` (429), `UNAVAILABLE` (503, of a subscription) and `INTERNAL`, and
+those of the limits. The type `GraphqlCode` has them. `code` and `status` replace extensions of these names that an exception has.
 
 The line in the log is that of an error in a route, with the request's id, and with `field` (`Query.book`)
 and `operation`. When many rows of a list fail, ten lines are written, and one more says how many there were
@@ -188,6 +366,32 @@ and neither are its object, interface and union types: compare them by `name`, n
 **A scalar of your own** that throws for a value of the client is a `422`. The client is told which value and
 which type; the message of the scalar's error is only in the log, as a `warn`, unless it is a `GraphQLError` or
 one of Hino's exceptions below `500`.
+
+`buildSchema` knows only the name of a scalar, and takes any value for it. Give it its functions, all three:
+
+```ts
+import { buildSchema, GraphQLError, type GraphQLScalarType, type ValueNode, valueFromASTUntyped } from 'graphql'
+
+const schema = buildSchema(`
+  scalar Cents
+  type Query { cheaperThan(price: Cents!): [String!]! }
+`)
+
+function cents(value: unknown): number {
+  if (typeof value === 'number' && Number.isInteger(value)) return value
+  throw new GraphQLError('Cents is a whole number')
+}
+
+Object.assign(schema.getType('Cents') as GraphQLScalarType, {
+  serialize: cents, // what a resolver returned
+  parseValue: cents, // a value in the variables
+  parseLiteral: (node: ValueNode, variables?: Record<string, unknown>) =>
+    cents(valueFromASTUntyped(node, variables)), // a value in the text of the query
+})
+```
+
+With `parseValue` alone, `cheaperThan(price: "x")` in the text of a query is not checked, and the resolver gets `"x"`. A
+`new GraphQLScalarType({ name, parseValue })` makes `parseLiteral` from it; a scalar of `buildSchema` has been made already.
 
 **Make a field that can fail nullable.** When a field marked `!` fails, GraphQL has nothing to put in its
 place and gives up its parent, up to `data` itself. The status stays `200`, but the client loses the fields
@@ -213,7 +417,7 @@ mutation {
 For a [rate limit](rate-limiting.md) this is one request with two tries. So one operation may ask for 10 fields
 of `Query` or `Mutation`, counted with their aliases and through fragments. `maxRootFields` changes that, and
 `false` turns it off. A limit of 5 requests a minute is then 50 tries, not 5: for a sign-in, set
-`maxRootFields` lower, count the tries in the resolver, or leave the sign-in in a controller with
+`maxRootFields` lower, [count the tries in the resolver](rate-limiting.md#counting-in-a-service), or leave the sign-in in a controller with
 `@RateLimit()`.
 
 ### What the limits do not cover
@@ -287,8 +491,7 @@ graphql({ schema, resolvers: [Resolvers], introspection: config.env !== 'product
 ```
 
 No environment variable is read for it: a default that opens the schema where a variable is missing would fail
-the wrong way. A tool that makes types from the schema, such as GraphQL Code Generator or `gql.tada`, reads it
-from a file or from a server in development.
+the wrong way. A front end gets its types [from a file](#types-for-the-front-end).
 
 ### Rules of your own
 
@@ -311,6 +514,376 @@ graphql({ schema, resolvers: [Resolvers], validationRules: [noAliases] })
 A rule sees the query and not the variables, and it is not asked again for a text that passed and is in the
 `cache`. So it must not depend on the request.
 
+## Subscriptions
+
+A subscription is a field that answers many times. `subscriptions` turns them on:
+
+```ts
+import type { Context } from 'hono'
+import { createEvent, EventBus, events, redisTransport } from 'hinojs/events'
+import { feed, graphql, Mutation, Resolver, Subscription } from 'hinojs/graphql'
+
+const ReviewAdded = createEvent<Review>('review.added')
+
+@Resolver()
+class ReviewResolvers {
+  private reviews = inject(Reviews)
+  private bus = inject(EventBus)
+
+  @Mutation()
+  async addReview(args: { bookId: string; stars: number }) {
+    const review = await this.reviews.add(args)
+    await this.bus.broadcast(ReviewAdded, review) // every instance hears it
+    return review
+  }
+
+  @Subscription()
+  @Roles('reader')
+  async *reviewAdded(args: { bookId: string }, c: Context) {
+    for await (const review of feed<Review>(c, (push) => this.bus.on(ReviewAdded, push))) {
+      if (review.bookId === args.bookId) yield review
+    }
+  }
+}
+
+const app = await createApp({
+  plugins: [
+    events({ transport: redisTransport(redis, { channel: 'app:events' }) }),
+    graphql({
+      schema,
+      resolvers: [ReviewResolvers],
+      guards: [SignedIn],
+      fieldGuards: [RolesGuard],
+      subscriptions: {
+        caller: (c) => CurrentUser.find(c)?.id,
+        transport: redisTransport(redis, { channel: 'app:graphql' }),
+      },
+    }),
+  ],
+})
+```
+
+- **What the method yields is the value of the field.** Not `{ reviewAdded: review }`, as in Nest and in GraphQL's own
+  `subscribe`. The fields under it, `@ResolveField()` ones too, are answered for each event.
+- **It returns an async iterable**, as an async generator does. A filter is an `if` in the method.
+- **`feed()` turns a listener into one.** It listens from the call on, and stops when the stream ends. 100 events may wait
+  for a client that reads slowly. With more the stream is cut, and `{ buffer: 500 }` as the third argument allows more.
+- **`signalOf(c)`** is the signal of the stream, for a method that polls or waits for something else.
+- **The events of the other instances** come through [`EventBus.broadcast()`](events.md) with a `transport`. The
+  payload travels as JSON, so a `Date` arrives as text.
+- A field with `subscribe` in the schema works too, in GraphQL's own way: each event is the root value.
+
+### What the client sends and gets
+
+One `POST` is one subscription, and the answer is a stream of server-sent events, in the "distinct connections mode"
+of [`graphql-sse`](https://github.com/enisdenjo/graphql-sse). Its client reads it, and so does anything that posts with
+`fetch`:
+
+```text
+POST /graphql
+content-type: application/json
+accept: text/event-stream
+
+{"query":"subscription { reviewAdded(bookId: \"7\") { stars } }"}
+```
+
+```text
+:
+
+event: next
+data: {"data":{"reviewAdded":{"stars":5}}}
+
+event: complete
+data:
+```
+
+A line with only `:` is a comment. One comes at once, and one after every 15 seconds of silence (`heartbeat`), so that no proxy
+closes a quiet stream.
+
+| `Accept` | A query or a mutation | A subscription |
+|---|---|---|
+| `text/event-stream` alone, as the `graphql-sse` client sends it | one `next` and `complete` | a stream |
+| `text/event-stream` and JSON | JSON | a stream |
+| JSON alone, `*/*`, or no header | JSON | `406` |
+
+**A refusal is no stream.** A client that takes JSON too gets it as JSON, with the status of [the table above](#what-is-answered).
+One that takes streams alone gets what would be a `200`, `400` or `422` as one `next` event with status `200`, since it takes any other
+status for a fault of the network and tries again.
+
+**An error in one event** is in the `errors` of that event, and the next one comes. When the method itself throws, the
+client gets a last `next` with `errors`, then `complete`. The rules for messages and the log are [the same](#errors).
+
+Browsers open six connections to a server over HTTP/1.1, all tabs together, and each subscription holds one. Serve
+HTTP/2 where a page has several.
+
+### Who may listen, and for how long
+
+The guards of the endpoint and of the field run once, when the stream is opened. **No guard runs for an event**: it would
+read what was found at the start, and answer the same. When a right is taken away, cut what the user has open:
+
+```ts
+import { Subscriptions } from 'hinojs/graphql'
+
+@Injectable()
+class SignOut {
+  private subscriptions = inject(Subscriptions)
+
+  async run(user: { id: string }) {
+    await this.subscriptions.disconnect(user.id)
+  }
+}
+```
+
+A stream that was cut ends without `complete`, so the `graphql-sse` client connects again, and the guards answer for the user
+as it is now. The same happens after `maxAge` and when the app closes. A stream whose method has ended gets
+`complete`, and its client does not come back.
+
+End the session before you call `disconnect()`. A stream whose guards have passed and whose caller is still being looked up
+is not seen by it; `maxAge` bounds how long that one stays.
+
+| Option | Default | |
+|---|---|---|
+| `caller` | none | the id of whoever has the stream. It is asked after the guards of the field, and `disconnect()` needs it. Use `find()` and not `get()`: see [below](#a-subscription-without-a-guard) |
+| `maxPerCaller` | 10, or 100 for an address | the most streams of one caller at this endpoint, else `429`. Where `caller` says nothing, the address counts: behind a proxy set [`trustProxy`](rate-limiting.md#the-clients-address), and inside [another framework](web-frameworks.md#the-address-of-the-visitor) pass the address on. Clients without an address share one count, and no warning says so |
+| `max` | 1000 | the most streams of the endpoint, else `503` |
+| `maxAge` | an hour | how long a stream may live, in milliseconds, a little less for some. `false` for no limit |
+| `heartbeat` | 15000 | milliseconds of silence before a comment |
+| `transport` | none | carries `disconnect()` to the other instances. Not the events, and not on the channel of `events()` |
+
+The numbers are for one instance. The [limits on a query](#limits-on-a-query) apply before a stream is opened, and
+`cost` is that of one event. How often events come is up to the method. A rate limit counts the request that opens
+the stream.
+
+A method that does not hear the signal of its stream gives the place back at once, while its request, with what its
+request-scoped providers hold, goes on for up to [`streamGrace`](streaming.md#request-scoped-providers) milliseconds.
+For that time there may be more of them than `max` and `maxPerCaller` say.
+
+### A subscription without a guard
+
+On a `@Public()` field no guard has run, so nobody has set the caller, also when the user is signed in. `CurrentUser.get(c)`
+throws there, and the subscription ends with `Internal error`. With `find()` the stream opens and counts for the address, and
+`disconnect(user.id)` does not reach it. With [`hinojs/auth`](auth.md), ask who it is:
+
+```ts
+import { Auth, callerKey } from 'hinojs/auth'
+
+const Caller = callerKey<{ id: string }>()
+
+const app: App = await createApp({
+  plugins: [
+    graphql({
+      schema,
+      resolvers: [ReviewResolvers],
+      public: true,
+      fieldGuards: [SignedIn],
+      subscriptions: { caller: async (c) => (await app.get(Auth).find(c, Caller))?.id },
+    }),
+  ],
+})
+```
+
+### What it holds
+
+A stream is one request until it ends: a request-scoped provider that holds a connection holds it as long, and
+`onRequestEnd` runs at the end, after the `finally` of the method. A method that does not hear the signal of the stream is waited for
+up to [`streamGrace`](streaming.md#request-scoped-providers) milliseconds, 2000 by default; then the request ends without it. Its
+client and its place in `max` and `maxPerCaller` do not wait. A [loader](batching.md) forgets its rows between two events, so each event reads what is
+there now.
+
+A client that comes again has missed what happened meanwhile, and nothing is replayed. Where that matters, give the
+field an argument that says from where, listen first, and read the store after that:
+
+```ts
+@Resolver()
+class ReviewResolvers {
+  private reviews = inject(Reviews)
+  private bus = inject(EventBus)
+
+  @Subscription()
+  async *reviewAdded(args: { since: number }, c: Context) {
+    const added = feed<Review>(c, (push) => this.bus.on(ReviewAdded, push))
+    let last = args.since
+    for (const review of await this.reviews.after(last)) {
+      yield review
+      last = review.id
+    }
+    for await (const review of added) if (review.id > last) yield review
+  }
+}
+```
+
+Not there: WebSockets (`graphql-ws`), the "single connection mode" of `graphql-sse`, and `GET`, so the browser's `EventSource`
+does not work either. A `@skip` or `@include` on the field of a subscription is refused. On Cloudflare Workers
+`disconnect()` reaches only the instance that it is called in, and `transport` stops the boot.
+
+## Types for the front end
+
+A front end asks with an object, and TypeScript knows what comes back. There is no plugin, no watcher and nothing to
+install besides `hinojs`:
+
+```ts no-check
+import { createGraphqlClient } from 'hinojs/client'
+import { schema } from './graphql-schema.js'
+
+const gql = createGraphqlClient(schema, { baseUrl: 'https://api.example.com' })
+
+const { book } = await gql.query({
+  book: { $: { id: '7' }, title: true, author: { name: true } },
+})
+// book: { title: string; author: { name: string } } | null
+```
+
+A field that the schema does not have, or an argument that is missing or of another type, is a compile error. Every
+argument is sent as a variable, so nothing that a user typed is in the text of the query.
+
+What a function that asks returns has the type as well. A `load` of SvelteKit that returns `{ book }` gives it to the
+page, with nothing written by hand.
+
+### The file of the schema
+
+`createGraphqlTypes()` returns the text of `graphql-schema.ts`, and a script of the server writes it:
+
+```ts
+// scripts/write-graphql-types.ts
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { printSchema } from 'graphql'
+import { createGraphqlTypes } from 'hinojs/graphql'
+import { schema } from '../src/schema.js'
+
+const write = (file: string, text: string) => {
+  // Only when it differs: a watcher would start the server again for the same text, without end.
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text)
+}
+write('web/graphql-schema.ts', createGraphqlTypes(schema, { scalars: { DateTime: 'string' } }))
+write('web/schema.graphql', `${printSchema(schema)}\n`) // for other tools, see below
+```
+
+- **In one repository** run it when the schema changes, commit the file, and let a test compare the two, as
+  the [example](https://pavlovt.github.io/projects/hino/examples/graphql.md) does. The same schema gives the same text. Its lines are long, so name
+  the file in what your formatter leaves out.
+- **In two repositories** let the CI of the server commit the file to the other one, or publish it as a package. Or fetch
+  it with `curl` from a server in development, which has a controller for it:
+
+```ts
+@Controller('graphql-schema.ts')
+@Public()
+class SchemaFileController {
+  @Get()
+  file(_input: Input, c: Context) {
+    return c.text(createGraphqlTypes(schema, { scalars: { DateTime: 'string' } }))
+  }
+}
+
+const app = await createApp({ controllers: [...controllers, ...(development ? [SchemaFileController] : [])] })
+```
+
+**A scalar of your own** is `unknown` until `scalars` says what it is in JSON, as the text of a type. Nobody turns the
+value into another: a `DateTime` stays the string that was sent.
+
+**The file shows the schema.** The types are gone in the bundle, but the constant `schema` stays: the names of the types, of the
+fields that have arguments and of those that lead to an object, for the whole schema. So a [closed
+schema](#reading-the-schema) is not a secret from who has the page. No option leaves types out.
+
+A type cannot be named `Schema`, `GraphqlSchema` or like a word of TypeScript, such as `string`: the function stops
+and names it.
+
+### What a query looks like
+
+| In GraphQL | In the object |
+|---|---|
+| a field | `title: true` |
+| the fields of an object | `author: { name: true }` |
+| arguments | `$` beside the fields: `books: { $: { first: 3 }, title: true }`. For a plain value: `price: { $: { currency: 'EUR' } }` |
+| an alias, `latest: books` | `'latest:books': { title: true }` |
+| `... on Book` of a union or an interface | `$on: { Book: { title: true }, Author: { name: true } }`. With `__typename: true` a check of it narrows the type |
+| a fragment | a constant that is spread, see below |
+| `@include`, `@skip` | a value of `false`, `null` or `undefined` leaves the field out: `year: wide`. A `boolean` makes it optional in the answer |
+
+```ts no-check
+import type { ResultOf, Selection } from 'hinojs/client'
+import type { Book } from './graphql-schema.js'
+
+// `as const` keeps `true`, and `satisfies` checks the names.
+const card = { title: true, author: { name: true } } as const satisfies Selection<Book>
+type Card = ResultOf<Book, typeof card> // { title: string; author: { name: string } }
+
+const { latest, search } = await gql.query(
+  {
+    'latest:books': { $: { first: 3 }, ...card },
+    search: { $: { text: 'tolkien' }, __typename: true, $on: { Book: card, Author: { name: true } } },
+  },
+  { name: 'HomePage', signal },
+)
+```
+
+Two cases may not ask under one name for fields whose types differ, such as `String` and `String!`. GraphQL refuses that, and
+so does the compiler. Give one of them an alias: `'about:description': true`. A field with arguments that is asked for
+beside `$on` needs another name in a case too.
+
+Two mutations in one object run in the order of its keys. A subscription is one field.
+
+Some mistakes are not seen by the compiler, and the call throws before it sends anything: an alias that is not a name
+(`'a b:title'`), and an object whose fields are all left out by a `boolean` that is `false`. A selection of the type
+`Selection<Book>` itself, without `as const satisfies`, says nothing of what it asks for: every field of its answer is
+optional, and only the server sees a conflict in it.
+
+`name` is the name of the operation, in the log and the traces of the server. A call also takes `headers`, and
+`fetch`, such as the one that SvelteKit gives a `load`. `createGraphqlClient` takes the `baseUrl`, `headers` and `fetch` of
+[`createClient`](client.md#options), and `path` where the endpoint is not `/graphql`, with the app's prefix in it. The [limits](#limits-on-a-query) of the endpoint hold for these
+queries too, each alias counted.
+
+### When it fails
+
+| What happened | What the call does |
+|---|---|
+| A field failed or was refused | throws a `GraphqlError` with `errors`, the `data` of the others, and the `code` of the first error |
+| The same, with `{ partial: true }` | returns `{ data, errors }` |
+| The query did not run (`422`, `429`, ...) | throws a `GraphqlError`, with `partial` too |
+| A guard of the endpoint refused it (`401`, `403`) | throws a `ClientError` with the `problem`, [as a route does](client.md#errors) |
+| Something else answered | throws a `ClientError` |
+
+```ts no-check
+import { GraphqlError } from 'hinojs/client'
+
+try {
+  await gql.mutation({ addBook: { $: { input: { title: 'Dune' } }, id: true } })
+} catch (error) {
+  if (error instanceof GraphqlError && error.code === 'FORBIDDEN') showSignIn() // the editor knows the codes
+  else throw error
+}
+
+const { data, errors } = await gql.query({ me: true, books: { title: true } }, { partial: true })
+```
+
+### Subscriptions in the front end
+
+```ts no-check
+for await (const { reviewAdded } of gql.subscription({ reviewAdded: { $: { bookId: '7' }, stars: true } }, { signal })) {
+  show(reviewAdded.stars)
+}
+```
+
+Nothing is sent before the loop starts. It ends when the method on the server has ended, and `break` or the signal closes the
+stream. An event with an error throws, unless `partial` is set.
+
+When the server cuts the stream, the network fails or the endpoint answers `503`, the client asks again after a second, then
+two, up to thirty, and asks `headers` for a new token. `retry: false` turns that off. When the very first request gets no
+answer at all, that is thrown. **Events in between are
+missed**, so where that matters read the state again, or give the field an argument that [says from where](#what-it-holds).
+
+### Other clients and tools
+
+`gql.document('query', selection)` gives `{ query, variables }` and sends nothing, for a client with a cache of its own.
+TanStack Query needs no more than the call itself as its `queryFn`.
+
+What it costs to write a query as an object: one cannot be pasted from GraphiQL. If you would rather keep GraphQL's own text, both
+of these read `schema.graphql`, which the script above writes:
+
+- **GraphQL Code Generator** makes types from the text of each query, with a configuration of its own and a run after each change.
+- **gql.tada** reads the text inside the type checker, with a plugin in `tsconfig.json`. On 2026-12-27 its documentation
+  said that TypeScript 7 does not load such plugins: the editor then needs another language server, which did not run
+  on Windows, and `gql-tada check` runs beside `tsc`.
+
 ## A page to try queries in
 
 `ui` is the path of a [GraphiQL](https://github.com/graphql/graphiql) page, with the documentation of the schema
@@ -321,6 +894,8 @@ const development = config.env !== 'production'
 
 graphql({ schema, resolvers: [Resolvers], introspection: development, ui: development && 'graphiql' })
 ```
+
+With `subscriptions`, the page runs those too, and its stop button ends one. It does not connect again.
 
 The page is `GET /graphiql`, outside the app's `prefix`. It is a plain Hono route: no guard runs for it, since a
 browser that opens a page cannot send a token, and `app.plainRoutes()` lists it. It holds no data. What it asks
@@ -399,10 +974,11 @@ same message, two versions are installed, and `pnpm why graphql` shows them.
 - **One route for everything.** The access log and a rate limit see `POST /graphql`, whatever the operation
   was. With [`hinojs/otel`](opentelemetry.md) the span of the request has `graphql.operation.type` and
   `graphql.operation.name`.
-- **No subscriptions.** Use [`@Sse()`](streaming.md) or [`@Socket()`](websockets.md).
-- **No contract in Hino.** The schema is GraphQL's, so the OpenAPI document, the MCP tools and the typed client
-  do not have these operations. A client uses the schema itself.
-- **`@Idempotent()`, `@RateLimit()`, `@Use()` and `@Roles()`** are for controller routes.
+- **Subscriptions are server-sent events only.** For messages in both directions use [`@Socket()`](websockets.md).
+- **No contract in Hino.** The schema is GraphQL's, so the OpenAPI document, the MCP tools and `createClient`
+  do not have these operations. A front end has a [client of its own](#types-for-the-front-end) for them.
+- **`@Idempotent()`, `@RateLimit()`, `@BodyLimit()` and `@Use()`** are for controller routes. Guards, `@Roles()`
+  and `@Public()` work [on a field](#guards-on-a-field) too.
 
 When an application has a handful of operations for its own front end, controllers with the
 [typed client](client.md) give the same types with all of Hino around them. GraphQL earns its place where
@@ -444,8 +1020,10 @@ It was tried with 0.7.4 and `graphql` 16.15 on 2026-12-26. What it leaves to the
 
 ## Example
 
-The [graphql example](https://pavlovt.github.io/projects/hino/examples/graphql.md) has the endpoint behind a guard and the resolvers as a
-service, with a test for a hidden error, a refused form and a query that is too deep or costs too much. Started with
+The [graphql example](https://pavlovt.github.io/projects/hino/examples/graphql.md) has `@Resolver()` classes with guards and roles on their fields and
+an open `login`, and a subscription that ends when the user signs out, with a test for a refused field, a hidden
+error, a refused form and a query that is too deep or
+costs too much. Its folder [`web`](https://github.com/pavlovt/hino/blob/main/examples/graphql/web/books.ts) is a front end with typed queries. Started with
 `NODE_ENV=development`, it has the GraphiQL page.
 
 All the examples are described in [Examples](examples.md).

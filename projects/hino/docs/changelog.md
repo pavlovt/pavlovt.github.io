@@ -2,6 +2,100 @@
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
 
+## 0.56.1
+
+Changed:
+
+- A problem document of an error without headers of its own, such as a 404, a 500 or a failed validation,
+  is handed to the server with a plain object of headers, which costs `@hono/node-server` less. The same
+  headers arrive; on Node `Content-Length` is now the last of them.
+- `uploadParts()` reads the body from Node's own request, without the web streams around it, where nothing else has
+  touched the body and no limit has to count it. Limits, back pressure and a client that goes away work as before, and
+  everywhere else, as on other runtimes and over HTTP/2, the body comes through the web stream as it did.
+
+Fixed:
+
+- `app.close()` waits `streamGrace` once for `@Sse()` and GraphQL streams, and no longer up to twice as long: a `finally` gets
+  what is left of the grace period, and nothing once it is over.
+- What `return()` of a stream's source throws, for example from a `finally`, is logged with the logger of the request, and
+  no longer swallowed.
+- `@Sse()`: a stream whose later event the response schema refuses is closed at once, not after the handler's `finally`.
+- Injecting `Queues`, `EventBus`, `Cache`, `Locks`, `Scheduler`, `Storage`, `Outbox` or `Sockets` without its plugin names the
+  missing plugin, and no longer advises to decorate a class of Hino.
+- GraphQL: a [loader](batching.md#in-graphql) kept its rows between two fields of one mutation, so the second got what was there
+  before the first wrote. Loaders now forget their rows before each field of `Mutation`. A query is as before.
+- `mail()` without `queues()` stops the boot with the name of the missing plugin, and no longer with the advice to decorate a
+  class of Hino.
+- Guides: who the caller is in [several mutations at once](graphql.md#guards-on-a-field), `subscriptions.caller` on a
+  [`@Public()` field](graphql.md#a-subscription-without-a-guard), the functions of a [scalar](graphql.md#errors),
+  `__typename` for a union or an interface, the [visitor's address](web-frameworks.md#the-address-of-the-visitor) inside
+  SvelteKit, Next.js and Nuxt, and [counting tries](rate-limiting.md#counting-in-a-service), since better-auth does not
+  count calls of `auth.api`.
+
+## 0.56.0
+
+Added:
+
+- Types for a front end that asks GraphQL: `createGraphqlTypes()` of `hinojs/graphql` makes one file from the schema, and
+  `createGraphqlClient()` of `hinojs/client` takes a query as an object and gives a typed answer, for queries, mutations and
+  subscriptions, without a plugin: see [Types for the front end](graphql.md#types-for-the-front-end).
+
+Fixed:
+
+- `onRequestEnd` of a request-scoped provider runs after the `finally` of a GraphQL subscription or an `@Sse()` handler, however the
+  stream ended. When a stream was cut, for example because the client left, it could run before, and what the
+  `finally` still used was already given back. A handler that does not end is waited for up to `streamGrace` milliseconds; then the
+  request ends without it. A listener that `feed()` removes asynchronously is waited for in the same way.
+- An application with `declaration: true` builds again when it exports what `defineDatabase()` returns, a repository of it,
+  or a `Get()` or `Socket()` decorator: TypeScript refused to write their types (TS2883), for some of the types had no name
+  that the package exports. `hinojs/drizzle` and `hinojs/drizzle/sqlite` now export `ColumnOf`, `Key`, `NumberColumnOf`,
+  `IdOf`, `Row`, `NewRow` and `TableOf`, and `hinojs` exports `HandlerInput` and `HandlerResult`. The repositories broke in
+  0.54.0.
+
+## 0.55.0
+
+Added:
+
+- `@Resolver()`, `@Query()`, `@Mutation()`, `@Subscription()` and `@ResolveField()` of `hinojs/graphql`:
+  [resolver classes](graphql.md#resolver-classes), also for the fields of other types. `@UseGuards()`, `@Roles()`,
+  `@Permission()` and `@Public()` work on them, and `graphql({ fieldGuards })` guards every field of `Query` and `Mutation`:
+  see [Guards on a field](graphql.md#guards-on-a-field). `graphqlFields(app)` lists the fields with their guards, and
+  a guard reads the field from `context.field`.
+- `graphql({ subscriptions })`: [subscriptions](graphql.md#subscriptions) as server-sent events, in the way of `graphql-sse`,
+  off by default. A `@Subscription()` method returns an async iterable, and `feed()` makes one of a listener. The guards run
+  once, at the start; `Subscriptions.disconnect(caller)` cuts what a user has open, `maxAge` every stream after an hour. There
+  are limits for the endpoint and for a caller. The GraphiQL page runs them too.
+
+Changed:
+
+- A class in `resolvers` that is a `@Controller()`, or that inherits a decorator such as `@UseGuards()` without
+  being a `@Resolver()`, stops the boot. The decorator did nothing there.
+
+Fixed:
+
+- GraphQL: `null` in a variable for an argument that cannot be `null` is answered as the client's error
+  (`BAD_REQUEST`) and not logged. It was `INTERNAL`, with an error line in the log.
+
+## 0.54.0
+
+Added:
+
+- `hinojs/drizzle/sqlite`: the repository layer of `hinojs/drizzle` on SQLite, with the same `Database`, `Repository` and
+  `transaction()`. It takes `nodeSqlite()` of the new `hinojs/drizzle/node-sqlite` (Node 22.16, 24 or Bun), or
+  `drizzle-orm/libsql` for a file, in memory and over HTTP, also on Cloudflare Workers. In a file or in memory a transaction has
+  the database to itself, and other queries wait for `wait` milliseconds, 10000 by default: then it is a
+  `DatabaseBusyError`, a `503`. D1 and Drizzle's synchronous drivers are refused when they connect.
+- `databaseErrors()` of `hinojs/drizzle/sqlite` answers SQLite's constraints as that of PostgreSQL does: a unique and a
+  foreign-key violation are a `409`, and a check is one when it is named. A constraint gets its own error by Drizzle's
+  name, such as `users_email_unique`. A foreign key cannot be named, for SQLite does not say which one failed.
+- `hinojs/outbox` works on SQLite, with a database of `hinojs/drizzle/sqlite` and the table of the new
+  `sqliteOutboxTable()`: the same guarantees as on PostgreSQL, also with several processes on one file. The app does not start
+  when the id of the table in the database is not `autoincrement`, for a message could then be deleted that was never sent.
+- `memoryDatabase()` of `hinojs/drizzle/node-sqlite` puts SQLite in memory in the place of the application's database and
+  applies the migrations, for tests.
+- SQLite in the guides of [repositories](repositories.md#sqlite) and the [outbox](outbox.md#on-sqlite), with
+  why D1 is left out, and an example on `node:sqlite` in `examples/sqlite`.
+
 ## 0.53.2
 
 Fixed:

@@ -452,6 +452,7 @@ singleton that injects one.</li>
 <li>After the end of the request <code>get()</code> rejects. Await what it returns before the handler returns. On an
 <a href="../streaming/"><code>@Sse()</code> stream</a> the request ends with the stream, which can be long: <code>clear()</code> before each round
 reads new rows.</li>
+<li>In a mutation of <a href="#in-graphql">GraphQL</a> the rows are kept for one field of <code>Mutation</code>, not for the request.</li>
 <li>A <a href="../jobs/">job</a>, a queue consumer and a <a href="../tasks/">command</a> have no request, and so no loader. They have
 the whole list in most cases: read it with one query.</li>
 </ul>
@@ -487,6 +488,10 @@ without a loop that anyone wrote. A resolver gets the Hono context, and resolves
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    }))</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>The fields of <code>Mutation</code> run one after the other, and every loader forgets its rows before each: in
+<code>mutation { a: raisePrice { price } b: raisePrice { price } }</code>, <code>b</code> reads the price that it wrote and not the one that <code>a</code> read. Inside
+of one field the keys are collected as always. A method that asks a loader, writes, and asks again still calls <code>clear(key)</code>
+after the write. The fields of a query share the rows.</p>
 <p>The endpoint itself is in <a href="../graphql/">GraphQL</a>.</p>
 <h2 id="example">Example</h2>
 <p>The <a href="../../examples/batching.md">batching example</a> has the same list with and without a loader, and a

@@ -233,7 +233,7 @@ live together; for one feature, take its example below.
 | [errors](https://pavlovt.github.io/projects/hino/examples/errors.md) | Exceptions as RFC 9457 problem documents, and `mapError`, which turns the errors of your own services into HTTP errors in one place. A table of every built-in exception, and `renderProblem`. An account is its owner's: sign in as `token-of-ada`. | [Errors](https://pavlovt.github.io/projects/hino/docs/errors.md) |
 | [own-server](https://pavlovt.github.io/projects/hino/examples/own-server.md) | Plain Hono routers mounted behind the guards, a prefix, `@Options()` and `@All()`, and your own Node server with Hino's graceful shutdown. `API_KEY` opens the guarded routes. | [Guards and access rules](https://pavlovt.github.io/projects/hino/docs/guards.md), [Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) |
 | [middleware](https://pavlovt.github.io/projects/hino/examples/middleware.md) | Hono's middleware for CORS, security headers, request ids and ETags, and a middleware class of your own that uses a service. Secrets kept out of the log. | [Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md) |
-| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | An endpoint behind a guard, with resolvers that are a service, errors that are logged and hidden, limits on the depth and the cost of a query, JSON only, and GraphiQL in development. Needs one more package, `graphql`. | [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
+| [graphql](https://pavlovt.github.io/projects/hino/examples/graphql.md) | Resolver classes with guards and roles on their fields and an open `login`, errors that are logged and hidden, limits on the depth and the cost of a query, JSON only, a subscription that ends when the user signs out, a front end with typed queries, and GraphiQL in development. Needs one more package, `graphql`. | [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
 | [rate-limiting](https://pavlovt.github.io/projects/hino/examples/rate-limiting.md) | A default limit for the app, a stricter one for signing in, none for a status route, and callers counted by user. Counts in Redis with `REDIS_URL`. The client's address behind a proxy. | [Rate limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
 | [idempotency](https://pavlovt.github.io/projects/hino/examples/idempotency.md) | A payment that a client may send again and that is made once, an error that frees its key, and keys that belong to their caller. Keeps the answers in Redis with `REDIS_URL`. | [Idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md) |
 | [webhooks](https://pavlovt.github.io/projects/hino/examples/webhooks.md) | Signed webhooks of a Standard Webhooks sender and of GitHub, behind a global login. Each delivery is worked on once: through a queue under its id, or with `once`. The raw body kept beside a validated one. | [Webhooks received](https://pavlovt.github.io/projects/hino/docs/webhooks.md) |
@@ -272,10 +272,11 @@ live together; for one feature, take its example below.
 | [repository](https://pavlovt.github.io/projects/hino/examples/repository.md) | The same app as drizzle on `hinojs/drizzle`, with sign-in: services that extend `Repository`, a transaction across services, an event after commit, pages by cursor and by number, and each note only for its owner, with a version against lost edits. | PostgreSQL with the migrations applied, `DATABASE_URL` and `JWT_SECRET` (32 characters or more). | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md) |
 | [outbox](https://pavlovt.github.io/projects/hino/examples/outbox.md) | An order whose receipt job and event are stored in its transaction and sent after the commit, and a consumer that does a message once though it comes twice. | PostgreSQL with the migrations applied, and `DATABASE_URL`. Set `REDIS_URL` for a queue that outlives the process. | [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
 | [orders](https://pavlovt.github.io/projects/hino/examples/orders.md) | Products, customers and orders with lines: a list with filters and a cursor, an order with its relations in one query, an order placed in a transaction with its job in the outbox, a cached read and a rate limit for each customer. | `JWT_SECRET` (32 characters or more). The database is in memory; with `DATABASE_URL` it is PostgreSQL with the migrations applied. Set `REDIS_URL` for several processes. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md), [Cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
+| [sqlite](https://pavlovt.github.io/projects/hino/examples/sqlite.md) | Workshops and bookings on SQLite: a transaction that gives the last seat once, a version against lost edits, pages by cursor, a job in the outbox, and what a transaction that waits does to the rest. | Node 22.16, 24 or Bun. The database is in memory; with `DATABASE_FILE` it is that file, with the migrations applied. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite), [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
 
-Each of the four has its tables in `schema.ts`, the connection in `database.ts`, a
+Each of the five has its tables in `schema.ts`, the connection in `database.ts`, a
 `drizzle.config.ts` and a `migrations` folder. Their tests run on PGlite, PostgreSQL in
-memory, so they need no database server.
+memory, or on SQLite in memory, so they need no database server.
 
 ## Work outside a request
 
@@ -321,7 +322,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.53.2 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.56.1 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -465,7 +466,7 @@ app.get('/users/:id', async (req, res) => {
 | Uploads | yes | yes | `@fastify/multipart` | `multer` | yes |
 | Server-sent events | yes | yes | `@fastify/sse` | by hand | yes |
 | WebSockets | yes, `ws` | `@nestjs/websockets`, Socket.IO or `ws` | `@fastify/websocket` | library | yes; on Node with `ws` |
-| GraphQL | [yes](https://pavlovt.github.io/projects/hino/docs/graphql.md), without subscriptions | `@nestjs/graphql` | library (`mercurius`) | library | `@hono/graphql-server` |
+| GraphQL | [yes](https://pavlovt.github.io/projects/hino/docs/graphql.md), subscriptions over SSE, [typed queries](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end) for a front end | `@nestjs/graphql` | library (`mercurius`) | library | `@hono/graphql-server` |
 
 ### Access
 
@@ -485,10 +486,10 @@ app.get('/users/:id', async (req, res) => {
 | Schedules | yes | `@nestjs/schedule` | `@fastify/schedule` | library | library |
 | Events in the process | yes | `@nestjs/event-emitter` | library | library | `@hono/event-emitter` |
 | Cache for services | yes | `@nestjs/cache-manager` | `@fastify/caching` | library | library |
-| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL only (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
+| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
 | Retries, timeouts, circuit breakers | [yes](https://pavlovt.github.io/projects/hino/docs/resilience.md) | `@nestjs/resilience` | `@fastify/circuit-breaker` | library | library |
 | Mail, file storage, translations | yes | `@nestjs/mail`, `@nestjs/storage`, `@nestjs/i18n` | library | library | library |
-| Database | Drizzle, a [repository layer](https://pavlovt.github.io/projects/hino/docs/repositories.md) for PostgreSQL (experimental) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
+| Database | Drizzle, a [repository layer](https://pavlovt.github.io/projects/hino/docs/repositories.md) for PostgreSQL and SQLite (experimental) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
 | Kafka, RabbitMQ, NATS, gRPC | library | `@nestjs/microservices` | `@fastify/kafka` | library | library |
 | Durable workflows | library | `@nestjs/workflows` | library | library | library |
 | Tools for AI agents (MCP) | yes | `@nestjs/mcp` | library | library | `@hono/mcp` |
@@ -516,7 +517,7 @@ slow with an unexpected error and with a large upload that is held in memory. Th
 ### NestJS instead of Hino
 
 - The project is large, will live for years, or has several teams.
-- You need GraphQL from decorated classes or with subscriptions, microservice transports, durable workflows or Socket.IO.
+- You need a GraphQL schema made from classes, GraphQL subscriptions over WebSockets, microservice transports, durable workflows or Socket.IO.
 - You want to hire people who know the framework, or to buy support.
 
 Hino instead of NestJS: you like Nest's way of working, and want it without modules, on standard decorators,
@@ -552,8 +553,8 @@ without assembling them.
 
 ## What Hino does not have
 
-GraphQL subscriptions and GraphQL schemas made from classes ([GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) is there without them), microservice
-transports, Socket.IO, durable workflows, a repository layer for MySQL or SQLite,
+GraphQL schemas made from classes and GraphQL subscriptions over WebSockets ([GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) has them over SSE), microservice
+transports, Socket.IO, durable workflows, a repository layer for MySQL or for D1,
 code generators, a stable 1.0, and a community.
 
 ---
@@ -617,6 +618,7 @@ Where to go for common tasks:
 | Job and data stored together | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) | `examples/outbox` |
 | Upload and download files | [uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) | `examples/uploads` |
 | Live updates to a browser | [streaming](https://pavlovt.github.io/projects/hino/docs/streaming.md) | `examples/streaming` |
+| GraphQL, guards on a field | [graphql](https://pavlovt.github.io/projects/hino/docs/graphql.md) | `examples/graphql` |
 | Rate limit | [rate-limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) | `examples/rate-limiting` |
 | Run on Cloudflare Workers | [cloudflare](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) | `examples/cloudflare` |
 | Payment made once | [idempotency](https://pavlovt.github.io/projects/hino/docs/idempotency.md) | `examples/idempotency` |
@@ -1094,6 +1096,46 @@ class ChatController {
 
 See [WebSockets](https://pavlovt.github.io/projects/hino/docs/websockets.md) and `examples/websockets`.
 
+## GraphQL: `@Args()`, `@Context()`, `@Parent()`
+
+```ts no-check
+// Nest
+@Resolver(() => Book)
+class BookResolver {
+  @Query(() => [Book])
+  books(@Args('first') first: number, @Context() context: any) {}
+
+  @ResolveField(() => Author)
+  author(@Parent() book: Book) {}
+}
+```
+
+What happens: it does not compile. `@Resolver()`, `@Query()` and `@ResolveField()` of `hinojs/graphql` take a
+name and not a function, and there are no decorators on parameters. The classes do not make the schema either:
+it is text for `buildSchema`, or a `GraphQLSchema`.
+
+```ts
+import { Query, ResolveField, Resolver } from 'hinojs/graphql'
+
+@Resolver('Book')
+class BookResolvers {
+  private library = inject(Library)
+
+  @Query() // (args, c, info)
+  books(args: { first: number }, c: Context) {
+    return this.library.page(args.first)
+  }
+
+  @ResolveField() // (parent, args, c, info): the object first, also when the arguments are not needed
+  author(book: Book, _args: unknown, c: Context) {
+    return this.library.authorOf(book, c)
+  }
+}
+```
+
+The class goes into `resolvers` of `graphql()`. A guard on a field runs once for a request, not for each row, and
+does not get the arguments. See [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field) and `examples/graphql`.
+
 ## Other Nest packages
 
 | Nest | Hino |
@@ -1436,6 +1478,8 @@ factories, replacements, and classes that must exist even though nothing injects
 | `overrideGuard(AuthGuard).useValue(...)` in a test | `signedInAs(user)` in `overrides` |
 | `@thallesp/nestjs-better-auth`: `AuthModule.forRoot({ auth })`, its `AuthGuard` | `betterAuthPlugin({ auth })` from `hinojs/better-auth`, and `SignedIn` |
 | its `@AllowAnonymous()`, `@OptionalAuth()`, `@Session()` | `@Public()`; `@Public()` with `inject(Auth).find(c, Session)`; `Session.get(c)`: see [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
+| `@nestjs/graphql`: `@Resolver(() => Book)`, `@Query()`, `@Mutation()`, `@ResolveField()` | the same names from `hinojs/graphql`, with the type as a text: `@Resolver('Book')`. The classes do not make the schema. In place of `@Args()`, `@Context()` and `@Parent()` a method gets `(args, c, info)`, and with `@ResolveField()` `(parent, args, c, info)`: see [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes). What a `@Subscription()` method yields is the value of the field, not `{ field: value }`: see [Subscriptions](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions) |
+| `@UseGuards()` on a resolver, `GqlExecutionContext` | `@UseGuards()` too, with the same `ExecutionContext` as for a route, and `context.field`. It runs once for a request and a field, and gets no arguments |
 | `forwardRef(() => OrderService)` | `inject.lazy(OrderService)`, which returns a getter |
 | `cookie-parser`, `request.cookies` | a `cookies` schema on the route, or `input.cookies` |
 | `@Res()`, `res.status(202).json(value)` | `return reply(202, value)`; with `responses` on the route each status has its schema |
@@ -4367,6 +4411,21 @@ room.send('say', { text: 'Hello' })
 What it sends and what `on` gets have the types of the route's schemas. When it connects again, and
 which tokens can be sent, is in [WebSockets](https://pavlovt.github.io/projects/hino/docs/websockets/#the-client).
 
+## GraphQL
+
+A [GraphQL endpoint](https://pavlovt.github.io/projects/hino/docs/graphql.md) has a client of its own, `createGraphqlClient`, whose queries are objects. The type of the
+answer comes from a file that the server makes from the schema:
+
+```ts no-check
+import { createGraphqlClient } from 'hinojs/client'
+import { schema } from './graphql-schema.js'
+
+const gql = createGraphqlClient(schema, { baseUrl: 'https://api.example.com' })
+const { book } = await gql.query({ book: { $: { id: '7' }, title: true } })
+```
+
+See [Types for the front end](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end).
+
 ## Errors
 
 A call throws a plain `Error`, before any request is made, when a path parameter is missing,
@@ -4494,9 +4553,10 @@ since it is no controller route.
 | Option | Default | |
 |---|---|---|
 | `schema` | | a `GraphQLSchema` |
-| `resolvers` | none | the classes that answer the fields of `Query` and `Mutation` |
+| `resolvers` | none | the classes that answer the fields |
 | `path` | `graphql` | where the endpoint is. An app can have several, each with a path of its own |
 | `guards`, `public` | the app's guards | who may use it |
+| `fieldGuards` | none | guards for each field of `Query`, `Mutation` and `Subscription`: see [Guards on a field](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field) |
 | `bodyLimit` | 102400 | the largest body in bytes. The app's `bodyLimit` does not cover a mounted router |
 | `maxDepth` | 8 | how deep the fields of a query may be nested |
 | `maxRootFields` | 10 | how many fields of `Query` or `Mutation` one operation may ask for: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#many-operations-in-one-request) |
@@ -4504,6 +4564,7 @@ since it is no controller route.
 | `introspection` | `false` | whether a caller may read the schema |
 | `validationRules` | none | rules of your own, which refuse a query before it runs |
 | `cost` | none | what an operation may cost: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs) |
+| `subscriptions` | `false` | whether subscriptions run, and their limits: see [Subscriptions](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions) |
 | `ui`, `uiAssets`, `uiInProduction` | no page | a [page to try queries in](https://pavlovt.github.io/projects/hino/docs/graphql/#a-page-to-try-queries-in) |
 | `cache` | 200 | how many parsed and validated queries are kept by their text. One longer than 8 KiB is not kept |
 
@@ -4537,11 +4598,12 @@ class Resolvers {
 
 - **Who the caller is:** a guard sets it with a key from `createContextKey`, as for a controller, and the
   resolver reads it from the context. See [Guards](https://pavlovt.github.io/projects/hino/docs/guards.md).
-- **Who may do what:** guards decide for the endpoint as a whole. `@Roles()` and `@Public()` belong to
-  controller routes and do not reach a field, so a field that not everybody may ask for checks in its
-  resolver, as `removeBook` does.
+- **Who may do what:** in a class like this one, guards decide for the endpoint as a whole, and a field that
+  not everybody may ask for checks in its method, as `removeBook` does. A decorator such as `@Roles()` in it
+  stops the boot. For guards on one field, use a [`@Resolver()` class](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes).
 - **Arguments** are checked by GraphQL against the schema. Hino's schemas are not involved.
-- **Fields of other types**, such as `Book.author`, are read from the object that the resolver returned.
+- **Fields of other types**, such as `Book.author`, are read from the object that the resolver returned, unless
+  a [`@ResolveField()`](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes) method answers them.
   Where one is a function, GraphQL calls it as `(args, c, info)`, and only for a query that asks for it.
   A function that reads one row for each object of a list reads them one by one: a
   [loader](https://pavlovt.github.io/projects/hino/docs/batching.md) makes that one call.
@@ -4553,11 +4615,181 @@ or `Subscription` that nothing answers, a field that two classes answer, a metho
 both `Query` and `Mutation`, a method for a field that has a resolver in the schema already, and a schema
 that is not valid.
 
+## Resolver classes
+
+A class with `@Resolver()` says with a decorator which method answers which field. It can also answer the
+fields of other types, and have guards of its own. The schema stays GraphQL's: the class only answers it.
+
+```ts
+import type { Context } from 'hono'
+import { Mutation, Query, ResolveField, Resolver } from 'hinojs/graphql'
+
+@Resolver('Book')
+class BookResolvers {
+  private library = inject(Library)
+
+  @Query()
+  books(args: { first: number }) {
+    return this.library.page(args.first)
+  }
+
+  @Query('me') // the field, where the method has another name
+  whoAmI(_args: unknown, c: Context) {
+    return CurrentUser.get(c).name
+  }
+
+  @Mutation()
+  removeBook(args: { id: string }) {
+    return this.library.remove(args.id)
+  }
+
+  @ResolveField() // Book.author
+  author(book: Book, _args: unknown, c: Context) {
+    return this.library.authorOf(book, c)
+  }
+}
+```
+
+| | The method answers | It gets |
+|---|---|---|
+| `@Query()`, `@Mutation()` | a field of that type, in any `@Resolver()` class | `(args, c, info)` |
+| `@ResolveField()` | a field of the type in `@Resolver('Book')` | `(parent, args, c, info)` |
+| `@Subscription()` | a field of `Subscription`, with an async iterable: see [Subscriptions](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions) | `(args, c, info)` |
+
+- **Only decorated methods answer.** A helper that happens to have the name of a field does not.
+- `@Resolver()` makes the class injectable, and it is a singleton. Both kinds of class may be in `resolvers`.
+- **`@ResolveField()` runs for each object** of a list. When it reads a row, let it ask a [loader](https://pavlovt.github.io/projects/hino/docs/batching.md). In a
+  mutation, loaders forget their rows before each field of `Mutation`, so that the second reads what the first wrote.
+- **The object comes first in `@ResolveField()`**, also when the method does not need it. One written as `(args, c)`
+  compiles, and gets the object as `args` and the arguments as `c`.
+- **For an interface or a union**, write the method in a base class, and a `@Resolver('Type')` class for each
+  type: GraphQL asks the type of the object. The method that returns the value says which type that is, in
+  `__typename`: `{ __typename: 'Dog', name: 'Rex' }`, also for each object of a list. Without it, and without `resolveType` or
+  `isTypeOf` in the schema, the client gets `Internal error`, and the log has `must resolve to an Object type at runtime`.
+- **Not like Nest:** the type is a text and not a function, the classes do not make the schema, and there is no
+  `@Args()`, `@Context()` or `@Parent()`, since standard decorators have none for parameters.
+
+A type or a field that the schema does not have stops the boot, and so does `@ResolveField()` in a class
+without a type.
+
+## Guards on a field
+
+`@UseGuards()`, `@Roles()`, `@Permission()`, `@Public()` and metadata of your own go on a `@Resolver()` class or
+on one of its methods, as on a controller. `fieldGuards` are for every field of `Query` and `Mutation`:
+
+```ts
+import { graphql, Mutation, Query, ResolveField, Resolver } from 'hinojs/graphql'
+
+@Resolver('Book')
+class BookResolvers {
+  private library = inject(Library)
+
+  @Query()
+  books(args: { first: number }) {
+    return this.library.page(args.first)
+  }
+
+  @Mutation()
+  @Roles('librarian')
+  removeBook(args: { id: string }) {
+    return this.library.remove(args.id)
+  }
+
+  @ResolveField()
+  @UseGuards(RolesGuard) // `fieldGuards` are not for this one
+  @Roles('librarian')
+  borrower(book: Book) {
+    return book.borrower
+  }
+}
+
+@Resolver()
+@Public()
+class OpenResolvers {
+  private sessions = inject(SessionService)
+
+  @Mutation()
+  login(args: { name: string; password: string }) {
+    return this.sessions.open(args)
+  }
+}
+
+const app = await createApp({
+  requireGuards: true,
+  plugins: [
+    graphql({
+      schema,
+      resolvers: [BookResolvers, OpenResolvers],
+      public: true, // no guard in front of the endpoint, since `login` is behind it
+      fieldGuards: [SignedIn, RolesGuard],
+    }),
+  ],
+})
+```
+
+When every caller has to be signed in, leave `public` and `fieldGuards` out: the guards of the app or of the
+option `guards` answer `401` before a query is read, and `@UseGuards(RolesGuard)` with `@Roles()` on a field
+comes on top.
+
+| Field | Its guards, in order | `@Public()` on the method takes off |
+|---|---|---|
+| of `Query`, `Mutation`, `Subscription` | `fieldGuards`, the class's, the method's | `fieldGuards` and the class's |
+| of another type | the class's, the method's | the class's |
+
+**A refusal is the error of that field.** The field is `null`, the others are answered, and the status is `200`:
+
+```json
+{
+  "data": { "version": "1.4.0", "books": null },
+  "errors": [
+    { "message": "Sign in first", "path": ["books"], "extensions": { "code": "UNAUTHENTICATED", "status": 401 } }
+  ]
+}
+```
+
+- **A field that may be refused is nullable.** With a `!`, its refusal takes the object around it along, up to
+  the whole of `data`.
+- **A refused field of a mutation does not stop the next one.** GraphQL goes on with it.
+- **A guard runs once for a request and a field**, however many rows or aliases ask for it. So it gets neither
+  the arguments nor the object. What depends on one record is decided in the method, as in a handler: see
+  [Permissions](https://pavlovt.github.io/projects/hino/docs/permissions.md).
+- **What a guard sees** is the `ExecutionContext` of a route, so one that reads `context.c` and
+  `getMetadata()` works for both. `context.field` is `{ type: 'Mutation', name: 'removeBook' }`, and `undefined`
+  on a route.
+- **The caller stays the same for the whole operation.** The caller is looked up once for a request, from the cookie or
+  token that it came with. In `mutation { signOut checkout }`, where `signOut` has a guard, `checkout` still runs as the user who has
+  just signed out. In `mutation { signIn checkout }`, `checkout` is refused: the new cookie is on its way to the client and not
+  in this request. So sign-in and sign-out go alone in an operation, and the client sends the next one after the answer.
+- **`@Roles()` needs a guard of the field** that reads them. Those of the endpoint do not see the roles of a field.
+- **`fieldGuards` do not cover reading the schema.** With `introspection: true` and `public: true` anybody
+  reads it.
+- **The limits come first.** A query over one is a `422`, and no guard of a field has run.
+
+With `requireGuards` and `public: true`, each field of `Query`, `Mutation` and `Subscription` needs a guard or
+`@Public()`, or the app does not start. That holds as soon as one class has `@Resolver()`; without one, nothing
+could say `@Public()`, and `public: true` counts for all of them. `graphqlFields(app)` lists the fields with
+their guards, for a test:
+
+```ts
+import { graphqlFields } from 'hinojs/graphql'
+
+const open = graphqlFields(app).filter((field) => field.public)
+expect(open.map(({ type, name }) => `${type}.${name}`)).toEqual(['Mutation.login'])
+```
+
+These stop the boot, since they would do nothing or less than they say:
+
+- `@Public()` on a field of an endpoint that is not `public: true`, whose guards have run already;
+- `@Use()`, `@RateLimit()`, `@Idempotent()`, `@BodyLimit()` and `webhookSignature()`, which are about a whole
+  request. Give the middleware to the app, limit the endpoint, and bound a query with [`cost`](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs);
+- `fieldGuards` with a field of `Query` or `Mutation` that has a resolver in the schema: move it to a class;
+- a guard on a method that answers no field.
+
 ## What is answered
 
 | The request | Status | `extensions.code` |
 |---|---|---|
-| A guard refuses it | `401`, `403`: a problem document, since GraphQL was not reached | |
+| A guard of the endpoint refuses it | `401`, `403`: a problem document, since GraphQL was not reached | |
 | It is not a `POST` | `405` | `BAD_REQUEST` |
 | The body is over `bodyLimit` | `413` | `TOO_LARGE` |
 | It is not `application/json` in UTF-8 | `415` | `BAD_REQUEST` |
@@ -4569,12 +4801,16 @@ that is not valid.
 | The query does not fit the schema | `422` | `BAD_REQUEST` |
 | The query is over another limit | `422` | `TOO_DEEP`, `TOO_MANY_FIELDS`, `INTROSPECTION`, `COST`, `ARGUMENT_TOO_LARGE` |
 | The operation is not in the query, or a variable has the wrong type | `422` | `BAD_REQUEST` |
-| It is a subscription | `400` | `BAD_REQUEST` |
+| It is a subscription, and `subscriptions` is off | `400` | `BAD_REQUEST` |
+| It is a subscription, and `Accept` does not name `text/event-stream` | `406` | `BAD_REQUEST` |
+| The caller has too many open subscriptions | `429` | `TOO_MANY_REQUESTS` |
+| The endpoint has too many, or the app closes | `503` | `UNAVAILABLE` |
 | **The query ran** | **`200`**, with `errors` beside `data` when fields failed, also when `data` is `null` | see [Errors](https://pavlovt.github.io/projects/hino/docs/graphql/#errors) |
 
-Everything but a guard's refusal has the shape that a GraphQL client reads, `{ "errors": [...] }`. The type
+Everything but the refusal of the endpoint's guards has the shape that a GraphQL client reads, `{ "errors": [...] }`. The type
 of the answer is `application/graphql-response+json` when the request's `Accept` names it, else
-`application/json`. The statuses are the same for both.
+`application/json`. The statuses are the same for both. With `subscriptions`, a client that takes only
+`text/event-stream` gets [events](https://pavlovt.github.io/projects/hino/docs/graphql/#what-the-client-sends-and-gets).
 
 These are the rules of the draft of [GraphQL over HTTP](https://http-spec.graphql.org/draft/), as it was on
 2026-12-27, but for one: when some fields failed, the draft recommends the status `294`. That number is not
@@ -4607,11 +4843,12 @@ other fields:
 | One of Hino's exceptions below `500` | its message and its own extensions, with `code` and `status` |
 | An error that [`mapError`](https://pavlovt.github.io/projects/hino/docs/errors.md) of the app or a plugin turns into one | the same |
 | A `GraphQLError` that a resolver throws | the error as it is: it is a message for the client |
+| Nothing, but a variable is `null` where the argument needs a value | GraphQL's message, with `BAD_REQUEST` |
 | Anything else | `Internal error` with the code `INTERNAL`. The error is in the log |
 
 The codes are `BAD_REQUEST`, `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409),
-`UNPROCESSABLE` (422), `TOO_MANY_REQUESTS` (429) and `INTERNAL`, and those of the limits. The type
-`GraphqlCode` has them. `code` and `status` replace extensions of these names that an exception has.
+`UNPROCESSABLE` (422), `TOO_MANY_REQUESTS` (429), `UNAVAILABLE` (503, of a subscription) and `INTERNAL`, and
+those of the limits. The type `GraphqlCode` has them. `code` and `status` replace extensions of these names that an exception has.
 
 The line in the log is that of an error in a route, with the request's id, and with `field` (`Query.book`)
 and `operation`. When many rows of a list fail, ten lines are written, and one more says how many there were
@@ -4625,6 +4862,32 @@ and neither are its object, interface and union types: compare them by `name`, n
 **A scalar of your own** that throws for a value of the client is a `422`. The client is told which value and
 which type; the message of the scalar's error is only in the log, as a `warn`, unless it is a `GraphQLError` or
 one of Hino's exceptions below `500`.
+
+`buildSchema` knows only the name of a scalar, and takes any value for it. Give it its functions, all three:
+
+```ts
+import { buildSchema, GraphQLError, type GraphQLScalarType, type ValueNode, valueFromASTUntyped } from 'graphql'
+
+const schema = buildSchema(`
+  scalar Cents
+  type Query { cheaperThan(price: Cents!): [String!]! }
+`)
+
+function cents(value: unknown): number {
+  if (typeof value === 'number' && Number.isInteger(value)) return value
+  throw new GraphQLError('Cents is a whole number')
+}
+
+Object.assign(schema.getType('Cents') as GraphQLScalarType, {
+  serialize: cents, // what a resolver returned
+  parseValue: cents, // a value in the variables
+  parseLiteral: (node: ValueNode, variables?: Record<string, unknown>) =>
+    cents(valueFromASTUntyped(node, variables)), // a value in the text of the query
+})
+```
+
+With `parseValue` alone, `cheaperThan(price: "x")` in the text of a query is not checked, and the resolver gets `"x"`. A
+`new GraphQLScalarType({ name, parseValue })` makes `parseLiteral` from it; a scalar of `buildSchema` has been made already.
 
 **Make a field that can fail nullable.** When a field marked `!` fails, GraphQL has nothing to put in its
 place and gives up its parent, up to `data` itself. The status stays `200`, but the client loses the fields
@@ -4650,7 +4913,7 @@ mutation {
 For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) this is one request with two tries. So one operation may ask for 10 fields
 of `Query` or `Mutation`, counted with their aliases and through fragments. `maxRootFields` changes that, and
 `false` turns it off. A limit of 5 requests a minute is then 50 tries, not 5: for a sign-in, set
-`maxRootFields` lower, count the tries in the resolver, or leave the sign-in in a controller with
+`maxRootFields` lower, [count the tries in the resolver](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#counting-in-a-service), or leave the sign-in in a controller with
 `@RateLimit()`.
 
 ### What the limits do not cover
@@ -4724,8 +4987,7 @@ graphql({ schema, resolvers: [Resolvers], introspection: config.env !== 'product
 ```
 
 No environment variable is read for it: a default that opens the schema where a variable is missing would fail
-the wrong way. A tool that makes types from the schema, such as GraphQL Code Generator or `gql.tada`, reads it
-from a file or from a server in development.
+the wrong way. A front end gets its types [from a file](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end).
 
 ### Rules of your own
 
@@ -4748,6 +5010,376 @@ graphql({ schema, resolvers: [Resolvers], validationRules: [noAliases] })
 A rule sees the query and not the variables, and it is not asked again for a text that passed and is in the
 `cache`. So it must not depend on the request.
 
+## Subscriptions
+
+A subscription is a field that answers many times. `subscriptions` turns them on:
+
+```ts
+import type { Context } from 'hono'
+import { createEvent, EventBus, events, redisTransport } from 'hinojs/events'
+import { feed, graphql, Mutation, Resolver, Subscription } from 'hinojs/graphql'
+
+const ReviewAdded = createEvent<Review>('review.added')
+
+@Resolver()
+class ReviewResolvers {
+  private reviews = inject(Reviews)
+  private bus = inject(EventBus)
+
+  @Mutation()
+  async addReview(args: { bookId: string; stars: number }) {
+    const review = await this.reviews.add(args)
+    await this.bus.broadcast(ReviewAdded, review) // every instance hears it
+    return review
+  }
+
+  @Subscription()
+  @Roles('reader')
+  async *reviewAdded(args: { bookId: string }, c: Context) {
+    for await (const review of feed<Review>(c, (push) => this.bus.on(ReviewAdded, push))) {
+      if (review.bookId === args.bookId) yield review
+    }
+  }
+}
+
+const app = await createApp({
+  plugins: [
+    events({ transport: redisTransport(redis, { channel: 'app:events' }) }),
+    graphql({
+      schema,
+      resolvers: [ReviewResolvers],
+      guards: [SignedIn],
+      fieldGuards: [RolesGuard],
+      subscriptions: {
+        caller: (c) => CurrentUser.find(c)?.id,
+        transport: redisTransport(redis, { channel: 'app:graphql' }),
+      },
+    }),
+  ],
+})
+```
+
+- **What the method yields is the value of the field.** Not `{ reviewAdded: review }`, as in Nest and in GraphQL's own
+  `subscribe`. The fields under it, `@ResolveField()` ones too, are answered for each event.
+- **It returns an async iterable**, as an async generator does. A filter is an `if` in the method.
+- **`feed()` turns a listener into one.** It listens from the call on, and stops when the stream ends. 100 events may wait
+  for a client that reads slowly. With more the stream is cut, and `{ buffer: 500 }` as the third argument allows more.
+- **`signalOf(c)`** is the signal of the stream, for a method that polls or waits for something else.
+- **The events of the other instances** come through [`EventBus.broadcast()`](https://pavlovt.github.io/projects/hino/docs/events.md) with a `transport`. The
+  payload travels as JSON, so a `Date` arrives as text.
+- A field with `subscribe` in the schema works too, in GraphQL's own way: each event is the root value.
+
+### What the client sends and gets
+
+One `POST` is one subscription, and the answer is a stream of server-sent events, in the "distinct connections mode"
+of [`graphql-sse`](https://github.com/enisdenjo/graphql-sse). Its client reads it, and so does anything that posts with
+`fetch`:
+
+```text
+POST /graphql
+content-type: application/json
+accept: text/event-stream
+
+{"query":"subscription { reviewAdded(bookId: \"7\") { stars } }"}
+```
+
+```text
+:
+
+event: next
+data: {"data":{"reviewAdded":{"stars":5}}}
+
+event: complete
+data:
+```
+
+A line with only `:` is a comment. One comes at once, and one after every 15 seconds of silence (`heartbeat`), so that no proxy
+closes a quiet stream.
+
+| `Accept` | A query or a mutation | A subscription |
+|---|---|---|
+| `text/event-stream` alone, as the `graphql-sse` client sends it | one `next` and `complete` | a stream |
+| `text/event-stream` and JSON | JSON | a stream |
+| JSON alone, `*/*`, or no header | JSON | `406` |
+
+**A refusal is no stream.** A client that takes JSON too gets it as JSON, with the status of [the table above](https://pavlovt.github.io/projects/hino/docs/graphql/#what-is-answered).
+One that takes streams alone gets what would be a `200`, `400` or `422` as one `next` event with status `200`, since it takes any other
+status for a fault of the network and tries again.
+
+**An error in one event** is in the `errors` of that event, and the next one comes. When the method itself throws, the
+client gets a last `next` with `errors`, then `complete`. The rules for messages and the log are [the same](https://pavlovt.github.io/projects/hino/docs/graphql/#errors).
+
+Browsers open six connections to a server over HTTP/1.1, all tabs together, and each subscription holds one. Serve
+HTTP/2 where a page has several.
+
+### Who may listen, and for how long
+
+The guards of the endpoint and of the field run once, when the stream is opened. **No guard runs for an event**: it would
+read what was found at the start, and answer the same. When a right is taken away, cut what the user has open:
+
+```ts
+import { Subscriptions } from 'hinojs/graphql'
+
+@Injectable()
+class SignOut {
+  private subscriptions = inject(Subscriptions)
+
+  async run(user: { id: string }) {
+    await this.subscriptions.disconnect(user.id)
+  }
+}
+```
+
+A stream that was cut ends without `complete`, so the `graphql-sse` client connects again, and the guards answer for the user
+as it is now. The same happens after `maxAge` and when the app closes. A stream whose method has ended gets
+`complete`, and its client does not come back.
+
+End the session before you call `disconnect()`. A stream whose guards have passed and whose caller is still being looked up
+is not seen by it; `maxAge` bounds how long that one stays.
+
+| Option | Default | |
+|---|---|---|
+| `caller` | none | the id of whoever has the stream. It is asked after the guards of the field, and `disconnect()` needs it. Use `find()` and not `get()`: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#a-subscription-without-a-guard) |
+| `maxPerCaller` | 10, or 100 for an address | the most streams of one caller at this endpoint, else `429`. Where `caller` says nothing, the address counts: behind a proxy set [`trustProxy`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#the-clients-address), and inside [another framework](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#the-address-of-the-visitor) pass the address on. Clients without an address share one count, and no warning says so |
+| `max` | 1000 | the most streams of the endpoint, else `503` |
+| `maxAge` | an hour | how long a stream may live, in milliseconds, a little less for some. `false` for no limit |
+| `heartbeat` | 15000 | milliseconds of silence before a comment |
+| `transport` | none | carries `disconnect()` to the other instances. Not the events, and not on the channel of `events()` |
+
+The numbers are for one instance. The [limits on a query](https://pavlovt.github.io/projects/hino/docs/graphql/#limits-on-a-query) apply before a stream is opened, and
+`cost` is that of one event. How often events come is up to the method. A rate limit counts the request that opens
+the stream.
+
+A method that does not hear the signal of its stream gives the place back at once, while its request, with what its
+request-scoped providers hold, goes on for up to [`streamGrace`](https://pavlovt.github.io/projects/hino/docs/streaming/#request-scoped-providers) milliseconds.
+For that time there may be more of them than `max` and `maxPerCaller` say.
+
+### A subscription without a guard
+
+On a `@Public()` field no guard has run, so nobody has set the caller, also when the user is signed in. `CurrentUser.get(c)`
+throws there, and the subscription ends with `Internal error`. With `find()` the stream opens and counts for the address, and
+`disconnect(user.id)` does not reach it. With [`hinojs/auth`](https://pavlovt.github.io/projects/hino/docs/auth.md), ask who it is:
+
+```ts
+import { Auth, callerKey } from 'hinojs/auth'
+
+const Caller = callerKey<{ id: string }>()
+
+const app: App = await createApp({
+  plugins: [
+    graphql({
+      schema,
+      resolvers: [ReviewResolvers],
+      public: true,
+      fieldGuards: [SignedIn],
+      subscriptions: { caller: async (c) => (await app.get(Auth).find(c, Caller))?.id },
+    }),
+  ],
+})
+```
+
+### What it holds
+
+A stream is one request until it ends: a request-scoped provider that holds a connection holds it as long, and
+`onRequestEnd` runs at the end, after the `finally` of the method. A method that does not hear the signal of the stream is waited for
+up to [`streamGrace`](https://pavlovt.github.io/projects/hino/docs/streaming/#request-scoped-providers) milliseconds, 2000 by default; then the request ends without it. Its
+client and its place in `max` and `maxPerCaller` do not wait. A [loader](https://pavlovt.github.io/projects/hino/docs/batching.md) forgets its rows between two events, so each event reads what is
+there now.
+
+A client that comes again has missed what happened meanwhile, and nothing is replayed. Where that matters, give the
+field an argument that says from where, listen first, and read the store after that:
+
+```ts
+@Resolver()
+class ReviewResolvers {
+  private reviews = inject(Reviews)
+  private bus = inject(EventBus)
+
+  @Subscription()
+  async *reviewAdded(args: { since: number }, c: Context) {
+    const added = feed<Review>(c, (push) => this.bus.on(ReviewAdded, push))
+    let last = args.since
+    for (const review of await this.reviews.after(last)) {
+      yield review
+      last = review.id
+    }
+    for await (const review of added) if (review.id > last) yield review
+  }
+}
+```
+
+Not there: WebSockets (`graphql-ws`), the "single connection mode" of `graphql-sse`, and `GET`, so the browser's `EventSource`
+does not work either. A `@skip` or `@include` on the field of a subscription is refused. On Cloudflare Workers
+`disconnect()` reaches only the instance that it is called in, and `transport` stops the boot.
+
+## Types for the front end
+
+A front end asks with an object, and TypeScript knows what comes back. There is no plugin, no watcher and nothing to
+install besides `hinojs`:
+
+```ts no-check
+import { createGraphqlClient } from 'hinojs/client'
+import { schema } from './graphql-schema.js'
+
+const gql = createGraphqlClient(schema, { baseUrl: 'https://api.example.com' })
+
+const { book } = await gql.query({
+  book: { $: { id: '7' }, title: true, author: { name: true } },
+})
+// book: { title: string; author: { name: string } } | null
+```
+
+A field that the schema does not have, or an argument that is missing or of another type, is a compile error. Every
+argument is sent as a variable, so nothing that a user typed is in the text of the query.
+
+What a function that asks returns has the type as well. A `load` of SvelteKit that returns `{ book }` gives it to the
+page, with nothing written by hand.
+
+### The file of the schema
+
+`createGraphqlTypes()` returns the text of `graphql-schema.ts`, and a script of the server writes it:
+
+```ts
+// scripts/write-graphql-types.ts
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { printSchema } from 'graphql'
+import { createGraphqlTypes } from 'hinojs/graphql'
+import { schema } from '../src/schema.js'
+
+const write = (file: string, text: string) => {
+  // Only when it differs: a watcher would start the server again for the same text, without end.
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text)
+}
+write('web/graphql-schema.ts', createGraphqlTypes(schema, { scalars: { DateTime: 'string' } }))
+write('web/schema.graphql', `${printSchema(schema)}\n`) // for other tools, see below
+```
+
+- **In one repository** run it when the schema changes, commit the file, and let a test compare the two, as
+  the [example](https://pavlovt.github.io/projects/hino/examples/graphql.md) does. The same schema gives the same text. Its lines are long, so name
+  the file in what your formatter leaves out.
+- **In two repositories** let the CI of the server commit the file to the other one, or publish it as a package. Or fetch
+  it with `curl` from a server in development, which has a controller for it:
+
+```ts
+@Controller('graphql-schema.ts')
+@Public()
+class SchemaFileController {
+  @Get()
+  file(_input: Input, c: Context) {
+    return c.text(createGraphqlTypes(schema, { scalars: { DateTime: 'string' } }))
+  }
+}
+
+const app = await createApp({ controllers: [...controllers, ...(development ? [SchemaFileController] : [])] })
+```
+
+**A scalar of your own** is `unknown` until `scalars` says what it is in JSON, as the text of a type. Nobody turns the
+value into another: a `DateTime` stays the string that was sent.
+
+**The file shows the schema.** The types are gone in the bundle, but the constant `schema` stays: the names of the types, of the
+fields that have arguments and of those that lead to an object, for the whole schema. So a [closed
+schema](https://pavlovt.github.io/projects/hino/docs/graphql/#reading-the-schema) is not a secret from who has the page. No option leaves types out.
+
+A type cannot be named `Schema`, `GraphqlSchema` or like a word of TypeScript, such as `string`: the function stops
+and names it.
+
+### What a query looks like
+
+| In GraphQL | In the object |
+|---|---|
+| a field | `title: true` |
+| the fields of an object | `author: { name: true }` |
+| arguments | `$` beside the fields: `books: { $: { first: 3 }, title: true }`. For a plain value: `price: { $: { currency: 'EUR' } }` |
+| an alias, `latest: books` | `'latest:books': { title: true }` |
+| `... on Book` of a union or an interface | `$on: { Book: { title: true }, Author: { name: true } }`. With `__typename: true` a check of it narrows the type |
+| a fragment | a constant that is spread, see below |
+| `@include`, `@skip` | a value of `false`, `null` or `undefined` leaves the field out: `year: wide`. A `boolean` makes it optional in the answer |
+
+```ts no-check
+import type { ResultOf, Selection } from 'hinojs/client'
+import type { Book } from './graphql-schema.js'
+
+// `as const` keeps `true`, and `satisfies` checks the names.
+const card = { title: true, author: { name: true } } as const satisfies Selection<Book>
+type Card = ResultOf<Book, typeof card> // { title: string; author: { name: string } }
+
+const { latest, search } = await gql.query(
+  {
+    'latest:books': { $: { first: 3 }, ...card },
+    search: { $: { text: 'tolkien' }, __typename: true, $on: { Book: card, Author: { name: true } } },
+  },
+  { name: 'HomePage', signal },
+)
+```
+
+Two cases may not ask under one name for fields whose types differ, such as `String` and `String!`. GraphQL refuses that, and
+so does the compiler. Give one of them an alias: `'about:description': true`. A field with arguments that is asked for
+beside `$on` needs another name in a case too.
+
+Two mutations in one object run in the order of its keys. A subscription is one field.
+
+Some mistakes are not seen by the compiler, and the call throws before it sends anything: an alias that is not a name
+(`'a b:title'`), and an object whose fields are all left out by a `boolean` that is `false`. A selection of the type
+`Selection<Book>` itself, without `as const satisfies`, says nothing of what it asks for: every field of its answer is
+optional, and only the server sees a conflict in it.
+
+`name` is the name of the operation, in the log and the traces of the server. A call also takes `headers`, and
+`fetch`, such as the one that SvelteKit gives a `load`. `createGraphqlClient` takes the `baseUrl`, `headers` and `fetch` of
+[`createClient`](https://pavlovt.github.io/projects/hino/docs/client/#options), and `path` where the endpoint is not `/graphql`, with the app's prefix in it. The [limits](https://pavlovt.github.io/projects/hino/docs/graphql/#limits-on-a-query) of the endpoint hold for these
+queries too, each alias counted.
+
+### When it fails
+
+| What happened | What the call does |
+|---|---|
+| A field failed or was refused | throws a `GraphqlError` with `errors`, the `data` of the others, and the `code` of the first error |
+| The same, with `{ partial: true }` | returns `{ data, errors }` |
+| The query did not run (`422`, `429`, ...) | throws a `GraphqlError`, with `partial` too |
+| A guard of the endpoint refused it (`401`, `403`) | throws a `ClientError` with the `problem`, [as a route does](https://pavlovt.github.io/projects/hino/docs/client/#errors) |
+| Something else answered | throws a `ClientError` |
+
+```ts no-check
+import { GraphqlError } from 'hinojs/client'
+
+try {
+  await gql.mutation({ addBook: { $: { input: { title: 'Dune' } }, id: true } })
+} catch (error) {
+  if (error instanceof GraphqlError && error.code === 'FORBIDDEN') showSignIn() // the editor knows the codes
+  else throw error
+}
+
+const { data, errors } = await gql.query({ me: true, books: { title: true } }, { partial: true })
+```
+
+### Subscriptions in the front end
+
+```ts no-check
+for await (const { reviewAdded } of gql.subscription({ reviewAdded: { $: { bookId: '7' }, stars: true } }, { signal })) {
+  show(reviewAdded.stars)
+}
+```
+
+Nothing is sent before the loop starts. It ends when the method on the server has ended, and `break` or the signal closes the
+stream. An event with an error throws, unless `partial` is set.
+
+When the server cuts the stream, the network fails or the endpoint answers `503`, the client asks again after a second, then
+two, up to thirty, and asks `headers` for a new token. `retry: false` turns that off. When the very first request gets no
+answer at all, that is thrown. **Events in between are
+missed**, so where that matters read the state again, or give the field an argument that [says from where](https://pavlovt.github.io/projects/hino/docs/graphql/#what-it-holds).
+
+### Other clients and tools
+
+`gql.document('query', selection)` gives `{ query, variables }` and sends nothing, for a client with a cache of its own.
+TanStack Query needs no more than the call itself as its `queryFn`.
+
+What it costs to write a query as an object: one cannot be pasted from GraphiQL. If you would rather keep GraphQL's own text, both
+of these read `schema.graphql`, which the script above writes:
+
+- **GraphQL Code Generator** makes types from the text of each query, with a configuration of its own and a run after each change.
+- **gql.tada** reads the text inside the type checker, with a plugin in `tsconfig.json`. On 2026-12-27 its documentation
+  said that TypeScript 7 does not load such plugins: the editor then needs another language server, which did not run
+  on Windows, and `gql-tada check` runs beside `tsc`.
+
 ## A page to try queries in
 
 `ui` is the path of a [GraphiQL](https://github.com/graphql/graphiql) page, with the documentation of the schema
@@ -4758,6 +5390,8 @@ const development = config.env !== 'production'
 
 graphql({ schema, resolvers: [Resolvers], introspection: development, ui: development && 'graphiql' })
 ```
+
+With `subscriptions`, the page runs those too, and its stop button ends one. It does not connect again.
 
 The page is `GET /graphiql`, outside the app's `prefix`. It is a plain Hono route: no guard runs for it, since a
 browser that opens a page cannot send a token, and `app.plainRoutes()` lists it. It holds no data. What it asks
@@ -4836,10 +5470,11 @@ same message, two versions are installed, and `pnpm why graphql` shows them.
 - **One route for everything.** The access log and a rate limit see `POST /graphql`, whatever the operation
   was. With [`hinojs/otel`](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) the span of the request has `graphql.operation.type` and
   `graphql.operation.name`.
-- **No subscriptions.** Use [`@Sse()`](https://pavlovt.github.io/projects/hino/docs/streaming.md) or [`@Socket()`](https://pavlovt.github.io/projects/hino/docs/websockets.md).
-- **No contract in Hino.** The schema is GraphQL's, so the OpenAPI document, the MCP tools and the typed client
-  do not have these operations. A client uses the schema itself.
-- **`@Idempotent()`, `@RateLimit()`, `@Use()` and `@Roles()`** are for controller routes.
+- **Subscriptions are server-sent events only.** For messages in both directions use [`@Socket()`](https://pavlovt.github.io/projects/hino/docs/websockets.md).
+- **No contract in Hino.** The schema is GraphQL's, so the OpenAPI document, the MCP tools and `createClient`
+  do not have these operations. A front end has a [client of its own](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end) for them.
+- **`@Idempotent()`, `@RateLimit()`, `@BodyLimit()` and `@Use()`** are for controller routes. Guards, `@Roles()`
+  and `@Public()` work [on a field](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field) too.
 
 When an application has a handful of operations for its own front end, controllers with the
 [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) give the same types with all of Hino around them. GraphQL earns its place where
@@ -4881,8 +5516,10 @@ It was tried with 0.7.4 and `graphql` 16.15 on 2026-12-26. What it leaves to the
 
 ## Example
 
-The [graphql example](https://pavlovt.github.io/projects/hino/examples/graphql.md) has the endpoint behind a guard and the resolvers as a
-service, with a test for a hidden error, a refused form and a query that is too deep or costs too much. Started with
+The [graphql example](https://pavlovt.github.io/projects/hino/examples/graphql.md) has `@Resolver()` classes with guards and roles on their fields and
+an open `login`, and a subscription that ends when the user signs out, with a test for a refused field, a hidden
+error, a refused form and a query that is too deep or
+costs too much. Its folder [`web`](https://github.com/pavlovt/hino/blob/main/examples/graphql/web/books.ts) is a front end with typed queries. Started with
 `NODE_ENV=development`, it has the GraphiQL page.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
@@ -5971,6 +6608,8 @@ that is still open after `streamGrace` milliseconds (2000 by default) is ended, 
 stream is refused with a `503`. A handler that still waits for its first event has the same time,
 and a stream that begins after it is ended at once. So is the stream of a handler that had not
 returned its iterable yet when the app closed, if nothing else kept the close waiting.
+The grace is one for the whole close: a `finally` gets what is left of it, and nothing once it is over, as with
+a client that does not read.
 
 ```ts
 const app = await createApp({ controllers, streamGrace: 5_000 })
@@ -5987,7 +6626,9 @@ if (!signal.aborted) await once(signal, 'abort') // once() is from node:events
 
 A `HEAD` on the route of a `@Get()` stream has the status and the headers of the `GET`. The handler
 runs up to its first event, because it may still refuse. Then `input.signal` aborts and the generator
-is ended, so nothing after the first `yield` runs, apart from a `finally`.
+is ended, so nothing after the first `yield` runs, apart from a `finally`. The answer to a `HEAD`, and to a first
+event that the schema refuses, waits for that `finally`, at most `streamGrace` milliseconds; `streamGrace: 0` does
+not wait.
 
 ## Guards
 
@@ -6001,6 +6642,11 @@ anew with every call, once the first event is sent.
 On an `@Sse()` stream, `onRequestEnd` is called when the stream ends, not when the handler returns. For a
 `Response` that streams (see [Other streams](https://pavlovt.github.io/projects/hino/docs/streaming/#other-streams)) it is called when the `Response` is returned.
 See [Dependency injection](https://pavlovt.github.io/projects/hino/docs/dependency-injection/#the-end-of-a-request).
+
+It is called after the generator has finished, `finally` included, so what the handler uses there is not given
+back yet, also when the client has left. A handler that does not hear the signal is waited for up to
+`streamGrace` milliseconds after it was told to end. Then the request ends without it, and `onRequestEnd` gives back
+what the handler may still use. What `return()` throws, from a `finally` for example, is logged.
 
 ## Reading a stream
 
@@ -7793,6 +8439,22 @@ opening the page, so what somebody may see or change is decided in Hino, for eac
 example, somebody who is not a member of a project gets a `404` from the API, and the page
 shows "Not found" with that status.
 
+### The address of the visitor
+
+A `Request` does not say who sent it. So behind `app.fetch(request)`, [`clientAddress(c)`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#the-clients-address) is
+`undefined`, and all visitors share one count of a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md). The limiter logs a warning once.
+
+The framework knows the address. Pass it on in `X-Forwarded-For`, and let the app believe that header:
+
+```ts no-check
+createApp({ ...options, trustProxy: 1 })
+```
+
+What a visitor wrote in that header must not count, so the route replaces it or adds the real address at its end. How, and which
+number is right behind a proxy, is different in each: [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit/#the-address-of-the-visitor),
+[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs/#the-address-of-the-visitor), [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt/#the-address-of-the-visitor). Calls from a page on the server need
+the header too, or all pages share one count.
+
 ### Two body limits
 
 An upload through a form action passes the framework first and Hino second, and each has a limit. The
@@ -7922,6 +8584,25 @@ export { handler as DELETE, handler as GET, handler as PATCH, handler as POST, h
 ```
 
 Add a method here when your API uses another one. Next.js answers those that are not exported with `405`.
+
+### The address of the visitor
+
+Next.js does not tell a route the address of the connection. It writes it into `X-Forwarded-For`, but only when the
+request has no such header. So the number for [`trustProxy`](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#the-clients-address) is that of the proxies in front of Next.js,
+`1` for one that adds to the header or replaces it.
+
+**Without a proxy** `trustProxy: 1` works too, but a visitor who sends the header chooses an address, and gets around a
+[rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md). Put a proxy in front, and let nobody reach Next.js past it.
+
+The client for the server, below, starts a request of its own. Give it the header:
+
+```ts no-check
+import { cookies, headers } from 'next/headers'
+
+const from = (await headers()).get('x-forwarded-for')
+// in trackerClient():
+//   headers: { cookie, ...(from && { 'x-forwarded-for': from }) }
+```
 
 ## Load data in a page
 
@@ -8175,6 +8856,24 @@ export const GET = handler
 export const fallback = handler
 ```
 
+### The address of the visitor
+
+For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) or `clientAddress(c)`, the route passes on the address that SvelteKit knows, and the API has
+`trustProxy: 1`:
+
+```ts no-check
+const handler: RequestHandler = async ({ request, getClientAddress }) => {
+  const headers = new Headers(request.headers)
+  // `set` replaces what the visitor may have written.
+  headers.set('x-forwarded-for', getClientAddress())
+  return (await tracker({ ...env })).fetch(new Request(request, { headers }))
+}
+```
+
+The `fetch` of a `load` function goes through this route, so pages need nothing else. Behind a proxy, `getClientAddress()` is
+the address of the proxy until you start the build with `ADDRESS_HEADER=X-Forwarded-For`; with more than one proxy, set
+`XFF_DEPTH` to their number too. `trustProxy` stays `1`.
+
 ## Load data in a page
 
 The `fetch` of a `load` function adds the cookie of the visitor and calls the route above without a network request. So the client
@@ -8391,6 +9090,28 @@ export default defineHandler(async (event) => (await tracker()).fetch(event.req)
 This needs Hino 0.53.2 or newer. For a request with a body, `event.req` is a stand-in that behaves like a `Request`, and
 `new Request(event.req)` refuses it. Older versions of Hino answer some requests with `500` because of that, for example a
 `DELETE`. Your own code meets the same limit: read from `event.req`, and do not copy it.
+
+### The address of the visitor
+
+For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) or `clientAddress(c)`, add the address of the connection to `X-Forwarded-For`, as a proxy does:
+
+```ts no-check
+// server/api/[...path].ts
+import { defineHandler, getRequestIP } from 'nuxt/server'
+import { tracker } from 'tracker-api'
+
+export default defineHandler(async (event) => {
+  const { headers } = event.req
+  const from = [headers.get('x-forwarded-for'), getRequestIP(event)].filter(Boolean).join(', ')
+  headers.set('x-forwarded-for', from)
+  return (await tracker()).fetch(event.req)
+})
+```
+
+The API has `trustProxy: 1`, and one more for each proxy in front of Nuxt: the last address is the one that Nuxt saw, and what a
+visitor wrote stands before it and is not read. Do the same in the middleware of the next part, with
+`request.headers.set('x-forwarded-for', from)`, or all pages share one count. Leave out `xForwardedFor: true` of
+`getRequestIP()`: it takes the first address, which a visitor can write.
 
 ## The client
 
@@ -9096,6 +9817,10 @@ a service, its class or a method, also one with `@OnEvent()`, `@Consume()` or `@
 may have them on a method that only some subclasses make a route. Not seen are a base class whose
 method no subclass makes a route, and a class that Hino never creates; a service that is first created after the boot
 is a warning in the log.
+
+**A field of GraphQL is the one other place.** Guards, `@Roles()`, `@Permission()` and `@Public()` work on a
+`@Resolver()` class and its methods. There `context.field` is the type and the name of the field, and on a route
+it is `undefined`: see [Guards on a field](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field).
 
 ## Public routes
 
@@ -9878,10 +10603,13 @@ const app = await createApp({
 
 ## The rate limit
 
-better-auth limits requests to its routes by address, and sign-in more strictly. Two things
-to know:
+better-auth limits requests to its routes by address, and sign-in more strictly. Three
+things to know:
 
 - It is on only when `NODE_ENV` is `production` at the time the module is loaded.
+- **It counts requests to better-auth's own routes, and no call of `auth.api`.** A controller or a GraphQL resolver that
+  calls `auth.api.signInEmail()` lets a client guess without end. Give that route a `@RateLimit()`, or
+  [count the tries yourself](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#counting-in-a-service).
 - It counts in memory, so for one process. With [more than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md) give
   it a `rateLimit.storage`.
 
@@ -10562,7 +11290,8 @@ Everything above is Drizzle and one provider, and that is enough. When the same
 `findById`, `insert` and `update` are written in service after service, `hinojs/drizzle`
 has them as a base class: `class UserService extends Repository('users')`. It also gives
 every service one transaction without the `tx` argument, a contract for pages and an
-error mapper for the codes above. It is optional, for PostgreSQL, and described in
+error mapper for the codes above. It is optional, for PostgreSQL and, with
+`hinojs/drizzle/sqlite`, for [SQLite](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite), and described in
 [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md). Row locks, a version column and a transaction that is run
 again are in [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurrency.md).
 
@@ -10581,6 +11310,10 @@ The parts stay the same; the imports change.
 
 Set `dialect` in `drizzle.config.ts` to `postgresql`, `mysql` or `sqlite`. The error codes
 in `mapError` are the database's own, so they differ too.
+
+The `transaction()` of Drizzle's `node-sqlite` commits before an `async` function has done
+anything. For transactions that wait, use `nodeSqlite()` of
+[`hinojs/drizzle/node-sqlite`](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite) or libSQL.
 
 ## Drizzle 0.x
 
@@ -10617,7 +11350,9 @@ It builds on [Database](https://pavlovt.github.io/projects/hino/docs/database.md
 there and stay the same. The layer is optional. Without it, a service uses
 `inject(Database).db` as that guide shows.
 
-It is for PostgreSQL, and it is experimental while Drizzle 1.0 is a release candidate.
+It is for PostgreSQL, and for SQLite with `hinojs/drizzle/sqlite`. It is experimental while
+Drizzle 1.0 is a release candidate. The sections are written for PostgreSQL, and
+[SQLite](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite) says what differs there.
 
 If you know Nest: there is still no `forFeature()` and no `@InjectRepository()`. A
 repository is a base class, and nothing is registered for a table.
@@ -11235,9 +11970,212 @@ class NoteController {
 }
 ```
 
+## SQLite
+
+`hinojs/drizzle/sqlite` is the same layer on SQLite: the same `defineDatabase()`, `Repository`,
+`transaction()`, `afterCommit()`, pages, writes by filter and version column, and the
+[outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) works with it. The [SQLite example](https://pavlovt.github.io/projects/hino/examples/sqlite.md) is an app
+on it. What differs is here. The section on [tenants](https://pavlovt.github.io/projects/hino/docs/repositories/#one-database-for-several-tenants) uses
+row-level security, which SQLite does not have.
+
+### Install and connect
+
+```powershell
+pnpm add drizzle-orm@rc zod
+pnpm add -D drizzle-kit@rc
+```
+
+The tables are those of `sqliteTable()`, and the `dialect` of Drizzle Kit is `sqlite`:
+
+```ts
+// schema.ts
+import { defineRelations, sql } from 'drizzle-orm'
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+
+export const users = sqliteTable('users', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  email: text().notNull().unique(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch('subsec') * 1000)`),
+})
+
+export const relations = defineRelations({ users })
+```
+
+With the `node:sqlite` of Node 22.16, 24 or later, or of Bun, no other package is needed:
+
+```ts
+// database.ts
+import { createConfig, inject } from 'hinojs'
+import { nodeSqlite } from 'hinojs/drizzle/node-sqlite'
+import { defineDatabase } from 'hinojs/drizzle/sqlite'
+import { z } from 'zod'
+import { relations } from './schema.js'
+
+export const Env = createConfig(z.object({ DATABASE_FILE: z.string() }), { name: 'environment' })
+
+export const { Database, Repository } = defineDatabase(relations, () =>
+  nodeSqlite({ path: inject(Env).DATABASE_FILE, relations }),
+)
+```
+
+- `nodeSqlite` opens the file, or makes it, sets it to WAL with `synchronous` `full`, and turns
+  foreign keys on. Without `path` the database is in memory. `logger` takes `queryLogger()` of
+  `hinojs/drizzle/sqlite`, and `wal: false` is for a file system that cannot do WAL, such as one
+  of a network.
+- It is a function of Hino and not Drizzle's `drizzle-orm/node-sqlite`: that driver is
+  synchronous, and its `transaction()` commits before an `async` function has done anything.
+  Drizzle's synchronous drivers, `bun:sqlite` too, are refused by the types and when they
+  connect. On Bun use `nodeSqlite`.
+
+libSQL is the other driver, with Drizzle's own `drizzle-orm/libsql`: `pnpm add @libsql/client`,
+0.18 or later, which also runs on Node 22.12. Its `url` is a file (`file:app.db`), `:memory:` or
+a server (`libsql://...`):
+
+```ts
+import { drizzle } from 'drizzle-orm/libsql'
+import { defineDatabase } from 'hinojs/drizzle/sqlite'
+
+export const { Database, Repository } = defineDatabase(relations, () =>
+  drizzle({ connection: { url: 'file:app.db' }, relations }),
+)
+```
+
+For a file, take `nodeSqlite` when you can. libSQL is for a server, for
+[Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#database) and for an older Node.
+
+### One writer, one queue
+
+SQLite takes one writer at a time, and `nodeSqlite`, or a libSQL client on a file or in memory,
+has one connection. So Hino puts every statement and every transaction into one queue, first
+come, first served:
+
+- **A transaction has the database to itself** until it ends. Every query outside of it waits,
+  reads too. So no query sees half of it, none slips into it, and two transactions cannot both
+  read a balance and both take from it.
+- **Keep what is slow and is not the database outside of `transaction()`**, such as a call to
+  another server or a mail. While it waits, every request that reads the database waits too.
+- A query waits for `wait` milliseconds, 10000 by default:
+  `defineDatabase(relations, connect, { wait: 5000 })`. Then it is refused with a
+  `DatabaseBusyError`, which `databaseErrors()` turns into a `503`, and nothing was done. The
+  error of a query is Drizzle's own, with the `DatabaseBusyError` as its `cause`. A transaction
+  that has the database for half as long is a warning in the log.
+- Another process on the same file is waited for in the same way. The process is not blocked
+  meanwhile: the driver does not wait, and Hino asks again after a few milliseconds.
+- Every transaction begins `immediate`, with no option for it, and there are no isolation
+  levels. `{ lock: 'update' }` is a plain read inside a transaction, and still throws outside
+  one, so a service moves over unchanged.
+- `retry` runs a transaction again when SQLite refused it for another one. It is rarely needed,
+  and a `DatabaseBusyError` has waited already and is not run again.
+- `root` inside `transaction()` throws, for it would wait for the transaction that it is in. Use
+  `db`. Code that lost the context of the transaction, such as a callback that was registered
+  outside of it, is not recognised: its query on `root` waits for `wait`, and fails.
+- At shutdown, those who wait are refused at once.
+- The health check never waits for a transaction. It asks the database when it is free, says
+  that it is up while a transaction is within `wait`, and down once one is over it, for then
+  every query is refused.
+
+### libSQL
+
+For a file and for memory the queue is in front of the client, and a file is set to WAL.
+
+- `execute()`, `batch()` and `migrate()` of the client take their turn. `transaction()` of the
+  client is refused, for it would be beside the queue: use that of the `Database`.
+- **It can crash the process.** `libsql` 0.5.29, the native package under `@libsql/client` 0.18, can
+  close a connection twice ([libsql-js#247](https://github.com/tursodatabase/libsql-js/issues/247)): an
+  access violation or a segmentation fault, mostly when the application stops and in tests that open many
+  databases. Hino cannot prevent it. For a file use `nodeSqlite`, which does not use this code.
+- **`executeMultiple()` and `sync()` are not run again when the database is busy.** A script
+  stores each statement by itself, so a second run would store the first ones again, and what
+  half a sync leaves is not known. It is a `DatabaseBusyError` that says a part may be stored.
+
+Over HTTP there is no queue, and `wait` means nothing: the server decides.
+
+- Reads go on beside a transaction and see the state before it. Writes wait on the server.
+- The server ends a transaction in which nothing was sent for about 10 seconds, and one that
+  others wait for after about 5. Nothing of it is stored, and it is a `503`. So keep
+  transactions short.
+- It is not for many writers: 30 transactions at once all came through, and took 4 seconds in
+  one run and 46 in another. The disk of the server decides: with its data in memory they took
+  0.2 seconds.
+- With too many transactions at once the server answers `429`, and nothing of those is stored.
+- It has `synchronous` at `normal` and refuses to change it, so a power cut can undo the last
+  commits. That matters for the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite), which works over HTTP.
+- An error has only SQLite's primary code and its message, which `databaseErrors()` reads.
+
+### What differs from PostgreSQL
+
+- **SQLite sorts `NULL` first, PostgreSQL last.** It matters for `orderBy` and
+  `paginateByOffset()`.
+- SQLite refuses hardly any parameter. An id of 2^40 is a `404` and no `400`, and a text is as long
+  as it is: say the limits in the schema of the route.
+- An integer above 2^53 in a column of numbers is a `RangeError`, and `sql` on `nodeSqlite` gives
+  a `bigint`, which `JSON.stringify` refuses. **Inside `with` such a number is rounded, without
+  an error**, on both drivers, for Drizzle reads those rows as JSON. Keep such a number in a
+  `text` column.
+- libSQL's client cuts a text at the character NUL when it reads it.
+- For a date, `integer({ mode: 'timestamp_ms' })` with the default
+  ``sql`(unixepoch('subsec') * 1000)` `` holds whole milliseconds, which a cursor keeps.
+
+### SQLite's errors
+
+```ts
+import { databaseErrors } from 'hinojs/drizzle/sqlite'
+
+const app = await createApp({
+  controllers: [UserController],
+  mapError: databaseErrors({ users_email_unique: 'That email is already registered' }),
+})
+```
+
+- A unique and a foreign-key violation are a `409`, also `on delete restrict`. A check constraint
+  is one when you name it here. Not null, a trigger of your own and a value of the wrong type
+  stay a `500`. A database that was not free in time is a `503`, an `InvalidCursorError` a `400`
+  and a `StaleRowError` a `409`.
+- The keys are Drizzle's names, as on PostgreSQL: a unique column (`users_email_unique`),
+  `unique()`, a unique index and the primary key (`memberships_pk`). A check and an index on an
+  expression are named by their own names. SQLite says which columns failed and Hino reads the
+  name from the table, so the table has to be in the relations of a `defineDatabase()`. A
+  constraint of another table, or an index with `desc()`, has no name here: it is the plain `409`.
+- **A foreign key cannot be named**, for SQLite does not say which one failed. The types refuse a
+  key that ends in `_fk` or `_fkey` in an object that is written in the call. In a map that is
+  typed loosely, such as `Record<string, string>`, **such an entry is dropped without a word**.
+
+### Testing on SQLite
+
+`memoryDatabase()` of `hinojs/drizzle/node-sqlite` puts SQLite in memory in the place of the
+connection, also when the application uses libSQL, and applies the committed migrations. It
+needs `node:sqlite`.
+
+```ts
+import { fileURLToPath } from 'node:url'
+import { memoryDatabase } from 'hinojs/drizzle/node-sqlite'
+import { createTestApp } from 'hinojs/testing'
+
+const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
+
+const app = await createTestApp({
+  controllers: [UserController],
+  overrides: [await memoryDatabase(Database, { migrations })],
+})
+```
+
+A raw write without `returning()` resolves here with `changes`, as `node:sqlite` says it, and
+libSQL has `rowsAffected`. Code that reads one of them does not work with the other. Use
+`returning()`, or `updateMany()` and `deleteMany()`, which count on both.
+
+### Why not D1
+
+D1 has `batch()` and no transaction that stays open across `await`: it refuses `begin` and
+`savepoint`. So `transaction()`, `afterCommit()` and the outbox could not keep what they promise.
+The other methods worked in a trial, but a repository that works or fails by its database is not
+built: `defineDatabase()` refuses a D1 database when it connects. Use Drizzle itself with D1 and
+its `batch()`, or libSQL over HTTP. SQLite in a Durable Object is not supported.
+
 ## What it does not do
 
-- **MySQL and SQLite.** The types and `returning()` are PostgreSQL's.
+- **MySQL.** It has no `returning`, so each write would need a second query.
 - **Soft delete and a tenant filter as options.** A filter that must also reach nested
   `with` relations is easy to get wrong. [Soft delete](https://pavlovt.github.io/projects/hino/docs/repositories/#soft-delete) and
   [tenants](https://pavlovt.github.io/projects/hino/docs/repositories/#one-database-for-several-tenants) say what to do instead.
@@ -11277,7 +12215,9 @@ both read a balance of 100, both take 30 away, and the balance is 70, not 40. Th
 shows the three ways `hinojs/drizzle` has against that, and the limits that keep one slow
 query from holding a connection.
 
-It builds on [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md). All of it is for PostgreSQL.
+It builds on [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md). It is written for PostgreSQL. On SQLite a
+transaction has the database to itself, so there are no row locks or isolation levels to choose:
+see [SQLite](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite). The version column is the same there.
 
 | The problem | Use |
 |---|---|
@@ -11641,6 +12581,7 @@ next, and Hino checks that.
 - After the end of the request `get()` rejects. Await what it returns before the handler returns. On an
   [`@Sse()` stream](https://pavlovt.github.io/projects/hino/docs/streaming.md) the request ends with the stream, which can be long: `clear()` before each round
   reads new rows.
+- In a mutation of [GraphQL](https://pavlovt.github.io/projects/hino/docs/batching/#in-graphql) the rows are kept for one field of `Mutation`, not for the request.
 - A [job](https://pavlovt.github.io/projects/hino/docs/jobs.md), a queue consumer and a [command](https://pavlovt.github.io/projects/hino/docs/tasks.md) have no request, and so no loader. They have
   the whole list in most cases: read it with one query.
 
@@ -11683,6 +12624,11 @@ class Resolvers {
   }
 }
 ```
+
+The fields of `Mutation` run one after the other, and every loader forgets its rows before each: in
+`mutation { a: raisePrice { price } b: raisePrice { price } }`, `b` reads the price that it wrote and not the one that `a` read. Inside
+of one field the keys are collected as always. A method that asks a loader, writes, and asks again still calls `clear(key)`
+after the write. The fields of a query share the rows.
 
 The endpoint itself is in [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md).
 
@@ -12193,7 +13139,8 @@ order that was rolled back.
 With `this.afterCommit(() => this.queues.add(...))` one gap is left: when the process dies after
 the commit and before the job has reached Redis, or when Redis is down at that moment, the order is
 there and the job is lost. `hinojs/outbox` closes the gap. It works with the transactions of
-[`hinojs/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), so it is for PostgreSQL, and experimental as that is.
+[`hinojs/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), so it is for PostgreSQL and for [SQLite](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite), and
+experimental as that is.
 
 ## Setting it up
 
@@ -12206,6 +13153,9 @@ import { outboxTable } from 'hinojs/outbox'
 
 export const outboxMessages = outboxTable()
 ```
+
+On SQLite the table is that of `sqliteOutboxTable()`, and everything else here is the same. A
+table of the other database is refused, by the types and at the start: see [On SQLite](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite).
 
 The plugin gets the `Database` that `defineDatabase()` returned, and the table:
 
@@ -12373,6 +13323,45 @@ for the one before. Two transactions are sent as they commit, which is not the o
 When order matters, do not rely on the message. Let it carry the id, and let the consumer read the row
 as it is now; or let it carry a version, and refuse an older one than the row has.
 
+## On SQLite
+
+The plugin, `inject(Outbox)` and the guarantees are those of PostgreSQL, also with several
+processes on one file. The database is that of [`hinojs/drizzle/sqlite`](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite):
+
+```ts
+// schema.ts
+import { sqliteOutboxTable } from 'hinojs/outbox'
+
+export const outboxMessages = sqliteOutboxTable()
+```
+
+- **The id of the table has to be `autoincrement` in the database**, as Drizzle Kit writes it.
+  Without it SQLite gives the id of a deleted row to the next one, and a message could be deleted
+  that was never sent. The app does not start on such a table, and `flush()` rejects.
+- There is one writer at a time, so a message is taken with one `update`, and needs no row locks.
+- A relay's queries wait in the [queue](https://pavlovt.github.io/projects/hino/docs/repositories/#one-writer-one-queue) like all others. A
+  claim lasts 60 seconds, and while a listener runs it is made longer every 5. While a
+  transaction has the file, nobody can take or delete a message, for that is a write too. **A
+  transaction that lasts for about 50 seconds or more can make another process send messages
+  again**, with the same ids: the one that sent them could not make its claim longer or delete
+  them. One process alone does not, for it knows what it has taken. After `wait` the relay's query
+  is refused, which is a line in the log, and it tries again within 5 seconds.
+- A consumer has to be safe to run twice here too: see [At least once](https://pavlovt.github.io/projects/hino/docs/outbox/#at-least-once).
+- `synchronous` is `full` on both drivers for a file. With `normal` a power cut could undo a
+  commit whose message was sent, so do not set it on the connection.
+- The times are those of the computer's clock. Processes on one file have the same one.
+- On Workers, over HTTP, messages are written, and `flush()` in a `@Cron()` job sends them: see
+  [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare/#outbox).
+
+It works on libSQL over HTTP too, tried with `libsql-server` 0.24, with several processes on one
+server. Two things differ from a file:
+
+- **A power cut or a crash of the server's machine can undo a commit whose message was sent.** The
+  server has `synchronous` at `normal` and refuses to change it. The message then tells of data
+  that is not there. When that must not happen, use a file or PostgreSQL.
+- The server ends a transaction that others wait for after about 5 seconds, so one cannot keep the
+  relay from its messages for long. See [SQLite](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite) for its other limits.
+
 ## When a message cannot be sent
 
 It stays, and is tried again: after about a second, then twice as long each time, up to a minute. It
@@ -12398,6 +13387,10 @@ messages wait. For a dashboard by queue and event, ask the table:
 select kind, name, due_at = 'infinity' as given_up, count(*), min(created_at) as oldest, max(attempts) as attempts
 from outbox_messages group by kind, name, given_up;
 ```
+
+On SQLite a message that was given up has `8640000000000000` as its `due_at`, the last date of
+JavaScript, and not `infinity`: write `due_at = 8640000000000000 as given_up`. The dates are
+milliseconds since 1970.
 
 A message that can never be sent, such as one for a queue that Redis has under another type, is deleted by hand:
 `delete from outbox_messages where message_id = '...'`.
@@ -12486,6 +13479,8 @@ test('a new user gets a welcome', async () => {
 })
 ```
 
+On SQLite `memoryDatabase()` is that of `hinojs/drizzle/node-sqlite`.
+
 Without `testOutbox()` the app sends as in production, and `await app.get(Outbox).flush()` waits until
 it has. Inside `transaction()` it rejects, for nothing is written yet. A rolled-back transaction is worth
 a test: `messages()` is empty after it.
@@ -12493,7 +13488,8 @@ a test: `messages()` is empty after it.
 ## Example
 
 The [outbox example](https://pavlovt.github.io/projects/hino/examples/outbox.md) stores an order with its job and its event, and has a
-consumer that does a message once.
+consumer that does a message once. The [SQLite example](https://pavlovt.github.io/projects/hino/examples/sqlite.md) has a job in the
+outbox of a database on SQLite.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
@@ -13053,8 +14049,9 @@ proxies to believe:
 - **The Hono instance in `createApp({ hono })`** must not have routes or middleware yet when
   `trustProxy` is set: they would run before the app and see the proxy. The app does not
   start then. Add them to `app.hono` afterwards, or give them in `middleware` and `mount`.
-- **It is `undefined`** when nothing says it: for `app.request()` in a test, and on a runtime
-  that names no peer. A number of proxies works there too, since the header is then all
+- **It is `undefined`** when nothing says it: for `app.request()` in a test, on a runtime
+  that names no peer, and inside [another framework](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#the-address-of-the-visitor), which calls
+  `app.fetch(request)`. A number of proxies works there too, since the header is then all
   there is.
 
 ## Whom to count
@@ -13158,6 +14155,30 @@ without an address share one count, and the app logs a warning once: too strict 
 noticed, and one that is silently off is not.
 
 The key is part of the name in the store, so return an id and not a token.
+
+## Counting in a service
+
+A limit counts requests. Where one request holds several tries, as a [GraphQL operation](https://pavlovt.github.io/projects/hino/docs/graphql/#many-operations-in-one-request)
+does, count each try with the store:
+
+```ts
+import { TooManyRequestsException } from 'hinojs'
+import { memoryStore, type RateLimitStore } from 'hinojs/rate-limit'
+
+@Injectable()
+class SignInTries {
+  private store: RateLimitStore = memoryStore() // `redisStore(redis)` for more than one instance
+
+  /** Call it before the password is checked. */
+  async count(address: string | undefined) {
+    const { count } = await this.store.hit(`sign-in:${address ?? 'unknown'}`, 60_000, 5)
+    if (count > 5) throw new TooManyRequestsException('Too many tries. Wait a minute')
+  }
+}
+```
+
+The caller gives it `clientAddress(c)`. A count for each email address as well stops guesses from many addresses, but then
+anybody can use up the tries of somebody else. When the store fails, `hit()` throws, and the sign-in with it.
 
 ## More than one instance
 
@@ -15470,6 +16491,8 @@ Workers has its own page: [Cloudflare Workers](https://pavlovt.github.io/project
 | `hinojs/i18n` | yes | yes | yes | not tried |
 | `hinojs/graphql` | yes | yes | yes | not tried |
 | `hinojs/drizzle`, on PGlite | yes | yes | yes | not tried |
+| `hinojs/drizzle/sqlite`, with `nodeSqlite()` of `hinojs/drizzle/node-sqlite` | yes, 22.16 or later | yes | yes | not tried |
+| `hinojs/drizzle/sqlite`, with libSQL | yes | not tried | not tried | not tried |
 | `hinojs/drizzle/zod`, `hinojs/drizzle/factory` | yes | loads | loads | not tried |
 | `hinojs/braceml` | yes | limit: boot tried, no page | limit: boot tried, no page | not tried |
 | `hinojs/tasks`: `runCommand()` | yes | yes | yes | not tried |
@@ -15899,6 +16922,7 @@ It warns, and goes on, about what works worse than it looks:
 | `hinojs/cache`, `hinojs/lock`, `hinojs/rate-limit`, `hinojs/idempotency` | work with `durableStores()`, see [Shared state](https://pavlovt.github.io/projects/hino/docs/cloudflare/#shared-state) |
 | Redis stores with your own `ioredis` client | make the client for each request; `durableStores()` is simpler |
 | `hinojs/drizzle` | works on PostgreSQL through Hyperdrive; on D1 use Drizzle itself, see [Database](https://pavlovt.github.io/projects/hino/docs/cloudflare/#database) |
+| `hinojs/drizzle/sqlite` | works with libSQL over HTTP; not with D1. `hinojs/drizzle/node-sqlite` does not |
 | `hinojs/drizzle/zod` | works |
 | `hinojs/drizzle/factory` | works, tried on D1 |
 | `hinojs/auth` | works: a guard with a bearer token or a session cookie |
@@ -16220,8 +17244,31 @@ migrations with `drizzle-kit` from your machine, against the database itself.
 > it. For reads that may be old, add a second binding with the cache and a second
 > `defineDatabase()`.
 
-**D1** is SQLite. `hinojs/drizzle` is for PostgreSQL, so use Drizzle itself. The binding is no
-connection, and a singleton may keep it. D1 has `batch()` and no transactions.
+**SQLite** is libSQL over HTTP, such as a `libsql-server` or Turso, with `hinojs/drizzle/sqlite`
+and `pnpm add @libsql/client`:
+
+```ts
+import { drizzle } from 'drizzle-orm/libsql/web'
+import { createConfig, inject } from 'hinojs'
+import { defineDatabase } from 'hinojs/drizzle/sqlite'
+import { z } from 'zod'
+
+export const Env = createConfig(z.object({ LIBSQL_URL: z.url(), LIBSQL_TOKEN: z.string() }), {
+  name: 'environment',
+})
+
+export const { Database, Repository } = defineDatabase(relations, () => {
+  const { LIBSQL_URL: url, LIBSQL_TOKEN: authToken } = inject(Env)
+  return drizzle({ connection: { url, authToken }, relations })
+})
+```
+
+The server decides about transactions there: see [libSQL](https://pavlovt.github.io/projects/hino/docs/repositories/#libsql).
+
+**D1** is SQLite too, and `hinojs/drizzle/sqlite` refuses it: D1 has `batch()` and no
+transaction that stays open across `await`, so `transaction()`, `afterCommit()` and the outbox
+could not keep what they promise. Use Drizzle itself with D1. The binding is no connection, and a
+singleton may keep it.
 
 ```ts
 import { inject, Injectable } from 'hinojs'
@@ -16471,20 +17518,37 @@ the handler's input, on top of Hono.
 ## Measured
 
 `pnpm bench` sends requests in-process, without a network, to a Hino app and to a plain
-Hono app that does the same work by hand. Hino 0.22, Hono 5, Node 26, 40,000 requests a round,
-median of 9 rounds:
+Hono app that does the same work by hand. Hino 0.56.1, Hono 5, Node 26, 40,000 requests a round,
+median of 9 rounds, the middle one of three runs on 2026-12-27:
 
 | Route | plain Hono | Hino | Hino / plain |
 |---|---:|---:|---:|
-| GET, no schema | 533,188 req/s | 496,435 req/s | 93.1% |
-| POST, validated JSON body | 205,871 req/s | 187,520 req/s | 91.1% |
-| GET, guarded | 350,156 req/s | 377,862 req/s | 107.9% |
+| GET, no schema | 498,988 req/s | 452,580 req/s | 90.7% |
+| POST, validated JSON body | 192,288 req/s | 162,401 req/s | 84.5% |
+| GET, guarded | 316,950 req/s | 338,089 req/s | 106.7% |
 
 The guarded route is no slower than plain Hono: a Hino guard runs inside the route's one
 handler, where plain Hono needs a second middleware layer.
 
-These numbers measure the framework alone. Behind a real network and a database the
-difference disappears.
+These numbers measure the framework alone. Behind a real network and a database most of the
+difference is lost in the rest of the work: see [two applications](https://pavlovt.github.io/projects/hino/docs/performance/#two-applications) below.
+
+`pnpm bench` also sends a POST whose body has no `Content-Length`. In-process, where the body
+limit costs a stream around the body, Hino gets about 42% of the requests per second of plain
+Hono, which applies no limit. Over HTTP on Node the limit is counted where the server receives
+the body: there a body without a length took 100% to 108% of the CPU time of the same request
+with one (`pnpm exec tsx bench/body-limit.ts`).
+
+Answers that are errors cost more, next to a Hono route that answers with a short JSON object: Hino
+makes a problem document, and goes through what an application can hook into on the way. The logger
+is off here.
+
+| Route | plain Hono | Hino | Hino / plain |
+|---|---:|---:|---:|
+| GET, no route (404) | 451,428 req/s | 396,678 req/s | 87.9% |
+| GET, thrown 409 | 299,041 req/s | 165,129 req/s | 55.2% |
+| GET, error (500) | 300,582 req/s | 181,071 req/s | 60.2% |
+| POST, invalid body (400) | 133,075 req/s | 89,213 req/s | 67.0% |
 
 ## Why it is cheap
 
@@ -16515,6 +17579,146 @@ difference disappears.
 | `bodyLimit`, `@BodyLimit()` | one look at `Content-Length`, on the routes that take a body. A body without one is counted while it is read. On Node this is done where the server receives it, and costs little. On other runtimes, and for a request made in-process, it costs a stream around the body and about half of the requests per second of a route that does nothing else. Over HTTP/1 a request without a body costs nothing. `false` removes both |
 | [`otel()`](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) | one middleware for every request, and the span and the measurement of the SDK; without the plugin nothing |
 | Header or media-type versioning | reading the version once for each handler of the routes that share the path |
+
+## Two applications
+
+Hino 0.48.0 was also measured over HTTP on two whole applications, with their databases. The
+machine had an Intel Core i5-14500 (20 logical processors), 64 GB of memory, Windows 11 and Node
+26.15.1. The server, its databases and the load generator all ran on it. Each number is the median
+of 5 rounds of 10 seconds, with as many requests as the server takes.
+
+### An orders API
+
+[`examples/orders`](https://github.com/pavlovt/hino/tree/main/examples/orders): four routes for
+products and orders, with JWT sign-in, a rate limit, a cache, an outbox and a queue, over
+`hinojs/drizzle`. The data was 100,000 orders of 1 to 5 lines, 10,000 customers and 1,000
+products. Hono 5.0.4, `@hono/node-server` 2.1.13, Drizzle 1.0.0-rc.6, `pg` 8.23.1, Zod 4.6.7,
+BullMQ 6.9.0, PostgreSQL 17.12 and Redis 7.4.12 in Docker, 64 connections.
+[The benchmark](https://github.com/pavlovt/hino/tree/main/bench/orders) starts both and needs
+Docker:
+
+```powershell
+pnpm bench:orders --size 100000
+```
+
+| Request | What it does | req/s | p50 ms | p99 ms | CPU ms | SQL statements |
+|---|---|---:|---:|---:|---:|---:|
+| `product` | a product from the cache | 16,386 ±4% | 3.80 | 5.94 | 0.064 | 0 |
+| `list` | a page of the caller's orders | 3,953 ±4% | 15.73 | 22.57 | 0.287 | 1 |
+| `list-filtered` | the same with filters | 4,474 ±4% | 14.08 | 19.24 | 0.245 | 1 |
+| `list-deep` | a page far down the list | 3,719 ±4% | 16.92 | 23.07 | 0.295 | 1 |
+| `show` | an order with its lines, varies | 3,928 ±11% | 15.92 | 21.53 | 0.282 | 1 |
+| `place` | a new order, varies | 1,564 ±19% | 40.09 | 50.31 | 0.863 | 6 |
+| `mixed` | all of them, 80% reads | 3,108 ±2% | 25.40 | 42.05 | 0.378 | |
+
+`±` is half of the distance from the lowest round to the highest, in requests per second. `place`
+and `show` vary more than the rest: compare them only with a large margin. The 6 statements of
+`place` are those inside the request, `begin` and `commit` among them; with the outbox and the job
+it is 7.06. [A test of the example](https://github.com/pavlovt/hino/blob/main/examples/orders/app.test.ts)
+fails when a request sends another number of statements, which is the same on every machine.
+
+### Brace CMS
+
+[Brace CMS](https://github.com/pavlovt/brace-cms) is a content management system whose API has 171
+routes in about 22,000 lines. It uses Hino's core over its own layer on `node:sqlite` (SQLite
+3.54.1), not `hinojs/drizzle`, the outbox or the queues. The data was 10,000 or 100,000 posts in
+three languages, with their authors, topics, media records, audit log and more. Three variants
+ran:
+
+- plain Hono: the CMS before it moved to Hino (commit `c7331b2`, which also has an older
+  `brace-auth`, 0.2.0 instead of 0.6.0). It got only the requests whose code and statements are
+  the same;
+- Hino 0.29.0 and Hino 0.48.0: the same code (commit `bc90a4c`) with each version.
+
+All had Hono 5.0.1, `@hono/node-server` 2.1.11 and Valibot 1.5.0, with 64 connections for 10,000
+posts and 32 for 100,000. In the Brace CMS repository:
+
+```powershell
+pnpm bench:http -- --fresh --size=10000
+pnpm bench:http -- --fresh --size=100000 --connections=32
+```
+
+The benchmark takes plain Hono from the local branch `main`, which has Hino now. To compare with
+plain Hono again, in a clone of its own check out `bc90a4c` and point `main` at `c7331b2`.
+
+Requests per second:
+
+| Request | 10,000: plain Hono | 10,000: Hino 0.29.0 | 10,000: Hino 0.48.0 | 100,000: Hino 0.29.0 | 100,000: Hino 0.48.0 |
+|---|---:|---:|---:|---:|---:|
+| locales | 28,507 | 29,274 | 27,419 | 29,387 | 28,670 |
+| read one | 12,955 | 12,018 | 11,554 | 10,108 | 9,600 |
+| read one, depth 2 | 868 | 865 | 856 | 134 | 134 |
+| list | 1,433 | 1,394 | 1,389 | 93 | 93 |
+| list, no total | 2,288 | 2,290 | 2,244 | 2,368 | 2,385 |
+| list, in Bulgarian | varies | varies | varies | 2,160 | 2,140 |
+| list, depth 2 | 535 | 542 | 540 | 131 | 131 |
+| list, sorted by an index | varies | varies | varies | 2,107 | 2,057 |
+| list, filter by an index | varies | varies | varies | 1,484 | 1,456 |
+| list, posts of an author | 103 | 102 | 103 | 28 | 28 |
+| list, page 50 | 436 | 443 | 442 | varies | varies |
+| list, after a cursor | – | 1,686 | 1,635 | 1,666 | 1,624 |
+| search | 28 | 28 | 28 | varies | varies |
+| media library | 4,059 | 4,021 | 3,926 | varies | varies |
+| versions | 9,574 | 9,191 | 8,893 | 8,817 | 8,648 |
+| where an author is used | 183 | 183 | 185 | 55 | 53 |
+| create | 635 | 623 | 609 | varies | varies |
+| publish | – | varies | varies | 479 | 490 |
+| who am I | – | varies | varies | 15,252 | 14,714 |
+| dashboard | – | varies | varies | 756 | 773 |
+| drafts in the admin | – | 1,633 | 1,564 | 222 | 224 |
+| audit log | – | varies | varies | 4,639 | 4,638 |
+| trash | – | varies | varies | 181 | 184 |
+| webhook deliveries | – | varies | varies | 2,257 | 2,342 |
+| automations | – | varies | varies | 3,424 | 3,316 |
+
+"–" was not measured. "varies" stands where the spread (`±`, as above) of some variant was 15% or
+more; for the numbers shown it was 12% or less. `patch` and the mixed load varied that much at
+both sizes and are not listed.
+
+- Between Hino 0.29.0 and 0.48.0 the benchmark found no difference in requests per second that
+  is larger than the spread.
+- Against plain Hono at 10,000 posts it found two: `read one` (plain Hono 12% more requests per
+  second than Hino 0.48.0) and `versions` (8% more). These are requests with little work of their
+  own.
+- The slow requests are as slow on plain Hono: the time goes to the CMS's own queries.
+
+`read one` with Hino 0.48.0 used 7% to 8% more CPU per request than with 0.29.0:
+
+| CPU ms per `read one` | plain Hono | Hino 0.29.0 | Hino 0.48.0 |
+|---|---:|---:|---:|
+| 10,000 posts | 0.080 | 0.087 | 0.094 |
+| 100,000 posts | – | 0.100 | 0.107 |
+
+## The outbox
+
+`bench/database/outbox.ts` measures the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) on PostgreSQL, without HTTP, with a
+queue that answers at once, so Redis is not in it. It needs `POSTGRES_URL`:
+
+```powershell
+pnpm exec tsx bench/database/outbox.ts
+```
+
+From the commit to the queue took 0.83 ms at the median and 1.00 ms at p95, and a transaction with
+one message was 5.0 statements, `begin` and `commit` among them. With 20,000 messages waiting, and
+the relays in one process:
+
+| Relays | Messages per second | Statements per message | Sent twice |
+|---:|---:|---:|---:|
+| 1 | 38,922 | 0.02 | 0 |
+| 2 | 75,146 | 0.02 | 0 |
+| 4 | 123,168 | 0.02 | 0 |
+
+## What these numbers do not show
+
+- Another machine or system. All of it is one Windows computer, with the load generator beside the
+  server, so compare only runs made on the same machine.
+- Latency at a given rate. The connections send as fast as they are answered, so the times are
+  mostly waiting in line.
+- The orders API against anything: it was measured with Hino 0.48.0 alone. Its databases kept
+  their data in memory, so a commit waited for no disk, and writes are slower in production.
+- Plain Hono at 100,000 posts. The third variant of that run turned out to be the same code as the
+  Hino 0.48.0 one. It still came out 5% lower in `list, no total`, so a difference of that size
+  can be noise.
 
 ---
 
@@ -17238,7 +18442,13 @@ One event is sent to 1,000 clients that are connected: less is better.
 
 **Hino is behind Express, Fastify and Hono here**, and ties with Nest. It takes 17.0 ms of processor time for one event to all, Hono
 15.3 ms and Express 11.4 ms. Express also needs less than half of the memory for each client; its events are written by
-hand to Node's response. There is no CPU profile of the events, so we do not know where Hino's time goes.
+hand to Node's response.
+
+A CPU profile of the server, taken on 2026-12-27 with Node 26.15.1, shows where the time goes: 90.7% in
+Node's sockets and streams (writing to the sockets alone is 63.8%), 3.3% in Hono, 2.8% in Hino. The best
+change found, writing each event's text in Hino and not through Hono's `writeSSE()`, saved about 3% of the
+CPU time in 40 alternating pairs of runs. That is too little to keep a copy of Hono's framing in step with
+Hono, so it was not made.
 
 ## Where Hino is behind
 
@@ -17246,15 +18456,35 @@ hand to Node's response. There is no CPU profile of the events, so we do not kno
 |---|---:|---:|---|---|
 | A thrown error | 30,742 | Fastify, 53,875 | a copy for the log, also without a log | yes, without a log |
 | Upload in memory | 36.1 | Fastify, 88.1 | `formData()` copies the body | perhaps; until then use `uploadParts()` |
-| Upload as it comes | 70.5 | Fastify, 106 | from Node's stream to a web stream | not known |
+| Upload as it comes | 70.5 | Fastify, 106 | from Node's stream to a web stream | done in 0.56.1, see below |
 | Five middleware | 53,108 | Fastify, 64,887 | Hono's middleware, as we guess | not in Hino |
 | Small JSON body | 42,185 | Fastify, 49,625 | the adapter for Node, as we guess | not in Hino |
 | Invalid body | 28,832 | Fastify, 31,983 | not found | not known |
 | 1 MB as a stream | 1,486 | Express, 1,732 | not found | not known |
-| CPU for an event to 1,000 clients | 17.0 ms | Express, 11.4 ms | no profile of it | not known |
+| CPU for an event to 1,000 clients | 17.0 ms | Express, 11.4 ms | Node's sockets and streams, 91% of the profile | about 3%, not taken |
 
 This table has only differences that the rule shows. The p99 of a row and of an order is a tie by it, and Hino has the highest median
 in both: see [Latency](https://pavlovt.github.io/projects/hino/docs/benchmarks/#latency).
+
+### Since these were measured
+
+Two rows changed in 0.56.1. Measured on 2026-12-27, 0.56.0 against 0.56.1, `hino` alone, ten rounds of
+each, on a machine with other work going on (16% busy at the median), so compare the two columns with each
+other and not with the tables above.
+
+| | 0.56.0 | 0.56.1 | |
+|---|---:|---:|---|
+| `uploadParts()`, uploads a second | 68 | 97 | +41%, and no overlap between the rounds |
+| `uploadParts()`, CPU time of one, ms | 20.1 | 14.6 | -28% |
+| 404, a second | 50,657 | 52,448 | CPU time 4% less, within the spread |
+| A thrown error, a second | 40,125 | 43,034 | CPU time 6% less, within the spread |
+| Invalid body, a second | 26,543 | 26,930 | CPU time 7% less, within the spread |
+
+The uploads are faster because `uploadParts()` now reads Node's own request where nothing else has touched
+the body. The error answers give the server a plain object of headers. Two other ideas were measured and
+left: not making the log's copy of an error where no log is written shows no difference now (42,495 a
+second with the check, 42,814 without), and throwing a `ValidationException` without its stack trace would
+save 1.6 µs of about 39 µs, 4%, and take the stack from `renderProblem`.
 
 ## What this means for a choice
 
@@ -17325,6 +18555,100 @@ and what makes a measurement count.
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.56.1
+
+Changed:
+
+- A problem document of an error without headers of its own, such as a 404, a 500 or a failed validation,
+  is handed to the server with a plain object of headers, which costs `@hono/node-server` less. The same
+  headers arrive; on Node `Content-Length` is now the last of them.
+- `uploadParts()` reads the body from Node's own request, without the web streams around it, where nothing else has
+  touched the body and no limit has to count it. Limits, back pressure and a client that goes away work as before, and
+  everywhere else, as on other runtimes and over HTTP/2, the body comes through the web stream as it did.
+
+Fixed:
+
+- `app.close()` waits `streamGrace` once for `@Sse()` and GraphQL streams, and no longer up to twice as long: a `finally` gets
+  what is left of the grace period, and nothing once it is over.
+- What `return()` of a stream's source throws, for example from a `finally`, is logged with the logger of the request, and
+  no longer swallowed.
+- `@Sse()`: a stream whose later event the response schema refuses is closed at once, not after the handler's `finally`.
+- Injecting `Queues`, `EventBus`, `Cache`, `Locks`, `Scheduler`, `Storage`, `Outbox` or `Sockets` without its plugin names the
+  missing plugin, and no longer advises to decorate a class of Hino.
+- GraphQL: a [loader](https://pavlovt.github.io/projects/hino/docs/batching/#in-graphql) kept its rows between two fields of one mutation, so the second got what was there
+  before the first wrote. Loaders now forget their rows before each field of `Mutation`. A query is as before.
+- `mail()` without `queues()` stops the boot with the name of the missing plugin, and no longer with the advice to decorate a
+  class of Hino.
+- Guides: who the caller is in [several mutations at once](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field), `subscriptions.caller` on a
+  [`@Public()` field](https://pavlovt.github.io/projects/hino/docs/graphql/#a-subscription-without-a-guard), the functions of a [scalar](https://pavlovt.github.io/projects/hino/docs/graphql/#errors),
+  `__typename` for a union or an interface, the [visitor's address](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#the-address-of-the-visitor) inside
+  SvelteKit, Next.js and Nuxt, and [counting tries](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#counting-in-a-service), since better-auth does not
+  count calls of `auth.api`.
+
+## 0.56.0
+
+Added:
+
+- Types for a front end that asks GraphQL: `createGraphqlTypes()` of `hinojs/graphql` makes one file from the schema, and
+  `createGraphqlClient()` of `hinojs/client` takes a query as an object and gives a typed answer, for queries, mutations and
+  subscriptions, without a plugin: see [Types for the front end](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end).
+
+Fixed:
+
+- `onRequestEnd` of a request-scoped provider runs after the `finally` of a GraphQL subscription or an `@Sse()` handler, however the
+  stream ended. When a stream was cut, for example because the client left, it could run before, and what the
+  `finally` still used was already given back. A handler that does not end is waited for up to `streamGrace` milliseconds; then the
+  request ends without it. A listener that `feed()` removes asynchronously is waited for in the same way.
+- An application with `declaration: true` builds again when it exports what `defineDatabase()` returns, a repository of it,
+  or a `Get()` or `Socket()` decorator: TypeScript refused to write their types (TS2883), for some of the types had no name
+  that the package exports. `hinojs/drizzle` and `hinojs/drizzle/sqlite` now export `ColumnOf`, `Key`, `NumberColumnOf`,
+  `IdOf`, `Row`, `NewRow` and `TableOf`, and `hinojs` exports `HandlerInput` and `HandlerResult`. The repositories broke in
+  0.54.0.
+
+## 0.55.0
+
+Added:
+
+- `@Resolver()`, `@Query()`, `@Mutation()`, `@Subscription()` and `@ResolveField()` of `hinojs/graphql`:
+  [resolver classes](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes), also for the fields of other types. `@UseGuards()`, `@Roles()`,
+  `@Permission()` and `@Public()` work on them, and `graphql({ fieldGuards })` guards every field of `Query` and `Mutation`:
+  see [Guards on a field](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field). `graphqlFields(app)` lists the fields with their guards, and
+  a guard reads the field from `context.field`.
+- `graphql({ subscriptions })`: [subscriptions](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions) as server-sent events, in the way of `graphql-sse`,
+  off by default. A `@Subscription()` method returns an async iterable, and `feed()` makes one of a listener. The guards run
+  once, at the start; `Subscriptions.disconnect(caller)` cuts what a user has open, `maxAge` every stream after an hour. There
+  are limits for the endpoint and for a caller. The GraphiQL page runs them too.
+
+Changed:
+
+- A class in `resolvers` that is a `@Controller()`, or that inherits a decorator such as `@UseGuards()` without
+  being a `@Resolver()`, stops the boot. The decorator did nothing there.
+
+Fixed:
+
+- GraphQL: `null` in a variable for an argument that cannot be `null` is answered as the client's error
+  (`BAD_REQUEST`) and not logged. It was `INTERNAL`, with an error line in the log.
+
+## 0.54.0
+
+Added:
+
+- `hinojs/drizzle/sqlite`: the repository layer of `hinojs/drizzle` on SQLite, with the same `Database`, `Repository` and
+  `transaction()`. It takes `nodeSqlite()` of the new `hinojs/drizzle/node-sqlite` (Node 22.16, 24 or Bun), or
+  `drizzle-orm/libsql` for a file, in memory and over HTTP, also on Cloudflare Workers. In a file or in memory a transaction has
+  the database to itself, and other queries wait for `wait` milliseconds, 10000 by default: then it is a
+  `DatabaseBusyError`, a `503`. D1 and Drizzle's synchronous drivers are refused when they connect.
+- `databaseErrors()` of `hinojs/drizzle/sqlite` answers SQLite's constraints as that of PostgreSQL does: a unique and a
+  foreign-key violation are a `409`, and a check is one when it is named. A constraint gets its own error by Drizzle's
+  name, such as `users_email_unique`. A foreign key cannot be named, for SQLite does not say which one failed.
+- `hinojs/outbox` works on SQLite, with a database of `hinojs/drizzle/sqlite` and the table of the new
+  `sqliteOutboxTable()`: the same guarantees as on PostgreSQL, also with several processes on one file. The app does not start
+  when the id of the table in the database is not `autoincrement`, for a message could then be deleted that was never sent.
+- `memoryDatabase()` of `hinojs/drizzle/node-sqlite` puts SQLite in memory in the place of the application's database and
+  applies the migrations, for tests.
+- SQLite in the guides of [repositories](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite) and the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite), with
+  why D1 is left out, and an example on `node:sqlite` in `examples/sqlite`.
 
 ## 0.53.2
 
@@ -22688,19 +24012,22 @@ test('a test can emit an event itself, or listen for one', async () => {
 
 # Example: graphql
 
-GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on how deep a query may go and on what it may cost.
+GraphQL with a guard for each field, resolvers that are methods of a class, errors that do not leak, limits on how deep a query may go and on what it may cost, and a subscription. web/ is a front end whose queries have their types from the schema, by the file that write-types.ts makes.
 
 ## examples/graphql/app.ts
 
 ```ts
 /**
- * GraphQL behind a guard, with resolvers that are a service, errors that do not leak, and limits on
- * how deep a query may go and on what it may cost.
+ * GraphQL with a guard for each field, resolvers that are methods of a class, errors that do not leak, limits
+ * on how deep a query may go and on what it may cost, and a subscription. `web/` is a front end whose queries
+ * have their types from the schema, by the file that `write-types.ts` makes.
  *
  * Guide: docs/graphql.md
  *
- * Not like Nest: there is no `@Resolver()`, `@Query()` or `GraphQLModule`. The schema is GraphQL's own,
- * and a resolver is a method that gets the Hono context as its second argument.
+ * Not like Nest: there is no `GraphQLModule`, `@Args()` or `@Context()`. The schema is GraphQL's own, a
+ * method gets `(args, c, info)`, and a `@ResolveField()` method the object in front of them. A guard on a
+ * field runs once for a request, not for each row. What a `@Subscription()` method yields is the value of the
+ * field, and not `{ reviewAdded: review }`.
  */
 import { buildSchema } from 'graphql'
 import {
@@ -22709,13 +24036,26 @@ import {
   createApp,
   createContextKey,
   type ExecutionContext,
-  ForbiddenException,
   Injectable,
   inject,
   NotFoundException,
+  Public,
+  ROLES_KEY,
+  Roles,
   UnauthorizedException,
+  UseGuards,
 } from 'hinojs'
-import { graphql } from 'hinojs/graphql'
+import { createEvent, EventBus, events, memoryTransport } from 'hinojs/events'
+import {
+  feed,
+  graphql,
+  Mutation,
+  Query,
+  ResolveField,
+  Resolver,
+  Subscription,
+  Subscriptions,
+} from 'hinojs/graphql'
 import type { Context } from 'hono'
 
 interface User {
@@ -22726,18 +24066,46 @@ interface User {
 export const CurrentUser = createContextKey<User>('user')
 
 @Injectable()
-export class AuthGuard implements CanActivate {
+export class Sessions {
   private users = new Map<string, User>([
-    ['token-of-ada', { name: 'ada', roles: ['admin'] }],
+    ['token-of-ada', { name: 'ada', roles: ['librarian'] }],
     ['token-of-bob', { name: 'bob', roles: [] }],
   ])
 
-  canActivate(context: ExecutionContext) {
-    const token = context.c.req.header('authorization')?.replace(/^Bearer /, '')
-    const user = token ? this.users.get(token) : undefined
+  private ended = new Set<string>()
+
+  find = (token = '') => (this.ended.has(token) ? undefined : this.users.get(token))
+
+  end = (name: string) => this.ended.add(`token-of-${name}`)
+
+  open(name: string, password: string) {
+    const token = `token-of-${name}`
+    if (!this.users.has(token) || password !== `password-of-${name}`) {
+      throw new UnauthorizedException('Wrong name or password')
+    }
+    this.ended.delete(token)
+    return token
+  }
+}
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  private sessions = inject(Sessions)
+
+  canActivate({ c }: ExecutionContext) {
+    const user = this.sessions.find(c.req.header('authorization')?.replace(/^Bearer /, ''))
     if (!user) throw new UnauthorizedException('Sign in first')
-    CurrentUser.set(context.c, user)
+    CurrentUser.set(c, user)
     return true
+  }
+}
+
+/** The same guard as for a route. `RolesGuard` of `hinojs/auth` is one that is ready. */
+@Injectable()
+export class RolesGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const needed = context.getMetadata<string[]>(ROLES_KEY)
+    return !needed || needed.some((role) => CurrentUser.get(context.c).roles.includes(role))
   }
 }
 
@@ -22751,95 +24119,210 @@ const typeDefs = `
     id: ID!
     title: String!
     author: Author!
+    borrower: String
+  }
+
+  type Review {
+    bookId: ID!
+    stars: Int!
+    text: String
   }
 
   type Query {
-    me: String!
-    books(first: Int = 10): [Book!]!
+    version: String
+    me: String
+    books(first: Int = 10): [Book!]
     book(id: ID!): Book
     stock(id: ID!): Int
   }
 
   type Mutation {
+    login(name: String!, password: String!): String
+    logout: Boolean
+    addReview(bookId: ID!, stars: Int!, text: String): Review
     addBook(title: String!, author: String!): Book
     removeBook(id: ID!): Boolean
   }
+
+  type Subscription {
+    reviewAdded(bookId: ID!): Review
+  }
 `
+
+export const schema = buildSchema(typeDefs)
+
+interface Book {
+  id: string
+  title: string
+  writer: string
+  borrower: string | null
+}
 
 @Injectable()
 export class Library {
-  private rows = [
-    { id: '1', title: 'Emma', author: 'Jane Austen' },
-    { id: '2', title: 'Persuasion', author: 'Jane Austen' },
+  private rows: Book[] = [
+    { id: '1', title: 'Emma', writer: 'Jane Austen', borrower: 'bob' },
+    { id: '2', title: 'Persuasion', writer: 'Jane Austen', borrower: null },
   ]
 
-  all = () => this.rows.map((row) => this.book(row))
+  page = (first: number) => this.rows.slice(0, first)
+  by = (writer: string) => this.rows.filter((row) => row.writer === writer)
 
   find(id: string) {
     const row = this.rows.find((row) => row.id === id)
     if (!row) throw new NotFoundException(`No book ${id}`)
-    return this.book(row)
+    return row
   }
 
-  add(title: string, author: string) {
-    const row = { id: String(this.rows.length + 1), title, author }
+  add(title: string, writer: string) {
+    const row = { id: String(this.rows.length + 1), title, writer, borrower: null }
     this.rows.push(row)
-    return this.book(row)
+    return row
   }
 
   remove(id: string) {
     this.find(id)
     this.rows = this.rows.filter((row) => row.id !== id)
   }
+}
 
-  // `books` is a function, so it runs only for a query that asks for it.
-  private book(row: { id: string; title: string; author: string }): object {
-    return {
-      id: row.id,
-      title: row.title,
-      author: {
-        name: row.author,
-        books: () =>
-          this.rows.filter((other) => other.author === row.author).map((other) => this.book(other)),
-      },
+/** Fields of `Query` and `Mutation`, and those of `Book` that are not in the row. */
+@Resolver('Book')
+export class BookResolvers {
+  private library = inject(Library)
+
+  @Query('me')
+  whoAmI(_args: unknown, c: Context) {
+    return CurrentUser.get(c).name
+  }
+
+  @Query()
+  books({ first }: { first: number }) {
+    return this.library.page(first)
+  }
+
+  @Query()
+  book({ id }: { id: string }) {
+    return this.library.find(id)
+  }
+
+  @Query()
+  stock(): number {
+    throw new Error('connect ECONNREFUSED postgres://shop:secret@10.0.0.5/shop')
+  }
+
+  @Mutation()
+  addBook({ title, author }: { title: string; author: string }) {
+    return this.library.add(title, author)
+  }
+
+  @Mutation()
+  @Roles('librarian')
+  removeBook({ id }: { id: string }) {
+    this.library.remove(id)
+    return true
+  }
+
+  // For a query with many books this runs for each: see examples/batching for one call.
+  @ResolveField()
+  author(book: Book) {
+    return { name: book.writer }
+  }
+
+  // `fieldGuards` are for the fields of Query and Mutation, so this one names the guard that reads the role.
+  @ResolveField()
+  @UseGuards(RolesGuard)
+  @Roles('librarian')
+  borrower(book: Book) {
+    return book.borrower
+  }
+}
+
+@Resolver('Author')
+export class AuthorResolvers {
+  private library = inject(Library)
+
+  @ResolveField()
+  books(author: { name: string }) {
+    return this.library.by(author.name)
+  }
+}
+
+interface Review {
+  bookId: string
+  stars: number
+  text?: string
+}
+
+const ReviewAdded = createEvent<Review>('review.added')
+
+@Resolver()
+export class ReviewResolvers {
+  private bus = inject(EventBus)
+  private library = inject(Library)
+
+  @Mutation()
+  async addReview(review: Review) {
+    this.library.find(review.bookId)
+    // With `events({ transport })` every instance hears it, and so do the subscriptions that it has open.
+    await this.bus.broadcast(ReviewAdded, review)
+    return review
+  }
+
+  // The guards of the field run once, at the start. `feed()` stops listening when the stream ends.
+  @Subscription()
+  async *reviewAdded({ bookId }: { bookId: string }, c: Context) {
+    for await (const review of feed<Review>(c, (push) => this.bus.on(ReviewAdded, push))) {
+      if (review.bookId === bookId) yield review
     }
   }
 }
 
-/**
- * The fields of `Query` and `Mutation`: each is answered by the method of its name, which gets the
- * arguments of the field and the Hono context.
- */
-@Injectable()
-export class Resolvers {
-  private library = inject(Library)
+@Resolver()
+export class SessionResolvers {
+  private sessions = inject(Sessions)
+  private subscriptions = inject(Subscriptions)
 
-  me = (_: unknown, c: Context) => CurrentUser.get(c).name
-  books = ({ first }: { first: number }) => this.library.all().slice(0, first)
-  book = ({ id }: { id: string }) => this.library.find(id)
+  /** No guard runs for an event, so what the user still has open is cut here. */
+  @Mutation()
+  async logout(_args: unknown, c: Context) {
+    const { name } = CurrentUser.get(c)
+    this.sessions.end(name)
+    await this.subscriptions.disconnect(name)
+    return true
+  }
+}
 
-  stock = (): number => {
-    throw new Error('connect ECONNREFUSED postgres://shop:secret@10.0.0.5/shop')
+/** What everybody may ask for. */
+@Resolver()
+@Public()
+export class OpenResolvers {
+  private sessions = inject(Sessions)
+
+  @Query()
+  version() {
+    return '1.4.0'
   }
 
-  addBook = ({ title, author }: { title: string; author: string }) => this.library.add(title, author)
-
-  removeBook = ({ id }: { id: string }, c: Context) => {
-    if (!CurrentUser.get(c).roles.includes('admin'))
-      throw new ForbiddenException('Only an admin removes books')
-    this.library.remove(id)
-    return true
+  @Mutation()
+  login({ name, password }: { name: string; password: string }) {
+    return this.sessions.open(name, password)
   }
 }
 
 export const optionsFor = (development: boolean) =>
   ({
-    guards: [AuthGuard],
     plugins: [
+      events(),
       // It takes JSON by `POST` only, hides what is not for the client, and logs it.
       graphql({
-        schema: buildSchema(typeDefs),
-        resolvers: [Resolvers],
+        schema,
+        resolvers: [BookResolvers, AuthorResolvers, ReviewResolvers, SessionResolvers, OpenResolvers],
+        // No guard in front of the endpoint, since `login` is behind it: each field has its own.
+        public: true,
+        fieldGuards: [AuthGuard, RolesGuard],
+        // For one instance. With more, `redisTransport()` carries `disconnect()` and the events to all.
+        subscriptions: { caller: (c) => CurrentUser.get(c).name, transport: memoryTransport() },
         maxDepth: 6,
         // A field costs 1, and a list what is asked of each item, as many times as it has items.
         cost: {
@@ -22851,6 +24334,7 @@ export const optionsFor = (development: boolean) =>
         ui: development && 'graphiql',
       }),
     ],
+    // Every field of Query, Mutation and Subscription has a guard or `@Public()`, or the app does not start.
     requireGuards: true,
   }) satisfies AppOptions
 
@@ -22871,10 +24355,16 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/graphql/app.test.ts
 
 ```ts
+import { readFileSync } from 'node:fs'
 import type { AppOptions } from 'hinojs'
+import { createGraphqlClient, GraphqlError } from 'hinojs/client'
+import { graphqlFields } from 'hinojs/graphql'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { AuthGuard, options, optionsFor } from './app.js'
+import { AuthGuard, options, optionsFor, RolesGuard } from './app.js'
+import { bookPage, signIn } from './web/books.js'
+import { schema } from './web/graphql-schema.js'
+import { files } from './write-types.js'
 
 async function ask(
   query: string,
@@ -22885,7 +24375,7 @@ async function ask(
   const app = await createTestApp(appOptions)
   const response = await app.request('/graphql', {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: { ...(token && { authorization: `Bearer ${token}` }), 'content-type': 'application/json' },
     body: JSON.stringify({ query, variables }),
   })
   const body = (await response.json()) as { data?: unknown; errors: Array<{ message: string }> }
@@ -22906,16 +24396,55 @@ test('a query is answered by the service, with the user of the guard', async () 
   })
 })
 
-test('the guard answers before GraphQL does, with a problem document', async () => {
-  const app = await createTestApp(options)
-  const response = await app.request('/graphql', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: '{ me }' }),
+test('without a caller the public fields are answered, and each of the others is refused', async () => {
+  const { status, body } = await ask('{ version books { title } }', '')
+  expect(status).toBe(200)
+  expect(body).toEqual({
+    data: { version: '1.4.0', books: null },
+    errors: [
+      {
+        message: 'Sign in first',
+        path: ['books'],
+        locations: [{ line: 1, column: 11 }],
+        extensions: { code: 'UNAUTHENTICATED', status: 401 },
+      },
+    ],
   })
-  expect(response.status).toBe(401)
-  expect(response.headers.get('content-type')).toContain('application/problem+json')
-  expect(app.mounts().map((mount) => [mount.path, mount.guards])).toEqual([['/graphql', [AuthGuard]]])
+
+  const login = await ask('mutation { login(name: "ada", password: "password-of-ada") }', '')
+  expect(login.body).toEqual({ data: { login: 'token-of-ada' } })
+})
+
+test('only a librarian sees who has a book', async () => {
+  const query = '{ books { title borrower } }'
+  expect((await ask(query)).body).toEqual({
+    data: {
+      books: [
+        { title: 'Emma', borrower: 'bob' },
+        { title: 'Persuasion', borrower: null },
+      ],
+    },
+  })
+  const { data, errors } = (await ask(query, 'token-of-bob')).body
+  expect(data).toEqual({
+    books: [
+      { title: 'Emma', borrower: null },
+      { title: 'Persuasion', borrower: null },
+    ],
+  })
+  expect(errors).toMatchObject([
+    { path: ['books', 0, 'borrower'], extensions: { code: 'FORBIDDEN' } },
+    { path: ['books', 1, 'borrower'], extensions: { code: 'FORBIDDEN' } },
+  ])
+})
+
+test('who may ask for what', async () => {
+  const fields = graphqlFields(await createTestApp(options))
+  const open = fields.filter((field) => field.public).map(({ type, name }) => `${type}.${name}`)
+  expect(open).toEqual(['Query.version', 'Mutation.login'])
+  expect(fields.find(({ name }) => name === 'removeBook')?.guards).toEqual([AuthGuard, RolesGuard])
+  // A field that may be refused is nullable, or its refusal would take the object around it along.
+  expect(fields.filter(({ guards, nullable }) => guards.length > 0 && !nullable)).toEqual([])
 })
 
 test('a mutation with variables', async () => {
@@ -22999,6 +24528,55 @@ test('the GraphiQL page is there in development only', async () => {
   expect((await (await createTestApp(options)).request('/graphiql')).status).toBe(404)
 })
 
+test('a review arrives on the open subscriptions of its book, until the user signs out', async () => {
+  const app = await createTestApp(options)
+  const send = (query: string, token = 'token-of-ada') =>
+    app.request('/graphql', {
+      method: 'POST',
+      headers: {
+        accept: 'text/event-stream, application/json',
+        'content-type': 'application/json',
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ query }),
+    })
+  const listen = 'subscription { reviewAdded(bookId: "1") { stars text } }'
+  // A refusal is a result and no stream.
+  expect(await (await send(listen, '')).json()).toMatchObject({
+    data: null,
+    errors: [{ path: ['reviewAdded'], extensions: { code: 'UNAUTHENTICATED' } }],
+  })
+
+  const response = await send(listen)
+  expect(response.headers.get('content-type')).toBe('text/event-stream')
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  expect((await reader.read()).value).toBe(':\n\n')
+  // Two events, and between them one of another book.
+  const added = [
+    ['1', 5, 'Good'],
+    ['2', 1, 'Of another book'],
+    ['1', 4, 'Good again'],
+  ] as const
+  // Once the stream asks for its first event, the method runs and listens.
+  const first = reader.read()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  for (const [bookId, stars, text] of added) {
+    await send(
+      `mutation { addReview(bookId: "${bookId}", stars: ${stars}, text: "${text}") { stars } }`,
+      'token-of-bob',
+    )
+  }
+  const event = (stars: number, text: string) =>
+    `event: next\ndata: ${JSON.stringify({ data: { reviewAdded: { stars, text } } })}\n\n`
+  expect((await first).value).toBe(event(5, 'Good'))
+  expect((await reader.read()).value).toBe(event(4, 'Good again'))
+
+  // Without `complete`: the client comes again, and the guards refuse it.
+  await send('mutation { logout }')
+  expect((await reader.read()).done).toBe(true)
+  expect(await (await send(listen)).json()).toMatchObject({ data: null })
+})
+
 test('only JSON is taken, so a form of another site cannot post a mutation', async () => {
   const app = await createTestApp(options)
   const response = await app.request('/graphql', {
@@ -23008,6 +24586,190 @@ test('only JSON is taken, so a form of another site cannot post a mutation', asy
   })
   expect(response.status).toBe(415)
 })
+
+test('the files of the front end are those that the schema gives', () => {
+  for (const [name, text] of Object.entries(files())) {
+    const kept = readFileSync(new URL(`./web/${name}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+    expect(kept, `${name} is old: run pnpm exec tsx examples/graphql/write-types.ts`).toBe(text)
+  }
+})
+
+test('the front end asks with objects, and its answers have types', async () => {
+  const app = await createTestApp(options)
+  let token = ''
+  const gql = createGraphqlClient(schema, {
+    headers: () => ({ authorization: `Bearer ${token}` }),
+    fetch: (url, init) => app.request(url, init),
+  })
+  expect(await signIn(gql, 'bob', 'wrong')).toBeNull()
+  token = (await signIn(gql, 'bob', 'password-of-bob')) ?? ''
+
+  // Bob is no librarian, so who has the book is refused, and the page has the rest.
+  expect(await bookPage(gql, '1')).toEqual({
+    book: { title: 'Emma', author: { name: 'Jane Austen' }, borrower: null },
+    others: [
+      { title: 'Emma', author: { name: 'Jane Austen' } },
+      { title: 'Persuasion', author: { name: 'Jane Austen' } },
+    ],
+    refused: ['book.borrower'],
+  })
+
+  const error = await gql.mutation({ removeBook: { $: { id: '1' } } }).catch((error: unknown) => error)
+  expect(error).toBeInstanceOf(GraphqlError)
+  expect(error).toMatchObject({ code: 'FORBIDDEN', data: { removeBook: null } })
+})
+```
+
+## examples/graphql/web/books.ts
+
+```ts
+/** The front end. Nothing here is from the server but `graphql-schema.ts`, which `write-types.ts` makes. */
+import { type GraphqlClient, GraphqlError, type Selection } from 'hinojs/client'
+import type { Book, Schema } from './graphql-schema.js'
+
+type Gql = GraphqlClient<Schema>
+
+/** What every list of books shows. `as const` keeps `true`, and `satisfies` checks the names. */
+const card = { title: true, author: { name: true } } as const satisfies Selection<Book>
+
+/** One field may be refused and the others count, so `partial` gives the errors beside the data. */
+export async function bookPage(gql: Gql, id: string) {
+  const { data, errors } = await gql.query(
+    { book: { $: { id }, ...card, borrower: true }, 'others:books': { $: { first: 5 }, ...card } },
+    { name: 'BookPage', partial: true },
+  )
+  return { book: data?.book, others: data?.others ?? [], refused: errors.map(({ path }) => path?.join('.')) }
+}
+
+/** The token, or `null` for a wrong name or password. */
+export async function signIn(gql: Gql, name: string, password: string) {
+  try {
+    return (await gql.mutation({ login: { $: { name, password } } })).login
+  } catch (error) {
+    if (error instanceof GraphqlError && error.code === 'UNAUTHENTICATED') return null
+    throw error
+  }
+}
+
+/** Calls `show` for each new review until `signal` is aborted. A stream that was cut is opened again. */
+export async function watchReviews(
+  gql: Gql,
+  bookId: string,
+  show: (stars: number) => void,
+  signal: AbortSignal,
+) {
+  const reviews = gql.subscription({ reviewAdded: { $: { bookId }, stars: true } }, { signal })
+  for await (const { reviewAdded } of reviews) if (reviewAdded) show(reviewAdded.stars)
+}
+```
+
+## examples/graphql/web/graphql-schema.ts
+
+```ts
+// Made by createGraphqlTypes() of hinojs/graphql from the schema. Do not edit: run the script again.
+import type { GraphqlSchema } from 'hinojs/client'
+
+export interface Author {
+  __typename: 'Author'
+  name: string
+  books: Book[]
+}
+
+export interface Book {
+  __typename: 'Book'
+  id: string
+  title: string
+  author: Author
+  borrower: string | null
+  /** The scalars and enums of the schema. Not in an answer. */
+  $leaf?: { id: 'ID!' }
+}
+
+export interface Review {
+  __typename: 'Review'
+  bookId: string
+  stars: number
+  text: string | null
+  /** The scalars and enums of the schema. Not in an answer. */
+  $leaf?: { bookId: 'ID!' }
+}
+
+export interface Query {
+  __typename: 'Query'
+  version: string | null
+  me: string | null
+  books: Book[] | null
+  book: Book | null
+  stock: number | null
+  /** The arguments of the fields. Not in an answer. */
+  $?: { books: { first?: number | null }; book: { id: string }; stock: { id: string } }
+}
+
+export interface Mutation {
+  __typename: 'Mutation'
+  login: string | null
+  logout: boolean | null
+  addReview: Review | null
+  addBook: Book | null
+  removeBook: boolean | null
+  /** The arguments of the fields. Not in an answer. */
+  $?: { login: { name: string; password: string }; addReview: { bookId: string; stars: number; text?: string | null }; addBook: { title: string; author: string }; removeBook: { id: string } }
+}
+
+export interface Subscription {
+  __typename: 'Subscription'
+  reviewAdded: Review | null
+  /** The arguments of the fields. Not in an answer. */
+  $?: { reviewAdded: { bookId: string } }
+}
+
+export interface Schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+/** What the client needs at run time: where each field leads, and the type of each argument. */
+export const schema: GraphqlSchema<Schema> = {
+  query: 'Query',
+  mutation: 'Mutation',
+  subscription: 'Subscription',
+  types: {
+    Author: { books: ['Book'] },
+    Book: { author: ['Author'] },
+    Query: { books: ['Book', { first: 'Int' }], book: ['Book', { id: 'ID!' }], stock: [null, { id: 'ID!' }] },
+    Mutation: { login: [null, { name: 'String!', password: 'String!' }], addReview: ['Review', { bookId: 'ID!', stars: 'Int!', text: 'String' }], addBook: ['Book', { title: 'String!', author: 'String!' }], removeBook: [null, { id: 'ID!' }] },
+    Subscription: { reviewAdded: ['Review', { bookId: 'ID!' }] },
+  },
+}
+```
+
+## examples/graphql/write-types.ts
+
+```ts
+/**
+ * Writes what the front end needs of the schema: `pnpm exec tsx examples/graphql/write-types.ts`. The test
+ * fails when the files are not those that the schema gives.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { printSchema } from 'graphql'
+import { createGraphqlTypes } from 'hinojs/graphql'
+import { schema } from './app.js'
+
+export const files = () => ({
+  'graphql-schema.ts': createGraphqlTypes(schema),
+  // For a tool that reads GraphQL's own text, such as GraphQL Code Generator. Hino does not need it.
+  'schema.graphql': `${printSchema(schema)}\n`,
+})
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const [name, text] of Object.entries(files())) {
+    const file = fileURLToPath(new URL(`./web/${name}`, import.meta.url))
+    // Only when it differs: a watcher would start the server again for the same text, without end.
+    if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text)
+  }
+}
 ```
 
 ---
@@ -27881,8 +29643,11 @@ await listen(app, { port: Number(PORT) })
 ## examples/orders/app.test.ts
 
 ```ts
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { App } from 'hinojs'
-import { memoryDatabase } from 'hinojs/drizzle'
+import { defineDatabase, memoryDatabase } from 'hinojs/drizzle'
 import { Outbox, testOutbox } from 'hinojs/outbox'
 import { memoryQueue, Queues } from 'hinojs/queue'
 import { createTestApp } from 'hinojs/testing'
@@ -27890,7 +29655,7 @@ import { sign } from 'hono/jwt'
 import { expect, test } from 'vitest'
 import { AuthEnv, ConfirmOrder, OrderService, options, ProductService } from './app.js'
 import { Database, migrations } from './database.js'
-import { customers, orders, products } from './schema.js'
+import { customers, orders, products, relations } from './schema.js'
 
 const JWT_SECRET = 'a-secret-of-32-characters-for-tests'
 
@@ -28035,6 +29800,42 @@ test('a product comes from the cache, and an order has the price of the table', 
   const placed = await as(app, 1, '/orders', { lines: [{ productId: 1, quantity: 1 }] })
   expect(await placed.json()).toMatchObject({ total: 500 })
   expect((await app.request('/products/99')).status).toBe(404)
+  await app.close()
+})
+
+// Counted and not timed: these numbers are the same on every machine. PGlite's driver sends `begin` and
+// `commit` past the logger, so on a server an order that is placed has two more.
+test('no request sends more statements than it needs', async () => {
+  let sent = 0
+  const db = drizzle({ client: new PGlite(), relations, logger: { logQuery: () => void sent++ } })
+  await migrate(db, { migrationsFolder: migrations })
+  const { Database: Counted } = defineDatabase(relations, () => db)
+  const app = await createTestApp({
+    ...options({ queue: memoryQueue() }),
+    overrides: [
+      { provide: Database, useClass: Counted },
+      { provide: AuthEnv, useValue: { JWT_SECRET } },
+      testOutbox(),
+    ],
+  })
+  await db.insert(customers).values({ name: 'Ada', email: 'ada@example.com' })
+  await db.insert(products).values([
+    { sku: 'tea', name: 'Tea', price: 450 },
+    { sku: 'cup', name: 'Cup', price: 1200 },
+  ])
+  const statements = async (path: string, body?: unknown) => {
+    sent = 0
+    expect((await as(app, 1, path, body)).ok).toBe(true)
+    return sent
+  }
+
+  // The products of the lines, the order, its lines and the message of its job, however many lines.
+  expect(await statements('/orders', teaAndCup)).toBe(4)
+  expect(await statements('/orders')).toBe(1)
+  expect(await statements('/orders?status=placed&limit=1')).toBe(1)
+  expect(await statements('/orders/1')).toBe(1)
+  expect(await statements('/products/1')).toBe(1)
+  expect(await statements('/products/1')).toBe(0) // from the cache
   await app.close()
 })
 
@@ -32716,6 +34517,376 @@ test('a page can be tested with a fake for its service', async () => {
   })
   expect(await (await app.request('/')).text()).toContain('<p>Nothing yet.</p>')
 })
+```
+
+---
+
+# Example: sqlite
+
+SQLite with hinojs/drizzle/sqlite: repositories, a transaction that takes the last seat once, a version against lost edits, pages by cursor, a job in the outbox, and no database server.
+
+## examples/sqlite/app.ts
+
+```ts
+/**
+ * SQLite with hinojs/drizzle/sqlite: repositories, a transaction that takes the last seat once, a
+ * version against lost edits, pages by cursor, a job in the outbox, and no database server.
+ *
+ * A transaction has the database to itself, so what it reads cannot change before it writes. It
+ * also makes every other query wait: keep what is slow and is not the database outside of it.
+ *
+ * Guide: docs/repositories.md#sqlite. The same on PostgreSQL: examples/repository and examples/outbox.
+ *
+ * Not like Nest: no `TypeOrmModule.forRoot({ type: 'sqlite' })` and no `@InjectRepository()`. The
+ * base class comes from `defineDatabase()` in database.ts.
+ */
+import { createSelectSchema } from 'drizzle-orm/zod'
+import {
+  type AppOptions,
+  ConflictException,
+  Controller,
+  createApp,
+  Get,
+  Injectable,
+  type Input,
+  inject,
+  NotFoundException,
+  Patch,
+  Post,
+  type Provider,
+} from 'hinojs'
+import { databaseErrors } from 'hinojs/drizzle/sqlite'
+import { pageOf, pageQuery } from 'hinojs/drizzle/zod'
+import { Outbox, outbox } from 'hinojs/outbox'
+import { Consume, createQueue, type QueueAdapter, queues } from 'hinojs/queue'
+import { z } from 'zod'
+import { Database, Repository } from './database.js'
+import { bookings, outboxMessages, workshops } from './schema.js'
+
+export const Confirmations = createQueue('confirmations', z.object({ bookingId: z.number() }), {
+  attempts: 5,
+})
+
+const Workshop = createSelectSchema(workshops)
+const Booking = createSelectSchema(bookings)
+const byId = z.object({ id: z.coerce.number().int().positive() })
+
+const open = {
+  body: z.object({ title: z.string().min(1), seats: z.number().int().positive() }),
+  response: Workshop,
+}
+const listWorkshops = { query: pageQuery({ default: 20, max: 50 }), response: pageOf(Workshop) }
+// An edit says which version it read. If someone else changed the workshop since, it is a 409.
+const rename = {
+  params: byId,
+  body: z.object({ title: z.string().min(1), version: z.number().int() }),
+  response: Workshop,
+}
+const book = { params: byId, body: z.object({ email: z.email() }), response: Booking }
+
+@Injectable()
+export class WorkshopService extends Repository('workshops', { version: 'version' }) {}
+
+@Injectable()
+export class BookingService extends Repository('bookings') {
+  private workshops = inject(WorkshopService)
+  private outbox = inject(Outbox)
+
+  book(workshopId: number, email: string) {
+    return this.transaction(async () => {
+      // Nobody else writes until the transaction ends, so two cannot both get the last seat.
+      const { seats } = await this.workshops.getById(workshopId)
+      if ((await this.count({ workshopId })) >= seats) throw new ConflictException('The workshop is full')
+      const booking = await this.insert({ workshopId, email })
+      // A row in the same transaction: with the booking, or not at all.
+      await this.outbox.add(Confirmations, { bookingId: booking.id })
+      return booking
+    })
+  }
+
+  @Consume(Confirmations)
+  async confirm({ bookingId }: { bookingId: number }) {
+    // A message is sent at least once. The second time finds the row confirmed, and changes nothing.
+    await this.updateMany({ id: bookingId, confirmedAt: { isNull: true } }, { confirmedAt: new Date() })
+  }
+}
+
+@Controller('workshops')
+export class WorkshopController {
+  private workshops = inject(WorkshopService)
+  private bookings = inject(BookingService)
+
+  @Post('', open)
+  open({ body }: Input<typeof open>) {
+    return this.workshops.insert(body)
+  }
+
+  @Get('', listWorkshops)
+  list({ query }: Input<typeof listWorkshops>) {
+    return this.workshops.paginate({ ...query, orderBy: 'title' })
+  }
+
+  @Patch(':id', rename)
+  async rename({ params, body }: Input<typeof rename>) {
+    const { title, version } = body
+    const workshop = await this.workshops.update(params.id, { title }, { version })
+    if (!workshop) throw new NotFoundException('No such workshop')
+    return workshop
+  }
+
+  @Post(':id/bookings', book)
+  book({ params, body }: Input<typeof book>) {
+    return this.bookings.book(params.id, body.email)
+  }
+}
+
+/** Without an adapter the jobs are in memory: once sent, a restart loses them. */
+export const options = (adapter?: QueueAdapter, providers: Provider[] = []) =>
+  ({
+    controllers: [WorkshopController],
+    providers: [BookingService, ...providers],
+    plugins: [queues(adapter ? { adapter } : {}), outbox({ database: Database, table: outboxMessages })],
+    // The 409 and 503 of the database, and a message of our own for one constraint.
+    mapError: databaseErrors({ bookings_workshop_email: 'This address has a seat already' }),
+    health: true,
+  }) satisfies AppOptions
+
+export const buildApp = (adapter?: QueueAdapter, providers?: Provider[]) =>
+  createApp(options(adapter, providers))
+```
+
+## examples/sqlite/main.ts
+
+```ts
+import { memoryDatabase } from 'hinojs/drizzle/node-sqlite'
+import { listen } from 'hinojs/node'
+import { buildApp } from './app.js'
+import { Database, migrations } from './database.js'
+
+// Without DATABASE_FILE the database is in memory and gone with the process. With it, run
+// `drizzle-kit migrate` first: see README.md.
+const app = await buildApp(
+  undefined,
+  process.env.DATABASE_FILE ? [] : [await memoryDatabase(Database, { migrations })],
+)
+
+await listen(app, { port: Number(process.env.PORT ?? 3000) })
+```
+
+## examples/sqlite/app.test.ts
+
+```ts
+import type { App } from 'hinojs'
+import { memoryDatabase } from 'hinojs/drizzle/node-sqlite'
+import { DatabaseBusyError, InvalidCursorError, StaleRowError } from 'hinojs/drizzle/sqlite'
+import { Outbox, testOutbox } from 'hinojs/outbox'
+import { memoryQueue } from 'hinojs/queue'
+import { createTestApp } from 'hinojs/testing'
+import { expect, test } from 'vitest'
+import { BookingService, options, WorkshopService } from './app.js'
+import { Database, migrations } from './database.js'
+
+// A new database in memory for each app. `testOutbox()` writes the messages and does not send
+// them until `flush()`.
+async function testApp() {
+  const queue = memoryQueue()
+  const app = await createTestApp({
+    ...options(queue),
+    overrides: [await memoryDatabase(Database, { migrations }), testOutbox()],
+  })
+  return { app, queue }
+}
+
+const send = (app: App, method: string, path: string, body: unknown) =>
+  app.request(path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+const open = (app: App, title: string, seats = 10) => send(app, 'POST', '/workshops', { title, seats })
+const book = (app: App, email: string) => send(app, 'POST', '/workshops/1/bookings', { email })
+
+test('a booking is stored with its confirmation, which is sent afterwards', async () => {
+  const { app, queue } = await testApp()
+  await open(app, 'Bread')
+  expect((await book(app, 'ada@example.com')).status).toBe(201)
+
+  const box = app.get(Outbox)
+  const bookings = app.get(BookingService)
+  expect(await box.messages()).toMatchObject([
+    { kind: 'job', name: 'confirmations', payload: { bookingId: 1 } },
+  ])
+  expect(await bookings.getById(1)).toMatchObject({ confirmedAt: null })
+
+  await box.flush()
+  await queue.idle()
+  expect(await box.messages()).toEqual([])
+  expect((await bookings.getById(1)).confirmedAt).toBeInstanceOf(Date)
+  await app.close()
+})
+
+test('the last seat goes to one of two who ask at the same time', async () => {
+  const { app } = await testApp()
+  await open(app, 'Bread', 1)
+  const answers = await Promise.all([book(app, 'ada@example.com'), book(app, 'bob@example.com')])
+
+  expect(answers.map(({ status }) => status).sort()).toEqual([201, 409])
+  expect(await app.get(BookingService).count()).toBe(1)
+  // The refused one left no message.
+  expect(await app.get(Outbox).messages()).toHaveLength(1)
+  await app.close()
+})
+
+test('one seat for each address, with a message that names it', async () => {
+  const { app } = await testApp()
+  await open(app, 'Bread')
+  await book(app, 'ada@example.com')
+
+  const again = await book(app, 'ada@example.com')
+  expect(again.status).toBe(409)
+  expect(await again.json()).toMatchObject({ detail: 'This address has a seat already' })
+  expect((await send(app, 'POST', '/workshops/2/bookings', { email: 'ada@example.com' })).status).toBe(404)
+  await app.close()
+})
+
+test('an edit of an old version is refused', async () => {
+  const { app } = await testApp()
+  await open(app, 'Bread')
+
+  expect((await send(app, 'PATCH', '/workshops/1', { title: 'Rye bread', version: 0 })).status).toBe(200)
+  expect((await send(app, 'PATCH', '/workshops/1', { title: 'White bread', version: 0 })).status).toBe(409)
+  await expect(app.get(WorkshopService).update(1, { title: 'Cake' }, { version: 0 })).rejects.toThrow(
+    StaleRowError,
+  )
+  await app.close()
+})
+
+test('a page goes on from its cursor, and a made-up cursor is a 400', async () => {
+  const { app } = await testApp()
+  await open(app, 'Jam')
+  await open(app, 'Bread')
+
+  const first = (await (await app.request('/workshops?limit=1')).json()) as { nextCursor: string }
+  expect(first).toMatchObject({ items: [{ title: 'Bread' }] })
+  const second = await app.request(`/workshops?limit=1&cursor=${first.nextCursor}`)
+  expect(await second.json()).toMatchObject({ items: [{ title: 'Jam' }], nextCursor: null })
+
+  expect((await app.request('/workshops?cursor=nope')).status).toBe(400)
+  await expect(app.get(WorkshopService).paginate({ limit: 1, cursor: 'nope' })).rejects.toThrow(
+    InvalidCursorError,
+  )
+  await app.close()
+})
+
+test('what comes while a transaction has the database waits, and then is a 503', async () => {
+  const { app } = await testApp()
+  let begun!: () => void
+  let end!: () => void
+  const hasBegun = new Promise<void>((resolve) => (begun = resolve))
+  const mayEnd = new Promise<void>((resolve) => (end = resolve))
+  // A transaction that waits for something that is not the database: do not do this.
+  const slow = app.get(Database).transaction(() => {
+    begun()
+    return mayEnd
+  })
+  await hasBegun
+
+  const [query, request] = await Promise.all([
+    app
+      .get(WorkshopService)
+      .count()
+      .catch((error: Error) => error),
+    app.request('/workshops'),
+  ])
+  // The error of a query is Drizzle's own, with Hino's as its cause.
+  expect((query as Error).cause).toBeInstanceOf(DatabaseBusyError)
+  expect(request.status).toBe(503)
+
+  end()
+  await slow
+  expect((await app.request('/workshops')).status).toBe(200)
+  await app.close()
+})
+```
+
+## examples/sqlite/database.ts
+
+```ts
+// One call makes the `Database` provider and the `Repository` base class, here for SQLite: the
+// `node:sqlite` of Node 22.16, 24 or Bun. No package and no server is needed.
+import { fileURLToPath } from 'node:url'
+import { createConfig, inject } from 'hinojs'
+import { nodeSqlite } from 'hinojs/drizzle/node-sqlite'
+import { defineDatabase, queryLogger } from 'hinojs/drizzle/sqlite'
+import { z } from 'zod'
+import { relations } from './schema.js'
+
+export const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
+
+export const Env = createConfig(z.object({ DATABASE_FILE: z.string().min(1) }), { name: 'environment' })
+
+export const { Database, Repository } = defineDatabase(
+  relations,
+  // Every query is written to the debug log of the app, without its parameters.
+  () => nodeSqlite({ path: inject(Env).DATABASE_FILE, relations, logger: queryLogger() }),
+  // While a transaction has the database, every other query waits. After 2 seconds it is a 503
+  // (the default is 10).
+  { wait: 2000 },
+)
+```
+
+## examples/sqlite/drizzle.config.ts
+
+```ts
+// Read by Drizzle Kit only (`drizzle-kit generate`, `migrate`, `check`, `studio`), never by
+// the application. Run Drizzle Kit from this folder.
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'sqlite',
+  schema: './schema.ts',
+  out: './migrations',
+  dbCredentials: { url: process.env.DATABASE_FILE! },
+})
+```
+
+## examples/sqlite/schema.ts
+
+```ts
+// The tables, and nothing else from the application. Drizzle Kit loads this file by itself to
+// write migrations, without the application's tsconfig.json, so it imports no service and no path
+// alias. `hinojs/outbox` is an installed package for it, like `drizzle-orm`.
+import { defineRelations } from 'drizzle-orm'
+import { integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core'
+import { sqliteOutboxTable } from 'hinojs/outbox'
+
+export const workshops = sqliteTable('workshops', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  title: text().notNull(),
+  seats: integer().notNull(),
+  // One more with each edit, so that two edits cannot undo each other.
+  version: integer().notNull().default(0),
+})
+
+export const bookings = sqliteTable(
+  'bookings',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    workshopId: integer('workshop_id')
+      .notNull()
+      .references(() => workshops.id),
+    email: text().notNull(),
+    // Written by the consumer of the confirmation.
+    confirmedAt: integer('confirmed_at', { mode: 'timestamp_ms' }),
+  },
+  // One seat for each address. databaseErrors() knows it by this name.
+  (t) => [unique('bookings_workshop_email').on(t.workshopId, t.email)],
+)
+
+// The messages that are not sent yet. The columns are Hino's; the migration is this app's.
+export const outboxMessages = sqliteOutboxTable()
+
+export const relations = defineRelations({ workshops, bookings, outboxMessages })
 ```
 
 ---

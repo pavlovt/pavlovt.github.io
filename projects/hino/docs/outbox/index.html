@@ -304,13 +304,15 @@ order that was rolled back.</p>
 <p>With <code>this.afterCommit(() =&gt; this.queues.add(...))</code> one gap is left: when the process dies after
 the commit and before the job has reached Redis, or when Redis is down at that moment, the order is
 there and the job is lost. <code>hinojs/outbox</code> closes the gap. It works with the transactions of
-<a href="../repositories/"><code>hinojs/drizzle</code></a>, so it is for PostgreSQL, and experimental as that is.</p>
+<a href="../repositories/"><code>hinojs/drizzle</code></a>, so it is for PostgreSQL and for <a href="#on-sqlite">SQLite</a>, and
+experimental as that is.</p>
 <nav class="docs-contents" aria-labelledby="on-this-page">
 <p id="on-this-page">On this page</p>
 <ul>
 <li><a href="#setting-it-up">Setting it up</a></li>
 <li><a href="#writing-a-message">Writing a message</a></li>
 <li><a href="#what-happens-then">What happens then</a></li>
+<li><a href="#on-sqlite">On SQLite</a></li>
 <li><a href="#when-a-message-cannot-be-sent">When a message cannot be sent</a></li>
 <li><a href="#shutdown">Shutdown</a></li>
 <li><a href="#traces">Traces</a></li>
@@ -325,6 +327,8 @@ any other table: <code>drizzle-kit generate</code>, then <code>drizzle-kit migra
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { outboxTable } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/outbox'</span></span>
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> outboxMessages</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> outboxTable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span></code></pre>
+<p>On SQLite the table is that of <code>sqliteOutboxTable()</code>, and everything else here is the same. A
+table of the other database is refused, by the types and at the start: see <a href="#on-sqlite">On SQLite</a>.</p>
 <p>The plugin gets the <code>Database</code> that <code>defineDatabase()</code> returned, and the table:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { events } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/events'</span></span>
@@ -486,6 +490,41 @@ goes well. A retry comes later, and a consumer with <code>concurrency</code> or 
 for the one before. Two transactions are sent as they commit, which is not the order of their ids.</p>
 <p>When order matters, do not rely on the message. Let it carry the id, and let the consumer read the row
 as it is now; or let it carry a version, and refuse an older one than the row has.</p>
+<h2 id="on-sqlite">On SQLite</h2>
+<p>The plugin, <code>inject(Outbox)</code> and the guarantees are those of PostgreSQL, also with several
+processes on one file. The database is that of <a href="../repositories/#sqlite"><code>hinojs/drizzle/sqlite</code></a>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// schema.ts</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { sqliteOutboxTable } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/outbox'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> outboxMessages</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sqliteOutboxTable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span></code></pre>
+<ul>
+<li><strong>The id of the table has to be <code>autoincrement</code> in the database</strong>, as Drizzle Kit writes it.
+Without it SQLite gives the id of a deleted row to the next one, and a message could be deleted
+that was never sent. The app does not start on such a table, and <code>flush()</code> rejects.</li>
+<li>There is one writer at a time, so a message is taken with one <code>update</code>, and needs no row locks.</li>
+<li>A relay&#39;s queries wait in the <a href="../repositories/#one-writer-one-queue">queue</a> like all others. A
+claim lasts 60 seconds, and while a listener runs it is made longer every 5. While a
+transaction has the file, nobody can take or delete a message, for that is a write too. <strong>A
+transaction that lasts for about 50 seconds or more can make another process send messages
+again</strong>, with the same ids: the one that sent them could not make its claim longer or delete
+them. One process alone does not, for it knows what it has taken. After <code>wait</code> the relay&#39;s query
+is refused, which is a line in the log, and it tries again within 5 seconds.</li>
+<li>A consumer has to be safe to run twice here too: see <a href="#at-least-once">At least once</a>.</li>
+<li><code>synchronous</code> is <code>full</code> on both drivers for a file. With <code>normal</code> a power cut could undo a
+commit whose message was sent, so do not set it on the connection.</li>
+<li>The times are those of the computer&#39;s clock. Processes on one file have the same one.</li>
+<li>On Workers, over HTTP, messages are written, and <code>flush()</code> in a <code>@Cron()</code> job sends them: see
+<a href="../cloudflare/#outbox">Cloudflare Workers</a>.</li>
+</ul>
+<p>It works on libSQL over HTTP too, tried with <code>libsql-server</code> 0.24, with several processes on one
+server. Two things differ from a file:</p>
+<ul>
+<li><strong>A power cut or a crash of the server&#39;s machine can undo a commit whose message was sent.</strong> The
+server has <code>synchronous</code> at <code>normal</code> and refuses to change it. The message then tells of data
+that is not there. When that must not happen, use a file or PostgreSQL.</li>
+<li>The server ends a transaction that others wait for after about 5 seconds, so one cannot keep the
+relay from its messages for long. See <a href="../repositories/#sqlite">SQLite</a> for its other limits.</li>
+</ul>
 <h2 id="when-a-message-cannot-be-sent">When a message cannot be sent</h2>
 <p>It stays, and is tried again: after about a second, then twice as long each time, up to a minute. It
 is not given up unless you <a href="#giving-up">say after how many attempts</a>, because only you can know whether it
@@ -519,6 +558,9 @@ one to alert on, and <code>hino.outbox.message.count</code>. They read the table
 messages wait. For a dashboard by queue and event, ask the table:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">select</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> kind, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, due_at </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'infinity'</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> given_up, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">count</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">*</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">), </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">min</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(created_at) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> oldest, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">max</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(attempts) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">as</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> attempts</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> outbox_messages </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">group by</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> kind, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">name</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, given_up;</span></span></code></pre>
+<p>On SQLite a message that was given up has <code>8640000000000000</code> as its <code>due_at</code>, the last date of
+JavaScript, and not <code>infinity</code>: write <code>due_at = 8640000000000000 as given_up</code>. The dates are
+milliseconds since 1970.</p>
 <p>A message that can never be sent, such as one for a queue that Redis has under another type, is deleted by hand:
 <code>delete from outbox_messages where message_id = &#39;...&#39;</code>.</p>
 <p>The <a href="../lifecycle/">health endpoint</a> does not report any of this: to take an instance out of the load
@@ -583,12 +625,14 @@ The listeners of an event are in that trace too.</p>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">get</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Outbox).</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">flush</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// now the consumers get them</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> app.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">close</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>On SQLite <code>memoryDatabase()</code> is that of <code>hinojs/drizzle/node-sqlite</code>.</p>
 <p>Without <code>testOutbox()</code> the app sends as in production, and <code>await app.get(Outbox).flush()</code> waits until
 it has. Inside <code>transaction()</code> it rejects, for nothing is written yet. A rolled-back transaction is worth
 a test: <code>messages()</code> is empty after it.</p>
 <h2 id="example">Example</h2>
 <p>The <a href="../../examples/outbox.md">outbox example</a> stores an order with its job and its event, and has a
-consumer that does a message once.</p>
+consumer that does a message once. The <a href="../../examples/sqlite.md">SQLite example</a> has a job in the
+outbox of a database on SQLite.</p>
 <p>All the examples are described in <a href="../examples/">Examples</a>.</p>
 <nav class="turns"><a href="../events/">← Events</a><a href="../tasks/">Next: Command-line tasks</a></nav>
 </main>

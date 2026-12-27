@@ -2702,7 +2702,12 @@ in the number of packages.</p>
 </tbody></table></div>
 <!-- /events --><p><strong>Hino is behind Express, Fastify and Hono here</strong>, and ties with Nest. It takes 17.0 ms of processor time for one event to all, Hono
 15.3 ms and Express 11.4 ms. Express also needs less than half of the memory for each client; its events are written by
-hand to Node&#39;s response. There is no CPU profile of the events, so we do not know where Hino&#39;s time goes.</p>
+hand to Node&#39;s response.</p>
+<p>A CPU profile of the server, taken on 2026-12-27 with Node 26.15.1, shows where the time goes: 90.7% in
+Node&#39;s sockets and streams (writing to the sockets alone is 63.8%), 3.3% in Hono, 2.8% in Hino. The best
+change found, writing each event&#39;s text in Hino and not through Hono&#39;s <code>writeSSE()</code>, saved about 3% of the
+CPU time in 40 alternating pairs of runs. That is too little to keep a copy of Hono&#39;s framing in step with
+Hono, so it was not made.</p>
 <h2 id="where-hino-is-behind">Where Hino is behind</h2>
 <div class="table-scroll"><table>
 <thead>
@@ -2733,7 +2738,7 @@ hand to Node&#39;s response. There is no CPU profile of the events, so we do not
 <td align="right">70.5</td>
 <td align="right">Fastify, 106</td>
 <td>from Node&#39;s stream to a web stream</td>
-<td>not known</td>
+<td>done in 0.56.1, see below</td>
 </tr>
 <tr>
 <td>Five middleware</td>
@@ -2767,12 +2772,61 @@ hand to Node&#39;s response. There is no CPU profile of the events, so we do not
 <td>CPU for an event to 1,000 clients</td>
 <td align="right">17.0 ms</td>
 <td align="right">Express, 11.4 ms</td>
-<td>no profile of it</td>
-<td>not known</td>
+<td>Node&#39;s sockets and streams, 91% of the profile</td>
+<td>about 3%, not taken</td>
 </tr>
 </tbody></table></div>
 <p>This table has only differences that the rule shows. The p99 of a row and of an order is a tie by it, and Hino has the highest median
 in both: see <a href="#latency">Latency</a>.</p>
+<h3 id="since-these-were-measured">Since these were measured</h3>
+<p>Two rows changed in 0.56.1. Measured on 2026-12-27, 0.56.0 against 0.56.1, <code>hino</code> alone, ten rounds of
+each, on a machine with other work going on (16% busy at the median), so compare the two columns with each
+other and not with the tables above.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">0.56.0</th>
+<th align="right">0.56.1</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>uploadParts()</code>, uploads a second</td>
+<td align="right">68</td>
+<td align="right">97</td>
+<td>+41%, and no overlap between the rounds</td>
+</tr>
+<tr>
+<td><code>uploadParts()</code>, CPU time of one, ms</td>
+<td align="right">20.1</td>
+<td align="right">14.6</td>
+<td>-28%</td>
+</tr>
+<tr>
+<td>404, a second</td>
+<td align="right">50,657</td>
+<td align="right">52,448</td>
+<td>CPU time 4% less, within the spread</td>
+</tr>
+<tr>
+<td>A thrown error, a second</td>
+<td align="right">40,125</td>
+<td align="right">43,034</td>
+<td>CPU time 6% less, within the spread</td>
+</tr>
+<tr>
+<td>Invalid body, a second</td>
+<td align="right">26,543</td>
+<td align="right">26,930</td>
+<td>CPU time 7% less, within the spread</td>
+</tr>
+</tbody></table></div>
+<p>The uploads are faster because <code>uploadParts()</code> now reads Node&#39;s own request where nothing else has touched
+the body. The error answers give the server a plain object of headers. Two other ideas were measured and
+left: not making the log&#39;s copy of an error where no log is written shows no difference now (42,495 a
+second with the check, 42,814 without), and throwing a <code>ValidationException</code> without its stack trace would
+save 1.6 µs of about 39 µs, 4%, and take the stack from <code>renderProblem</code>.</p>
 <h2 id="what-this-means-for-a-choice">What this means for a choice</h2>
 <ul>
 <li><strong>Your requests read a database, as most do:</strong> do not choose by speed. Choose by how you want to

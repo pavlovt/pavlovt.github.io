@@ -299,6 +299,96 @@
 <nav class="docs-path" aria-label="Category"><a href="../#reference">Reference</a></nav>
 <h1 id="changelog">Changelog</h1>
 <p>On npm from 0.47.0 on. The versions before it mark the state of the repository.</p>
+<h2 id="0561">0.56.1</h2>
+<p>Changed:</p>
+<ul>
+<li>A problem document of an error without headers of its own, such as a 404, a 500 or a failed validation,
+is handed to the server with a plain object of headers, which costs <code>@hono/node-server</code> less. The same
+headers arrive; on Node <code>Content-Length</code> is now the last of them.</li>
+<li><code>uploadParts()</code> reads the body from Node&#39;s own request, without the web streams around it, where nothing else has
+touched the body and no limit has to count it. Limits, back pressure and a client that goes away work as before, and
+everywhere else, as on other runtimes and over HTTP/2, the body comes through the web stream as it did.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li><code>app.close()</code> waits <code>streamGrace</code> once for <code>@Sse()</code> and GraphQL streams, and no longer up to twice as long: a <code>finally</code> gets
+what is left of the grace period, and nothing once it is over.</li>
+<li>What <code>return()</code> of a stream&#39;s source throws, for example from a <code>finally</code>, is logged with the logger of the request, and
+no longer swallowed.</li>
+<li><code>@Sse()</code>: a stream whose later event the response schema refuses is closed at once, not after the handler&#39;s <code>finally</code>.</li>
+<li>Injecting <code>Queues</code>, <code>EventBus</code>, <code>Cache</code>, <code>Locks</code>, <code>Scheduler</code>, <code>Storage</code>, <code>Outbox</code> or <code>Sockets</code> without its plugin names the
+missing plugin, and no longer advises to decorate a class of Hino.</li>
+<li>GraphQL: a <a href="../batching/#in-graphql">loader</a> kept its rows between two fields of one mutation, so the second got what was there
+before the first wrote. Loaders now forget their rows before each field of <code>Mutation</code>. A query is as before.</li>
+<li><code>mail()</code> without <code>queues()</code> stops the boot with the name of the missing plugin, and no longer with the advice to decorate a
+class of Hino.</li>
+<li>Guides: who the caller is in <a href="../graphql/#guards-on-a-field">several mutations at once</a>, <code>subscriptions.caller</code> on a
+<a href="../graphql/#a-subscription-without-a-guard"><code>@Public()</code> field</a>, the functions of a <a href="../graphql/#errors">scalar</a>,
+<code>__typename</code> for a union or an interface, the <a href="../web-frameworks/#the-address-of-the-visitor">visitor&#39;s address</a> inside
+SvelteKit, Next.js and Nuxt, and <a href="../rate-limiting/#counting-in-a-service">counting tries</a>, since better-auth does not
+count calls of <code>auth.api</code>.</li>
+</ul>
+<h2 id="0560">0.56.0</h2>
+<p>Added:</p>
+<ul>
+<li>Types for a front end that asks GraphQL: <code>createGraphqlTypes()</code> of <code>hinojs/graphql</code> makes one file from the schema, and
+<code>createGraphqlClient()</code> of <code>hinojs/client</code> takes a query as an object and gives a typed answer, for queries, mutations and
+subscriptions, without a plugin: see <a href="../graphql/#types-for-the-front-end">Types for the front end</a>.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li><code>onRequestEnd</code> of a request-scoped provider runs after the <code>finally</code> of a GraphQL subscription or an <code>@Sse()</code> handler, however the
+stream ended. When a stream was cut, for example because the client left, it could run before, and what the
+<code>finally</code> still used was already given back. A handler that does not end is waited for up to <code>streamGrace</code> milliseconds; then the
+request ends without it. A listener that <code>feed()</code> removes asynchronously is waited for in the same way.</li>
+<li>An application with <code>declaration: true</code> builds again when it exports what <code>defineDatabase()</code> returns, a repository of it,
+or a <code>Get()</code> or <code>Socket()</code> decorator: TypeScript refused to write their types (TS2883), for some of the types had no name
+that the package exports. <code>hinojs/drizzle</code> and <code>hinojs/drizzle/sqlite</code> now export <code>ColumnOf</code>, <code>Key</code>, <code>NumberColumnOf</code>,
+<code>IdOf</code>, <code>Row</code>, <code>NewRow</code> and <code>TableOf</code>, and <code>hinojs</code> exports <code>HandlerInput</code> and <code>HandlerResult</code>. The repositories broke in
+0.54.0.</li>
+</ul>
+<h2 id="0550">0.55.0</h2>
+<p>Added:</p>
+<ul>
+<li><code>@Resolver()</code>, <code>@Query()</code>, <code>@Mutation()</code>, <code>@Subscription()</code> and <code>@ResolveField()</code> of <code>hinojs/graphql</code>:
+<a href="../graphql/#resolver-classes">resolver classes</a>, also for the fields of other types. <code>@UseGuards()</code>, <code>@Roles()</code>,
+<code>@Permission()</code> and <code>@Public()</code> work on them, and <code>graphql({ fieldGuards })</code> guards every field of <code>Query</code> and <code>Mutation</code>:
+see <a href="../graphql/#guards-on-a-field">Guards on a field</a>. <code>graphqlFields(app)</code> lists the fields with their guards, and
+a guard reads the field from <code>context.field</code>.</li>
+<li><code>graphql({ subscriptions })</code>: <a href="../graphql/#subscriptions">subscriptions</a> as server-sent events, in the way of <code>graphql-sse</code>,
+off by default. A <code>@Subscription()</code> method returns an async iterable, and <code>feed()</code> makes one of a listener. The guards run
+once, at the start; <code>Subscriptions.disconnect(caller)</code> cuts what a user has open, <code>maxAge</code> every stream after an hour. There
+are limits for the endpoint and for a caller. The GraphiQL page runs them too.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li>A class in <code>resolvers</code> that is a <code>@Controller()</code>, or that inherits a decorator such as <code>@UseGuards()</code> without
+being a <code>@Resolver()</code>, stops the boot. The decorator did nothing there.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li>GraphQL: <code>null</code> in a variable for an argument that cannot be <code>null</code> is answered as the client&#39;s error
+(<code>BAD_REQUEST</code>) and not logged. It was <code>INTERNAL</code>, with an error line in the log.</li>
+</ul>
+<h2 id="0540">0.54.0</h2>
+<p>Added:</p>
+<ul>
+<li><code>hinojs/drizzle/sqlite</code>: the repository layer of <code>hinojs/drizzle</code> on SQLite, with the same <code>Database</code>, <code>Repository</code> and
+<code>transaction()</code>. It takes <code>nodeSqlite()</code> of the new <code>hinojs/drizzle/node-sqlite</code> (Node 22.16, 24 or Bun), or
+<code>drizzle-orm/libsql</code> for a file, in memory and over HTTP, also on Cloudflare Workers. In a file or in memory a transaction has
+the database to itself, and other queries wait for <code>wait</code> milliseconds, 10000 by default: then it is a
+<code>DatabaseBusyError</code>, a <code>503</code>. D1 and Drizzle&#39;s synchronous drivers are refused when they connect.</li>
+<li><code>databaseErrors()</code> of <code>hinojs/drizzle/sqlite</code> answers SQLite&#39;s constraints as that of PostgreSQL does: a unique and a
+foreign-key violation are a <code>409</code>, and a check is one when it is named. A constraint gets its own error by Drizzle&#39;s
+name, such as <code>users_email_unique</code>. A foreign key cannot be named, for SQLite does not say which one failed.</li>
+<li><code>hinojs/outbox</code> works on SQLite, with a database of <code>hinojs/drizzle/sqlite</code> and the table of the new
+<code>sqliteOutboxTable()</code>: the same guarantees as on PostgreSQL, also with several processes on one file. The app does not start
+when the id of the table in the database is not <code>autoincrement</code>, for a message could then be deleted that was never sent.</li>
+<li><code>memoryDatabase()</code> of <code>hinojs/drizzle/node-sqlite</code> puts SQLite in memory in the place of the application&#39;s database and
+applies the migrations, for tests.</li>
+<li>SQLite in the guides of <a href="../repositories/#sqlite">repositories</a> and the <a href="../outbox/#on-sqlite">outbox</a>, with
+why D1 is left out, and an example on <code>node:sqlite</code> in <code>examples/sqlite</code>.</li>
+</ul>
 <h2 id="0532">0.53.2</h2>
 <p>Fixed:</p>
 <ul>

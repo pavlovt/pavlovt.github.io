@@ -611,7 +611,9 @@ first. A handler that then finishes by itself can still send its last events. A 
 that is still open after <code>streamGrace</code> milliseconds (2000 by default) is ended, and a new
 stream is refused with a <code>503</code>. A handler that still waits for its first event has the same time,
 and a stream that begins after it is ended at once. So is the stream of a handler that had not
-returned its iterable yet when the app closed, if nothing else kept the close waiting.</p>
+returned its iterable yet when the app closed, if nothing else kept the close waiting.
+The grace is one for the whole close: a <code>finally</code> gets what is left of it, and nothing once it is over, as with
+a client that does not read.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ controllers, streamGrace: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
 <p>Read the signal before you wait for it: a handler that starts to listen after the signal
 has aborted is never told.</p>
@@ -619,7 +621,9 @@ has aborted is never told.</p>
 <h2 id="head">HEAD</h2>
 <p>A <code>HEAD</code> on the route of a <code>@Get()</code> stream has the status and the headers of the <code>GET</code>. The handler
 runs up to its first event, because it may still refuse. Then <code>input.signal</code> aborts and the generator
-is ended, so nothing after the first <code>yield</code> runs, apart from a <code>finally</code>.</p>
+is ended, so nothing after the first <code>yield</code> runs, apart from a <code>finally</code>. The answer to a <code>HEAD</code>, and to a first
+event that the schema refuses, waits for that <code>finally</code>, at most <code>streamGrace</code> milliseconds; <code>streamGrace: 0</code> does
+not wait.</p>
 <h2 id="guards">Guards</h2>
 <p>The guards run once, before the stream begins. What changes later, such as a role that is taken away,
 does not end an open stream. In a stream that lasts, ask again before an event that matters:
@@ -629,6 +633,10 @@ anew with every call, once the first event is sent.</p>
 <p>On an <code>@Sse()</code> stream, <code>onRequestEnd</code> is called when the stream ends, not when the handler returns. For a
 <code>Response</code> that streams (see <a href="#other-streams">Other streams</a>) it is called when the <code>Response</code> is returned.
 See <a href="../dependency-injection/#the-end-of-a-request">Dependency injection</a>.</p>
+<p>It is called after the generator has finished, <code>finally</code> included, so what the handler uses there is not given
+back yet, also when the client has left. A handler that does not hear the signal is waited for up to
+<code>streamGrace</code> milliseconds after it was told to end. Then the request ends without it, and <code>onRequestEnd</code> gives back
+what the handler may still use. What <code>return()</code> throws, from a <code>finally</code> for example, is logged.</p>
 <h2 id="reading-a-stream">Reading a stream</h2>
 <p>The <a href="../client/#streams">typed client</a> returns an async iterable of the events&#39; data, and
 reports the ids with <code>onEventId</code>. In a browser without it, <code>EventSource</code> reads a <code>GET</code>

@@ -304,7 +304,9 @@ mapper for what the database refuses. The <a href="../../examples/repository.md"
 <p>It builds on <a href="../database/">Database</a>: the tables, Drizzle Kit and migrations are explained
 there and stay the same. The layer is optional. Without it, a service uses
 <code>inject(Database).db</code> as that guide shows.</p>
-<p>It is for PostgreSQL, and it is experimental while Drizzle 1.0 is a release candidate.</p>
+<p>It is for PostgreSQL, and for SQLite with <code>hinojs/drizzle/sqlite</code>. It is experimental while
+Drizzle 1.0 is a release candidate. The sections are written for PostgreSQL, and
+<a href="#sqlite">SQLite</a> says what differs there.</p>
 <p>If you know Nest: there is still no <code>forFeature()</code> and no <code>@InjectRepository()</code>. A
 repository is a base class, and nothing is registered for a table.</p>
 <nav class="docs-contents" aria-labelledby="on-this-page">
@@ -327,6 +329,7 @@ repository is a base class, and nothing is registered for a table.</p>
 <li><a href="#one-database-for-several-tenants">One database for several tenants</a></li>
 <li><a href="#soft-delete">Soft delete</a></li>
 <li><a href="#returning-a-query-from-a-handler">Returning a query from a handler</a></li>
+<li><a href="#sqlite">SQLite</a></li>
 <li><a href="#what-it-does-not-do">What it does not do</a></li>
 <li><a href="#in-nest-and-in-hino">In Nest and in Hino</a></li>
 </ul>
@@ -890,9 +893,181 @@ handler may return it as it is:</p>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.notes.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">findMany</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ orderBy: { createdAt: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'desc'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, limit: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">50</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<h2 id="sqlite">SQLite</h2>
+<p><code>hinojs/drizzle/sqlite</code> is the same layer on SQLite: the same <code>defineDatabase()</code>, <code>Repository</code>,
+<code>transaction()</code>, <code>afterCommit()</code>, pages, writes by filter and version column, and the
+<a href="../outbox/">outbox</a> works with it. The <a href="../../examples/sqlite.md">SQLite example</a> is an app
+on it. What differs is here. The section on <a href="#one-database-for-several-tenants">tenants</a> uses
+row-level security, which SQLite does not have.</p>
+<h3 id="install-and-connect">Install and connect</h3>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm add drizzle</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">orm@rc zod</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">pnpm add </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">D drizzle</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">kit@rc</span></span></code></pre>
+<p>The tables are those of <code>sqliteTable()</code>, and the <code>dialect</code> of Drizzle Kit is <code>sqlite</code>:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// schema.ts</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { defineRelations, sql } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { integer, sqliteTable, text } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm/sqlite-core'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> users</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sqliteTable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'users'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  id: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">integer</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">().</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">primaryKey</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ autoIncrement: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  email: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">text</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">().</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">notNull</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">().</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">unique</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  createdAt: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">integer</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'created_at'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { mode: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'timestamp_ms'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    .</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">notNull</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    .</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">default</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">sql</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`(unixepoch('subsec') * 1000)`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> relations</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> defineRelations</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ users })</span></span></code></pre>
+<p>With the <code>node:sqlite</code> of Node 22.16, 24 or later, or of Bun, no other package is needed:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// database.ts</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createConfig, inject } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { nodeSqlite } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/drizzle/node-sqlite'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { defineDatabase } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/drizzle/sqlite'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { z } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'zod'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { relations } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> './schema.js'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Env</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createConfig</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(z.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">object</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ DATABASE_FILE: z.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">() }), { name: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'environment'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">Database</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">Repository</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> defineDatabase</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(relations, () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  nodeSqlite</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ path: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">inject</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Env).</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">DATABASE_FILE</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, relations }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<ul>
+<li><code>nodeSqlite</code> opens the file, or makes it, sets it to WAL with <code>synchronous</code> <code>full</code>, and turns
+foreign keys on. Without <code>path</code> the database is in memory. <code>logger</code> takes <code>queryLogger()</code> of
+<code>hinojs/drizzle/sqlite</code>, and <code>wal: false</code> is for a file system that cannot do WAL, such as one
+of a network.</li>
+<li>It is a function of Hino and not Drizzle&#39;s <code>drizzle-orm/node-sqlite</code>: that driver is
+synchronous, and its <code>transaction()</code> commits before an <code>async</code> function has done anything.
+Drizzle&#39;s synchronous drivers, <code>bun:sqlite</code> too, are refused by the types and when they
+connect. On Bun use <code>nodeSqlite</code>.</li>
+</ul>
+<p>libSQL is the other driver, with Drizzle&#39;s own <code>drizzle-orm/libsql</code>: <code>pnpm add @libsql/client</code>,
+0.18 or later, which also runs on Node 22.12. Its <code>url</code> is a file (<code>file:app.db</code>), <code>:memory:</code> or
+a server (<code>libsql://...</code>):</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { drizzle } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm/libsql'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { defineDatabase } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/drizzle/sqlite'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">Database</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">Repository</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> defineDatabase</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(relations, () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  drizzle</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ connection: { url: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'file:app.db'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, relations }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<p>For a file, take <code>nodeSqlite</code> when you can. libSQL is for a server, for
+<a href="../cloudflare/#database">Cloudflare Workers</a> and for an older Node.</p>
+<h3 id="one-writer-one-queue">One writer, one queue</h3>
+<p>SQLite takes one writer at a time, and <code>nodeSqlite</code>, or a libSQL client on a file or in memory,
+has one connection. So Hino puts every statement and every transaction into one queue, first
+come, first served:</p>
+<ul>
+<li><strong>A transaction has the database to itself</strong> until it ends. Every query outside of it waits,
+reads too. So no query sees half of it, none slips into it, and two transactions cannot both
+read a balance and both take from it.</li>
+<li><strong>Keep what is slow and is not the database outside of <code>transaction()</code></strong>, such as a call to
+another server or a mail. While it waits, every request that reads the database waits too.</li>
+<li>A query waits for <code>wait</code> milliseconds, 10000 by default:
+<code>defineDatabase(relations, connect, { wait: 5000 })</code>. Then it is refused with a
+<code>DatabaseBusyError</code>, which <code>databaseErrors()</code> turns into a <code>503</code>, and nothing was done. The
+error of a query is Drizzle&#39;s own, with the <code>DatabaseBusyError</code> as its <code>cause</code>. A transaction
+that has the database for half as long is a warning in the log.</li>
+<li>Another process on the same file is waited for in the same way. The process is not blocked
+meanwhile: the driver does not wait, and Hino asks again after a few milliseconds.</li>
+<li>Every transaction begins <code>immediate</code>, with no option for it, and there are no isolation
+levels. <code>{ lock: &#39;update&#39; }</code> is a plain read inside a transaction, and still throws outside
+one, so a service moves over unchanged.</li>
+<li><code>retry</code> runs a transaction again when SQLite refused it for another one. It is rarely needed,
+and a <code>DatabaseBusyError</code> has waited already and is not run again.</li>
+<li><code>root</code> inside <code>transaction()</code> throws, for it would wait for the transaction that it is in. Use
+<code>db</code>. Code that lost the context of the transaction, such as a callback that was registered
+outside of it, is not recognised: its query on <code>root</code> waits for <code>wait</code>, and fails.</li>
+<li>At shutdown, those who wait are refused at once.</li>
+<li>The health check never waits for a transaction. It asks the database when it is free, says
+that it is up while a transaction is within <code>wait</code>, and down once one is over it, for then
+every query is refused.</li>
+</ul>
+<h3 id="libsql">libSQL</h3>
+<p>For a file and for memory the queue is in front of the client, and a file is set to WAL.</p>
+<ul>
+<li><code>execute()</code>, <code>batch()</code> and <code>migrate()</code> of the client take their turn. <code>transaction()</code> of the
+client is refused, for it would be beside the queue: use that of the <code>Database</code>.</li>
+<li><strong>It can crash the process.</strong> <code>libsql</code> 0.5.29, the native package under <code>@libsql/client</code> 0.18, can
+close a connection twice (<a href="https://github.com/tursodatabase/libsql-js/issues/247">libsql-js#247</a>): an
+access violation or a segmentation fault, mostly when the application stops and in tests that open many
+databases. Hino cannot prevent it. For a file use <code>nodeSqlite</code>, which does not use this code.</li>
+<li><strong><code>executeMultiple()</code> and <code>sync()</code> are not run again when the database is busy.</strong> A script
+stores each statement by itself, so a second run would store the first ones again, and what
+half a sync leaves is not known. It is a <code>DatabaseBusyError</code> that says a part may be stored.</li>
+</ul>
+<p>Over HTTP there is no queue, and <code>wait</code> means nothing: the server decides.</p>
+<ul>
+<li>Reads go on beside a transaction and see the state before it. Writes wait on the server.</li>
+<li>The server ends a transaction in which nothing was sent for about 10 seconds, and one that
+others wait for after about 5. Nothing of it is stored, and it is a <code>503</code>. So keep
+transactions short.</li>
+<li>It is not for many writers: 30 transactions at once all came through, and took 4 seconds in
+one run and 46 in another. The disk of the server decides: with its data in memory they took
+0.2 seconds.</li>
+<li>With too many transactions at once the server answers <code>429</code>, and nothing of those is stored.</li>
+<li>It has <code>synchronous</code> at <code>normal</code> and refuses to change it, so a power cut can undo the last
+commits. That matters for the <a href="../outbox/#on-sqlite">outbox</a>, which works over HTTP.</li>
+<li>An error has only SQLite&#39;s primary code and its message, which <code>databaseErrors()</code> reads.</li>
+</ul>
+<h3 id="what-differs-from-postgresql">What differs from PostgreSQL</h3>
+<ul>
+<li><strong>SQLite sorts <code>NULL</code> first, PostgreSQL last.</strong> It matters for <code>orderBy</code> and
+<code>paginateByOffset()</code>.</li>
+<li>SQLite refuses hardly any parameter. An id of 2^40 is a <code>404</code> and no <code>400</code>, and a text is as long
+as it is: say the limits in the schema of the route.</li>
+<li>An integer above 2^53 in a column of numbers is a <code>RangeError</code>, and <code>sql</code> on <code>nodeSqlite</code> gives
+a <code>bigint</code>, which <code>JSON.stringify</code> refuses. <strong>Inside <code>with</code> such a number is rounded, without
+an error</strong>, on both drivers, for Drizzle reads those rows as JSON. Keep such a number in a
+<code>text</code> column.</li>
+<li>libSQL&#39;s client cuts a text at the character NUL when it reads it.</li>
+<li>For a date, <code>integer({ mode: &#39;timestamp_ms&#39; })</code> with the default
+<code>sql`(unixepoch(&#39;subsec&#39;) * 1000)` </code> holds whole milliseconds, which a cursor keeps.</li>
+</ul>
+<h3 id="sqlites-errors">SQLite&#39;s errors</h3>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { databaseErrors } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/drizzle/sqlite'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  controllers: [UserController],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  mapError: </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">databaseErrors</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ users_email_unique: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'That email is already registered'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<ul>
+<li>A unique and a foreign-key violation are a <code>409</code>, also <code>on delete restrict</code>. A check constraint
+is one when you name it here. Not null, a trigger of your own and a value of the wrong type
+stay a <code>500</code>. A database that was not free in time is a <code>503</code>, an <code>InvalidCursorError</code> a <code>400</code>
+and a <code>StaleRowError</code> a <code>409</code>.</li>
+<li>The keys are Drizzle&#39;s names, as on PostgreSQL: a unique column (<code>users_email_unique</code>),
+<code>unique()</code>, a unique index and the primary key (<code>memberships_pk</code>). A check and an index on an
+expression are named by their own names. SQLite says which columns failed and Hino reads the
+name from the table, so the table has to be in the relations of a <code>defineDatabase()</code>. A
+constraint of another table, or an index with <code>desc()</code>, has no name here: it is the plain <code>409</code>.</li>
+<li><strong>A foreign key cannot be named</strong>, for SQLite does not say which one failed. The types refuse a
+key that ends in <code>_fk</code> or <code>_fkey</code> in an object that is written in the call. In a map that is
+typed loosely, such as <code>Record&lt;string, string&gt;</code>, <strong>such an entry is dropped without a word</strong>.</li>
+</ul>
+<h3 id="testing-on-sqlite">Testing on SQLite</h3>
+<p><code>memoryDatabase()</code> of <code>hinojs/drizzle/node-sqlite</code> puts SQLite in memory in the place of the
+connection, also when the application uses libSQL, and applies the committed migrations. It
+needs <code>node:sqlite</code>.</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { fileURLToPath } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'node:url'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { memoryDatabase } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/drizzle/node-sqlite'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createTestApp } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/testing'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> migrations</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> fileURLToPath</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">new</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> URL</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'./migrations'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">meta</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.url))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createTestApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  controllers: [UserController],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  overrides: [</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> memoryDatabase</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Database, { migrations })],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>A raw write without <code>returning()</code> resolves here with <code>changes</code>, as <code>node:sqlite</code> says it, and
+libSQL has <code>rowsAffected</code>. Code that reads one of them does not work with the other. Use
+<code>returning()</code>, or <code>updateMany()</code> and <code>deleteMany()</code>, which count on both.</p>
+<h3 id="why-not-d1">Why not D1</h3>
+<p>D1 has <code>batch()</code> and no transaction that stays open across <code>await</code>: it refuses <code>begin</code> and
+<code>savepoint</code>. So <code>transaction()</code>, <code>afterCommit()</code> and the outbox could not keep what they promise.
+The other methods worked in a trial, but a repository that works or fails by its database is not
+built: <code>defineDatabase()</code> refuses a D1 database when it connects. Use Drizzle itself with D1 and
+its <code>batch()</code>, or libSQL over HTTP. SQLite in a Durable Object is not supported.</p>
 <h2 id="what-it-does-not-do">What it does not do</h2>
 <ul>
-<li><strong>MySQL and SQLite.</strong> The types and <code>returning()</code> are PostgreSQL&#39;s.</li>
+<li><strong>MySQL.</strong> It has no <code>returning</code>, so each write would need a second query.</li>
 <li><strong>Soft delete and a tenant filter as options.</strong> A filter that must also reach nested
 <code>with</code> relations is easy to get wrong. <a href="#soft-delete">Soft delete</a> and
 <a href="#one-database-for-several-tenants">tenants</a> say what to do instead.</li>

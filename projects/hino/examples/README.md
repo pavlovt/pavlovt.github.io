@@ -81,6 +81,8 @@ npx tsx examples/controllers/main.ts
 | refuse a GraphQL query that is too deep                              | [graphql](graphql.md)            |
 | refuse a GraphQL query that costs too much                           | [graphql](graphql.md)            |
 | try GraphQL queries on a page while I develop (GraphiQL)             | [graphql](graphql.md)            |
+| tell GraphQL clients what happens (subscriptions)                    | [graphql](graphql.md)            |
+| ask GraphQL from a front end, with typed answers                     | [graphql](graphql/web/books.ts)      |
 
 ### Who may call what, and how often
 
@@ -149,6 +151,8 @@ npx tsx examples/controllers/main.ts
 | read a row with its relations in one query                           | [orders](orders.md)              |
 | choose indexes for a filtered list                                   | [orders](orders/schema.ts)           |
 | use the database, outbox, cache and rate limit together              | [orders](orders.md)           |
+| use SQLite, with repositories and the outbox, without a server       | [sqlite](sqlite.md)              |
+| give the last seat to one of two who ask at the same time            | [sqlite](sqlite.md)              |
 
 ### Work outside a request
 
@@ -202,8 +206,8 @@ What each one shows, and what it needs to start, is in the guide
 `errors`, `events`, `graphql`, `guards`, `helpdesk`, `i18n`, `idempotency`, `inheritance`, `instances`,
 `jobs`, `lifecycle`, `locks`, `mail`, `mcp`, `middleware`, `openapi`, `opentelemetry`,
 `orders`, `outbox`, `own-server`, `permissions`, `plugin`, `queues`, `rate-limiting`, `repository`,
-`resilience`, `shop`, `site`, `storage`, `streaming`, `tasks`, `testing`, `uploads`, `validation`,
-`versioning`, `webhooks`, `websockets`.
+`resilience`, `shop`, `site`, `sqlite`, `storage`, `streaming`, `tasks`, `testing`, `uploads`,
+`validation`, `versioning`, `webhooks`, `websockets`.
 
 `opentelemetry` has a `telemetry.ts` that starts the SDK, and needs two more packages,
 `@opentelemetry/api` and `@opentelemetry/sdk-node`. The example `graphql` needs one,
@@ -219,10 +223,10 @@ to try it in, `page.ts`.
 `migrate.ts` the migration, and it has a `package.json` of its own for its image. [Its
 README](deployment.md) lists the files.
 
-`drizzle`, `repository`, `outbox` and `orders` have more files: their tables, their Drizzle
-Kit configuration and their migrations. Their own READMEs list them
+`drizzle`, `repository`, `outbox`, `orders` and `sqlite` have more files: their tables, their
+Drizzle Kit configuration and their migrations. Their own READMEs list them
 ([drizzle](drizzle.md), [repository](repository.md), [outbox](outbox.md),
-[orders](orders.md)).
+[orders](orders.md), [sqlite](sqlite.md)).
 
 `better-auth` is a small project and not one file: `app.ts` has the account routes and the
 options, and the rest is in files of their own, which [its README](better-auth.md)

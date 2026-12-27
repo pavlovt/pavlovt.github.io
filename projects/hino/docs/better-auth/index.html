@@ -559,10 +559,13 @@ there. Such a request has no caller: a guarded route answers <code>401</code>.</
 <p><code>credentials: true</code> needs an explicit origin, not <code>*</code>. better-auth&#39;s routes need no
 <code>csrf()</code>: the origin check is its own.</p>
 <h2 id="the-rate-limit">The rate limit</h2>
-<p>better-auth limits requests to its routes by address, and sign-in more strictly. Two things
-to know:</p>
+<p>better-auth limits requests to its routes by address, and sign-in more strictly. Three
+things to know:</p>
 <ul>
 <li>It is on only when <code>NODE_ENV</code> is <code>production</code> at the time the module is loaded.</li>
+<li><strong>It counts requests to better-auth&#39;s own routes, and no call of <code>auth.api</code>.</strong> A controller or a GraphQL resolver that
+calls <code>auth.api.signInEmail()</code> lets a client guess without end. Give that route a <code>@RateLimit()</code>, or
+<a href="../rate-limiting/#counting-in-a-service">count the tries yourself</a>.</li>
 <li>It counts in memory, so for one process. With <a href="../instances/">more than one instance</a> give
 it a <code>rateLimit.storage</code>.</li>
 </ul>
