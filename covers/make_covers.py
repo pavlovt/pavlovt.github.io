@@ -615,7 +615,47 @@ def torioki_art(accent):
     return "".join(p), (800, 960)
 
 
-BANNER_CODE = ["nav.menu > ul {", "  li > a href=/ 'Home'", "  li > a href=/shop 'Shop'", "}",
+def torioki_banner_art(accent):
+    """Four calls in an editor, each marked with what it does: a read from the network, the same read from
+    the cache, a write that drops it, and the read asked again. The code is set in Cascadia Code."""
+    x, y, w, h = 1290, 130, 1040, 520
+    mono = "Cascadia Code, Consolas, monospace"
+    grey, light, white, red, panel = "#8d92a1", "#e6e7ea", "#fff", "#d8434c", "#17181e"
+
+    def read(name):
+        return (("const ", grey), (name, light), (" = ", grey), ("await ", grey), ("api", white), ("(", light), ("'/users'", accent), (")", light))
+
+    # the code of a row, its mark, and the colour of the mark: None is the row that the cache answers
+    rows = ((read("users"), "network", accent),
+            (read("again"), "cache", None),
+            ((("await ", grey), ("api", white), (".", light), ("post", white), ("(", light), ("'/users'", accent), (", ada)", light)), "drops /users", red),
+            (read("fresh"), "network", accent))
+    p = ['<linearGradient id="held" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f3dcc4"/></linearGradient>',
+         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="{panel}" stroke="{accent}" stroke-opacity=".35" stroke-width="3" filter="url(#lift)"/>',
+         f'<line x1="{x}" y1="{y + 62}" x2="{x + w}" y2="{y + 62}" stroke="{accent}" stroke-opacity=".25" stroke-width="3"/>']
+    for i, op in enumerate((.55, .38, .25)):
+        p.append(f'<circle cx="{x + 38 + i * 30}" cy="{y + 31}" r="9" fill="{accent}" opacity="{op}"/>')
+    p.append(f'<g font-family="{mono}"><text x="{x + 140}" y="{y + 40}" font-size="24" fill="{grey}">users.ts</text>'
+             f'<text x="{x + w - 30}" y="{y + 40}" text-anchor="end" font-size="24" fill="#b89a84">cache: {{ staleTime: 60_000 }}</text>')
+    for i, (tokens, mark, colour) in enumerate(rows):
+        by = y + 145 + i * 95
+        if colour is None:
+            p.append(f'<rect x="{x + 2}" y="{by - 58}" width="{w - 4}" height="94" fill="{accent}" opacity=".13"/>'
+                     f'<rect x="{x + 2}" y="{by - 58}" width="7" height="94" fill="{accent}"/>')
+        spans = "".join(f'<tspan fill="{fill}">{text}</tspan>' for text, fill in tokens)
+        p.append(f'<text x="{x + 50}" y="{by}" font-size="32" xml:space="preserve">{spans}</text>')
+        # the mark, at the right end of the row: .586 em is the advance of the font
+        mw = len(mark) * 26 * .586 + 44
+        mx = x + w - 40 - mw
+        box = 'fill="url(#held)"' if colour is None else f'fill="{panel}" stroke="{colour}" stroke-width="3" stroke-opacity=".8"'
+        ink = "#3a2a20" if colour is None else "#f08a90" if colour == red else colour
+        p.append(f'<rect x="{mx:.0f}" y="{by - 37}" width="{mw:.0f}" height="52" rx="26" {box}/>'
+                 f'<text x="{mx + mw / 2:.0f}" y="{by - 2}" text-anchor="middle" font-size="26" font-weight="{700 if colour is None else 400}" fill="{ink}">{mark}</text>')
+    p.append('</g>')
+    return "".join(p)
+
+
+BANNER_CODE =["nav.menu > ul {", "  li > a href=/ 'Home'", "  li > a href=/shop 'Shop'", "}",
                "if users.length == 0 {", "  p.muted 'No users yet'", "} else {", "  ul {",
                "    each users as user (user.id) {", "      li > a '{user.name}'", "    }", "  }", "}"]
 
@@ -717,6 +757,8 @@ def banners():
                                  "AGENTIC QA FOR WEB APPS", "qa-gard", "Describe it, run it", title_size=220, glow_x=1880),
         "hino-banner": banner(HINO, hino_banner_art(HINO),
                               "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=2010),
+        "torioki-banner": banner(TORIOKI, torioki_banner_art(TORIOKI),
+                                 "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", glow_x=1810),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
                                         "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, Astro, Python", title_size=165, glow_x=1860),
         "ccdv-f-handbook-banner": banner(CCDV, covers_fan_art(["ccdv-f-vol1", "ccdv-f-vol2", "ccdv-f-vol3"], 600, 640),
