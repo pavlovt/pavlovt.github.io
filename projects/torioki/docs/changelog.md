@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 (2026-12-28)
+
+- `retry: { onRetry }` is told before each wait of a retry: which one, the answer or the failure that is tried again, and how long the wait is.
+
 ## 0.12.0 (2026-12-28)
 
 - **Breaking:** `//host/x` is a path, joined to `baseURL` (and to the origin of a page) as any other. It led to another host, with the headers of the client: a server that passed a visitor's path on was an open proxy. Write another host with its scheme.

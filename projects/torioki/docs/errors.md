@@ -68,6 +68,21 @@ await api('/reports', {
 
 When the server says how long to wait, that is the wait: `retry-after-ms` (OpenAI and Anthropic send it) or `Retry-After`, in seconds or as a date. It is cut to `maxRetryAfter`, 60 seconds unless you set it.
 
+To see the retries, such as for a log, give `onRetry`. It runs before each wait, and only looks:
+
+```ts
+await api('/reports', {
+  retry: {
+    attempts: 3,
+    onRetry: ({ attempt, request, response, error, delay }) => {
+      console.warn(`retry ${attempt + 1} of ${request.url} in ${delay} ms`, response?.status ?? error)
+    },
+  },
+})
+```
+
+`attempt` is the number of tries already repeated, from 0. There is a `response`, which may be read, or the `error` that `fetch` threw. Do not read the body of `request`: the next try sends it. A call with a `retry` of its own replaces that of the client, its `onRetry` too.
+
 ## Posts that may be sent twice
 
 A server that knows the `Idempotency-Key` header does the work of a `POST` once, however often it arrives, such as Hino's `@Idempotent()`. For such a server, `idempotencyKey` adds a random key to a `POST` or `PATCH`, the same for all attempts, and lets them be sent again:

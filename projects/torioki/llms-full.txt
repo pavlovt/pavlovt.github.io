@@ -330,6 +330,21 @@ await api('/reports', {
 
 When the server says how long to wait, that is the wait: `retry-after-ms` (OpenAI and Anthropic send it) or `Retry-After`, in seconds or as a date. It is cut to `maxRetryAfter`, 60 seconds unless you set it.
 
+To see the retries, such as for a log, give `onRetry`. It runs before each wait, and only looks:
+
+```ts
+await api('/reports', {
+  retry: {
+    attempts: 3,
+    onRetry: ({ attempt, request, response, error, delay }) => {
+      console.warn(`retry ${attempt + 1} of ${request.url} in ${delay} ms`, response?.status ?? error)
+    },
+  },
+})
+```
+
+`attempt` is the number of tries already repeated, from 0. There is a `response`, which may be read, or the `error` that `fetch` threw. Do not read the body of `request`: the next try sends it. A call with a `retry` of its own replaces that of the client, its `onRetry` too.
+
 ## Posts that may be sent twice
 
 A server that knows the `Idempotency-Key` header does the work of a `POST` once, however often it arrives, such as Hino's `@Idempotent()`. For such a server, `idempotencyKey` adds a random key to a `POST` or `PATCH`, the same for all attempts, and lets them be sent again:
@@ -433,22 +448,22 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.12.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.13.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/react) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.12.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/react) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.13.0/examples/api) |
 
 ---
 
@@ -1965,7 +1980,7 @@ Of a client and of a call.
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
 | `timeout` | none | Milliseconds for one attempt: above 0, and at most 2 147 483 647. |
-| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods, maxRetryAfter, idempotencyKey }`. See [retries](https://pavlovt.github.io/projects/torioki/docs/errors/#retries). |
+| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods, maxRetryAfter, idempotencyKey, onRetry }`. See [retries](https://pavlovt.github.io/projects/torioki/docs/errors/#retries). |
 | `onUnauthorized` | none | Runs on a `401`, once for all who wait; the call is then sent once more. |
 | `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
 | `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
@@ -2123,6 +2138,10 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.13.0 (2026-12-28)
+
+- `retry: { onRetry }` is told before each wait of a retry: which one, the answer or the failure that is tried again, and how long the wait is.
 
 ## 0.12.0 (2026-12-28)
 
