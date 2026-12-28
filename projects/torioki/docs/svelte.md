@@ -39,7 +39,7 @@ const user = query<User>(api, () => (selected.id ? `/users/${selected.id}` : nul
 
 It gives a URL, an object with `url` and the options of a call, or `null`, `undefined` or `false` for "do not fetch yet".
 
-**It has to give the same value while the state is the same.** A source that has `Date.now()` in it asks without end. One that makes a new `AbortSignal` or `Blob` each time is turned off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one.
+**It has to give the same value while the state is the same.** A source that has `Date.now()` in it asks 100 times and then stops, with a `TypeError` in `error`. One that makes a new `AbortSignal` or `Blob` each time is turned off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one.
 
 ## What a query has
 

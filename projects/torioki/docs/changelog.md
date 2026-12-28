@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 (2026-12-28)
+
+For coding assistants (step 34 of the plan). No change in behaviour.
+
+- A page "torioki for agents", `docs/for-agents.md`: the rules in short, the code that habit from other clients writes and what to write, and lines to paste into `AGENTS.md`. It is first in `llms.txt`.
+- Every export and option has a doc comment, so the types say what each one does.
+
 ## 0.16.0 (2026-12-28)
 
 The rules that 1.0 would freeze, decided (step 36 of the plan).

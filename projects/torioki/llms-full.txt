@@ -4,6 +4,185 @@
 
 ---
 
+# torioki for agents
+
+URL: https://pavlovt.github.io/projects/torioki/docs/for-agents.md
+
+For a coding assistant, and for who checks its work. torioki looks like axios, ofetch and TanStack Query, and differs from each. Its docs are in the package, in `node_modules/torioki/docs/`, and they match the version in use. The types in `node_modules/torioki/dist/` say on each export and option what it does.
+
+## The rules in short
+
+- A call gives the data. It throws on a bad status.
+- The method and the URL are the key of the cache. There are no query keys.
+- A write drops what it made old. Queries of that path load again by themselves.
+- Retries are off until `retry` is set.
+- On a server, a request with a credential is not kept until a `scope` says whose it is. The client of a module never renders a page there.
+
+## What habit writes, and what to write
+
+Each wrong sample below does not compile. The comment has the error.
+
+### The data is the answer
+
+```ts wrong
+const users = await api<User[]>('/users')
+users.data // error: Property 'data' does not exist on type 'User[]'
+users.json() // error: Property 'json' does not exist on type 'User[]'
+```
+
+```ts
+const users = await api<User[]>('/users')
+const response = await api.raw<User[]>('/users') // with `status` and `headers`
+```
+
+A bad status throws a `ToriokiError` with `status` and `data`. There is no `ok` to check.
+
+### The body is the second argument
+
+`api.post(url, { body })` compiles, and sends an object with a `body` field. Give the body itself:
+
+```ts
+await api.post('/users', { name: 'Ada' })
+await api.post('/search', { name: 'Ada' }, { query: { page: 2 } })
+```
+
+### Query keys and a query function
+
+```ts wrong
+import { useQuery } from 'torioki/react'
+
+export function Users() {
+  // error: No overload matches this call
+  useQuery(api, { queryKey: ['users'], queryFn: () => api('/users') })
+  return null
+}
+```
+
+```tsx
+import { useQuery } from 'torioki/react'
+
+export function Users() {
+  const users = useQuery<User[]>(api, '/users')
+  return <p>{users.current?.length}</p>
+}
+```
+
+The client is a value that a module exports. In a browser there is no provider.
+
+### `current`, not `data`
+
+```ts wrong
+import { useQuery } from 'torioki/react'
+
+export function Users() {
+  const users = useQuery<User[]>(api, '/users')
+  return users.data // error: Property 'data' does not exist on type 'Query<User[]
+}
+```
+
+A query has `current`, `loading`, `error`, `stale` and `storedAt`.
+
+### The source is a function in Svelte, a value in React
+
+```ts wrong
+import { query } from 'torioki/svelte'
+
+const users = query(api, '/users') // error: No overload matches this call
+```
+
+```ts
+import { query } from 'torioki/svelte'
+
+const selected = $state({ id: null as number | null })
+const user = query<User>(api, () => (selected.id ? `/users/${selected.id}` : null))
+```
+
+In React the source is the value: `useQuery(api, id ? `/users/${id}` : null)`. It must give the same value while the state is the same: a `Date.now()` in it stops the query with an error.
+
+### Nothing is invalidated after a write
+
+```ts wrong
+await api.post('/todos', { title: 'Guide' })
+api.invalidateQueries({ queryKey: ['todos'] }) // error: Property 'invalidateQueries' does not exist on type 'Client'
+```
+
+```ts
+await api.post('/todos', { title: 'Guide' }) // every query of /todos loads again
+await api.post('/todos/1/archive', undefined, { invalidates: ['/todos'] }) // a write that changes another path
+```
+
+A write drops its own path and the list above it. Name another with [`invalidates`](https://pavlovt.github.io/projects/torioki/docs/invalidation/#what-a-write-drops).
+
+### No interceptors
+
+```ts wrong
+api.interceptors.request.use(() => {}) // error: Property 'interceptors' does not exist on type 'Client'
+```
+
+```ts
+const client = createClient({
+  onRequest: ({ request }) => request.headers.set('accept-language', 'bg'),
+})
+```
+
+A hook gets a `Request`, not a config object. To refresh a token after a `401`, use `onUnauthorized`: it runs once for all calls that wait.
+
+### Retries are off
+
+ofetch and TanStack Query retry by default. torioki does not:
+
+```ts
+const client = createClient({ retry: 2 })
+```
+
+Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are sent again. A `POST` needs [an idempotency key](https://pavlovt.github.io/projects/torioki/docs/errors/#posts-that-may-be-sent-twice).
+
+### A `POST` is kept only when the call says so
+
+```ts
+await api.post('/search', { name: 'Ada' }, { cache: { staleTime: 30_000 } })
+```
+
+Without cache options on the call, a `POST` is a write: it is not kept, and it drops.
+
+### On a server
+
+One client serves many users. A request with a credential header is not kept until a `scope` says whose it is:
+
+```ts
+await api('/orders', { headers: { authorization: `Bearer ${userToken}` }, cache: { scope: userId } })
+```
+
+Use the id of the user, not the token. Never set `cache: { shared: false }` on a client that lives longer than a request.
+
+A page is rendered by the client of the request, never by the client of a module: [`requestClient`](https://pavlovt.github.io/projects/torioki/docs/next.md) in Next.js, [`eventClient` and `pageClient`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md) in SvelteKit, [`<ToriokiProvider>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server) in React.
+
+### A stream is read, and never kept
+
+```ts
+const stream = await api('/events', { responseType: 'stream' })
+const reader = stream!.getReader()
+```
+
+An answer of `text/event-stream` or of lines of JSON is a stream without saying so.
+
+## Lines to paste
+
+Into `AGENTS.md`, `CLAUDE.md` or the rules of an editor:
+
+```text
+## torioki (HTTP client)
+
+Docs: node_modules/torioki/docs/ (start with for-agents.md). Types: node_modules/torioki/dist/.
+- `await api('/x')` gives the data: no `.data`, no `.json()`. A bad status throws.
+- `api.post(url, body, options)`: the body is the second argument.
+- No query keys, no `queryFn`, no `invalidateQueries`: a write drops its path by itself.
+- A query has `current`, not `data`. The source is a function in Svelte, a value in React.
+- On a server: a request with a credential needs `cache: { scope: userId }` to be kept, and a module's client never renders a page.
+```
+
+---
+
 # Getting started
 
 URL: https://pavlovt.github.io/projects/torioki/docs/getting-started.md
@@ -450,23 +629,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.16.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.16.1/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/next) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/api) |
 
 ---
 
@@ -850,7 +1029,7 @@ const user = query<User>(api, () => (selected.id ? `/users/${selected.id}` : nul
 
 It gives a URL, an object with `url` and the options of a call, or `null`, `undefined` or `false` for "do not fetch yet".
 
-**It has to give the same value while the state is the same.** A source that has `Date.now()` in it asks without end. One that makes a new `AbortSignal` or `Blob` each time is turned off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one.
+**It has to give the same value while the state is the same.** A source that has `Date.now()` in it asks 100 times and then stops, with a `TypeError` in `error`. One that makes a new `AbortSignal` or `Blob` each time is turned off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one.
 
 ## What a query has
 
@@ -1031,7 +1210,7 @@ function Profile({ id }: { id: number | null }) {
 
 **Equal values are one source.** An object that is written in the component is another object at each render, and still the same source, so it needs no `useMemo`. When the value says something else, the query loads the new URL.
 
-**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks without end. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`: at the third render in a row with another one. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
+**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks 100 times and then stops, with a `TypeError` in `error`. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`: at the third render in a row with another one. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
 
 The cache options beside the source are a part of it: with another `scope` it is another query.
 
@@ -2320,6 +2499,13 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.16.1 (2026-12-28)
+
+For coding assistants (step 34 of the plan). No change in behaviour.
+
+- A page "torioki for agents", `docs/for-agents.md`: the rules in short, the code that habit from other clients writes and what to write, and lines to paste into `AGENTS.md`. It is first in `llms.txt`.
+- Every export and option has a doc comment, so the types say what each one does.
 
 ## 0.16.0 (2026-12-28)
 

@@ -4,7 +4,7 @@ An HTTP client built on `fetch`, for the browser and the server, with a cache in
 
 You ask for a URL and get the parsed data. The client knows from the method and the URL what an answer is, so the cache needs no keys, and a write drops the answers it made old.
 
-New here? Read [Getting started](getting-started.md), then [How the cache works](cache.md). If your code runs on a server, read [Caching on a server](server.md) before you turn a cache on there.
+New here? Read [Getting started](getting-started.md), then [How the cache works](cache.md). A coding assistant starts at [torioki for agents](for-agents.md). If your code runs on a server, read [Caching on a server](server.md) before you turn a cache on there.
 
 ## Start
 
@@ -36,6 +36,10 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 ## With language models
 
 - [Calling a model](ai.md): kept answers, rate limits, the SDKs of the providers and the tools of an agent.
+
+## For coding assistants
+
+- [torioki for agents](for-agents.md): the rules in short, what habit writes and what to write, and lines to paste.
 
 ## Reference
 
