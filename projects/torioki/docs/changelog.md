@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.2.0 (2026-12-28)
+
+The project is now called torioki. It was zapas.
+
+- **Breaking:** the package is `torioki`, with `torioki/svelte`, and `ZapasError` is `ToriokiError`.
+- **Breaking:** keys in a store start with `torioki` too, so answers that 0.1.0 kept in a shared store are not found.
+- Nothing else changed.
+
+## 0.1.0 (2026-12-28)
+
+The first version.
+
+- `createClient`: parsed answers, `ZapasError`, shortcuts, `raw`, hooks, a time limit and retries.
+- A cache inside it: `staleTime`, `gcTime`, stale while revalidate, stale if error, `ETag` revalidation,
+  shared requests, tags, scopes, and a drop of what a write made old.
+- On a server, a request with credentials is not cached without a `scope`.
+- `api.fetch`, a caching `fetch` for libraries that take one, such as Hino's typed client.
+- `memoryStore`, and the stores of `hinojs/cache` as they are.
+- `query()` for Svelte 5, from `zapas/svelte`.

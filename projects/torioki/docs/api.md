@@ -1,0 +1,59 @@
+# API
+
+## torioki
+
+| Export | What it is |
+|---|---|
+| `createClient(options?)` | Makes a [client](#the-client). |
+| `ToriokiError` | What a call throws. See [Errors](errors.md). |
+| `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
+| `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
+
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
+
+## The client
+
+| | |
+|---|---|
+| `api(url, options?)` | The parsed body. |
+| `api.get`, `api.head`, `api.delete` | `(url, options?)` |
+| `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
+| `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
+| `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
+| `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
+| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
+| `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
+| `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
+| `api.cache.enabled` | Turns the cache off and on while the app runs. |
+| `api.create(options?)` | A client with other defaults, and the same store and events. |
+
+`url` is a string, a `URL` or a `Request`.
+
+`api.keyOf`, `api.where`, `api.drops` and `api.read` are for code that builds a reactive layer on the client. You do not need them otherwise.
+
+## Options
+
+Of a client and of a call.
+
+| Option | Default | What it does |
+|---|---|---|
+| `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
+| `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
+| `query` | none | Added to the URL. |
+| `body` | none | A plain object or an array is sent as JSON. |
+| `fetch` | the global one | The function that makes the request. |
+| `timeout` | none | Milliseconds for one attempt. |
+| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods }`. |
+| `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
+| `parseJson` | `JSON.parse` | How JSON text is read. |
+| `cache` | on | `false`, `true`, [cache options](cache.md#the-options), or one of `fetch`'s own strings. |
+| `invalidates` | `'auto'` | What a write drops: `'auto'`, `false`, or a list. |
+| `onRequest`, `onResponse`, `onError` | none | [Hooks](hooks.md): a function or a list. |
+
+Every other option goes to `fetch`.
+
+## torioki/svelte
+
+| Export | What it is |
+|---|---|
+| `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |

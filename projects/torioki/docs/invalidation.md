@@ -1,0 +1,80 @@
+# Dropping and writing answers
+
+Most of the time you do nothing: a write drops the answers it made old.
+
+## What a write drops
+
+After a successful `POST`, `PUT`, `PATCH` or `DELETE`, two things are dropped:
+
+- the answers at the path of the write, and everything below it;
+- the answers of its parent path, with any query.
+
+| Write | What is dropped |
+|---|---|
+| `POST /users` | `/users`, `/users?page=2`, `/users/7`, `/users/7/orders` |
+| `PATCH /users/7` | `/users/7`, `/users/7/orders`, and the lists `/users` and `/users?page=2` |
+
+The drop is done before the call gives you its answer, so a read after it is a new one.
+
+When a write changes something else, name it. `invalidates` then replaces the rule:
+
+```ts
+await api.post('/orders', { item: 7 }, { invalidates: ['/orders', '/stock', { tags: ['reports'] }] })
+await api.post('/analytics', { page: '/' }, { invalidates: false }) // drops nothing
+```
+
+## Dropping by hand
+
+```ts
+await api.invalidate('/users') // /users with any query, and everything below it
+await api.invalidate({ exact: '/users' }) // /users with any query, and nothing below it
+await api.invalidate({ tags: ['reports'] }) // what was stored with this name
+await api.invalidate(['/users', '/teams']) // several
+await api.invalidate() // everything this client stored
+```
+
+A string is a path, not a pattern: `'/users/*'` does not mean anything.
+
+If the store fails, `invalidate` rejects, because the old answer may still be there.
+
+## Tags
+
+A tag is a name for answers that have no path in common:
+
+```ts
+await api('/reports/sales', { cache: { staleTime: 300_000, tags: ['reports'] } })
+await api('/dashboard', { cache: { staleTime: 300_000, tags: ['reports'] } })
+
+await api.invalidate({ tags: ['reports'] }) // both
+```
+
+## Looking without asking
+
+`peek` gives what is kept, however old, and never makes a request:
+
+```ts
+const kept = await api.peek<User[]>('/users')
+if (kept) console.log(kept.data, kept.stale, new Date(kept.storedAt))
+```
+
+## Writing an answer
+
+`set` stores an answer as if the server had sent it. It gives `false`, and writes nothing, for a call that would not be cached.
+
+```ts
+await api.set('/users/7', { id: 7, name: 'Ada' })
+```
+
+Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key.
+
+## Hearing of changes
+
+```ts
+const stop = api.subscribe((event) => {
+  if (event.type === 'set') console.log('stored', event.url)
+  else console.log('dropped', event.tags)
+})
+stop()
+```
+
+Events are heard by a client and by those made from it with `create()`, in one process. They do not go to other tabs or servers.

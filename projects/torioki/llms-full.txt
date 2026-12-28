@@ -1,0 +1,1082 @@
+# torioki
+
+> An HTTP client built on fetch, for the browser and the server, with a cache inside it: parsed answers, no query keys, and a query() for Svelte 5.
+
+---
+
+# Getting started
+
+URL: https://pavlovt.github.io/projects/torioki/docs/getting-started.md
+
+torioki needs a runtime with `fetch`: a current browser, Node 22.12 or later, or Cloudflare Workers. It has no dependencies.
+
+## Install
+
+```powershell
+npm install torioki
+```
+
+torioki is not on npm yet, so this command works from its first npm release. Until then, build the package from [its repository](https://github.com/pavlovt/torioki) with `pnpm install` and `pnpm pack`, and install the `.tgz` file that makes.
+
+## Make a client
+
+```ts file=api.ts
+import { createClient } from 'torioki'
+
+export const api = createClient({
+  baseURL: 'https://api.example.com',
+})
+```
+
+In a browser `baseURL` can be left out: a relative URL is then resolved against the page's origin. Anywhere else a relative URL needs it.
+
+## Read something
+
+```ts
+const users = await api<User[]>('/users', { query: { page: 1 } })
+```
+
+`users` is the parsed body. There is no `.json()` to call and no status to check: a status outside 200 to 299 throws a [`ToriokiError`](https://pavlovt.github.io/projects/torioki/docs/errors.md).
+
+The type in `<User[]>` is what you say the answer is. torioki does not check it.
+
+## Write something
+
+```ts
+const made = await api.post<User>('/users', { name: 'Ada' })
+await api.patch(`/users/${made.id}`, { name: 'Ada Lovelace' })
+await api.delete(`/users/${made.id}`)
+```
+
+A plain object or an array is sent as JSON. After each of these, what was kept of `/users` is dropped, so the next read gets the new list.
+
+## Turn the cache up
+
+A new client has `staleTime: 0`: every call goes to the network, and identical calls that run at the same time share one request. Give a `staleTime` to have answers given again without a request:
+
+```ts
+const api = createClient({
+  baseURL: 'https://api.example.com',
+  cache: { staleTime: 60_000 },
+})
+
+await api('/users') // a request
+await api('/users') // within a minute: from the cache
+```
+
+[How the cache works](https://pavlovt.github.io/projects/torioki/docs/cache.md) has the rest. On a server, read [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server.md) first.
+
+## Show it
+
+In Svelte, `query()` makes a call reactive:
+
+```ts file=todos.svelte.ts
+import { query } from 'torioki/svelte'
+
+export const todos = query<Todo[]>(api, () => '/todos')
+```
+
+`todos.current`, `todos.loading` and `todos.error` are then read in a template. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md).
+
+---
+
+# Calls and options
+
+URL: https://pavlovt.github.io/projects/torioki/docs/calls.md
+
+A client is a function. Call it with a URL and options, or use a shortcut for the method.
+
+```ts
+const users = await api<User[]>('/users')
+const user = await api.get<User>('/users/7')
+const made = await api.post<User>('/users', { name: 'Ada' })
+await api.put('/users/7', { name: 'Ada' })
+await api.patch('/users/7', { name: 'Ada' })
+await api.delete('/users/7')
+await api.head('/users')
+```
+
+`get`, `head` and `delete` take `(url, options)`. `post`, `put` and `patch` take `(url, body, options)`.
+
+## Defaults and one call
+
+The options of a client and of a call are the same. A call's option wins over the client's. Headers, the query and hooks are merged.
+
+```ts
+const api = createClient({
+  baseURL: 'https://api.example.com',
+  headers: { 'accept-language': 'en' },
+  timeout: 10_000,
+})
+
+await api('/reports', { timeout: 60_000 }) // this one may take a minute
+```
+
+`create()` makes a client with other defaults that shares the cache of the first:
+
+```ts
+const admin = api.create({ headers: { 'x-role': 'admin' } })
+```
+
+Every option that is not torioki's own goes to `fetch`: `signal`, `credentials`, `mode`, `redirect` and the others.
+
+## The URL
+
+A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://host/api/users`. A full URL is used as it is.
+
+`query` is added to the URL. `undefined` and `null` are left out, and an array repeats the name:
+
+```ts
+await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undefined } })
+// /users?page=2&role=admin&role=editor
+```
+
+## Headers
+
+`headers` is an object, a `Headers`, or a function that gives one. A function may be async, and the client's runs for every call, so a token is never an old one:
+
+```ts
+const api = createClient({
+  headers: async () => ({ authorization: `Bearer ${await token()}` }),
+})
+```
+
+In an object, `null` takes out a header that the client would add:
+
+```ts
+await api('/public', { headers: { authorization: null } })
+```
+
+## The body
+
+A plain object or an array is sent as JSON with `content-type: application/json`. What `fetch` takes, such as `FormData`, a `Blob`, a string or a stream, is sent as it is.
+
+```ts
+const form = new FormData()
+form.set('title', 'Report')
+await api.post('/files', form)
+```
+
+## The answer
+
+An answer is parsed by its content type:
+
+| Content type | What you get |
+|---|---|
+| JSON (`application/json`, `*+json`) | the parsed value |
+| `text/*` and XML | a string |
+| `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end |
+| anything else | a `Blob` |
+| no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
+
+`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. `parseJson` replaces `JSON.parse`, for dates or big numbers:
+
+```ts
+const api = createClient({
+  parseJson: (text) =>
+    JSON.parse(text, (key, value) => (key.endsWith('At') ? new Date(value) : value)),
+})
+```
+
+## The status and the headers too
+
+`raw` gives the data with what surrounds it:
+
+```ts
+const full = await api.raw<User[]>('/users')
+full.data // User[]
+full.status // 200
+full.headers.get('x-total-count')
+full.cached // true when no new body came over the network
+full.stale // true when it is older than the staleTime
+```
+
+## A plain Response
+
+`api.fetch` behaves as `fetch` does, with the cache, the time limit and the retries under it. A status of 400 or above is a `Response` and not an error. Give it to any library that takes a `fetch`:
+
+```ts
+const response = await api.fetch('/users')
+```
+
+A `Response` made from the cache has an empty `url`, because the platform does not let it be set. `cacheInfo(response)` says where it came from.
+
+## A fetch of your own
+
+`fetch` replaces the function that makes the request. It gets a `Request` and an `init`. Pass both on: with a `timeout`, the signal that ends the request is in `init`, and a function that leaves it out has no time limit.
+
+```ts
+const api = createClient({
+  timeout: 10_000,
+  fetch: (request, init) => fetch(request, init),
+})
+```
+
+## Stopping a call
+
+```ts
+const controller = new AbortController()
+const search = api('/search', { query: { q: 'ada' }, signal: controller.signal })
+controller.abort()
+```
+
+The promise rejects with the reason of your abort, not with a `ToriokiError`.
+
+---
+
+# Errors, time limits and retries
+
+URL: https://pavlovt.github.io/projects/torioki/docs/errors.md
+
+A call gives data or throws. A status outside 200 to 299, a failure of the network, a time limit and a body that cannot be parsed all throw a `ToriokiError`.
+
+```ts
+import { ToriokiError } from 'torioki'
+
+try {
+  await api.post('/users', { email: 'taken@example.com' })
+} catch (error) {
+  if (error instanceof ToriokiError && error.status === 409) {
+    console.log(error.data) // the parsed body of the response
+  } else throw error
+}
+```
+
+| Field | What it is |
+|---|---|
+| `kind` | `'http'`, `'network'`, `'timeout'` or `'parse'` |
+| `status`, `statusText` | those of the response, when there was one |
+| `data` | the parsed body of the error response |
+| `request` | the `Request` |
+| `response` | the `Response`, when there was one |
+| `cause` | what `fetch` or the parser threw |
+
+The message has the method, the URL and the status.
+
+**An abort is not a `ToriokiError`.** When you stop a call with a `signal`, it rejects with the reason you gave.
+
+`api.fetch` does not throw for a status, as `fetch` does not. It rejects with what `fetch` threw, or with a `TimeoutError`.
+
+## Time limits
+
+There is no time limit unless you set one:
+
+```ts
+const api = createClient({ timeout: 10_000 }) // milliseconds
+```
+
+`timeout` is for one attempt. With `retry: 2`, a call may take three times that, and the waits between.
+
+## Retries
+
+There are no retries unless you set them:
+
+```ts
+const api = createClient({ retry: 2 }) // up to two more attempts
+```
+
+A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice. A body that can be read only once, such as a stream, is not sent again.
+
+The wait is one second, then two, then four, up to 30 seconds. All of it can be changed:
+
+```ts
+await api('/reports', {
+  retry: {
+    attempts: 3,
+    delay: (attempt) => 200 * (attempt + 1),
+    statuses: [503],
+    methods: ['GET', 'POST'],
+  },
+})
+```
+
+The `Retry-After` header is not read.
+
+## An old answer in place of an error
+
+With `staleIfError`, a call whose request fails gives the answer that is kept, however old:
+
+```ts
+await api('/rates', { cache: { staleTime: 60_000, staleIfError: true } })
+```
+
+It is for a request that fails, not for a status of 500. An abort is never answered this way.
+
+---
+
+# Hooks
+
+URL: https://pavlovt.github.io/projects/torioki/docs/hooks.md
+
+A hook is a function that runs at one point of every call. Give one or a list, on the client or on a call. The client's run before the call's.
+
+```ts
+const api = createClient({
+  onRequest: ({ request }) => {
+    request.headers.set('x-request-id', crypto.randomUUID())
+  },
+  onResponse: ({ request, response, cached }) => {
+    console.log(request.method, request.url, response.status, cached ? 'cache' : 'network')
+  },
+  onError: ({ request, error }) => {
+    console.error(request.url, error)
+  },
+})
+```
+
+## onRequest
+
+Gets `{ request, options }`. It may change the headers of the request, or return another `Request`. It may be async.
+
+Do not add a credential here on a server. Put it in `headers`, where it belongs to the call, and read [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server.md).
+
+## onResponse
+
+Gets `{ request, response, cached, stale, options }`. It may return another `Response`. It runs for every answer that is given, also for one from the cache.
+
+An API that wraps every body can be unwrapped here:
+
+```ts
+const api = createClient({
+  onResponse: async ({ response }) => {
+    if (!response.ok) return
+    const { data } = await response.json()
+    return Response.json(data)
+  },
+})
+```
+
+The cache keeps what the server sent, before the hook. So `api.set` takes the body as the server would send it, wrapped.
+
+## onError
+
+Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. It also hears of failures that no call shows you: a refresh behind a stale answer, or a store that does not answer.
+
+---
+
+# How the cache works
+
+URL: https://pavlovt.github.io/projects/torioki/docs/cache.md
+
+A client keeps the answers of `GET` and `HEAD` requests. You name nothing: an answer is known by its method and its URL, with the query sorted.
+
+```ts
+const api = createClient({
+  baseURL: 'https://api.example.com',
+  cache: { staleTime: 60_000 },
+})
+```
+
+## Fresh and stale
+
+An answer is **fresh** for `staleTime` milliseconds after it was stored, and is then given without a request. After that it is **stale**: the call goes to the network, and the old answer is used to ask only whether anything changed.
+
+An answer is removed `gcTime` milliseconds after it was stored, five minutes by default. When `staleTime` is longer than `gcTime`, it is kept for the `staleTime`.
+
+## What you get with the default
+
+`staleTime` is `0` by default, so nothing is given without asking the server. The cache still does two things:
+
+- **Identical calls that run together share one request.** Ten components that ask for `/me` at once make one request.
+- **An `ETag` or `Last-Modified` is sent back.** The server can answer `304 Not Modified`, and the kept body is used.
+
+## A stale answer at once
+
+With `staleWhileRevalidate` a stale answer is given immediately, and a new one is fetched behind it for the next call:
+
+```ts
+await api('/menu', { cache: { staleTime: 60_000, staleWhileRevalidate: true } })
+```
+
+With `staleIfError` a stale answer is given when the request fails.
+
+## The options
+
+They go in `cache`, on the client or on a call.
+
+| Option | Default | What it does |
+|---|---|---|
+| `staleTime` | `0` | For how long, in milliseconds, an answer is given without a request. |
+| `gcTime` | `300_000` | For how long an answer is kept after it was stored. |
+| `staleWhileRevalidate` | `false` | Give a stale answer at once, and fetch behind it. |
+| `staleIfError` | `false` | Give a stale answer when the request fails. |
+| `tags` | none | Names for [`api.invalidate({ tags })`](https://pavlovt.github.io/projects/torioki/docs/invalidation/#tags). |
+| `vary` | none | Header names whose values are part of the key, such as `accept-language`. |
+| `scope` | none | Whose data this is. See [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server.md). |
+| `key` | none | A function `(request) => string` in place of the built-in key. |
+| `store` | memory | Where answers are kept. Client only. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
+| `shared` | `true` outside a browser | Whether the store is read for more than one user. Client only. |
+| `namespace` | `'torioki'` | Begins every key. Client only. |
+| `maxBodySize` | `2_000_000` | A longer text is not kept. In characters. Client only. |
+
+If the answer depends on a header, name the header in `vary`. The key does not have it otherwise:
+
+```ts
+await api('/news', {
+  headers: { 'accept-language': 'bg' },
+  cache: { staleTime: 60_000, vary: ['accept-language'] },
+})
+```
+
+## Turning it off
+
+```ts
+await api('/users', { cache: false }) // for this call
+api.cache.enabled = false // for everything, until you set it back
+const plain = createClient({ cache: false }) // for a client
+```
+
+`cache` also takes the strings of `fetch`: `'reload'` asks the server and stores the answer, `'no-store'` skips the cache, `'no-cache'` always asks whether the kept answer is still right, and `'force-cache'` gives what is kept whatever its age.
+
+## What is kept
+
+All of these have to hold:
+
+- the status is 200 to 299, and not 206;
+- the body is text: JSON, `text/*` or XML. Images and other binary answers pass through, and so do event streams;
+- the text is not longer than `maxBodySize`;
+- the server did not say `Cache-Control: no-store`;
+- where the store is shared, the answer has no `Set-Cookie` and no `Cache-Control: private`.
+
+The rest of the server's `Cache-Control`, such as `max-age`, is not read: `staleTime` decides.
+
+## A POST that reads
+
+A `POST` is a write unless the call says otherwise. For a search that is sent as a `POST`, say `cache: true` or give cache options, and the body becomes part of the key:
+
+```ts
+const found = await api.post<User[]>('/users/search', { name: 'Ada' }, { cache: { staleTime: 30_000 } })
+```
+
+---
+
+# Dropping and writing answers
+
+URL: https://pavlovt.github.io/projects/torioki/docs/invalidation.md
+
+Most of the time you do nothing: a write drops the answers it made old.
+
+## What a write drops
+
+After a successful `POST`, `PUT`, `PATCH` or `DELETE`, two things are dropped:
+
+- the answers at the path of the write, and everything below it;
+- the answers of its parent path, with any query.
+
+| Write | What is dropped |
+|---|---|
+| `POST /users` | `/users`, `/users?page=2`, `/users/7`, `/users/7/orders` |
+| `PATCH /users/7` | `/users/7`, `/users/7/orders`, and the lists `/users` and `/users?page=2` |
+
+The drop is done before the call gives you its answer, so a read after it is a new one.
+
+When a write changes something else, name it. `invalidates` then replaces the rule:
+
+```ts
+await api.post('/orders', { item: 7 }, { invalidates: ['/orders', '/stock', { tags: ['reports'] }] })
+await api.post('/analytics', { page: '/' }, { invalidates: false }) // drops nothing
+```
+
+## Dropping by hand
+
+```ts
+await api.invalidate('/users') // /users with any query, and everything below it
+await api.invalidate({ exact: '/users' }) // /users with any query, and nothing below it
+await api.invalidate({ tags: ['reports'] }) // what was stored with this name
+await api.invalidate(['/users', '/teams']) // several
+await api.invalidate() // everything this client stored
+```
+
+A string is a path, not a pattern: `'/users/*'` does not mean anything.
+
+If the store fails, `invalidate` rejects, because the old answer may still be there.
+
+## Tags
+
+A tag is a name for answers that have no path in common:
+
+```ts
+await api('/reports/sales', { cache: { staleTime: 300_000, tags: ['reports'] } })
+await api('/dashboard', { cache: { staleTime: 300_000, tags: ['reports'] } })
+
+await api.invalidate({ tags: ['reports'] }) // both
+```
+
+## Looking without asking
+
+`peek` gives what is kept, however old, and never makes a request:
+
+```ts
+const kept = await api.peek<User[]>('/users')
+if (kept) console.log(kept.data, kept.stale, new Date(kept.storedAt))
+```
+
+## Writing an answer
+
+`set` stores an answer as if the server had sent it. It gives `false`, and writes nothing, for a call that would not be cached.
+
+```ts
+await api.set('/users/7', { id: 7, name: 'Ada' })
+```
+
+Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key.
+
+## Hearing of changes
+
+```ts
+const stop = api.subscribe((event) => {
+  if (event.type === 'set') console.log('stored', event.url)
+  else console.log('dropped', event.tags)
+})
+stop()
+```
+
+Events are heard by a client and by those made from it with `create()`, in one process. They do not go to other tabs or servers.
+
+---
+
+# Caching on a server
+
+URL: https://pavlovt.github.io/projects/torioki/docs/server.md
+
+A client in a browser serves one person. A client on a server serves many from one cache, and there one user's answer must never reach another. torioki has a rule for that, and it is on outside a browser.
+
+## The rule
+
+A request that has an `authorization`, `cookie` or `proxy-authorization` header is **not cached**, unless you say whose it is.
+
+```ts
+// not cached: nothing says whose orders these are
+await api('/orders', { headers: { authorization: `Bearer ${userToken}` } })
+```
+
+Such a call works, and it goes to the network every time.
+
+## Say whose it is
+
+`scope` is part of the key, so each user has answers of their own:
+
+```ts
+await api('/orders', {
+  headers: { authorization: `Bearer ${userToken}` },
+  cache: { scope: userId, staleTime: 30_000 },
+})
+```
+
+It is a string, or a function that gives one. An empty scope counts as none. Use an id that belongs to one user, or to one tenant when everyone in it sees the same. Do not use the token.
+
+## One key for everyone
+
+A service that calls another API with its own key gets the same answer for every user. Say so with a scope that is the same for all:
+
+```ts
+const rates = createClient({
+  baseURL: 'https://rates.example.com',
+  headers: { authorization: `Bearer ${serviceKey}` },
+  cache: { scope: 'service', staleTime: 60_000 },
+})
+```
+
+## A fetch that adds cookies
+
+Some `fetch` functions add a visitor's cookies where torioki cannot see them. SvelteKit's `event.fetch` is one. So the rule also covers:
+
+- a `fetch` given to `create()` or to a call;
+- a `fetch` given to `createClient` together with a `store`.
+
+These are not cached without a `scope` or a `key` either.
+
+## Turning the rule off
+
+`cache: { shared: false }` says that the store is one visitor's. It is right for a client that is made in a request, without a `store`, and goes away with it:
+
+```ts
+const forRequest = createClient({
+  baseURL: 'https://api.example.com',
+  headers: { authorization: `Bearer ${userToken}` },
+  cache: { shared: false },
+})
+```
+
+**Never set it on a client that lives longer than a request, or on one with a store that several users share.** One user would then be given another's answers.
+
+## What the server's answer says
+
+Where the store is shared, an answer with `Set-Cookie` or `Cache-Control: private` is not kept.
+
+---
+
+# Stores
+
+URL: https://pavlovt.github.io/projects/torioki/docs/stores.md
+
+A store is where the answers are kept. Without one, a client keeps them in the memory of its process.
+
+## Memory
+
+```ts
+import { createClient, memoryStore } from 'torioki'
+
+const api = createClient({
+  cache: { store: memoryStore({ max: 5000 }), staleTime: 60_000 },
+})
+```
+
+`max` is the number of answers, 1000 by default. When it is full, the one that was not used for the longest time goes first.
+
+## Redis
+
+The stores of [Hino](https://pavlovt.github.io/projects/hino/) are torioki stores as they are. `redisStore` is one that several servers can share:
+
+```ts
+import { redisStore } from 'hinojs/cache'
+
+const api = createClient({
+  baseURL: 'https://rates.example.com',
+  cache: { store: redisStore(redis, { prefix: 'torioki:' }), staleTime: 60_000 },
+})
+```
+
+Two clients that share a store and must not share answers need a `namespace` each.
+
+A shared store is read for many users: see [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server.md).
+
+## When a store fails
+
+A store that throws on a read counts as having no answer, and the request is made. The failure goes to `onError`. Only `api.invalidate` rejects, because the old answer may still be there.
+
+## A store of your own
+
+A store has five functions, which may be async. Values are text.
+
+```ts
+import type { Store } from 'torioki'
+
+const store: Store = {
+  get: (key) => undefined,
+  set: (key, value, ttl, tags) => {},
+  delete: (key) => {},
+  deleteTags: (tags) => {},
+  claim: (key, ttl, tags) => (value) => {},
+}
+```
+
+- `ttl` is in milliseconds.
+- `deleteTags` deletes every value that was stored with one of the tags.
+- `claim` is called before a request, and gives a function that stores its answer. When a `set`, a `delete` or a `deleteTags` for the key came in between, that function must store nothing: the answer was old before it arrived. Called without a value, it only ends the claim.
+
+---
+
+# Svelte
+
+URL: https://pavlovt.github.io/projects/torioki/docs/svelte.md
+
+`query()` from `torioki/svelte` makes a call reactive. It needs Svelte 5.7 or later.
+
+```ts file=todos.svelte.ts
+import { query } from 'torioki/svelte'
+
+export const filter = $state({ status: 'all' })
+
+export const todos = query<Todo[]>(api, () => ({ url: '/todos', query: { status: filter.status } }), {
+  staleTime: 5000,
+  keepPrevious: true,
+})
+```
+
+```svelte file=Todos.svelte
+<script lang="ts">
+  import { filter, todos } from './todos.svelte.js'
+</script>
+
+<button onclick={() => (filter.status = 'open')}>Open only</button>
+{#if todos.error}<p role="alert">Failed to load</p>{/if}
+{#each todos.current ?? [] as todo (todo.id)}
+  <li>{todo.title}</li>
+{:else}
+  <li>{todos.loading ? 'Loading' : 'Nothing yet'}</li>
+{/each}
+```
+
+It can be made in a module, as here, or in a component. There is no provider.
+
+## The source
+
+The second argument gives what to fetch. It runs again when the state it reads changes, and the query then loads the new URL.
+
+```ts
+const user = query<User>(api, () => (selected.id ? `/users/${selected.id}` : null))
+```
+
+It gives a URL, an object with `url` and the options of a call, or `null`, `undefined` or `false` for "do not fetch yet".
+
+**It has to give the same value while the state is the same.** A source that has `Date.now()` in it asks without end. One that makes a new `AbortSignal` or `Blob` each time is turned off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one.
+
+## What a query has
+
+| | |
+|---|---|
+| `current` | the data, or `initial` |
+| `loading` | a request runs or is about to |
+| `error` | what the last request threw. The data stays |
+| `refetch()` | makes a request now. It never rejects: a failure is in `error` |
+| `invalidate()` | drops this path with any query, so every page and filter of the list |
+| `set(value)` | writes the cache, and every query of this URL shows it |
+
+## When it fetches
+
+- **When something reads it**, in a template, a `$derived` or an `$effect`. A query that nobody reads makes no request.
+- **When the source gives something else.** The request that ran for the old one is stopped.
+- **When its answer is dropped**, by a write, `api.invalidate` or `invalidate()`. The old data is shown until the new one is there.
+
+An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer.
+
+So after a write there is nothing to do:
+
+```ts
+await api.post('/todos', { title: 'Write the guide' }) // every query of /todos loads again
+```
+
+## The options
+
+| Option | Default | What it does |
+|---|---|---|
+| `initial` | `undefined` | What `current` is while there is no answer. |
+| `keepPrevious` | `false` | While another page or filter loads, show the one before. |
+| `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
+| `max` | `50` | How many answers the query remembers. |
+
+The [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
+
+With `initial`, `current` is never `undefined`:
+
+```ts
+const list = query(api, () => '/todos', { initial: [] as Todo[] })
+list.current.length
+```
+
+`keepPrevious` holds while the URL, the query or the body changes. With another `scope` or header the old data may be another user's, so it is not shown.
+
+## Signing out
+
+Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
+
+```ts
+await api.invalidate()
+```
+
+## On the server
+
+Nothing is fetched while a page is rendered on the server, and `current` is `initial`. In [SvelteKit](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), load the data in `load`.
+
+---
+
+# SvelteKit
+
+URL: https://pavlovt.github.io/projects/torioki/docs/sveltekit.md
+
+## In load
+
+Make the client in `load`, with the `fetch` of the event and the origin of the site:
+
+```ts file=+page.ts
+import { createClient } from 'torioki'
+
+export async function load(event: { url: URL; fetch: typeof fetch }) {
+  const api = createClient({ baseURL: event.url.origin, fetch: event.fetch })
+  return { users: await api<User[]>('/api/users') }
+}
+```
+
+`event.fetch` answers from the page's own data when the browser takes it over, so the request is not made twice.
+
+`baseURL` is needed: outside a browser torioki does not resolve a relative URL, also with `event.fetch`.
+
+## A cache for one request
+
+`event.fetch` adds the visitor's cookies, so what it brings is [not cached](https://pavlovt.github.io/projects/torioki/docs/server/#a-fetch-that-adds-cookies) on the server without a `scope`. For a cache that lives as long as the request, say that it is one visitor's, and give no `store`:
+
+```ts
+export async function load(event: { url: URL; fetch: typeof fetch }) {
+  const api = createClient({
+    baseURL: event.url.origin,
+    fetch: event.fetch,
+    cache: { shared: false, staleTime: 5000 },
+  })
+  const [me, team] = await Promise.all([api<User>('/api/me'), api<User[]>('/api/team')])
+  return { me, team }
+}
+```
+
+## A cache for many requests
+
+For a cache that the requests share, make the store once and give the visitor's id as the `scope`. Never use `shared: false` here.
+
+```ts
+import { createClient, memoryStore } from 'torioki'
+
+const store = memoryStore()
+
+export async function load(event: { url: URL; fetch: typeof fetch; locals: { userId: string } }) {
+  const api = createClient({
+    baseURL: event.url.origin,
+    fetch: event.fetch,
+    cache: { store, scope: event.locals.userId, staleTime: 30_000 },
+  })
+  return { me: await api<User>('/api/me') }
+}
+```
+
+A visitor who is not signed in has no id. An empty scope counts as none, so their requests are not cached.
+
+## In the browser
+
+A client in a module serves the pages in the browser, with [`query()`](https://pavlovt.github.io/projects/torioki/docs/svelte.md) for what changes while the page is open. No `baseURL` is needed there:
+
+```ts file=api.ts
+import { createClient } from 'torioki'
+
+export const api = createClient({ cache: { staleTime: 10_000 } })
+```
+
+---
+
+# Hino
+
+URL: https://pavlovt.github.io/projects/torioki/docs/hino.md
+
+[Hino](https://pavlovt.github.io/projects/hino/) is an application layer for Hono. torioki works with it on both ends.
+
+## The typed client
+
+Hino's typed client takes a `fetch`. Give it `api.fetch`, and typed calls get the cache, the shared requests, the time limit and the retries:
+
+```ts
+import { createClient as createTypedClient } from 'hinojs/client'
+
+const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
+```
+
+Errors stay those of Hino's client. Streams and sockets pass through.
+
+## Hino's stores
+
+Every store of `hinojs/cache` is a torioki store as it is. There is no adapter to install:
+
+```ts
+import { redisStore } from 'hinojs/cache'
+
+const rates = createClient({
+  baseURL: 'https://rates.example.com',
+  headers: { authorization: `Bearer ${serviceKey}` },
+  cache: { store: redisStore(redis, { prefix: 'torioki:' }), scope: 'service', staleTime: 60_000 },
+})
+```
+
+`scope: 'service'` says that the key is the same for every user. See [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server/#one-key-for-everyone).
+
+## In tests
+
+A Hono app answers a request without a server. Give its `request` as the `fetch`:
+
+```ts no-check
+const api = createClient({ baseURL: 'http://localhost', fetch: (request, init) => app.request(request, init) })
+```
+
+---
+
+# re-runes
+
+URL: https://pavlovt.github.io/projects/torioki/docs/re-runes.md
+
+[re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki works as the fetcher of its `resource`:
+
+```ts no-check
+export const todos = resource(
+  () => filter.status,
+  (status, { signal }) => api<Todo[]>('/todos', { query: { status }, signal }),
+)
+```
+
+`resource` gives `current`, `loading` and `error`, and torioki gives the parsing, the cache and the shared requests under it. [Its guide](https://pavlovt.github.io/projects/re-runes/docs/resource/) has the details.
+
+A write drops the answers that torioki keeps, but `resource` does not hear of it. Call its `refetch()` after a write.
+
+`query()` for React, Vue and Angular, which does hear of it, is planned.
+
+---
+
+# API
+
+URL: https://pavlovt.github.io/projects/torioki/docs/api.md
+
+## torioki
+
+| Export | What it is |
+|---|---|
+| `createClient(options?)` | Makes a [client](https://pavlovt.github.io/projects/torioki/docs/api/#the-client). |
+| `ToriokiError` | What a call throws. See [Errors](https://pavlovt.github.io/projects/torioki/docs/errors.md). |
+| `memoryStore({ max })` | The store in memory. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
+| `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
+
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
+
+## The client
+
+| | |
+|---|---|
+| `api(url, options?)` | The parsed body. |
+| `api.get`, `api.head`, `api.delete` | `(url, options?)` |
+| `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
+| `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
+| `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
+| `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
+| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
+| `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
+| `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
+| `api.cache.enabled` | Turns the cache off and on while the app runs. |
+| `api.create(options?)` | A client with other defaults, and the same store and events. |
+
+`url` is a string, a `URL` or a `Request`.
+
+`api.keyOf`, `api.where`, `api.drops` and `api.read` are for code that builds a reactive layer on the client. You do not need them otherwise.
+
+## Options
+
+Of a client and of a call.
+
+| Option | Default | What it does |
+|---|---|---|
+| `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
+| `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
+| `query` | none | Added to the URL. |
+| `body` | none | A plain object or an array is sent as JSON. |
+| `fetch` | the global one | The function that makes the request. |
+| `timeout` | none | Milliseconds for one attempt. |
+| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods }`. |
+| `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
+| `parseJson` | `JSON.parse` | How JSON text is read. |
+| `cache` | on | `false`, `true`, [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options), or one of `fetch`'s own strings. |
+| `invalidates` | `'auto'` | What a write drops: `'auto'`, `false`, or a list. |
+| `onRequest`, `onResponse`, `onError` | none | [Hooks](https://pavlovt.github.io/projects/torioki/docs/hooks.md): a function or a list. |
+
+Every other option goes to `fetch`.
+
+## torioki/svelte
+
+| Export | What it is |
+|---|---|
+| `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md). |
+
+---
+
+# Coming from ofetch, axios or TanStack Query
+
+URL: https://pavlovt.github.io/projects/torioki/docs/coming-from.md
+
+## From ofetch
+
+Most of it is the same: calls give the parsed body, a bad status throws, and `baseURL`, `query`, `timeout`, `raw` and `create` are there.
+
+What is different:
+
+- **There are no retries unless you set `retry`.** ofetch retries most requests once by default.
+- `post`, `put` and `patch` are functions, and take the body as the second argument.
+- Hooks get a `Request`, not a URL and options.
+- There is a cache. With the default `staleTime: 0` it shares requests that run together, and gives nothing without asking.
+
+## From axios
+
+| axios | torioki |
+|---|---|
+| `(await axios.get('/users')).data` | `await api('/users')` |
+| `axios.post('/users', body, config)` | `api.post('/users', body, options)` |
+| `params: { page: 1 }` | `query: { page: 1 }` |
+| `axios.create({ baseURL })` | `createClient({ baseURL })` |
+| the response with its status and headers | `api.raw('/users')` |
+| `error.response.status`, `error.response.data` | `error.status`, `error.data` |
+| interceptors | `onRequest`, `onResponse`, `onError` |
+
+There is no `interceptors` alias. An axios interceptor gets a config object, and a hook here gets a `Request`, so an alias would look the same and behave differently.
+
+There is no upload or download progress.
+
+## From TanStack Query
+
+```ts no-check
+// TanStack Query
+const todos = createQuery(() => ({
+  queryKey: ['todos', filter.status],
+  queryFn: async () => {
+    const response = await fetch(`/api/todos?status=${filter.status}`)
+    if (!response.ok) throw new Error('Failed to load')
+    return response.json()
+  },
+}))
+
+// torioki
+const todos = query(api, () => ({ url: '/todos', query: { status: filter.status } }))
+```
+
+- **There are no query keys.** The method and the URL are the key.
+- **There is no `useMutation`.** Call `api.post`, and the queries at that path load again. When a write changes another path, name it in [`invalidates`](https://pavlovt.github.io/projects/torioki/docs/invalidation/#what-a-write-drops).
+- **There is no provider.** The client is a value that you import.
+- **`gcTime` counts from when an answer was stored**, not from when it was last used, because a store such as Redis only knows a lifetime from the write.
+- `placeholderData: keepPreviousData` is `keepPrevious: true`.
+- `refetchOnWindowFocus` is on by default there. `refetchOnFocus` is off by default here.
+
+TanStack Query has infinite queries, optimistic updates, devtools, persistence and server rendering helpers. torioki has none of these. If you need them, stay with it.
+
+---
+
+# Limits
+
+URL: https://pavlovt.github.io/projects/torioki/docs/limits.md
+
+torioki is new, and has had little use outside its own tests. Read this list before you rely on it.
+
+## What to watch for
+
+- Outside a browser, a relative URL needs a `baseURL`.
+- With an `onResponse` hook that unwraps the body, `api.set` and `set` of a query take the body as the server sends it, before the hook.
+- An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
+- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
+- On Cloudflare Workers, make the client in the request. A client shared between requests has not been tried there.
+- Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
+
+## What is not there
+
+- `query()` for React, Vue and Angular. With re-runes, use [`resource`](https://pavlovt.github.io/projects/torioki/docs/re-runes.md).
+- Stores for the browser that survive a reload.
+- Events between tabs or servers.
+- Infinite queries, optimistic updates and devtools.
+- Helpers for server rendering.
+- Checking an answer against a schema.
+- Reading `Cache-Control: max-age` or `Retry-After`.
+- Caching of binary answers.
+
+---
+
+# Changelog
+
+URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.2.0 (2026-12-28)
+
+The project is now called torioki. It was zapas.
+
+- **Breaking:** the package is `torioki`, with `torioki/svelte`, and `ZapasError` is `ToriokiError`.
+- **Breaking:** keys in a store start with `torioki` too, so answers that 0.1.0 kept in a shared store are not found.
+- Nothing else changed.
+
+## 0.1.0 (2026-12-28)
+
+The first version.
+
+- `createClient`: parsed answers, `ZapasError`, shortcuts, `raw`, hooks, a time limit and retries.
+- A cache inside it: `staleTime`, `gcTime`, stale while revalidate, stale if error, `ETag` revalidation,
+  shared requests, tags, scopes, and a drop of what a write made old.
+- On a server, a request with credentials is not cached without a `scope`.
+- `api.fetch`, a caching `fetch` for libraries that take one, such as Hino's typed client.
+- `memoryStore`, and the stores of `hinojs/cache` as they are.
+- `query()` for Svelte 5, from `zapas/svelte`.

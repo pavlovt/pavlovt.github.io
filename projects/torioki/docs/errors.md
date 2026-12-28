@@ -1,0 +1,75 @@
+# Errors, time limits and retries
+
+A call gives data or throws. A status outside 200 to 299, a failure of the network, a time limit and a body that cannot be parsed all throw a `ToriokiError`.
+
+```ts
+import { ToriokiError } from 'torioki'
+
+try {
+  await api.post('/users', { email: 'taken@example.com' })
+} catch (error) {
+  if (error instanceof ToriokiError && error.status === 409) {
+    console.log(error.data) // the parsed body of the response
+  } else throw error
+}
+```
+
+| Field | What it is |
+|---|---|
+| `kind` | `'http'`, `'network'`, `'timeout'` or `'parse'` |
+| `status`, `statusText` | those of the response, when there was one |
+| `data` | the parsed body of the error response |
+| `request` | the `Request` |
+| `response` | the `Response`, when there was one |
+| `cause` | what `fetch` or the parser threw |
+
+The message has the method, the URL and the status.
+
+**An abort is not a `ToriokiError`.** When you stop a call with a `signal`, it rejects with the reason you gave.
+
+`api.fetch` does not throw for a status, as `fetch` does not. It rejects with what `fetch` threw, or with a `TimeoutError`.
+
+## Time limits
+
+There is no time limit unless you set one:
+
+```ts
+const api = createClient({ timeout: 10_000 }) // milliseconds
+```
+
+`timeout` is for one attempt. With `retry: 2`, a call may take three times that, and the waits between.
+
+## Retries
+
+There are no retries unless you set them:
+
+```ts
+const api = createClient({ retry: 2 }) // up to two more attempts
+```
+
+A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice. A body that can be read only once, such as a stream, is not sent again.
+
+The wait is one second, then two, then four, up to 30 seconds. All of it can be changed:
+
+```ts
+await api('/reports', {
+  retry: {
+    attempts: 3,
+    delay: (attempt) => 200 * (attempt + 1),
+    statuses: [503],
+    methods: ['GET', 'POST'],
+  },
+})
+```
+
+The `Retry-After` header is not read.
+
+## An old answer in place of an error
+
+With `staleIfError`, a call whose request fails gives the answer that is kept, however old:
+
+```ts
+await api('/rates', { cache: { staleTime: 60_000, staleIfError: true } })
+```
+
+It is for a request that fails, not for a status of 500. An abort is never answered this way.

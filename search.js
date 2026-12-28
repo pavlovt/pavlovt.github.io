@@ -21,6 +21,7 @@
     { name: 'novel-review', base: '/novel-review/', start: '/novel-review/' },
     { name: 'qa-gard', base: '/qa-gard/', start: '/qa-gard/docs/getting-started/' },
     { name: 're-runes', base: '/projects/re-runes/docs/', start: '/projects/re-runes/docs/' },
+    { name: 'torioki', base: '/projects/torioki/docs/', start: '/projects/torioki/docs/' },
   ];
 
   // Every documentation has its navigation in .docs-side, as Hino's does.

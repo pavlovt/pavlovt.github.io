@@ -1,0 +1,23 @@
+# Limits
+
+torioki is new, and has had little use outside its own tests. Read this list before you rely on it.
+
+## What to watch for
+
+- Outside a browser, a relative URL needs a `baseURL`.
+- With an `onResponse` hook that unwraps the body, `api.set` and `set` of a query take the body as the server sends it, before the hook.
+- An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
+- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
+- On Cloudflare Workers, make the client in the request. A client shared between requests has not been tried there.
+- Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
+
+## What is not there
+
+- `query()` for React, Vue and Angular. With re-runes, use [`resource`](re-runes.md).
+- Stores for the browser that survive a reload.
+- Events between tabs or servers.
+- Infinite queries, optimistic updates and devtools.
+- Helpers for server rendering.
+- Checking an answer against a schema.
+- Reading `Cache-Control: max-age` or `Retry-After`.
+- Caching of binary answers.

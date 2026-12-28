@@ -583,6 +583,38 @@ def hino_banner_art(accent):
     return hinode(accent)
 
 
+TORIOKI = "#e8b083"
+
+
+# torioki: shelves of parcels, a gap where one was taken off, and that one in front, tied and tagged
+def torioki_art(accent):
+    p = []
+    rows = ((250, .5, ((60, 190, 130), (270, 150, 170), (440, 230, 110), (760, 170, 150), (950, 210, 120), (1180, 140, 180), (1340, 220, 130))),
+            (560, .75, ((30, 220, 150), (270, 150, 190), (1150, 180, 170), (1350, 200, 130))))
+    for base, op, boxes in rows:
+        for x, w, h in boxes:
+            p.append(f'<g opacity="{op}"><rect x="{x}" y="{base - h}" width="{w}" height="{h}" rx="6" fill="#1d1e26" stroke="{accent}" stroke-opacity=".45" stroke-width="3"/>'
+                     f'<line x1="{x + w / 2}" y1="{base - h}" x2="{x + w / 2}" y2="{base}" stroke="{accent}" stroke-opacity=".3" stroke-width="10"/></g>')
+        p.append(f'<rect x="0" y="{base}" width="1600" height="14" fill="{accent}" opacity="{op * .6:.2f}"/>')
+    # where the parcel stood
+    p.append(f'<rect x="480" y="350" width="610" height="207" rx="10" fill="none" stroke="{accent}" stroke-width="4" stroke-dasharray="16 16" opacity=".55"/>')
+    p.append(f'<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d3b3"/><stop offset="1" stop-color="{accent}"/></linearGradient>')
+    x, y, w, h = 440, 760, 720, 520
+    cx, cy = x + w / 2, y + h / 2
+    p.append(f'<ellipse cx="{cx}" cy="{y + h + 6}" rx="430" ry="34" fill="#000" opacity=".5"/>')
+    p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="url(#paper)"/>')
+    p.append(f'<path d="M{x} {y + 92} H{x + w}" stroke="#8a5a34" stroke-width="3" opacity=".45"/>')
+    p.append(f'<path d="M{cx} {y} V{y + h} M{x} {cy} H{x + w}" stroke="#b8323a" stroke-width="20"/>')
+    p.append(f'<path d="M{cx} {cy} C{cx - 190} {cy - 170} {cx - 230} {cy + 20} {cx} {cy} C{cx + 190} {cy - 170} {cx + 230} {cy + 20} {cx} {cy}" fill="none" stroke="#d8434c" stroke-width="20" stroke-linejoin="round"/>')
+    p.append(f'<circle cx="{cx}" cy="{cy}" r="26" fill="#d8434c"/>')
+    # the tag that says it is held
+    p.append(f'<path d="M{cx + 14} {cy + 16} L{cx + 118} {cy + 62}" stroke="#d8434c" stroke-width="6"/>')
+    p.append(f'<g transform="translate({cx + 118} {cy + 40}) rotate(7)"><path d="M26 0 H230 V170 H26 L0 144 V26Z" fill="#fffaf3"/><circle cx="26" cy="32" r="9" fill="#b8323a"/>'
+             f'<text x="126" y="78" text-anchor="middle" font-family="Yu Gothic, Meiryo, sans-serif" font-weight="700" font-size="50" fill="#3a2a20">取り</text>'
+             f'<text x="126" y="138" text-anchor="middle" font-family="Yu Gothic, Meiryo, sans-serif" font-weight="700" font-size="50" fill="#3a2a20">置き</text></g>')
+    return "".join(p), (800, 960)
+
+
 BANNER_CODE = ["nav.menu > ul {", "  li > a href=/ 'Home'", "  li > a href=/shop 'Shop'", "}",
                "if users.length == 0 {", "  p.muted 'No users yet'", "} else {", "  ul {",
                "    each users as user (user.id) {", "      li > a '{user.name}'", "    }", "  }", "}"]
@@ -718,6 +750,7 @@ def build(only=()):
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
         ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("hino", hino_art, HINO, "AN APPLICATION LAYER FOR HONO", "Hino", "Structure for Hono", "Controllers, dependency injection and jobs", {"size2": 150}),
+        ("torioki", torioki_art, TORIOKI, "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", "Parsed answers, no keys, reactive in Svelte", {"size2": 150}),
         ("re-runes", re_runes_art, "#a3e635", "SVELTE 5 RUNES FOR REACT", "re-runes", "State is a variable", "$state, $derived and $effect in React", {"size2": 150}),
     ]
     full = HERE / "full"
