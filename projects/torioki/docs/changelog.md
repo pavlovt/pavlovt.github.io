@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.1 (2026-12-28)
+
+- `known()` and `dehydrate()` no longer give an answer that the server has since said not to keep (a `304` or a `200` with `no-store`).
+- A body that an `onResponse` hook replaced is let go also with no `timeout`, in the calls that give data. With `api.fetch` it stays the hook's to read or cancel.
+- An `onResponse` hook that gives the answer of an `api.fetch` leaves no timer behind.
+- A `retry.delay` that throws no longer leaves the refused answer's body open, and an abort is heard while `onRetry` runs.
+- `onError` also hears of an `onResponse` hook that throws while a kept answer is read, as when a query takes another writer's `set`.
+- An entry of a store with a header or a `statusText` that no `Response` takes is a miss, where it made the call throw.
+- A `refetchInterval` function that throws is logged once for a wait, not at every render of `useQuery`.
+
 ## 0.13.0 (2026-12-28)
 
 - `retry: { onRetry }` is told before each wait of a retry: which one, the answer or the failure that is tried again, and how long the wait is.
