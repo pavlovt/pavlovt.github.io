@@ -46,4 +46,4 @@ The cache keeps what the server sent, before the hook, and the hook runs each ti
 
 ## onError
 
-Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. It also hears of what an `onResponse` hook throws, and of failures that no call shows you: a refresh behind a stale answer, a failed request that `staleIfError` answered, or a store that does not answer.
+Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. With [`mapError`](errors.md#an-error-of-your-own), the error is what that made. It also hears of what an `onResponse` hook throws, and of failures that no call shows you: a refresh behind a stale answer, a failed request that `staleIfError` answered, or a store that does not answer.

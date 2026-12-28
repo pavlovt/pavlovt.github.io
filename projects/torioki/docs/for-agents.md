@@ -27,7 +27,7 @@ const users = await api<User[]>('/users')
 const response = await api.raw<User[]>('/users') // with `status` and `headers`
 ```
 
-A bad status throws a `ToriokiError` with `status` and `data`. There is no `ok` to check.
+A bad status throws a `ToriokiError` with `status` and `data`. There is no `ok` to check. To make failures into the app's own error, give the client `mapError`: do not wrap every call and every `query.error`.
 
 ### The body is the second argument
 

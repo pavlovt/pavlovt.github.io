@@ -147,6 +147,8 @@
 <li>An <code>onRequest</code> hook also runs when nothing is sent: for <code>api.peek</code>, <code>api.set</code>, <code>api.keyOf</code> and <code>api.where</code>, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.</li>
 <li>A source of a query that differs on every run by time or chance, such as <code>query: { t: Date.now() }</code>, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user&#39;s hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.</li>
 <li>On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor&#39;s request first, the others may fail. Make the client in the request where that matters.</li>
+<li>In Svelte, a function of <code>refetchInterval</code> runs after an answer or a failure of its own query, and not yet when other state that it reads changes. Where the interval depends on another query, call <code>refetch()</code> when that one changes. In React it also runs at each render.</li>
+<li>A test that runs in Node is outside a browser, so a client that an app makes for the browser counts there as <a href="../server/#in-a-test">a server&#39;s</a>: a call with a <code>fetch</code> of its own, or with a credential, is not cached.</li>
 <li>An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.</li>
 <li>In React, a component that makes a new <code>AbortSignal</code>, <code>Blob</code> or instance of a class for the source of <code>useQuery</code> at each render turns the query off, with an error. Make it once.</li>
 <li>An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a <code>cache.scope</code> or a <code>cache.key</code> of its own is <a href="../server-rendering/#what-is-handed-over-and-what-is-not">not handed over</a>.</li>
@@ -163,6 +165,7 @@
 <li>Stores for the browser that survive a reload.</li>
 <li>Events between tabs or servers.</li>
 <li>Infinite queries and devtools.</li>
+<li>A query of several calls, such as a list and one request for each of its items. A query has one source. Make the calls in a function of your own, each with the cache, or give the list and each item a query.</li>
 <li>An entry for Nuxt. SvelteKit has <a href="../sveltekit/"><code>torioki/sveltekit</code></a>, React has <a href="../react/#on-a-server"><code>&lt;Hydrate&gt;</code></a> and Next.js has <a href="../next/"><code>torioki/next</code></a>, for the App Router; elsewhere <a href="../server-rendering/"><code>dehydrate()</code> and <code>hydrate()</code></a> are carried by hand.</li>
 <li>Checking an answer against a schema.</li>
 <li>Reading <code>Cache-Control: max-age</code>. How long an answer is fresh is <code>staleTime</code>.</li>

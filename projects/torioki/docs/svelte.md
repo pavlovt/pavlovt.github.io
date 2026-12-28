@@ -106,6 +106,8 @@ const job = query<Job>(api, () => `/jobs/${id}`, {
 })
 ```
 
+The function runs after each answer or failure of the query, after a `set`, and when the page is shown again. It is not yet run again when other state that it reads changes: a query whose interval depends on something else, such as the data of another query, is started with `refetch()` in an `$effect` when that changes, and its answer then starts the wait.
+
 `Infinity`, or more than a timer can hold (2 147 483 647), is no interval.
 
 ## A part of the answer

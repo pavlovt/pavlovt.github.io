@@ -71,6 +71,10 @@ const forRequest = createClient({
 
 **Never set it on a client that lives longer than a request, or on one with a store that several users share.** One user would then be given another's answers.
 
+## In a test
+
+A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`. Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
+
 ## What the server's answer says
 
 Where the store is shared, an answer with `Set-Cookie` or `Cache-Control: private` is not kept. A `304 Not Modified` with one of them removes what is kept.

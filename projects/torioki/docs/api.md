@@ -52,6 +52,7 @@ Of a client and of a call.
 | `retry` | `0` | A number, or `{ attempts, delay, statuses, methods, maxRetryAfter, idempotencyKey, onRetry }`. See [retries](errors.md#retries). |
 | `onUnauthorized` | none | Runs on a `401`, once for all who wait; the call is then sent once more. |
 | `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
+| `mapError` | none | Makes the `ToriokiError` of a failed call into [an error of your own](errors.md#an-error-of-your-own), for calls and queries. |
 | `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |

@@ -9,6 +9,8 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - An `onRequest` hook also runs when nothing is sent: for `api.peek`, `api.set`, `api.keyOf` and `api.where`, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.
 - A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user's hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
+- In Svelte, a function of `refetchInterval` runs after an answer or a failure of its own query, and not yet when other state that it reads changes. Where the interval depends on another query, call `refetch()` when that one changes. In React it also runs at each render.
+- A test that runs in Node is outside a browser, so a client that an app makes for the browser counts there as [a server's](server.md#in-a-test): a call with a `fetch` of its own, or with a credential, is not cached.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
 - An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a `cache.scope` or a `cache.key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not).
@@ -25,6 +27,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
+- A query of several calls, such as a list and one request for each of its items. A query has one source. Make the calls in a function of your own, each with the cache, or give the list and each item a query.
 - An entry for Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md), React has [`<Hydrate>`](react.md#on-a-server) and Next.js has [`torioki/next`](next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.

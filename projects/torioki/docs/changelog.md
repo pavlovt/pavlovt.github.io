@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 (2026-12-28)
+
+What the first app of real use found: the dashboard of qa-gard (step 39 of the plan).
+
+- **Changed:** `mapError` of a client or of a call now does its work in the calls that give data (`api()`, the shortcuts, `api.raw`) and so in every query and `action`. The types took it and the client dropped it: only `api.fetch` used it. It gets the `ToriokiError` of a bad status, a failure of the network, a time limit or a body that cannot be parsed, and what it returns is what the call rejects with, what `onError` gets and the `error` of a query. It does not run for an abort by the caller, for a status that `ignoreResponseError` lets through, or for what an `onResponse` hook throws. A client that has a `mapError` for `api.fetch` and also makes calls that give data now gets its errors from those calls too: there it is given a `ToriokiError`, not what `fetch` threw. `api.fetch` is as it was.
+- An `onRequest` hook that throws when a call is sent again after a `401` now rejects with what it threw, as on the first send. Before, it came out as a failure of the network.
+- The docs say: how to give a client the list of what every write drops (`invalidates: ['/']` with a `baseURL`), that in Svelte a function of `refetchInterval` does not yet follow other state that it reads, that a client is a server's in a test that runs in Node, and that there is no query of several calls.
+
 ## 0.16.1 (2026-12-28)
 
 For coding assistants (step 34 of the plan). No change in behaviour.

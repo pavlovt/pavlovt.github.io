@@ -25,6 +25,14 @@ await api.post('/orders', { item: 7 }, { invalidates: ['/orders', '/stock', { ta
 await api.post('/analytics', { page: '/' }, { invalidates: false }) // drops nothing
 ```
 
+Where most writes change answers at other paths, as when a run that starts at `/projects/1/flows/2/runs` shows in `/projects/1` and in `/groups`, give the list to the client. Every write of it then drops that, and a call can still name its own:
+
+```ts
+const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
+```
+
+A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](#tags), where it asks for too much.
+
 ## Dropping by hand
 
 ```ts

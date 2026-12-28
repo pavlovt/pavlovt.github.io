@@ -29,6 +29,39 @@ The message has the method, the URL and the status.
 
 `api.fetch` does not throw for a status, as `fetch` does not. It rejects with what `fetch` threw, or with a `TimeoutError`.
 
+## An error of your own
+
+`mapError` is the one place that makes a failure into the error your app works with. Give it to the client, or to a call, whose own then replaces the client's:
+
+```ts
+import { ToriokiError } from 'torioki'
+
+class Refused extends Error {
+  status: number | undefined
+  detail: unknown
+  constructor(error: ToriokiError) {
+    super(error.message, { cause: error })
+    this.status = error.status
+    this.detail = error.data
+  }
+}
+
+const mine = createClient({
+  baseURL: '/api',
+  mapError: (error) => (error instanceof ToriokiError && error.kind === 'http' ? new Refused(error) : error),
+})
+```
+
+- It gets the `ToriokiError` and the `Request`, for all four kinds: a bad status, a failure of the network, a time limit and a body that cannot be parsed.
+- What it returns is what the call rejects with, what the `onError` hooks get, and the `error` of a query and of an `action`. Return the error itself to leave it as it is.
+- It runs once for a call, after the last attempt of `retry`. Whether a call is made again is decided before it, by the status or by what `fetch` threw.
+- It does not run for an abort by the caller, for a status that `ignoreResponseError` lets through, or for what an `onResponse` hook throws.
+- When [`staleIfError`](#an-old-answer-in-place-of-an-error) answers, the call gets the old answer and `onError` gets what `mapError` made of the failure.
+- When it throws, the call rejects with what it threw, and `onError` does not hear of it.
+- It is not async: a promise that it returns is what the call rejects with.
+
+With `api.fetch` there is no `ToriokiError` and no status that fails. There, `mapError` gets what `fetch` threw or the `TimeoutError`, and also the reason of an abort.
+
 ## Time limits
 
 There is no time limit unless you set one:

@@ -35,7 +35,7 @@ const users = await api<User[]>('/users')
 const response = await api.raw<User[]>('/users') // with `status` and `headers`
 ```
 
-A bad status throws a `ToriokiError` with `status` and `data`. There is no `ok` to check.
+A bad status throws a `ToriokiError` with `status` and `data`. There is no `ok` to check. To make failures into the app's own error, give the client `mapError`: do not wrap every call and every `query.error`.
 
 ### The body is the second argument
 
@@ -470,6 +470,39 @@ The message has the method, the URL and the status.
 
 `api.fetch` does not throw for a status, as `fetch` does not. It rejects with what `fetch` threw, or with a `TimeoutError`.
 
+## An error of your own
+
+`mapError` is the one place that makes a failure into the error your app works with. Give it to the client, or to a call, whose own then replaces the client's:
+
+```ts
+import { ToriokiError } from 'torioki'
+
+class Refused extends Error {
+  status: number | undefined
+  detail: unknown
+  constructor(error: ToriokiError) {
+    super(error.message, { cause: error })
+    this.status = error.status
+    this.detail = error.data
+  }
+}
+
+const mine = createClient({
+  baseURL: '/api',
+  mapError: (error) => (error instanceof ToriokiError && error.kind === 'http' ? new Refused(error) : error),
+})
+```
+
+- It gets the `ToriokiError` and the `Request`, for all four kinds: a bad status, a failure of the network, a time limit and a body that cannot be parsed.
+- What it returns is what the call rejects with, what the `onError` hooks get, and the `error` of a query and of an `action`. Return the error itself to leave it as it is.
+- It runs once for a call, after the last attempt of `retry`. Whether a call is made again is decided before it, by the status or by what `fetch` threw.
+- It does not run for an abort by the caller, for a status that `ignoreResponseError` lets through, or for what an `onResponse` hook throws.
+- When [`staleIfError`](https://pavlovt.github.io/projects/torioki/docs/errors/#an-old-answer-in-place-of-an-error) answers, the call gets the old answer and `onError` gets what `mapError` made of the failure.
+- When it throws, the call rejects with what it threw, and `onError` does not hear of it.
+- It is not async: a promise that it returns is what the call rejects with.
+
+With `api.fetch` there is no `ToriokiError` and no status that fails. There, `mapError` gets what `fetch` threw or the `TimeoutError`, and also the reason of an abort.
+
 ## Time limits
 
 There is no time limit unless you set one:
@@ -621,7 +654,7 @@ The cache keeps what the server sent, before the hook, and the hook runs each ti
 
 ## onError
 
-Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. It also hears of what an `onResponse` hook throws, and of failures that no call shows you: a refresh behind a stale answer, a failed request that `staleIfError` answered, or a store that does not answer.
+Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. With [`mapError`](https://pavlovt.github.io/projects/torioki/docs/errors/#an-error-of-your-own), the error is what that made. It also hears of what an `onResponse` hook throws, and of failures that no call shows you: a refresh behind a stale answer, a failed request that `staleIfError` answered, or a store that does not answer.
 
 ---
 
@@ -629,23 +662,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.16.1/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.17.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/next) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.16.1/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/api) |
 
 ---
 
@@ -786,6 +819,14 @@ await api.post('/orders', { item: 7 }, { invalidates: ['/orders', '/stock', { ta
 await api.post('/analytics', { page: '/' }, { invalidates: false }) // drops nothing
 ```
 
+Where most writes change answers at other paths, as when a run that starts at `/projects/1/flows/2/runs` shows in `/projects/1` and in `/groups`, give the list to the client. Every write of it then drops that, and a call can still name its own:
+
+```ts
+const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
+```
+
+A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](https://pavlovt.github.io/projects/torioki/docs/invalidation/#tags), where it asks for too much.
+
 ## Dropping by hand
 
 ```ts
@@ -918,6 +959,10 @@ const forRequest = createClient({
 ```
 
 **Never set it on a client that lives longer than a request, or on one with a store that several users share.** One user would then be given another's answers.
+
+## In a test
+
+A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`. Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
 
 ## What the server's answer says
 
@@ -1095,6 +1140,8 @@ const job = query<Job>(api, () => `/jobs/${id}`, {
   refetchInterval: (data) => (data?.status === 'done' ? false : 2000),
 })
 ```
+
+The function runs after each answer or failure of the query, after a `set`, and when the page is shown again. It is not yet run again when other state that it reads changes: a query whose interval depends on something else, such as the data of another query, is started with `refetch()` in an `$effect` when that changes, and its answer then starts the wait.
 
 `Infinity`, or more than a timer can hold (2 147 483 647), is no interval.
 
@@ -1275,7 +1322,7 @@ function Count() {
 
 `keepPrevious` holds while the URL, the query or the body changes. With another `scope` or header the old data may be another user's, so it is not shown.
 
-`refetchInterval` asks again this long after the last answer or failure. It asks only while the component and the page are shown. A function gets the data and can stop it:
+`refetchInterval` asks again this long after the last answer or failure. It asks only while the component and the page are shown. A function gets the data and can stop it. It also runs at each render, so one that reads state or props follows them:
 
 ```tsx
 function Progress({ id }: { id: number }) {
@@ -2336,6 +2383,7 @@ Of a client and of a call.
 | `retry` | `0` | A number, or `{ attempts, delay, statuses, methods, maxRetryAfter, idempotencyKey, onRetry }`. See [retries](https://pavlovt.github.io/projects/torioki/docs/errors/#retries). |
 | `onUnauthorized` | none | Runs on a `401`, once for all who wait; the call is then sent once more. |
 | `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
+| `mapError` | none | Makes the `ToriokiError` of a failed call into [an error of your own](https://pavlovt.github.io/projects/torioki/docs/errors/#an-error-of-your-own), for calls and queries. |
 | `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |
@@ -2475,6 +2523,8 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - An `onRequest` hook also runs when nothing is sent: for `api.peek`, `api.set`, `api.keyOf` and `api.where`, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.
 - A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user's hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
+- In Svelte, a function of `refetchInterval` runs after an answer or a failure of its own query, and not yet when other state that it reads changes. Where the interval depends on another query, call `refetch()` when that one changes. In React it also runs at each render.
+- A test that runs in Node is outside a browser, so a client that an app makes for the browser counts there as [a server's](https://pavlovt.github.io/projects/torioki/docs/server/#in-a-test): a call with a `fetch` of its own, or with a credential, is not cached.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
 - An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a `cache.scope` or a `cache.key` of its own is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not).
@@ -2491,6 +2541,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
+- A query of several calls, such as a list and one request for each of its items. A query has one source. Make the calls in a function of your own, each with the cache, or give the list and each item a query.
 - An entry for Nuxt. SvelteKit has [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), React has [`<Hydrate>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server) and Next.js has [`torioki/next`](https://pavlovt.github.io/projects/torioki/docs/next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
@@ -2510,7 +2561,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.16.1" } }
+{ "dependencies": { "torioki": "~0.17.0" } }
 ```
 
 A fix is made for the last version only.
@@ -2547,6 +2598,14 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.17.0 (2026-12-28)
+
+What the first app of real use found: the dashboard of qa-gard (step 39 of the plan).
+
+- **Changed:** `mapError` of a client or of a call now does its work in the calls that give data (`api()`, the shortcuts, `api.raw`) and so in every query and `action`. The types took it and the client dropped it: only `api.fetch` used it. It gets the `ToriokiError` of a bad status, a failure of the network, a time limit or a body that cannot be parsed, and what it returns is what the call rejects with, what `onError` gets and the `error` of a query. It does not run for an abort by the caller, for a status that `ignoreResponseError` lets through, or for what an `onResponse` hook throws. A client that has a `mapError` for `api.fetch` and also makes calls that give data now gets its errors from those calls too: there it is given a `ToriokiError`, not what `fetch` threw. `api.fetch` is as it was.
+- An `onRequest` hook that throws when a call is sent again after a `401` now rejects with what it threw, as on the first send. Before, it came out as a failure of the network.
+- The docs say: how to give a client the list of what every write drops (`invalidates: ['/']` with a `baseURL`), that in Svelte a function of `refetchInterval` does not yet follow other state that it reads, that a client is a server's in a test that runs in Node, and that there is no query of several calls.
 
 ## 0.16.1 (2026-12-28)
 
