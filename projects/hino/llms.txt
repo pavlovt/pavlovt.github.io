@@ -25,10 +25,10 @@ Read "Hino for agents" first if you know Nest: the names are the same, but handl
 - [Dependency injection](https://pavlovt.github.io/projects/hino/docs/dependency-injection.md): Any class with @Injectable() can be injected. It is created the first time something needs it and then reused.
 - [Validation](https://pavlovt.github.io/projects/hino/docs/validation.md): A route's schemas are its contract. They validate the request, give the handler its types and filter the response. Any Standard Schema library works; the examples use zod.
 - [Middleware](https://pavlovt.github.io/projects/hino/docs/middleware.md): Hino builds no CORS, CSRF protection, security headers, compression, ETag, time limits or token checks, and it will not. Hono has middleware for all of them, and Hino attaches any Hono middleware…
-- [Errors](https://pavlovt.github.io/projects/hino/docs/errors.md): This page is about API routes. An error on a page, a route with @Render(), is shown as a page: see Views.
+- [Errors](https://pavlovt.github.io/projects/hino/docs/errors.md): Throw an exception anywhere: in a handler, a service or a guard. Hino answers with RFC 9457 application/problem+json.
 - [Configuration](https://pavlovt.github.io/projects/hino/docs/configuration.md): createConfig turns a schema into an injectable, typed configuration object. It reads process.env by default.
 - [Lifecycle and shutdown](https://pavlovt.github.io/projects/hino/docs/lifecycle.md): A provider can take part in startup and shutdown by implementing a method.
-- [Writing a plugin](https://pavlovt.github.io/projects/hino/docs/plugins.md): Most of what extends an application is not a plugin. Choose the smallest thing that does the job:
+- [Writing a plugin](https://pavlovt.github.io/projects/hino/docs/plugins.md): Most of what extends an application is not a plugin.
 
 ## Build an app: APIs and real time
 
@@ -60,7 +60,7 @@ Read "Hino for agents" first if you know Nest: the names are the same, but handl
 - [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md): hinojs/auth answers one question, "who sent this request?", and has the two guards that use the answer. It stores no users, checks no passwords and issues no tokens: an authenticator is the place…
 - [Guards](https://pavlovt.github.io/projects/hino/docs/guards.md): A guard decides whether a request reaches the handler. Return true to continue, false for a 403, or throw an exception.
 - [Permissions](https://pavlovt.github.io/projects/hino/docs/permissions.md): @Roles() asks who the caller is. A permission asks what they may do: an action on a kind of thing, update an order, and then on this order. One function of your application decides, and…
-- [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md): better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application. The plugin does four things:
+- [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md): better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application.
 - [brace-auth](https://pavlovt.github.io/projects/hino/docs/brace-auth.md): brace-auth keeps accounts, passwords, sessions, two-factor login, invites, passkeys and sign-in with providers in SQLite, Postgres or MySQL, and has Hono routers for them. hinojs/brace-auth puts…
 
 ## Access and data: Database
@@ -84,7 +84,7 @@ Read "Hino for agents" first if you know Nest: the names are the same, but handl
 - [Rate limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md): Hono has no rate limiter. The rateLimit() plugin of hinojs/rate-limit limits how many requests one client may send, and clientAddress(c) says which client that is, also behind a proxy.
 - [Idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md): A client that gets no answer to a payment does not know whether it was made. With an idempotency key it can send the request again: the work is done once, and the second request gets the answer of…
 - [Retries and timeouts](https://pavlovt.github.io/projects/hino/docs/resilience.md): A call to another service can hang, fail once, or fail for an hour. hinojs/resilience has a function for each: timeout, retry and circuitBreaker. They wrap one call, and can be put into each other.
-- [Locks](https://pavlovt.github.io/projects/hino/docs/locks.md): A lock lets one caller at a time do a piece of work, over all instances of the app. The locks() plugin of hinojs/lock gives services one:
+- [Locks](https://pavlovt.github.io/projects/hino/docs/locks.md): A lock lets one caller at a time do a piece of work, over all instances of the app.
 
 ## Run in production: Test and observe
 
@@ -93,6 +93,7 @@ Read "Hino for agents" first if you know Nest: the names are the same, but handl
 
 ## Run in production: Deploy
 
+- [Security](https://pavlovt.github.io/projects/hino/docs/security.md): This page is a list of what to switch on before an application on Hino goes to production, and of what stays your work.
 - [Containers and cloud](https://pavlovt.github.io/projects/hino/docs/deployment.md): How to run an application on Node as containers: the image, Kubernetes, migrations, workers, and what AWS and Azure add. The files are in the deployment example, a small app that runs as a server,…
 - [More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md): In production an app usually runs as two or more copies of the same process behind a load balancer. Each copy is a whole app: it has its own singletons, its own timers and its own event bus. A…
 - [Other runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md): Hino is made for Node, and it runs where a Request goes in and a Response comes out. This page says what was tried, and how to start an app on each runtime. pnpm check:runtimes runs the examples…
@@ -104,6 +105,53 @@ Read "Hino for agents" first if you know Nest: the names are the same, but handl
 - [Performance](https://pavlovt.github.io/projects/hino/docs/performance.md): Hino does its work when the app boots. Per request it adds one closure and one small object, the handler's input, on top of Hono.
 - [Benchmarks](https://pavlovt.github.io/projects/hino/docs/benchmarks.md): One application, written once each for Hino, plain Hono, Express 5, Fastify and NestJS, and measured on one machine. This page has the results, the reasons as far as we found them, and what they…
 - [Changelog](https://pavlovt.github.io/projects/hino/docs/changelog.md): What changed in each release, newest first.
+
+## Import paths
+
+| Import | What is there | Guide |
+| --- | --- | --- |
+| `hinojs` | `createApp`, controllers, `inject()`, guards, errors, configuration, logger | [getting-started](https://pavlovt.github.io/projects/hino/docs/getting-started.md) |
+| `hinojs/node` | `listen()` and `gracefulShutdown()` for Node | [lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) |
+| `hinojs/testing` | `createTestApp()`, `createService()`, `connect()` | [testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
+| `hinojs/vite` | `decorators()`, for Vite and Vitest | [build-tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md) |
+| `hinojs/tasks` | `runTask()` and `runCommands()` for scripts | [tasks](https://pavlovt.github.io/projects/hino/docs/tasks.md) |
+| `hinojs/auth` | `auth()`, `SignedIn`, `RolesGuard`, `definePermissions()` | [auth](https://pavlovt.github.io/projects/hino/docs/auth.md), [permissions](https://pavlovt.github.io/projects/hino/docs/permissions.md) |
+| `hinojs/auth/jwt` | `jwtAuth()`, `jwtAuthenticator()` | [auth](https://pavlovt.github.io/projects/hino/docs/auth.md) |
+| `hinojs/better-auth` | `betterAuthPlugin()` | [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
+| `hinojs/brace-auth` | `braceAuthPlugin()` | [brace-auth](https://pavlovt.github.io/projects/hino/docs/brace-auth.md) |
+| `hinojs/openapi` | `openapi()`, `@ApiOperation()` | [openapi](https://pavlovt.github.io/projects/hino/docs/openapi.md) |
+| `hinojs/client` | `createClient()`, `createGraphqlClient()` | [client](https://pavlovt.github.io/projects/hino/docs/client.md) |
+| `hinojs/client/manifest` | `createClientManifest()` | [client](https://pavlovt.github.io/projects/hino/docs/client.md) |
+| `hinojs/graphql` | `graphql()`, `@Resolver()`, `Subscriptions` | [graphql](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
+| `hinojs/mcp` | `mcp()`, `@Tool()` | [mcp](https://pavlovt.github.io/projects/hino/docs/mcp.md) |
+| `hinojs/ws` | `sockets()`, `@Socket()` | [websockets](https://pavlovt.github.io/projects/hino/docs/websockets.md) |
+| `hinojs/webhooks` | `webhookSignature()` | [webhooks](https://pavlovt.github.io/projects/hino/docs/webhooks.md) |
+| `hinojs/braceml` | `braceml()`, pages with BraceML | [views](https://pavlovt.github.io/projects/hino/docs/views.md) |
+| `hinojs/i18n` | `defineMessages()`, `i18n()` | [i18n](https://pavlovt.github.io/projects/hino/docs/i18n.md) |
+| `hinojs/upload` | `uploadParts()` | [uploads](https://pavlovt.github.io/projects/hino/docs/uploads.md) |
+| `hinojs/storage` | `storage()`, `diskStorage()`, `memoryStorage()` | [storage](https://pavlovt.github.io/projects/hino/docs/storage.md) |
+| `hinojs/storage/s3` | `s3Storage()` | [storage](https://pavlovt.github.io/projects/hino/docs/storage.md) |
+| `hinojs/mail` | `mail()`, `Mailer` | [mail](https://pavlovt.github.io/projects/hino/docs/mail.md) |
+| `hinojs/mail/smtp` | `smtp()` | [mail](https://pavlovt.github.io/projects/hino/docs/mail.md) |
+| `hinojs/drizzle` | `defineDatabase()`, `databaseErrors()` for PostgreSQL | [repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md) |
+| `hinojs/drizzle/sqlite` | the same for SQLite | [repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md) |
+| `hinojs/drizzle/node-sqlite` | `nodeSqlite()`, the SQLite of Node | [database](https://pavlovt.github.io/projects/hino/docs/database.md) |
+| `hinojs/drizzle/zod` | `pageQuery()`, `pageOf()` | [repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md) |
+| `hinojs/drizzle/factory` | `factory()` for rows of tests | [testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
+| `hinojs/outbox` | `outbox()`, jobs and events stored with the data | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
+| `hinojs/queue` | `queues()`, `createQueue()`, `@Consume()` | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
+| `hinojs/queue/bullmq` | `bullmq()`, queues in Redis | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
+| `hinojs/schedule` | `schedule()`, `@Cron()`, `@Interval()` | [jobs](https://pavlovt.github.io/projects/hino/docs/jobs.md) |
+| `hinojs/events` | `events()`, `@OnEvent()` | [events](https://pavlovt.github.io/projects/hino/docs/events.md) |
+| `hinojs/cache` | `cache()`, `Cache` | [cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
+| `hinojs/rate-limit` | `rateLimit()`, `@RateLimit()` | [rate-limiting](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) |
+| `hinojs/idempotency` | `idempotency()`, `@Idempotent()` | [idempotency](https://pavlovt.github.io/projects/hino/docs/idempotency.md) |
+| `hinojs/lock` | `locks()` | [locks](https://pavlovt.github.io/projects/hino/docs/locks.md) |
+| `hinojs/resilience` | `timeout()`, `retry()`, `circuitBreaker()` | [resilience](https://pavlovt.github.io/projects/hino/docs/resilience.md) |
+| `hinojs/loader` | `defineLoader()` | [batching](https://pavlovt.github.io/projects/hino/docs/batching.md) |
+| `hinojs/otel` | `otel()`, traces and metrics | [opentelemetry](https://pavlovt.github.io/projects/hino/docs/opentelemetry.md) |
+| `hinojs/cloudflare` | `createWorker()` | [cloudflare](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) |
+| `hinojs/cloudflare/objects` | the Durable Objects of Hino | [cloudflare](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) |
 
 ## Examples
 

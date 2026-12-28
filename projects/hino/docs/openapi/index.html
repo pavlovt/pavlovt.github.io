@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -313,7 +315,9 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    }),</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  ],</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
-<p><code>GET /openapi.json</code> returns the document. It is built on the first request and kept.</p>
+<p><code>GET /openapi.json</code> returns the document. It is built on the first request and kept. The document
+and the page have the paths that you give, without the app&#39;s <code>prefix</code>. When the app has <code>guards</code>,
+<a href="#protecting-the-document">they run here too</a>.</p>
 <nav class="docs-contents" aria-labelledby="on-this-page">
 <p id="on-this-page">On this page</p>
 <ul>
@@ -469,7 +473,7 @@ required parameter of each versioned operation.</li>
 </tr>
 <tr>
 <td><code>@ApiSecurity(scheme, scopes)</code></td>
-<td>replaces the default requirement</td>
+<td>on a controller or a route; replaces the default requirement. It also counts on a route without guards, whose middleware asks for the token: add the <code>401</code> of that middleware with <code>@ApiResponse()</code>. A <code>@Public()</code> route gets none</td>
 </tr>
 <tr>
 <td><code>@ApiExcludeEndpoint()</code>, <code>@ApiExcludeController()</code></td>
@@ -486,16 +490,55 @@ supports it. For a library that does not, pass a converter:</p>
 route parts those are, with the library&#39;s reason when it gave one (Zod says so for a date
 and for a transform). <code>onUnconverted(where, reason)</code> is called for each.</p>
 <p>A path parameter is always required in OpenAPI, so a route with an optional one,
-<code>/files/:id?</code>, is two paths in the document: <code>/files</code> and <code>/files/{id}</code>.</p>
+<code>/files/:id?</code>, is two paths in the document: <code>/files</code> and <code>/files/{id}</code>. With several,
+<code>/files/:year?/:month?</code>, a later one needs those in front of it: <code>/files</code>, <code>/files/{year}</code> and
+<code>/files/{year}/{month}</code>.</p>
+<p>When two routes have the same path and method, as <code>@Get(&#39;files&#39;)</code> and <code>@Get(&#39;files/:id?&#39;)</code> do, the
+document has the one that answers. When that one is left out of the document, so is the path. Of
+<code>@Get(&#39;:id{[0-9]+}&#39;)</code> and <code>@Get(&#39;:id&#39;)</code> both answer, and the document has the one without a pattern.</p>
 <h2 id="protecting-the-document">Protecting the document</h2>
-<p>The document and the page are plain Hono routes, so guards do not apply to them and
-<code>requireGuards</code> does not see them. Put
-middleware in front when they should not be public:</p>
+<p>The guards of the app run in front of the document and of the page, as they do for a
+<a href="../controllers/#a-router-behind-guards">mounted router</a>:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Who gets in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>nothing</td>
+<td>whoever the app&#39;s <code>guards</code> let in. Everybody, when the app has none</td>
+</tr>
+<tr>
+<td><code>guards: [AdminGuard]</code></td>
+<td>the app&#39;s <code>guards</code> run first, then these</td>
+</tr>
+<tr>
+<td><code>public: true</code></td>
+<td>everybody: no guard runs, the app&#39;s included</td>
+</tr>
+</tbody></table></div>
+<p>With <code>requireGuards</code> the app does not start when there is neither a guard nor <code>public: true</code>.
+<code>app.mounts()</code> lists the document and the page, each with its guards.</p>
+<p><strong>A browser sends no token when it opens a page.</strong> So when the guard of your app reads a bearer
+token, nobody can open the page. A guard that reads a session cookie has no such problem. For a token, make
+both <code>public</code>, and put middleware in front if not everybody may read them:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { basicAuth } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hono/basic-auth'</span></span>
 <span class="line"></span>
-<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">openapi</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ info, ui: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'docs'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, middleware: [</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">basicAuth</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ username, password })] })</span></span></code></pre>
-<p>Options: <code>path</code> (default <code>openapi.json</code>), <code>ui</code>, <code>uiAssets</code>, <code>middleware</code>, <code>servers</code>, <code>tags</code>,
-<code>apiVersion</code>.</p>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">openapi</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ info, ui: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'docs'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, public: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, middleware: [</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">basicAuth</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ username, password })] })</span></span></code></pre>
+<ul>
+<li><strong><code>middleware</code> runs after the guards</strong>, and is not a guard: <code>requireGuards</code> does not see it, so an
+app with that option needs <code>public: true</code> too, as above. Without <code>public: true</code> a caller must pass
+the guards <strong>and</strong> the middleware.</li>
+<li><strong>The guards cover a <code>GET</code> of these paths and nothing else.</strong> With <code>ui: &#39;docs&#39;</code> a route of your own at
+<code>/docs/guide</code> keeps the guards that it has. A <code>@Get()</code> or <code>@All()</code> of a controller at the very same
+path stops the boot, since it would never answer.</li>
+<li><strong>No other site can show the page in a frame.</strong> It is sent with <code>X-Frame-Options: DENY</code> and
+<code>Content-Security-Policy: frame-ancestors &#39;none&#39;</code>.</li>
+</ul>
+<p>Options: <code>path</code> (default <code>openapi.json</code>), <code>ui</code>, <code>uiAssets</code>, <code>guards</code>, <code>public</code>, <code>middleware</code>, <code>servers</code>,
+<code>tags</code>, <code>apiVersion</code>.</p>
 <p>The page loads Swagger UI from jsDelivr: one fixed version, with an <code>integrity</code> that lets the
 browser run it only unchanged. To serve it yourself, for a network without internet or a strict
 <code>Content-Security-Policy</code>, install <code>swagger-ui-dist</code> and say where its files are:</p>
@@ -511,7 +554,9 @@ browser run it only unchanged. To serve it yourself, for a network without inter
 <span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">    rewriteRequestPath</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">path</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> path.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">replace</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/swagger'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">''</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">),</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }),</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
-<p>The page has a small inline script of its own, which such a policy has to allow.</p>
+<p>The page has a small inline script of its own, which such a policy has to allow. The guards of the
+page also run in front of the two files that it loads from your app, <code>swagger-ui.css</code> and
+<code>swagger-ui-bundle.js</code>.</p>
 <h2 id="without-the-plugin">Without the plugin</h2>
 <p><code>createOpenApiDocument</code> returns the document, for example to write it to a file in CI:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createOpenApiDocument } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/openapi'</span></span>

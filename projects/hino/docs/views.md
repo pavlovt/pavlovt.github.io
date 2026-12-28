@@ -157,7 +157,7 @@ The view's data is the [problem](errors.md) that an API route would have sent: `
 |---|---|
 | matches a `@Render()` route | a page, wherever it was thrown: a guard, a schema, middleware or the handler |
 | matches no route, and accepts `text/html`, as a browser does | the page for `404` |
-| anything else, such as an API route | a problem document, as before |
+| anything else, such as an API route, or a route of a mounted router | a problem document, as before |
 
 - An error that `mapError` turned into a `Response` is sent as it is.
 - A status without a view, when there is no `default`, is a problem document, or what
@@ -167,7 +167,8 @@ The view's data is the [problem](errors.md) that an API route would have sent: `
 ## Checked at boot
 
 Every view that a `@Render()` or `errorViews` names is compiled when the app boots. A view
-that is missing, or that has a syntax error, stops the boot with the route and the file:
+that is missing, that is outside the views folder, also through a link, or that has a syntax error, stops
+the boot with the route and the file:
 
 ```text
 hino: GET / (PageController.home): the view 'home' cannot be used: there is no /app/views/home.braceml
@@ -182,7 +183,7 @@ printed nothing. Turn it on in development and in tests.
 
 | Option | What it is |
 |---|---|
-| `views` | the folder of the views: `@Render('posts/list')` is `<views>/posts/list.braceml` |
+| `views` | the folder of the views: `@Render('posts/list')` is `<views>/posts/list.braceml`. An empty one stops the boot |
 | `components` | folders searched for components, in order. Default: the views folder |
 | `globals` | an object, or a function of the request's `Context` |
 | `errorViews` | views by status, and `default` |

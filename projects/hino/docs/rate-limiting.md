@@ -317,15 +317,17 @@ export const databaseStore: RateLimitStore = {
 |---|---|
 | a route of a controller | yes |
 | a health endpoint | never |
-| a [mounted router](controllers.md#a-router-behind-guards) | yes, by the default limit, also when it is `public`. Leave it out with `skip` when it has a limiter of its own. A controller below the router's path passes this limit too, as it passes the router's guards |
+| a [mounted router](controllers.md#a-router-behind-guards) | yes, by the default limit, also when it is `public`. Leave it out with `skip` when it has a limiter of its own. A controller below the router's path passes this limit too, as it passes the router's guards. A request is counted once; with a `key` that reads the user, one that the router counted by address, as a `public` one does, is counted for the user too once the controller's guards know them |
 | the routes of [better-auth](better-auth.md) | yes, by the default limit. The `429` has the shape of better-auth's own errors. Leave them out with `skip` when its own limiter is enough |
 | a path with no route | no. With `guardUnknownPaths` yes, because guards are asked there, and credentials could be tried |
-| a plain route on `app.hono`, the OpenAPI document | no |
+| the [OpenAPI document](openapi.md) and its page | yes, by the default limit, as a mounted router. The files that the page loads are not counted |
+| a plain route on `app.hono` | no |
 | a CORS preflight | not when `cors()` is in the app's `middleware`, which answers it first. An `OPTIONS` request that reaches a route counts like any other |
 | an `@Sse()` stream | once, when it is opened. How long it stays open is not limited |
 | a [WebSocket](websockets.md) | once, when it is opened. Its messages have a limit of their own, `sockets({ rate })` |
 | two versions of one route | counted together |
-| a tool call over [MCP](mcp.md) | once, as a request to the tool's route by the client that called the endpoint. Listing the tools is not limited |
+| the [MCP](mcp.md) endpoint | yes, by the default limit, as any mounted router: a client that connects, a list, a call. Over the limit the client gets the `429` itself. A request with a wrong origin or a body that is too large is refused before it is counted. With `mcp({ public: true })` no guard has run there, so a `key` that reads the user finds none and the endpoint counts by address. Leave it out with `skip` when many users share an address |
+| a tool call over MCP | by the default limit once, at the endpoint, when the tool's route counts it for the same client. When the endpoint has counted the address and the route knows the user, or the other way round, each counts for its own. When the tool's route has a `@RateLimit()` of its own, by that one too, for the client that called the endpoint. Over that limit the `429` is a result for the model |
 
 ```ts
 import { rateLimit } from 'hinojs/rate-limit'

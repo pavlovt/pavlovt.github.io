@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -645,7 +647,7 @@ two requests at the same time get two different counts:</p>
 </tr>
 <tr>
 <td>a <a href="../controllers/#a-router-behind-guards">mounted router</a></td>
-<td>yes, by the default limit, also when it is <code>public</code>. Leave it out with <code>skip</code> when it has a limiter of its own. A controller below the router&#39;s path passes this limit too, as it passes the router&#39;s guards</td>
+<td>yes, by the default limit, also when it is <code>public</code>. Leave it out with <code>skip</code> when it has a limiter of its own. A controller below the router&#39;s path passes this limit too, as it passes the router&#39;s guards. A request is counted once; with a <code>key</code> that reads the user, one that the router counted by address, as a <code>public</code> one does, is counted for the user too once the controller&#39;s guards know them</td>
 </tr>
 <tr>
 <td>the routes of <a href="../better-auth/">better-auth</a></td>
@@ -656,7 +658,11 @@ two requests at the same time get two different counts:</p>
 <td>no. With <code>guardUnknownPaths</code> yes, because guards are asked there, and credentials could be tried</td>
 </tr>
 <tr>
-<td>a plain route on <code>app.hono</code>, the OpenAPI document</td>
+<td>the <a href="../openapi/">OpenAPI document</a> and its page</td>
+<td>yes, by the default limit, as a mounted router. The files that the page loads are not counted</td>
+</tr>
+<tr>
+<td>a plain route on <code>app.hono</code></td>
 <td>no</td>
 </tr>
 <tr>
@@ -676,8 +682,12 @@ two requests at the same time get two different counts:</p>
 <td>counted together</td>
 </tr>
 <tr>
-<td>a tool call over <a href="../mcp/">MCP</a></td>
-<td>once, as a request to the tool&#39;s route by the client that called the endpoint. Listing the tools is not limited</td>
+<td>the <a href="../mcp/">MCP</a> endpoint</td>
+<td>yes, by the default limit, as any mounted router: a client that connects, a list, a call. Over the limit the client gets the <code>429</code> itself. A request with a wrong origin or a body that is too large is refused before it is counted. With <code>mcp({ public: true })</code> no guard has run there, so a <code>key</code> that reads the user finds none and the endpoint counts by address. Leave it out with <code>skip</code> when many users share an address</td>
+</tr>
+<tr>
+<td>a tool call over MCP</td>
+<td>by the default limit once, at the endpoint, when the tool&#39;s route counts it for the same client. When the endpoint has counted the address and the route knows the user, or the other way round, each counts for its own. When the tool&#39;s route has a <code>@RateLimit()</code> of its own, by that one too, for the client that called the endpoint. Over that limit the <code>429</code> is a result for the model</td>
 </tr>
 </tbody></table></div>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { rateLimit } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs/rate-limit'</span></span>

@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -457,8 +459,10 @@ gets a <code>400</code> for what it did not send.</li>
 <h2 id="the-bodys-content-type">The body&#39;s content type</h2>
 <p>A route with a <code>body</code> schema reads JSON (<code>application/json</code> and the types built on it, such
 as <code>application/merge-patch+json</code>) and forms. A request that names another content type,
-for example <code>text/plain</code> or <code>application/xml</code>, gets a <code>415 Unsupported Media Type</code>. A body
-without a <code>Content-Type</code> header is read as JSON.</p>
+for example <code>text/plain</code> or <code>application/xml</code>, gets a <code>415 Unsupported Media Type</code>, and so does
+a body without a <code>Content-Type</code> header. A page of another site can send such a body with the
+user&#39;s cookies, and the browser does not ask your application first. A request without a body
+needs no header.</p>
 <p>To take another format, leave the <code>body</code> schema out and read the request yourself, with
 <code>c.req.text()</code> or <code>c.req.arrayBuffer()</code>.</p>
 <p>In a form every value is text, and a field that was sent once is one text, also where the
@@ -468,10 +472,13 @@ schema wants a list. Name the field <code>tags[]</code>, which is always a list,
 <p><code>bodyLimit</code> is the largest request body in bytes. The default is 1 MiB. A larger body gets a
 <code>413 Payload Too Large</code>:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> app</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createApp</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ controllers, bodyLimit: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">100</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1024</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
-<p>Middleware that unpacks a body and puts it into <code>c.req.raw</code> is covered, in the app&#39;s <code>middleware</code>, on the instance given as <code>createApp({ hono })</code> and in
-<code>@Use()</code>: the limit is for what comes out, as it is read. Middleware that unpacks a body <strong>into memory</strong>
+<p>Middleware that unpacks a body and puts it into <code>c.req.raw</code> is covered, in the app&#39;s <code>middleware</code>, on the instance given as <code>createApp({ hono })</code>, in
+<code>@Use()</code> and in the <code>before</code> step of a plugin: the limit is for what comes out, as it is read. Middleware that unpacks a body <strong>into memory</strong>
 has done so before any limit can stop it: give that middleware one of its own.</p>
-<p>The app&#39;s limit applies to <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code> and <code>@All</code> routes, not to <code>GET</code>.
+<p><strong>A body that a guard puts in place of the request&#39;s is not counted</strong>, nor one of the <code>afterGuards</code> step of
+a plugin: both run after the limit. Unpack a body in <code>@Use()</code> middleware, not there.</p>
+<p>The app&#39;s limit applies to <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>OPTIONS</code> and <code>@All</code> routes, and to
+every other route that has a <code>body</code> schema.
 <code>@BodyLimit()</code> sets another one for a controller or a route, and wins over the app&#39;s. <code>false</code>,
 in either place, is no limit:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { BodyLimit, Controller, Post } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hinojs'</span></span>
@@ -537,9 +544,12 @@ them all, as strings:</p>
 <code>setCookie(c, &#39;session&#39;, value, { httpOnly: true, secure: true, sameSite: &#39;Lax&#39; })</code> from
 <code>hono/cookie</code>. A signed cookie is read with <code>getSignedCookie</code> from the same module.</p>
 <h2 id="the-response-schema">The response schema</h2>
-<p>The returned value is passed through <code>response</code> before it is sent. With zod, valibot and
-arktype object schemas, fields that are not declared are removed, so <code>internalFlag</code> above
-never leaves the server. This is the cheap way to make sure a password hash cannot leak.</p>
+<p>The returned value is passed through <code>response</code> before it is sent. With zod&#39;s <code>z.object</code> and
+valibot&#39;s <code>v.object</code>, fields that are not declared are removed, so <code>internalFlag</code> above never
+leaves the server. This is the cheap way to make sure a password hash cannot leak.</p>
+<p>The schema library decides this, not Hino. ArkType keeps undeclared fields unless the type says
+<code>&#39;+&#39;: &#39;delete&#39;</code>, and a loose or passthrough object keeps them too. The same holds for a <code>body</code>
+schema and what the handler gets.</p>
 <p>If the value does not match the schema, the client gets a <code>500</code> without details and the
 mismatch is logged with the route&#39;s name. Empty results are not checked: a handler that returns
 <code>null</code> or nothing answers <code>204</code>, whatever the schema says. For something that does not exist, throw

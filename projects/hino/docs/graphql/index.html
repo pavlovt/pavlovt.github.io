@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -407,6 +409,11 @@ since it is no controller route.</p>
 <td><code>maxRootFields</code></td>
 <td>10</td>
 <td>how many fields of <code>Query</code> or <code>Mutation</code> one operation may ask for: see <a href="#many-operations-in-one-request">below</a></td>
+</tr>
+<tr>
+<td><code>maxFields</code></td>
+<td>2000</td>
+<td>how many fields one operation may ask for on all its levels: see <a href="#fragments-that-multiply">below</a></td>
 </tr>
 <tr>
 <td><code>maxTokens</code></td>
@@ -647,6 +654,10 @@ the whole of <code>data</code>.</li>
 <li><strong>A guard runs once for a request and a field</strong>, however many rows or aliases ask for it. So it gets neither
 the arguments nor the object. What depends on one record is decided in the method, as in a handler: see
 <a href="../permissions/">Permissions</a>.</li>
+<li><strong>In a mutation it runs again for each field of <code>Mutation</code></strong>, since the field before may have changed what it reads. In
+<code>mutation { a: removeBook(id: 1) resign b: removeBook(id: 2) }</code> the guard of <code>removeBook</code> runs twice, and one that reads
+the rights from the database refuses <code>b</code>. The rule of <a href="../permissions/"><code>@Permission()</code></a> is asked again too. Below one field
+of <code>Mutation</code> each still runs once.</li>
 <li><strong>One refusal is an error for each row.</strong> When a guard refuses a field of a list with three rows, the guard runs once,
 and <code>errors</code> has three entries that differ in <code>path</code>: <code>[&quot;rows&quot;, 0, &quot;secret&quot;]</code> to <code>[&quot;rows&quot;, 2, &quot;secret&quot;]</code>. This is how
 GraphQL reports failed fields. A page that shows errors shows the first one, or one for each <code>code</code>. The client of
@@ -681,10 +692,11 @@ request. Give the middleware to the app, limit the endpoint, and bound a query w
 <li>a guard on a method that answers no field.</li>
 </ul>
 <h2 id="several-mutations-in-one-operation">Several mutations in one operation</h2>
-<p>The fields of <code>Mutation</code> run one after the other, in one request. Three things follow:</p>
+<p>The fields of <code>Mutation</code> run one after the other, in one request. Four things follow:</p>
 <ul>
 <li><a href="../batching/#in-graphql">Loaders</a> forget their rows before each field, so the second reads what the first wrote.</li>
-<li>The caller stays the same: see <a href="#guards-on-a-field">Guards on a field</a>.</li>
+<li>The guards of a field are asked again before each: see <a href="#guards-on-a-field">Guards on a field</a>.</li>
+<li>The caller stays the same: see there too.</li>
 <li>A request keeps the cookies that it came with. A cookie that the first field sets with <code>setCookie()</code> is not there when
 the second reads it. Keep what has changed in a value of the request, and read that first:</li>
 </ul>
@@ -950,8 +962,8 @@ test that calls <code>execute</code>, set the functions on the schema itself, al
 <p>A <code>new GraphQLScalarType({ name, serialize, parseValue })</code> in a schema made of code has its functions, and needs none of this.</p>
 <h2 id="limits-on-a-query">Limits on a query</h2>
 <p>One request can ask for books, their authors, the authors&#39; books, and so on, as deep as it likes.
-<code>maxDepth</code> refuses that before it runs. Fragments are followed, and fields that start with <code>__</code> are not
-counted.</p>
+<code>maxDepth</code> refuses that before it runs. Fragments are followed, and <code>__typename</code> is not counted. Reading the schema has
+<a href="#reading-the-schema">a room of its own</a>.</p>
 <h3 id="many-operations-in-one-request">Many operations in one request</h3>
 <p>A field can be asked for many times under different names, and each runs:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">mutation</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
@@ -963,6 +975,18 @@ of <code>Query</code> or <code>Mutation</code>, counted with their aliases and t
 <code>false</code> turns it off. A limit of 5 requests a minute is then 50 tries, not 5: for a sign-in, set
 <code>maxRootFields</code> lower, <a href="../rate-limiting/#counting-in-a-service">count the tries in the resolver</a>, or leave the sign-in in a controller with
 <code>@RateLimit()</code>.</p>
+<h3 id="fragments-that-multiply">Fragments that multiply</h3>
+<p>A fragment is written once and can be spread many times. When each spreads the next one under ten names, a short
+text asks for a very large answer:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">{ </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">...</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">a</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">fragment</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> a</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> on</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Query</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">a0</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">book</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">...</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">b</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">a1</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">book</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">...</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">b</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } }</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D"> # and so on, ten of them</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">fragment</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> b</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> on</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Book</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">b0</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">author</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">...</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">c</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">b1</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">author</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">...</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">c</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } }</span></span></code></pre>
+<p>Eight levels of this are about 400 tokens and 100 million fields, and no other limit above refuses them. So one operation may
+ask for 2000 fields in all. Each alias counts, <code>__typename</code> too, and what is in a fragment counts at each place where
+it is spread. What <code>@skip</code> leaves out is counted as well. A query over the limit is a <code>422</code> with the code <code>TOO_MANY_FIELDS</code>, as it
+is for <code>maxRootFields</code>.</p>
+<p>With <code>maxTokens</code> as it is, a query without fragments cannot reach 2000 fields. If you raise <code>maxTokens</code> for a very long query, raise
+<code>maxFields</code> too. <code>false</code> turns it off. It counts what is written and not the items of a list: for those, set a <a href="#what-a-query-costs">cost</a>.</p>
 <h3 id="what-the-limits-do-not-cover">What the limits do not cover</h3>
 <p><strong>Depth is not cost.</strong> A flat query for a list of a million rows passes, unless you set a limit on the
 <a href="#what-a-query-costs">cost</a>, which is off by default. A <a href="../rate-limiting/">rate limit</a> covers the endpoint as it covers a
@@ -1006,9 +1030,10 @@ argument, or the boot stops and names those without one. <code>listSize: 10</cod
 size. Any other list of plain values costs its weight, however long it is: give it a <code>size</code> if it can be long.</li>
 <li><strong>What counts how:</strong> an alias is a field of its own. An item of a list costs 1 at least. Of an interface or a
 union the most expensive type counts, so <code>fields</code> names the fields of object types only. What <code>@skip</code> and
-<code>@include</code> leave out is free, and so are fields that start with <code>__</code>. A field that is asked for twice, for
+<code>@include</code> leave out is free, and so is <code>__typename</code>. A field that is asked for twice, for
 example by two fragments, counts twice, though GraphQL answers it once, so the cost may be too high. It is
 too low where a list is longer than the size that you gave, or has none.</li>
+<li><strong><a href="#reading-the-schema">Reading the schema</a></strong> costs nothing. It has a limit of its own, whatever <code>max</code> is.</li>
 </ul>
 <p>Where the size is in an input object, such as <code>page: { first: 10 }</code>, give the largest size as a number. The
 <a href="../rate-limiting/">rate limit</a> counts requests and does not know their cost.</p>
@@ -1045,12 +1070,14 @@ both:</p>
 <ul>
 <li><strong>The query</strong> is a text or a parsed document, such as one of gql.tada. <code>operationName</code> says which operation to measure when
 there are several.</li>
-<li><strong>The options</strong> are <code>maxDepth</code>, <code>maxRootFields</code>, <code>maxTokens</code>, <code>cost</code> and <code>scalars</code> of <code>graphql()</code>, with the same defaults.
+<li><strong>The options</strong> are <code>maxDepth</code>, <code>maxRootFields</code>, <code>maxFields</code>, <code>maxTokens</code>, <code>cost</code> and <code>scalars</code> of <code>graphql()</code>, with the same defaults.
 <code>cost</code> in the answer is <code>undefined</code> without the option <code>cost</code>, and when the size of a list is missing or too large.</li>
 <li><strong><code>refusals</code></strong> is empty for a query that may run. Else it has <code>limit</code>, <code>code</code> and <code>message</code> of each limit that refuses it. The
 endpoint stops at the first kind: it looks at the cost only when the query passed the other limits.</li>
 <li><strong>It throws</strong> when the query has a mistake, does not fit the schema, or gets variables of the wrong type.</li>
 <li><code>bodyLimit</code>, <code>introspection</code> and <code>validationRules</code> are not looked at.</li>
+<li><strong>A query that reads the schema</strong> is measured as at an endpoint with <code>introspection: true</code>, and <code>limit</code> is <code>introspection</code> when it asks
+for more than <a href="#reading-the-schema">its room</a>. <code>depth</code> does not have what is under <code>__schema</code> and <code>__type</code>, and <code>rootFields</code> counts the two.</li>
 <li>The schema has to come from the copy of <code>graphql</code> that Hino loads. Else it throws, and says so: see <a href="#testing">Testing</a>.</li>
 </ul>
 <h3 id="reading-the-schema">Reading the schema</h3>
@@ -1059,6 +1086,19 @@ that was nearly right. Open it where you develop:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">graphql</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ schema, resolvers: [Resolvers], introspection: config.env </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">!==</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'production'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span></code></pre>
 <p>No environment variable is read for it: a default that opens the schema where a variable is missing would fail
 the wrong way. A front end gets its types <a href="#types-for-the-front-end">from a file</a>.</p>
+<p><strong>With <code>introspection: true</code> the limits hold for <code>__schema</code> and <code>__type</code> too</strong>, with room for the query that GraphiQL and
+other tools send. That query is 15 fields deep and asks for 230:</p>
+<ul>
+<li><strong>Depth:</strong> what is under <code>__schema</code> and <code>__type</code> may be 15 fields deep, or <code>maxDepth</code> if that is more.</li>
+<li><strong>Fields:</strong> 250 in one operation. They do not count for <code>maxFields</code> and <code>cost</code>.</li>
+<li><strong>Aliases:</strong> <code>__schema</code> and <code>__type</code> may have them, and each counts for <code>maxRootFields</code>. The fields below may not.</li>
+<li><strong>Lists:</strong> two in one another, such as <code>fields</code> in <code>types</code>, and that at one place of an operation. These count: <code>types</code>,
+<code>directives</code>, <code>fields</code>, <code>interfaces</code>, <code>possibleTypes</code>, <code>enumValues</code> and <code>inputFields</code>.</li>
+<li><strong>Place:</strong> the two are asked for at the top of a query, and not below a field that gives <code>Query</code> again.</li>
+</ul>
+<p>More depth is refused with <code>TOO_DEEP</code>, and all else here with <code>TOO_MANY_FIELDS</code>. Without these rules a short query makes an answer of
+many times the size of the schema. So no option turns them off but <code>maxDepth: false</code>, which is for the depth alone, and a smaller limit
+does not keep GraphiQL from reading the schema. <code>__typename</code> elsewhere counts for <code>maxFields</code> only.</p>
 <h3 id="rules-of-your-own">Rules of your own</h3>
 <p>They go in <code>validationRules</code>, as GraphQL&#39;s <code>validate</code> takes them. <code>extensions.code</code> of the
 error is sent:</p>
@@ -1605,7 +1645,10 @@ a stream that was cut is opened again. In addition:</p>
 <li>With several operations in one document, <code>name</code> says which one is meant.</li>
 <li><code>send</code> with a subscription, or <code>listen</code> with a query or a mutation, throws before anything is sent.</li>
 <li>The options are always the third argument. For a document without variables write <code>gql.send(SignOut, {}, { fetch })</code>:
-options in the place of the variables are an error of the compiler, and of the client when it runs.</li>
+options in the place of the variables are an error of the compiler, and of the client when it runs. The client goes by the
+names: <code>headers</code>, <code>signal</code>, <code>fetch</code>, <code>partial</code> and <code>retry</code> are refused among the variables, unless the operation declares a
+variable of that name. <code>name</code> is refused only when the document has several operations and the third argument does not say
+which is meant, so a row with a name can be sent whole.</li>
 </ul>
 <p>A function that passes variables on takes their type from the document, with <code>VariablesOf</code> of gql.tada:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { VariablesOf } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'gql.tada'</span></span>
@@ -1649,6 +1692,8 @@ and completion. It reads the schema from the endpoint, so it needs <code>introsp
 <p>The page is <code>GET /graphiql</code>, outside the app&#39;s <code>prefix</code>. It is a plain Hono route: no guard runs for it, since a
 browser that opens a page cannot send a token, and <code>app.plainRoutes()</code> lists it. It holds no data. What it asks
 goes to the endpoint, through its guards.</p>
+<p>No other page can show it in a frame, and no cache keeps it: it is answered with <code>X-Frame-Options: DENY</code>,
+<code>Content-Security-Policy: frame-ancestors &#39;none&#39;</code> and <code>Cache-Control: no-store</code>.</p>
 <p>The page must be outside of what guards cover, or the boot stops: a path under a mounted router with guards, and with
 <a href="../guards/"><code>guardUnknownPaths</code></a> every path under the app&#39;s <code>prefix</code> or a guarded controller. An app with
 <code>guards</code>, <code>guardUnknownPaths</code> and no <code>prefix</code> has no place for the page.</p>

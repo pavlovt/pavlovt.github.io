@@ -2,6 +2,164 @@
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
 
+## 0.61.1
+
+The low findings of the same audit, and what its documentation findings ask for.
+
+Added:
+
+- A new guide, `docs/security.md`: what to switch on before production, and what stays your work.
+
+Changed:
+
+- The peer range of `@hono/node-server` starts at 2.1.4, the first version that accepts Hono 5. It was 1.13.0.
+  Sockets on Node still need 2.1.13.
+
+Fixed:
+
+- Two mounted routers at one path, of which the second could never answer, stop the boot.
+- A limit by user applies to a guarded controller below the path of a public mounted router.
+- Two routes whose paths differ only after a `:` inside a segment are no longer called duplicates.
+- Errors of mounted routers are not answered with error pages, the version in `Accept` is read in any case and
+  quoted, and GraphiQL may sit beside a guarded path.
+- `hinojs/client`: a `:` inside a segment stays text when no value is given for it, so a route such as
+  `/items:batchGet` can be called; a forgotten parameter of that kind is now sent as its name. A handler named
+  `toString` is in the manifest, and a socket that opens late is closed.
+- MCP: `allowedHosts` in any case, `definitions` of a schema are kept in a tool's input, and a value in a
+  resource address may hold the delimiter.
+- The logger's fallback line redacts and cuts addresses, a getter among the fields no longer throws, and the
+  fields of a child logger win over a plugin's.
+- `paginate()` accepts its own cursor over an infinite, BC or five-digit date, and `Outbox.flush()` rejects
+  after the outbox has stopped.
+- Every key of a `kid` in a JWKS is tried, an SMTP server that refuses every recipient without naming one is
+  tried again, a webhook's id has to be a field of its own, and the list of signed-out callers is cleaned up.
+- An invalid shutdown time is warned about and replaced, leading zeros in a cron field work, and the bearer
+  subprotocol of a WebSocket is answered on Cloudflare.
+- A plural form that is not a string stops the boot, a closed SQLite database refuses a waiting call, an aborted
+  signal ends the pause of a retry, and expired locks in memory are removed.
+- `create-hinojs`: a `PORT` that is not a port is refused, `isolatedModules` is set, `pnpm-workspace.yaml` is
+  written only for a pnpm project outside a monorepo, and the printed `cd` works for a folder that starts with
+  `-`.
+- The guides: ArkType keeps fields that a `response` schema does not declare unless its type deletes them, the
+  import paths, `mount`, `startOnDemand` and `ConfigError`.
+
+## 0.61.0
+
+The medium findings of the same audit. Some of them refuse what was accepted before: read "Changed" before you
+upgrade.
+
+Changed, and may need a change in your application:
+
+- `s3Storage()` refuses a `url` with `http://` on another machine. Use `https://`, or `allowHttp: true` for a
+  store in a network of your own. `localhost` and loopback addresses work as before.
+- `jwtAuth()`: with an `Authorization: Bearer` header the cookie is not read, also when the header is malformed or
+  empty. Such a request is now a `401`.
+- `betterAuthPlugin()` refuses a page of `http:` when the app is reached by `https:`. Behind a proxy that ends TLS,
+  let it send `X-Forwarded-Proto: https`.
+- `betterAuthPlugin()` with `basePath: '/'`: a request from another site to your own routes is a `403`
+  `cross_site`, as with any other `basePath`.
+- `braceAuthPlugin()` leaves only the `/callback` routes of its own routers to `createOAuth()`. Another route whose
+  path ends like that is checked as every other.
+- `braceml()` stops the boot for a view outside the views folder, also through a link, and for an empty `views`.
+- Mail: `/` and `\` in the filename of an attachment become `_`.
+- `paginate({ secret })`: the signature covers `direction`, and nothing may follow it. A signed cursor from before
+  the upgrade is a `400` (`InvalidCursorError`), so the client starts at the first page again. During a rolling
+  upgrade, old and new instances refuse each other's signed cursors. Unsigned cursors stay valid.
+- `paginate()`, `batches()` and `paginateByOffset()` throw when `direction` is anything but `'asc'`, `'desc'` or
+  `undefined`. Before, another value could sort the other way, drop the order or fail in the query.
+- `Outbox.flush()` rejects when the table cannot be read; it used to resolve.
+- A loader refuses a `maxBatch` that is not a whole number.
+- `hinojs/client` and MCP tools refuse an optional path parameter when one in front of it is left out: its value
+  arrived as the other parameter.
+- The OpenAPI document changes where it was wrong: paths that never answered are gone, and some `operationId`s
+  may differ.
+- A request-scoped provider with `onRequestEnd()` can no longer be created after its request has ended, which
+  includes the callback of Hono's `stream()`. It throws; before, its hook was never called.
+
+Fixed:
+
+- better-auth: a `Host` with capitals or with its default port is this host.
+- brace-auth: the callback of a plugin at `path: '/'` is let through.
+- Mail: attachments are counted while they are read, and the streams of the others are closed when one breaks.
+- `s3Storage()` with a `+` in the path of `url` was refused by the store with `SignatureDoesNotMatch`.
+- When the answer to the end of a multipart upload is lost, a store that writes ETags in capitals no longer makes
+  `put` fail.
+- `uploadParts()` no longer parses a piece of the body that arrives after the upload failed or the loop was left.
+- Cursor values that PostgreSQL cannot hold, such as some timestamps and numbers, are a `400`, not a `500` or an
+  empty page.
+- Pages ordered by a JSON column that is `NOT NULL` go on after a row whose JSON is `null`. They ended there.
+- `orderBy`, `target` and `version` of a repository take only the table's columns, not names such as `toString`.
+- The outbox leaves no timer or running query when it stops without draining.
+- `idempotency` in memory lets an owner renew its claim when the store is full. `cache` in memory forgets claims
+  after ten minutes, so a longer load may not be stored.
+- A loader reads a key again after an `Error` row.
+- `onRequestEnd()` is called once for an instance that two providers give, and also for what the answer to an
+  unknown path creates, without middleware too. An app that is mounted in another one no longer ends the request
+  while the middleware of the outer app still runs.
+- Cloudflare: only the route that answers a request, for its API version, sends a handshake to the object of the
+  sockets; background work inside that object is given to its `waitUntil`; a socket that a plain Hono handler
+  opens there no longer keeps a place of `maxSockets`; and `HinoStore` asks again for an alarm that could not be
+  set.
+- `app.close()` waits for an `@Sse()` route whose async handler has not returned its stream yet, and an `@Sse()`
+  generator is released when a header cannot be set.
+- The OpenAPI document has `@ApiSecurity()` of a route without guards, the right paths for several optional
+  parameters and for a `:` inside a segment, the route that answers when several share a path and method,
+  correct references to a part of a renamed definition, and the files inside an `allOf`.
+- A clock that is set back no longer lengthens the rest of a cache or rate limit store, a late error no longer
+  reopens a store that hangs, and more than 1024 attempts with `backoff: 0` work.
+
+## 0.60.0
+
+Security fixes from an audit of 0.58.1. Several of them refuse what was accepted before: read "Changed" before you
+upgrade.
+
+Changed, and may need a change in your application:
+
+- `openapi()` and `mcp()` are behind the app's `guards`, as `graphql()` is, and `requireGuards` stops the boot when
+  one has neither guards nor `public: true`. Both take `guards` and `public`. If a guard reads a token, a browser
+  cannot open Swagger UI: give `openapi()` `public: true`, and keep `middleware` such as `basicAuth` if the document
+  is not for everybody. For an MCP server that is closed by `middleware` or whose lists are open, say
+  `public: true`; if a guard reads a header other than `Authorization`, add it to `forward`.
+- `mcp()` is under the app's `prefix`: with `prefix: 'api'` the endpoint moves from `/mcp` to `/api/mcp`, so give
+  clients the new address. A `path` that already begins with the prefix stops the boot.
+- `mcp()`: its `middleware` runs after the guards, so put `cors()` in the app's `middleware`. The default limit of
+  `rateLimit()` counts requests to the endpoint, and over it the client gets a `429`.
+- `openapi()`: a controller with a `GET` or `@All` route at the path of the document or of the page stops the boot.
+  The two are counted by `rateLimit()`, and are in `app.mounts()` and no longer in `app.plainRoutes()`.
+- A request body without a `Content-Type` is a `415`.
+- `bodyLimit` also covers `@Options()` and every route with a `body` schema.
+- A mounted router whose path has a `*`, ends in an optional parameter, or has a pattern with a `/` stops the boot,
+  as its guards did not cover all of it. Write `auth`, not `auth/*`.
+- `graphql()`: `maxFields`, 2000 by default, is the most fields of an operation with its fragments expanded;
+  `false` turns it off. With `introspection`, reading the schema is limited to 250 fields, 15 deep (or `maxDepth` if
+  that is more), without aliases below `__schema` and `__type`, and only at the top of a query. The query of
+  GraphiQL passes. `__schema` and `__type` count for `maxDepth` and `maxRootFields`, also in `depthLimit()`.
+- `graphql()`: the guards of a field and the `permissions` rule are asked again for each field of `Mutation`.
+- `hinojs/client`: `send` and `listen` refuse `headers`, `partial` and `retry` among the variables unless the
+  operation declares them, and `name` when the document has several operations and none was chosen.
+
+Added:
+
+- `openapi({ guards, public })` and `mcp({ guards, public })`.
+- `graphql()` and `graphqlCost()`: `maxFields`, and `introspection` as a `limit` among the refusals of
+  `graphqlCost()`.
+
+Fixed:
+
+- `hinojs/drizzle`: with an expression as `orderBy`, `paginate()` put `direction` into the SQL as it was, so an
+  application that passed it on unchecked from a request allowed SQL injection (since 0.59.0).
+- A socket whose caller was signed out while it was opening is closed with `4401` and receives nothing that was
+  queued for it.
+- GraphiQL and Swagger UI cannot be shown in a frame.
+- With `path: '/'` and a `prefix`, GraphiQL and field guards of `graphql()` get the real path of the endpoint.
+- A body that a plugin's `before` step puts in the place of the request is counted, also in an app without
+  middleware.
+- An error on an `@Idempotent()` route, or one with `webhookSignature({ once })`, no longer gets the
+  `Cache-Control`, `Content-Length` and `Content-Encoding` of the answer that was thrown away.
+- `guardUnknownPaths` asks the guards of a controller at `files/*` or `files/:id?` for `/files` too.
+- A tool call of MCP is counted for its own client when the request that made it was counted for another.
+- A prerelease is published to npm under the tag `next`, and `create-hinojs` only when its `hinojs` is there.
+
 ## 0.59.0
 
 Added:

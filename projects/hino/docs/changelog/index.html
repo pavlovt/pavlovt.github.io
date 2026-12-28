@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -300,6 +302,158 @@
 <nav class="docs-path" aria-label="Category"><a href="../#reference">Reference</a></nav>
 <h1 id="changelog">Changelog</h1>
 <p>On npm from 0.47.0 on. The versions before it mark the state of the repository.</p>
+<h2 id="0611">0.61.1</h2>
+<p>The low findings of the same audit, and what its documentation findings ask for.</p>
+<p>Added:</p>
+<ul>
+<li>A new guide, <code>docs/security.md</code>: what to switch on before production, and what stays your work.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li>The peer range of <code>@hono/node-server</code> starts at 2.1.4, the first version that accepts Hono 5. It was 1.13.0.
+Sockets on Node still need 2.1.13.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li>Two mounted routers at one path, of which the second could never answer, stop the boot.</li>
+<li>A limit by user applies to a guarded controller below the path of a public mounted router.</li>
+<li>Two routes whose paths differ only after a <code>:</code> inside a segment are no longer called duplicates.</li>
+<li>Errors of mounted routers are not answered with error pages, the version in <code>Accept</code> is read in any case and
+quoted, and GraphiQL may sit beside a guarded path.</li>
+<li><code>hinojs/client</code>: a <code>:</code> inside a segment stays text when no value is given for it, so a route such as
+<code>/items:batchGet</code> can be called; a forgotten parameter of that kind is now sent as its name. A handler named
+<code>toString</code> is in the manifest, and a socket that opens late is closed.</li>
+<li>MCP: <code>allowedHosts</code> in any case, <code>definitions</code> of a schema are kept in a tool&#39;s input, and a value in a
+resource address may hold the delimiter.</li>
+<li>The logger&#39;s fallback line redacts and cuts addresses, a getter among the fields no longer throws, and the
+fields of a child logger win over a plugin&#39;s.</li>
+<li><code>paginate()</code> accepts its own cursor over an infinite, BC or five-digit date, and <code>Outbox.flush()</code> rejects
+after the outbox has stopped.</li>
+<li>Every key of a <code>kid</code> in a JWKS is tried, an SMTP server that refuses every recipient without naming one is
+tried again, a webhook&#39;s id has to be a field of its own, and the list of signed-out callers is cleaned up.</li>
+<li>An invalid shutdown time is warned about and replaced, leading zeros in a cron field work, and the bearer
+subprotocol of a WebSocket is answered on Cloudflare.</li>
+<li>A plural form that is not a string stops the boot, a closed SQLite database refuses a waiting call, an aborted
+signal ends the pause of a retry, and expired locks in memory are removed.</li>
+<li><code>create-hinojs</code>: a <code>PORT</code> that is not a port is refused, <code>isolatedModules</code> is set, <code>pnpm-workspace.yaml</code> is
+written only for a pnpm project outside a monorepo, and the printed <code>cd</code> works for a folder that starts with
+<code>-</code>.</li>
+<li>The guides: ArkType keeps fields that a <code>response</code> schema does not declare unless its type deletes them, the
+import paths, <code>mount</code>, <code>startOnDemand</code> and <code>ConfigError</code>.</li>
+</ul>
+<h2 id="0610">0.61.0</h2>
+<p>The medium findings of the same audit. Some of them refuse what was accepted before: read &quot;Changed&quot; before you
+upgrade.</p>
+<p>Changed, and may need a change in your application:</p>
+<ul>
+<li><code>s3Storage()</code> refuses a <code>url</code> with <code>http://</code> on another machine. Use <code>https://</code>, or <code>allowHttp: true</code> for a
+store in a network of your own. <code>localhost</code> and loopback addresses work as before.</li>
+<li><code>jwtAuth()</code>: with an <code>Authorization: Bearer</code> header the cookie is not read, also when the header is malformed or
+empty. Such a request is now a <code>401</code>.</li>
+<li><code>betterAuthPlugin()</code> refuses a page of <code>http:</code> when the app is reached by <code>https:</code>. Behind a proxy that ends TLS,
+let it send <code>X-Forwarded-Proto: https</code>.</li>
+<li><code>betterAuthPlugin()</code> with <code>basePath: &#39;/&#39;</code>: a request from another site to your own routes is a <code>403</code>
+<code>cross_site</code>, as with any other <code>basePath</code>.</li>
+<li><code>braceAuthPlugin()</code> leaves only the <code>/callback</code> routes of its own routers to <code>createOAuth()</code>. Another route whose
+path ends like that is checked as every other.</li>
+<li><code>braceml()</code> stops the boot for a view outside the views folder, also through a link, and for an empty <code>views</code>.</li>
+<li>Mail: <code>/</code> and <code>\</code> in the filename of an attachment become <code>_</code>.</li>
+<li><code>paginate({ secret })</code>: the signature covers <code>direction</code>, and nothing may follow it. A signed cursor from before
+the upgrade is a <code>400</code> (<code>InvalidCursorError</code>), so the client starts at the first page again. During a rolling
+upgrade, old and new instances refuse each other&#39;s signed cursors. Unsigned cursors stay valid.</li>
+<li><code>paginate()</code>, <code>batches()</code> and <code>paginateByOffset()</code> throw when <code>direction</code> is anything but <code>&#39;asc&#39;</code>, <code>&#39;desc&#39;</code> or
+<code>undefined</code>. Before, another value could sort the other way, drop the order or fail in the query.</li>
+<li><code>Outbox.flush()</code> rejects when the table cannot be read; it used to resolve.</li>
+<li>A loader refuses a <code>maxBatch</code> that is not a whole number.</li>
+<li><code>hinojs/client</code> and MCP tools refuse an optional path parameter when one in front of it is left out: its value
+arrived as the other parameter.</li>
+<li>The OpenAPI document changes where it was wrong: paths that never answered are gone, and some <code>operationId</code>s
+may differ.</li>
+<li>A request-scoped provider with <code>onRequestEnd()</code> can no longer be created after its request has ended, which
+includes the callback of Hono&#39;s <code>stream()</code>. It throws; before, its hook was never called.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li>better-auth: a <code>Host</code> with capitals or with its default port is this host.</li>
+<li>brace-auth: the callback of a plugin at <code>path: &#39;/&#39;</code> is let through.</li>
+<li>Mail: attachments are counted while they are read, and the streams of the others are closed when one breaks.</li>
+<li><code>s3Storage()</code> with a <code>+</code> in the path of <code>url</code> was refused by the store with <code>SignatureDoesNotMatch</code>.</li>
+<li>When the answer to the end of a multipart upload is lost, a store that writes ETags in capitals no longer makes
+<code>put</code> fail.</li>
+<li><code>uploadParts()</code> no longer parses a piece of the body that arrives after the upload failed or the loop was left.</li>
+<li>Cursor values that PostgreSQL cannot hold, such as some timestamps and numbers, are a <code>400</code>, not a <code>500</code> or an
+empty page.</li>
+<li>Pages ordered by a JSON column that is <code>NOT NULL</code> go on after a row whose JSON is <code>null</code>. They ended there.</li>
+<li><code>orderBy</code>, <code>target</code> and <code>version</code> of a repository take only the table&#39;s columns, not names such as <code>toString</code>.</li>
+<li>The outbox leaves no timer or running query when it stops without draining.</li>
+<li><code>idempotency</code> in memory lets an owner renew its claim when the store is full. <code>cache</code> in memory forgets claims
+after ten minutes, so a longer load may not be stored.</li>
+<li>A loader reads a key again after an <code>Error</code> row.</li>
+<li><code>onRequestEnd()</code> is called once for an instance that two providers give, and also for what the answer to an
+unknown path creates, without middleware too. An app that is mounted in another one no longer ends the request
+while the middleware of the outer app still runs.</li>
+<li>Cloudflare: only the route that answers a request, for its API version, sends a handshake to the object of the
+sockets; background work inside that object is given to its <code>waitUntil</code>; a socket that a plain Hono handler
+opens there no longer keeps a place of <code>maxSockets</code>; and <code>HinoStore</code> asks again for an alarm that could not be
+set.</li>
+<li><code>app.close()</code> waits for an <code>@Sse()</code> route whose async handler has not returned its stream yet, and an <code>@Sse()</code>
+generator is released when a header cannot be set.</li>
+<li>The OpenAPI document has <code>@ApiSecurity()</code> of a route without guards, the right paths for several optional
+parameters and for a <code>:</code> inside a segment, the route that answers when several share a path and method,
+correct references to a part of a renamed definition, and the files inside an <code>allOf</code>.</li>
+<li>A clock that is set back no longer lengthens the rest of a cache or rate limit store, a late error no longer
+reopens a store that hangs, and more than 1024 attempts with <code>backoff: 0</code> work.</li>
+</ul>
+<h2 id="0600">0.60.0</h2>
+<p>Security fixes from an audit of 0.58.1. Several of them refuse what was accepted before: read &quot;Changed&quot; before you
+upgrade.</p>
+<p>Changed, and may need a change in your application:</p>
+<ul>
+<li><code>openapi()</code> and <code>mcp()</code> are behind the app&#39;s <code>guards</code>, as <code>graphql()</code> is, and <code>requireGuards</code> stops the boot when
+one has neither guards nor <code>public: true</code>. Both take <code>guards</code> and <code>public</code>. If a guard reads a token, a browser
+cannot open Swagger UI: give <code>openapi()</code> <code>public: true</code>, and keep <code>middleware</code> such as <code>basicAuth</code> if the document
+is not for everybody. For an MCP server that is closed by <code>middleware</code> or whose lists are open, say
+<code>public: true</code>; if a guard reads a header other than <code>Authorization</code>, add it to <code>forward</code>.</li>
+<li><code>mcp()</code> is under the app&#39;s <code>prefix</code>: with <code>prefix: &#39;api&#39;</code> the endpoint moves from <code>/mcp</code> to <code>/api/mcp</code>, so give
+clients the new address. A <code>path</code> that already begins with the prefix stops the boot.</li>
+<li><code>mcp()</code>: its <code>middleware</code> runs after the guards, so put <code>cors()</code> in the app&#39;s <code>middleware</code>. The default limit of
+<code>rateLimit()</code> counts requests to the endpoint, and over it the client gets a <code>429</code>.</li>
+<li><code>openapi()</code>: a controller with a <code>GET</code> or <code>@All</code> route at the path of the document or of the page stops the boot.
+The two are counted by <code>rateLimit()</code>, and are in <code>app.mounts()</code> and no longer in <code>app.plainRoutes()</code>.</li>
+<li>A request body without a <code>Content-Type</code> is a <code>415</code>.</li>
+<li><code>bodyLimit</code> also covers <code>@Options()</code> and every route with a <code>body</code> schema.</li>
+<li>A mounted router whose path has a <code>*</code>, ends in an optional parameter, or has a pattern with a <code>/</code> stops the boot,
+as its guards did not cover all of it. Write <code>auth</code>, not <code>auth/*</code>.</li>
+<li><code>graphql()</code>: <code>maxFields</code>, 2000 by default, is the most fields of an operation with its fragments expanded;
+<code>false</code> turns it off. With <code>introspection</code>, reading the schema is limited to 250 fields, 15 deep (or <code>maxDepth</code> if
+that is more), without aliases below <code>__schema</code> and <code>__type</code>, and only at the top of a query. The query of
+GraphiQL passes. <code>__schema</code> and <code>__type</code> count for <code>maxDepth</code> and <code>maxRootFields</code>, also in <code>depthLimit()</code>.</li>
+<li><code>graphql()</code>: the guards of a field and the <code>permissions</code> rule are asked again for each field of <code>Mutation</code>.</li>
+<li><code>hinojs/client</code>: <code>send</code> and <code>listen</code> refuse <code>headers</code>, <code>partial</code> and <code>retry</code> among the variables unless the
+operation declares them, and <code>name</code> when the document has several operations and none was chosen.</li>
+</ul>
+<p>Added:</p>
+<ul>
+<li><code>openapi({ guards, public })</code> and <code>mcp({ guards, public })</code>.</li>
+<li><code>graphql()</code> and <code>graphqlCost()</code>: <code>maxFields</code>, and <code>introspection</code> as a <code>limit</code> among the refusals of
+<code>graphqlCost()</code>.</li>
+</ul>
+<p>Fixed:</p>
+<ul>
+<li><code>hinojs/drizzle</code>: with an expression as <code>orderBy</code>, <code>paginate()</code> put <code>direction</code> into the SQL as it was, so an
+application that passed it on unchecked from a request allowed SQL injection (since 0.59.0).</li>
+<li>A socket whose caller was signed out while it was opening is closed with <code>4401</code> and receives nothing that was
+queued for it.</li>
+<li>GraphiQL and Swagger UI cannot be shown in a frame.</li>
+<li>With <code>path: &#39;/&#39;</code> and a <code>prefix</code>, GraphiQL and field guards of <code>graphql()</code> get the real path of the endpoint.</li>
+<li>A body that a plugin&#39;s <code>before</code> step puts in the place of the request is counted, also in an app without
+middleware.</li>
+<li>An error on an <code>@Idempotent()</code> route, or one with <code>webhookSignature({ once })</code>, no longer gets the
+<code>Cache-Control</code>, <code>Content-Length</code> and <code>Content-Encoding</code> of the answer that was thrown away.</li>
+<li><code>guardUnknownPaths</code> asks the guards of a controller at <code>files/*</code> or <code>files/:id?</code> for <code>/files</code> too.</li>
+<li>A tool call of MCP is counted for its own client when the request that made it was counted for another.</li>
+<li>A prerelease is published to npm under the tag <code>next</code>, and <code>create-hinojs</code> only when its <code>hinojs</code> is there.</li>
+</ul>
 <h2 id="0590">0.59.0</h2>
 <p>Added:</p>
 <ul>

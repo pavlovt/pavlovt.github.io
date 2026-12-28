@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -502,6 +504,21 @@ singletons exist, and can <code>inject()</code>: for a router that is made from 
 <code>requireGuards</code> a router that has neither stops the boot, as a route does. <code>app.mounts()</code>
 lists them with their guards and routes. A guard there gets an <code>ExecutionContext</code> whose
 route has no controller method: <code>handlerName</code> is <code>&#39;(mounted router)&#39;</code>.</p>
+<p><strong>The guards cover every path under the router&#39;s own</strong>, and so also a controller&#39;s route that
+is there, even a <code>@Public()</code> one: its request passes the guards of the router first, then its own.
+Give the router a path that no controller shares when you do not want that.</p>
+<p>Several routers may share a path, such as one that adds routes to another&#39;s. The one listed first
+answers where both have a route. A router of which every route is in one before it, with no
+<code>all()</code> or <code>mount()</code> that may answer something else, would never answer, so it stops the boot: two
+<code>mcp()</code> or two <code>graphql()</code> plugins at one path, for example.</p>
+<p>The path takes everything under it, so it is written without a <code>*</code>: <code>&#39;auth&#39;</code>, not <code>&#39;auth/*&#39;</code>. Three
+things in it stop the boot, because the guards would not run for every path that the router takes:</p>
+<ul>
+<li>a <code>*</code>;</li>
+<li>a last parameter that may be left out, <code>&#39;auth/:id?&#39;</code>: for both, <code>/auth</code> itself would be open;</li>
+<li>a pattern with a <code>/</code> in it, <code>&#39;:file{a/b}&#39;</code>.</li>
+</ul>
+<p>A parameter that is always there, <code>&#39;:tenant&#39;</code> or <code>&#39;:id{[0-9]+}&#39;</code>, is fine.</p>
 <p>The app&#39;s <code>bodyLimit</code> does not cover a mounted router, which may take larger bodies than Hino
 knows of. Where it should have one, use Hono&#39;s:
 <code>legacy.use(bodyLimit({ maxSize: 1024 * 1024 }))</code> from <code>hono/body-limit</code>.</p>
@@ -612,7 +629,8 @@ the route decorator stays on the base method. What a subclass adds to the guards
 </tbody></table></div>
 <p>What you need to know:</p>
 <ul>
-<li>A version is a string that is compared exactly: <code>&#39;2&#39;</code> is not <code>&#39;2.0&#39;</code>.</li>
+<li>A version is a string that is compared exactly: <code>&#39;2&#39;</code> is not <code>&#39;2.0&#39;</code>. In the <code>Accept</code> header the
+<code>key</code> is read in any case, and a value may be in quotes: <code>V=&quot;2&quot;</code> asks for version <code>2</code>.</li>
 <li>A route without a version is not versioned. With <code>path</code> it has no version in its path.
 With the other two kinds it answers every request for its path that no versioned route
 takes, so it also serves as the fallback for a request that names no version.</li>

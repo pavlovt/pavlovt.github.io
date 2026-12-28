@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Sign-in with better-auth · Hino · pavlovt</title>
-<meta name="description" content="Hino Sign-in with better-auth: better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application. The…">
+<meta name="description" content="Hino Sign-in with better-auth: better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application.">
 <link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/better-auth/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Sign-in with better-auth · Hino · pavlovt">
-<meta property="og:description" content="Hino Sign-in with better-auth: better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application. The…">
+<meta property="og:description" content="Hino Sign-in with better-auth: better-auth keeps users, passwords, sessions, OAuth and the rest, and serves the routes for them. hinojs/better-auth puts it in a Hino application.">
 <meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/better-auth/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -419,7 +421,7 @@ notes and an admin area.</p>
 </tr>
 <tr>
 <td><code>bodyLimit</code></td>
-<td>the largest body, in bytes, that better-auth&#39;s routes read. Default 1 MB. <code>false</code> for none</td>
+<td>the largest body, in bytes, that better-auth&#39;s routes read. Default 1 MiB. <code>false</code> for none</td>
 </tr>
 </tbody></table></div>
 <h2 id="why-makeauth-is-in-a-file-of-its-own">Why <code>makeAuth</code> is in a file of its own</h2>
@@ -559,13 +561,17 @@ answered <code>403</code> with the code <code>cross_site</code>.</p>
 <ul>
 <li><strong>The origins that may are better-auth&#39;s</strong>: its <code>baseURL</code> and <code>trustedOrigins</code>, a list with patterns or
 a function. A front end that can sign in from another origin is in it already.</li>
+<li>An old browser does not send <code>Sec-Fetch-Site</code>, and no browser sends it to a plain <code>http:</code> address. Then the
+<code>Origin</code> has to be this host&#39;s. A page of <code>http:</code> is refused when the app is reached by <code>https:</code>: it has
+TLS itself, or the proxy in front sends <code>X-Forwarded-Proto: https</code>. Let your proxy send it.</li>
 <li><code>GET</code> is never refused, so a <code>GET</code> route must not change anything.</li>
 <li>A request without a cookie passes, such as a webhook or a form on another site that needs no session.</li>
 <li>A bearer token of better-auth&#39;s <code>bearer()</code> counts, and the cookie beside it does not.</li>
 <li><a href="../auth/#several-kinds-of-credentials">Other credentials</a> beside a cookie need <code>crossSiteSafe(c)</code>, and so does
 Basic, which a browser sends by itself.</li>
 <li>A route of yours under better-auth&#39;s base path is not refused with the <code>403</code>, since better-auth decides
-there. Such a request has no caller: a guarded route answers <code>401</code>.</li>
+there. Such a request has no caller: a guarded route answers <code>401</code>. With <code>basePath: &#39;/&#39;</code> only the paths of
+better-auth&#39;s own endpoints are left to it, and your routes are answered <code>403</code> as everywhere.</li>
 <li><code>advanced.disableCSRFCheck</code> is about better-auth&#39;s own routes. For yours it is <code>crossSite: false</code>.</li>
 </ul>
 <h2 id="a-browser-on-another-origin">A browser on another origin</h2>
@@ -605,6 +611,9 @@ name the session cookie as the scheme:</p>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  securitySchemes: { session: { type: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'apiKey'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, in: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'cookie'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, name: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'better-auth.session_token'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } },</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  security: [{ session: [] }], </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// for every route that has guards</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
+<p>The app&#39;s <code>guards</code> run in front of the document and its page. A browser sends the session cookie
+there, so who is signed in can open them. <code>public: true</code> opens them to
+<a href="../openapi/#protecting-the-document">everybody</a>.</p>
 <p>Behind https the cookie is <code>__Secure-better-auth.session_token</code>. The instance has the name:
 <code>(await auth.$context).authCookies.sessionToken.name</code>.</p>
 <h2 id="tests">Tests</h2>

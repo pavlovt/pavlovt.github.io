@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
 <title>Writing a plugin · Hino · pavlovt</title>
-<meta name="description" content="Hino Writing a plugin: Most of what extends an application is not a plugin. Choose the smallest thing that does the job:">
+<meta name="description" content="Hino Writing a plugin: Most of what extends an application is not a plugin.">
 <link rel="canonical" href="https://pavlovt.github.io/projects/hino/docs/plugins/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pavlovt">
 <meta property="og:title" content="Writing a plugin · Hino · pavlovt">
-<meta property="og:description" content="Hino Writing a plugin: Most of what extends an application is not a plugin. Choose the smallest thing that does the job:">
+<meta property="og:description" content="Hino Writing a plugin: Most of what extends an application is not a plugin.">
 <meta property="og:url" content="https://pavlovt.github.io/projects/hino/docs/plugins/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/hino.png?v=1">
 <meta name="twitter:card" content="summary">
@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -381,6 +383,11 @@ your own plugin cannot use.</p>
 <td>routes that get the prefix, the app&#39;s guards, versioning and <code>requireGuards</code>, and that are in <code>app.routes()</code>, the OpenAPI document and the typed client</td>
 </tr>
 <tr>
+<td><code>mount</code></td>
+<td>mounted after the application&#39;s own <a href="../controllers/#a-router-behind-guards"><code>mount</code></a></td>
+<td>plain Hono routers behind guards or <code>public</code>; see <a href="#mounted-routers">Mounted routers</a></td>
+</tr>
+<tr>
 <td><code>middleware</code></td>
 <td>compiled with the application&#39;s own; runs after it, in the order of <code>plugins</code></td>
 <td>what the plugin must do for every request; see <a href="#middleware">Middleware</a></td>
@@ -424,6 +431,11 @@ your own plugin cannot use.</p>
 <td><code>start(app)</code></td>
 <td>after the bootstrap hooks</td>
 <td>starting timers and consumers: the application is ready</td>
+</tr>
+<tr>
+<td><code>startOnDemand(app)</code></td>
+<td>in the place of <code>start</code>, with <code>serve: &#39;on-demand&#39;</code> (as on <a href="../cloudflare/">Cloudflare</a>)</td>
+<td>throw when the application counts on a timer or a consumer, and warn of what works less well; a plugin with <code>start</code> and no <code>startOnDemand</code> is named in a warning</td>
 </tr>
 <tr>
 <td><code>stop(app)</code></td>
@@ -474,6 +486,47 @@ be given to a second app, as a shared <code>plugins</code> array of tests does. 
 <li>For metadata on a route, there is no need to go through instances: <code>app.routes()</code> has
 each route&#39;s <code>metadata</code>, set with <code>@SetMetadata()</code> or <code>createDecorator()</code>.</li>
 </ul>
+<h3 id="the-metadata-functions">The metadata functions</h3>
+<p>All come from <code>hinojs</code>. The writers take the context of a decorator, and the readers a class. A key
+comes from <code>createMetaKey&lt;T&gt;(name)</code>, and gives the value its type.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>setClassMeta(context, key, value)</code></td>
+<td>stores a value on the class</td>
+</tr>
+<tr>
+<td><code>updateClassMeta(context, key, (current) =&gt; next)</code></td>
+<td>the same, made from the value that the class has, for a decorator that may be repeated</td>
+</tr>
+<tr>
+<td><code>setMemberMeta(context, key, value)</code></td>
+<td>stores a value on a method or a field; a static or private one is refused</td>
+</tr>
+<tr>
+<td><code>updateMemberMeta(context, key, (current) =&gt; next)</code></td>
+<td>the same, made from the value that the member has</td>
+</tr>
+<tr>
+<td><code>getClassMeta(cls, key)</code></td>
+<td>the value of the class, or else of the nearest base class that has one</td>
+</tr>
+<tr>
+<td><code>getMemberMeta(cls, member, key)</code></td>
+<td>the same, for one member</td>
+</tr>
+<tr>
+<td><code>getMembersWith(cls, key)</code></td>
+<td>every member with the key, as <code>[name, value]</code> pairs, those of base classes too</td>
+</tr>
+</tbody></table></div>
+<p>The <code>current</code> of the two <code>update</code> functions is what the class itself has so far, not what a base
+class has: it is <code>undefined</code> for the first decorator of a class.</p>
 <h3 id="a-decorator-that-must-not-be-ignored">A decorator that must not be ignored</h3>
 <p>A decorator without its plugin does nothing, and nothing says so. Where that is dangerous,
 as for a limit or a check, let it say what it needs. An app whose controllers have it, and

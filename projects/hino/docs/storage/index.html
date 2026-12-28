@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -515,6 +517,11 @@ and provide <code>Storage</code> yourself:</p>
 <code>http://127.0.0.1:9000/my-bucket</code> for a server on your machine. The bucket must exist. The key
 needs to read, write and delete objects and to abort multipart uploads. With <code>s3:ListBucket</code>
 too, AWS answers <code>404</code> for a file that is not there; without it <code>403</code>, and <code>get</code> then throws.</p>
+<p>A <code>url</code> with <code>http://</code> is for a server on your machine: <code>localhost</code>, a name that ends in
+<code>.localhost</code>, <code>127.0.0.1</code> or <code>[::1]</code>. With another host the app does not start, since files and
+signed URLs could be read on their way. For a store in a network of your own, such as
+<code>http://minio:9000/my-bucket</code> between the containers of a Docker Compose file, say
+<code>allowHttp: true</code>.</p>
 <p>On Cloudflare Workers, <code>r2Storage()</code> uses the bucket&#39;s binding without keys: see <a href="../cloudflare/#files">Cloudflare Workers</a>.</p>
 <ul>
 <li>A stream of more than 8 MiB is sent as a multipart upload, one part at a time from one
@@ -535,7 +542,7 @@ put a large file together. How slowly you read a file does not count.</li>
 <li>When the answer to the end of a multipart upload is lost, the adapter asks for the file and
 compares its size and <code>ETag</code>. If that does not settle it, <code>put</code> fails with &quot;it is not known
 whether the file was stored&quot;: look with <code>get</code> before you send it again. A bucket that
-encrypts with a key of KMS gives other <code>ETag</code>s, so there a lost answer always ends so.</li>
+encrypts with a key of KMS can give other <code>ETag</code>s, and there a lost answer ends so.</li>
 <li>An upload that fails is aborted, so that no parts are left. A process that is killed cannot do
 that: give the bucket a lifecycle rule that aborts incomplete multipart uploads.</li>
 <li><code>get</code> asks the store about the file (<code>HEAD</code>, or a <code>GET</code> where that is refused), and for its content at the first read of the

@@ -123,8 +123,10 @@ It returns what the schema makes of the value, with defaults and conversions. Wh
 
 A route with a `body` schema reads JSON (`application/json` and the types built on it, such
 as `application/merge-patch+json`) and forms. A request that names another content type,
-for example `text/plain` or `application/xml`, gets a `415 Unsupported Media Type`. A body
-without a `Content-Type` header is read as JSON.
+for example `text/plain` or `application/xml`, gets a `415 Unsupported Media Type`, and so does
+a body without a `Content-Type` header. A page of another site can send such a body with the
+user's cookies, and the browser does not ask your application first. A request without a body
+needs no header.
 
 To take another format, leave the `body` schema out and read the request yourself, with
 `c.req.text()` or `c.req.arrayBuffer()`.
@@ -142,11 +144,15 @@ schema wants a list. Name the field `tags[]`, which is always a list, or accept 
 const app = await createApp({ controllers, bodyLimit: 100 * 1024 })
 ```
 
-Middleware that unpacks a body and puts it into `c.req.raw` is covered, in the app's `middleware`, on the instance given as `createApp({ hono })` and in
-`@Use()`: the limit is for what comes out, as it is read. Middleware that unpacks a body **into memory**
+Middleware that unpacks a body and puts it into `c.req.raw` is covered, in the app's `middleware`, on the instance given as `createApp({ hono })`, in
+`@Use()` and in the `before` step of a plugin: the limit is for what comes out, as it is read. Middleware that unpacks a body **into memory**
 has done so before any limit can stop it: give that middleware one of its own.
 
-The app's limit applies to `POST`, `PUT`, `PATCH`, `DELETE` and `@All` routes, not to `GET`.
+**A body that a guard puts in place of the request's is not counted**, nor one of the `afterGuards` step of
+a plugin: both run after the limit. Unpack a body in `@Use()` middleware, not there.
+
+The app's limit applies to `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` and `@All` routes, and to
+every other route that has a `body` schema.
 `@BodyLimit()` sets another one for a controller or a route, and wins over the app's. `false`,
 in either place, is no limit:
 
@@ -202,9 +208,13 @@ To set a cookie, use Hono's helper with the context, the handler's second argume
 
 ## The response schema
 
-The returned value is passed through `response` before it is sent. With zod, valibot and
-arktype object schemas, fields that are not declared are removed, so `internalFlag` above
-never leaves the server. This is the cheap way to make sure a password hash cannot leak.
+The returned value is passed through `response` before it is sent. With zod's `z.object` and
+valibot's `v.object`, fields that are not declared are removed, so `internalFlag` above never
+leaves the server. This is the cheap way to make sure a password hash cannot leak.
+
+The schema library decides this, not Hino. ArkType keeps undeclared fields unless the type says
+`'+': 'delete'`, and a loose or passthrough object keeps them too. The same holds for a `body`
+schema and what the handler gets.
 
 If the value does not match the schema, the client gets a `500` without details and the
 mismatch is logged with the route's name. Empty results are not checked: a handler that returns

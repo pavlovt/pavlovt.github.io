@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -452,7 +454,8 @@ Call it where the session ends or a permission is taken away, <strong>after</str
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <p>It needs the option <code>caller</code>, which says whose a socket is. The client gets the code 4401, and
-Hino&#39;s client then does not connect again.</p>
+Hino&#39;s client then does not connect again. A socket that is just opening opens only to say so: what
+was sent to it before that is dropped.</p>
 <p>What nobody tells the app, a token that expires for instance, is found by <code>maxAge</code>: a socket is
 closed after an hour, or up to a tenth earlier so that not all go at once. The client connects
 again, and the guards see it again.</p>
@@ -464,8 +467,10 @@ again, and the guards see it again.</p>
 event without data has the schema <code>z.undefined()</code>.</li>
 <li><strong>One at a time.</strong> The messages of one socket are handled in the order they came. While an async
 handler runs nothing more is read from that socket, so a client that sends too fast waits, and
-memory does not grow. Other sockets go on. Do not <code>await</code> something in a handler that only a later
-message of the same socket brings.</li>
+memory does not grow, also with <code>rate: false</code>. What had been read by then waits in memory: about
+64 KB for a socket on Node. A Durable Object cannot stop reading, so there a socket is closed with
+1008 when more than <code>maxBuffered</code> waits. Other sockets go on. Do not <code>await</code> something in a handler
+that only a later message of the same socket brings.</li>
 <li><strong>Outgoing data</strong> passes its schema as a <code>response</code> does: fields that are not in it are not sent.
 <code>createApp({ validateResponses: false })</code> turns that off here too. Data that does not match is not
 sent; the promise of <code>send()</code> rejects, and it is in the log. So a <code>send()</code> need not be awaited.</li>

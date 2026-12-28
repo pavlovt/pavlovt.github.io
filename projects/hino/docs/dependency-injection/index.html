@@ -152,6 +152,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -273,6 +274,7 @@
 </ul>
 <p>Deploy</p>
 <ul>
+<li><a href="../security/">Security</a></li>
 <li><a href="../deployment/">Containers and cloud</a></li>
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
@@ -504,6 +506,14 @@ is an <code>HttpException</code> such as a 404. After a success it is <code>unde
 <li>Providers are called last created first, so a provider is still usable in the
 <code>onRequestEnd</code> of everything that injected it.</li>
 <li>A hook that throws is logged; the others still run and the response is not changed.</li>
+<li>After the end, a provider with the hook can no longer be created: in the <code>onRequestEnd</code> of another one, in
+<code>whenRequestEnds()</code> or after <code>next()</code> in <code>aroundRequest</code>. Nobody would call its hook, so to resolve it there
+throws. One that the request has created already is still returned, and one without the hook is created.
+The callback of <code>stream()</code> runs after the end too: resolve what it needs in the handler, in front of
+<code>stream()</code>. What <code>mapError</code> or the globals of an error page, also that of an unknown path, resolve is created,
+and gets its hook when the answer is built. With Hono middleware on the instance (<code>app.hono.use()</code>) in an app
+without <code>middleware</code>, nothing ends the request of an unknown path: list that middleware in <code>middleware</code> of
+<code>createApp()</code>.</li>
 <li>On an <a href="../streaming/"><code>@Sse()</code> stream</a> it is called when the stream ends. For a <code>Response</code> that streams, such
 as one of Hono&#39;s <code>stream()</code> or <code>streamSSE()</code>, it is called when the handler or the router has returned the
 <code>Response</code>, while the stream still runs. What such a stream needs must not be given back there: give it back in
@@ -511,7 +521,8 @@ the stream&#39;s own callback.</li>
 <li>Only request-scoped providers get it. A request that created none calls nothing.</li>
 </ul>
 <p>It covers controller routes and mounted routers, and every request when the app has <code>middleware</code>. A plain
-Hono route added to <code>app.hono</code> in an app without <code>middleware</code> is outside it.</p>
+Hono route added to <code>app.hono</code> in an app without <code>middleware</code> is outside it. An app that is
+mounted in another one leaves the end to the <code>middleware</code> of that one.</p>
 <h2 id="built-in-providers">Built-in providers</h2>
 <div class="table-scroll"><table>
 <thead>

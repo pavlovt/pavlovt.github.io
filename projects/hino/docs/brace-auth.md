@@ -122,7 +122,7 @@ authenticator.
 | `apiKeys` | take brace-auth's [API keys](#api-keys) beside its sessions, from `x-api-key` or `{ header }`. Default `false` |
 | `crossSite` | `false` turns off the check of [requests from other sites](#requests-from-other-sites). Default `true` |
 | `problems` | `true` answers brace-auth's refusals as [problem documents](#the-shape-of-a-refusal). Default `false` |
-| `bodyLimit` | the largest body, in bytes, that the routes read. Default 100 kB; `false` for none |
+| `bodyLimit` | the largest body, in bytes, that the routes read. Default 100 KiB; `false` for none |
 
 ## Where the routes are
 
@@ -149,8 +149,8 @@ answered `403` with the code `cross_site`.
 - An API that pages of another origin are meant to call lists them: `cookieSession({ origins })`.
 - A request with one of brace-auth's [API keys](#api-keys) is not refused when the key is right. A cookie
   beside it is not read.
-- A path of brace-auth's that ends in `/callback` is left to `createOAuth()`: Apple posts to it from its
-  own site.
+- A route of the plugin's `routers` that ends in `/callback` is left to `createOAuth()`: Apple posts to it
+  from its own site. A controller or another router with such a path is checked like any other.
 - With bearer sessions there is nothing to check, and the plugin adds no middleware.
 
 ## Limits per address
