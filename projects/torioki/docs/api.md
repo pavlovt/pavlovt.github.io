@@ -44,6 +44,8 @@ Of a client and of a call.
 | `fetch` | the global one | The function that makes the request. |
 | `timeout` | none | Milliseconds for one attempt. |
 | `retry` | `0` | A number, or `{ attempts, delay, statuses, methods }`. |
+| `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
+| `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](cache.md#the-options), or one of `fetch`'s own strings. |

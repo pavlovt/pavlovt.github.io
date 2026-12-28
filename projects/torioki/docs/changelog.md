@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-28)
+
+- `ignoreResponseError`: a bad status is given, not thrown, as in ofetch.
+- The type of the data follows `responseType`.
+- Retries wait as long as `retry-after-ms` or `Retry-After` says, up to `maxRetryAfter`.
+- Fields that are not of `RequestInit`, such as Node's `dispatcher`, reach `fetch`.
+- A plain object with a `File` or a `Blob` in it is sent as `multipart/form-data`.
+- `retry: { idempotencyKey: true }` adds an `Idempotency-Key` and lets a `POST` be sent again.
+
 ## 0.2.2 (2026-12-28)
 
 - The documentation is in the package, with `llms.txt` and `llms-full.txt` for coding assistants.

@@ -47,7 +47,7 @@ There are no retries unless you set them:
 const api = createClient({ retry: 2 }) // up to two more attempts
 ```
 
-A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice. A body that can be read only once, such as a stream, is not sent again.
+A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice (see [idempotency keys](#posts-that-may-be-sent-twice)). A body that can be read only once, such as a stream, is not sent again.
 
 The wait is one second, then two, then four, up to 30 seconds. All of it can be changed:
 
@@ -62,7 +62,17 @@ await api('/reports', {
 })
 ```
 
-The `Retry-After` header is not read.
+When the server says how long to wait, that is the wait: `retry-after-ms` (OpenAI and Anthropic send it) or `Retry-After`, in seconds or as a date. It is cut to `maxRetryAfter`, 60 seconds unless you set it.
+
+## Posts that may be sent twice
+
+A server that knows the `Idempotency-Key` header does the work of a `POST` once, however often it arrives, such as Hino's `@Idempotent()`. For such a server, `idempotencyKey` adds a random key to a `POST` or `PATCH`, the same for all attempts, and lets them be sent again:
+
+```ts
+await api.post('/payments', { amount: 10 }, { retry: { attempts: 3, idempotencyKey: true } })
+```
+
+A key that the call gives itself, in its `headers`, is kept. Do not turn it on for a server that ignores the header: it would do the work twice.
 
 ## An old answer in place of an error
 

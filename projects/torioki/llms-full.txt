@@ -149,10 +149,10 @@ await api('/public', { headers: { authorization: null } })
 
 A plain object or an array is sent as JSON with `content-type: application/json`. What `fetch` takes, such as `FormData`, a `Blob`, a string or a stream, is sent as it is.
 
+A plain object with a `File` or a `Blob` in it is sent as `multipart/form-data`. The fields have the names of the object; a list is one field several times, a date is its ISO text and a nested object is JSON in its field. Hino's client makes the same form.
+
 ```ts
-const form = new FormData()
-form.set('title', 'Report')
-await api.post('/files', form)
+await api.post('/files', { title: 'Report', file: new Blob(['...']) })
 ```
 
 ## The answer
@@ -167,7 +167,7 @@ An answer is parsed by its content type:
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 
-`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. `parseJson` replaces `JSON.parse`, for dates or big numbers:
+`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it. `parseJson` replaces `JSON.parse`, for dates or big numbers:
 
 ```ts
 const api = createClient({
@@ -175,6 +175,17 @@ const api = createClient({
     JSON.parse(text, (key, value) => (key.endsWith('At') ? new Date(value) : value)),
 })
 ```
+
+## A status that is not thrown
+
+`ignoreResponseError: true` gives a bad status as any answer, as in ofetch. `raw` says which it was, in `ok` and `status`:
+
+```ts
+const found = await api.raw('/users/7', { ignoreResponseError: true })
+if (!found.ok) console.log(found.status, found.data)
+```
+
+Nothing of it is cached, and `onError` does not hear of it. A query of Svelte takes a bad status as a failure whatever the client says.
 
 ## The status and the headers too
 
@@ -208,6 +219,16 @@ const api = createClient({
   timeout: 10_000,
   fetch: (request, init) => fetch(request, init),
 })
+```
+
+## Fields of your platform
+
+A field that is not of `RequestInit` is given to `fetch` beside the request: Node's `dispatcher` for a proxy or a keep-alive agent, or what Next.js and Cloudflare add.
+
+```ts no-check
+import { ProxyAgent } from 'undici'
+
+const api = createClient({ dispatcher: new ProxyAgent('http://proxy:8080') })
 ```
 
 ## Stopping a call
@@ -273,7 +294,7 @@ There are no retries unless you set them:
 const api = createClient({ retry: 2 }) // up to two more attempts
 ```
 
-A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice. A body that can be read only once, such as a stream, is not sent again.
+A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice (see [idempotency keys](https://pavlovt.github.io/projects/torioki/docs/errors/#posts-that-may-be-sent-twice)). A body that can be read only once, such as a stream, is not sent again.
 
 The wait is one second, then two, then four, up to 30 seconds. All of it can be changed:
 
@@ -288,7 +309,17 @@ await api('/reports', {
 })
 ```
 
-The `Retry-After` header is not read.
+When the server says how long to wait, that is the wait: `retry-after-ms` (OpenAI and Anthropic send it) or `Retry-After`, in seconds or as a date. It is cut to `maxRetryAfter`, 60 seconds unless you set it.
+
+## Posts that may be sent twice
+
+A server that knows the `Idempotency-Key` header does the work of a `POST` once, however often it arrives, such as Hino's `@Idempotent()`. For such a server, `idempotencyKey` adds a random key to a `POST` or `PATCH`, the same for all attempts, and lets them be sent again:
+
+```ts
+await api.post('/payments', { amount: 10 }, { retry: { attempts: 3, idempotencyKey: true } })
+```
+
+A key that the call gives itself, in its `headers`, is kept. Do not turn it on for a server that ignores the header: it would do the work twice.
 
 ## An old answer in place of an error
 
@@ -356,16 +387,16 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.2.2/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.3.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/node/server-cache.ts) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/sveltekit) |
-| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/hino) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/workers) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.2.2/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/node/server-cache.ts) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/sveltekit) |
+| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/hino) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/workers) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.3.0/examples/api) |
 
 ---
 
@@ -969,6 +1000,8 @@ Of a client and of a call.
 | `fetch` | the global one | The function that makes the request. |
 | `timeout` | none | Milliseconds for one attempt. |
 | `retry` | `0` | A number, or `{ attempts, delay, statuses, methods }`. |
+| `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
+| `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options), or one of `fetch`'s own strings. |
@@ -996,6 +1029,7 @@ Most of it is the same: calls give the parsed body, a bad status throws, and `ba
 What is different:
 
 - **There are no retries unless you set `retry`.** ofetch retries most requests once by default.
+- `ignoreResponseError` and `responseType` are there.
 - `post`, `put` and `patch` are functions, and take the body as the second argument.
 - Hooks get a `Request`, not a URL and options.
 - There is a cache. With the default `staleTime: 0` it shares requests that run together, and gives nothing without asking.
@@ -1075,6 +1109,15 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.3.0 (2026-12-28)
+
+- `ignoreResponseError`: a bad status is given, not thrown, as in ofetch.
+- The type of the data follows `responseType`.
+- Retries wait as long as `retry-after-ms` or `Retry-After` says, up to `maxRetryAfter`.
+- Fields that are not of `RequestInit`, such as Node's `dispatcher`, reach `fetch`.
+- A plain object with a `File` or a `Blob` in it is sent as `multipart/form-data`.
+- `retry: { idempotencyKey: true }` adds an `Idempotency-Key` and lets a `POST` be sent again.
 
 ## 0.2.2 (2026-12-28)
 

@@ -7,6 +7,7 @@ Most of it is the same: calls give the parsed body, a bad status throws, and `ba
 What is different:
 
 - **There are no retries unless you set `retry`.** ofetch retries most requests once by default.
+- `ignoreResponseError` and `responseType` are there.
 - `post`, `put` and `patch` are functions, and take the body as the second argument.
 - Hooks get a `Request`, not a URL and options.
 - There is a cache. With the default `staleTime: 0` it shares requests that run together, and gives nothing without asking.

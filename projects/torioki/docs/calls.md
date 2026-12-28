@@ -67,10 +67,10 @@ await api('/public', { headers: { authorization: null } })
 
 A plain object or an array is sent as JSON with `content-type: application/json`. What `fetch` takes, such as `FormData`, a `Blob`, a string or a stream, is sent as it is.
 
+A plain object with a `File` or a `Blob` in it is sent as `multipart/form-data`. The fields have the names of the object; a list is one field several times, a date is its ISO text and a nested object is JSON in its field. Hino's client makes the same form.
+
 ```ts
-const form = new FormData()
-form.set('title', 'Report')
-await api.post('/files', form)
+await api.post('/files', { title: 'Report', file: new Blob(['...']) })
 ```
 
 ## The answer
@@ -85,7 +85,7 @@ An answer is parsed by its content type:
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 
-`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. `parseJson` replaces `JSON.parse`, for dates or big numbers:
+`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it. `parseJson` replaces `JSON.parse`, for dates or big numbers:
 
 ```ts
 const api = createClient({
@@ -93,6 +93,17 @@ const api = createClient({
     JSON.parse(text, (key, value) => (key.endsWith('At') ? new Date(value) : value)),
 })
 ```
+
+## A status that is not thrown
+
+`ignoreResponseError: true` gives a bad status as any answer, as in ofetch. `raw` says which it was, in `ok` and `status`:
+
+```ts
+const found = await api.raw('/users/7', { ignoreResponseError: true })
+if (!found.ok) console.log(found.status, found.data)
+```
+
+Nothing of it is cached, and `onError` does not hear of it. A query of Svelte takes a bad status as a failure whatever the client says.
 
 ## The status and the headers too
 
@@ -126,6 +137,16 @@ const api = createClient({
   timeout: 10_000,
   fetch: (request, init) => fetch(request, init),
 })
+```
+
+## Fields of your platform
+
+A field that is not of `RequestInit` is given to `fetch` beside the request: Node's `dispatcher` for a proxy or a keep-alive agent, or what Next.js and Cloudflare add.
+
+```ts no-check
+import { ProxyAgent } from 'undici'
+
+const api = createClient({ dispatcher: new ProxyAgent('http://proxy:8080') })
 ```
 
 ## Stopping a call
