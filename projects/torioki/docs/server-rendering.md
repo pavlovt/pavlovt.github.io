@@ -30,7 +30,7 @@ In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps t
 A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no `initial` in between, also when another query or a plain `api()` call fetched it. `dehydrate()` gives what is remembered as plain data, and `hydrate()` takes it.
 
 - **Only an answer that is cached is remembered.** A call with `cache: false`, a failure, a stream and a file are not, so they are never carried.
-- **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store.
+- **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store, and an answer is remembered [for as long as the store keeps it](cache.md#fresh-and-stale): its `gcTime`, five minutes by default. One that `hydrate()` brought counts from the hand-over.
 - **A call is known by how it is written:** its method, its URL with the query, its body, and any option that may say whose the answer is, such as a header or a `scope`. `'/todos?status=open'` and `{ url: '/todos', query: { status: 'open' } }` are the same call. Write the call on the server as the query has it.
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
 - **The data is shared, not copied.** Do not change an answer that a call gave you.

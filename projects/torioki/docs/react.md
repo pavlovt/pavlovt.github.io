@@ -71,7 +71,7 @@ The first five are the values of this render. The functions stay the same ones f
 
 An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer, and one request.
 
-The client remembers the answers it has parsed. So a component that is shown later shows a known answer at its first render, and `initial` is never seen in between.
+The client remembers the answers it has parsed. So a component that is shown later shows a known answer at its first render, and `initial` is never seen in between. What is remembered is [as old as the cache keeps it](cache.md#fresh-and-stale) at most, five minutes by default. For data that must not be shown old at all, see [Data that someone acts on](#data-that-someone-acts-on).
 
 When a refetch brings the same data, `current` stays the same object.
 
@@ -80,6 +80,24 @@ So after a write there is nothing to do:
 ```ts
 await api.post('/todos', { title: 'Write the guide' }) // every query of /todos loads again
 ```
+
+## Data that someone acts on
+
+A query shows what is kept before it has asked, and keeps the data when a request fails: `error` is set, and `current` is still the old answer. That is right for a list, and wrong beside a button that acts on what is shown, such as "Restore this version": the server may hold something else by now.
+
+For such data, turn the cache off in the source, and let the button wait for the answer:
+
+```ts
+type Version = { text: string }
+
+const version = useQuery<Version>(api, { url: `/versions/${id}`, cache: false })
+
+const mayAct = () => version.current !== undefined && !version.loading && !version.error && !version.stale
+```
+
+- With `cache: false` nothing that is kept or remembered is shown: each time the source changes or comes back, `current` is `initial` until the server has answered. Without `keepPrevious`, which shows the answer of the source before, marked `stale`.
+- While the source stays, the query still shows its answer during a `refetch()` and after one that failed. So the check of `loading`, `error` and `stale` is needed with any query.
+- The answer is as old as the request. Where the server can change under the page, send what was shown with the write, such as a version number or an `ETag`, and let the server refuse.
 
 ## The options
 
@@ -90,7 +108,7 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
 | `select` | none | Give `current` a part of the answer, or something made of it. |
-| `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
+| `max` | `50` | How many answers the query remembers by itself, for as long as the cache keeps them. The client remembers them for every query too. An answer that is not cached is not remembered. |
 
 The [cache options](cache.md#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
 

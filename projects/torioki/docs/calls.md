@@ -100,7 +100,25 @@ An answer is parsed by its content type:
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 
-`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it. `parseJson` replaces `JSON.parse`, for dates or big numbers:
+`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it.
+
+The table reads what the server sent, not what the call expects. A site that answers a session that has ended with a redirect to its sign-in page gives that page, as text and with the status 200: `fetch` follows the redirect. `res.json()` failed on it; `api<User[]>('/users')` gives the HTML as a string, whatever type was named. Where every answer is JSON, say so on the client, and such an answer is a failure:
+
+```ts
+import { createClient, ToriokiError } from 'torioki'
+
+const strict = createClient({ baseURL: '/api', responseType: 'json' })
+
+const users = await strict<User[]>('/users').catch((error: unknown) => {
+  // `kind` is 'parse', `status` is 200, and `data` is the text that came.
+  if (error instanceof ToriokiError && error.kind === 'parse') return undefined
+  throw error
+})
+```
+
+A call that expects something else names its own, such as `responseType: 'blob'` for a download.
+
+`parseJson` replaces `JSON.parse`, for dates or big numbers:
 
 ```ts
 const api = createClient({

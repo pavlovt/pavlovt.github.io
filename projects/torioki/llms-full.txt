@@ -361,7 +361,25 @@ An answer is parsed by its content type:
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 
-`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it. `parseJson` replaces `JSON.parse`, for dates or big numbers:
+`responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it.
+
+The table reads what the server sent, not what the call expects. A site that answers a session that has ended with a redirect to its sign-in page gives that page, as text and with the status 200: `fetch` follows the redirect. `res.json()` failed on it; `api<User[]>('/users')` gives the HTML as a string, whatever type was named. Where every answer is JSON, say so on the client, and such an answer is a failure:
+
+```ts
+import { createClient, ToriokiError } from 'torioki'
+
+const strict = createClient({ baseURL: '/api', responseType: 'json' })
+
+const users = await strict<User[]>('/users').catch((error: unknown) => {
+  // `kind` is 'parse', `status` is 200, and `data` is the text that came.
+  if (error instanceof ToriokiError && error.kind === 'parse') return undefined
+  throw error
+})
+```
+
+A call that expects something else names its own, such as `responseType: 'blob'` for a download.
+
+`parseJson` replaces `JSON.parse`, for dates or big numbers:
 
 ```ts
 const api = createClient({
@@ -662,23 +680,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.17.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.18.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/next) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.17.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.18.0/examples/api) |
 
 ---
 
@@ -700,6 +718,10 @@ const api = createClient({
 An answer is **fresh** for `staleTime` milliseconds after it was stored, and is then given without a request. After that it is **stale**: the call goes to the network, and the old answer is used to ask only whether anything changed.
 
 An answer is removed `gcTime` milliseconds after it was stored, five minutes by default. When `staleTime` is longer than `gcTime`, it is kept for the `staleTime`.
+
+The same holds for the parsed answers that a client and a query remember, to show at once: one that is older is not shown, and the call asks first. The time counts from when the answer was stored, or last confirmed by the server with a `304`. `api.known` gives nothing for a call whose own `gcTime` is shorter than the age of the answer. An answer that came with [`hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) counts from the hand-over.
+
+Only a query that is being read keeps what it shows for longer: nothing is taken from a page that is left open. Use [`refetchInterval` or `refetchOnFocus`](https://pavlovt.github.io/projects/torioki/docs/svelte/#the-options) there.
 
 ## What you get with the default
 
@@ -1099,7 +1121,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 
 An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer.
 
-In a browser the client remembers the answers it has parsed. So a query that is made later, in another component or page, shows a known answer at its first read, and `initial` is never seen in between.
+In a browser the client remembers the answers it has parsed. So a query that is made later, in another component or page, shows a known answer at its first read, and `initial` is never seen in between. What is remembered is [as old as the cache keeps it](https://pavlovt.github.io/projects/torioki/docs/cache/#fresh-and-stale) at most, five minutes by default. For data that must not be shown old at all, see [Data that someone acts on](https://pavlovt.github.io/projects/torioki/docs/svelte/#data-that-someone-acts-on).
 
 When a refetch brings the same data, `current` stays the same object.
 
@@ -1108,6 +1130,24 @@ So after a write there is nothing to do:
 ```ts
 await api.post('/todos', { title: 'Write the guide' }) // every query of /todos loads again
 ```
+
+## Data that someone acts on
+
+A query shows what is kept before it has asked, and keeps the data when a request fails: `error` is set, and `current` is still the old answer. That is right for a list, and wrong beside a button that acts on what is shown, such as "Restore this version": the server may hold something else by now.
+
+For such data, turn the cache off in the source, and let the button wait for the answer:
+
+```ts
+type Version = { text: string }
+
+const version = query<Version>(api, () => ({ url: `/versions/${id}`, cache: false }))
+
+const mayAct = () => version.current !== undefined && !version.loading && !version.error && !version.stale
+```
+
+- With `cache: false` nothing that is kept or remembered is shown: each time the source changes or comes back, `current` is `initial` until the server has answered. Without `keepPrevious`, which shows the answer of the source before, marked `stale`.
+- While the source stays, the query still shows its answer during a `refetch()` and after one that failed. So the check of `loading`, `error` and `stale` is needed with any query.
+- The answer is as old as the request. Where the server can change under the page, send what was shown with the write, such as a version number or an `ETag`, and let the server refuse.
 
 ## The options
 
@@ -1118,7 +1158,7 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
 | `select` | none | Give `current` a part of the answer, or something made of it. |
-| `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
+| `max` | `50` | How many answers the query remembers by itself, for as long as the cache keeps them. The client remembers them for every query too. An answer that is not cached is not remembered. |
 
 The [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
 
@@ -1286,7 +1326,7 @@ The first five are the values of this render. The functions stay the same ones f
 
 An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer, and one request.
 
-The client remembers the answers it has parsed. So a component that is shown later shows a known answer at its first render, and `initial` is never seen in between.
+The client remembers the answers it has parsed. So a component that is shown later shows a known answer at its first render, and `initial` is never seen in between. What is remembered is [as old as the cache keeps it](https://pavlovt.github.io/projects/torioki/docs/cache/#fresh-and-stale) at most, five minutes by default. For data that must not be shown old at all, see [Data that someone acts on](https://pavlovt.github.io/projects/torioki/docs/react/#data-that-someone-acts-on).
 
 When a refetch brings the same data, `current` stays the same object.
 
@@ -1295,6 +1335,24 @@ So after a write there is nothing to do:
 ```ts
 await api.post('/todos', { title: 'Write the guide' }) // every query of /todos loads again
 ```
+
+## Data that someone acts on
+
+A query shows what is kept before it has asked, and keeps the data when a request fails: `error` is set, and `current` is still the old answer. That is right for a list, and wrong beside a button that acts on what is shown, such as "Restore this version": the server may hold something else by now.
+
+For such data, turn the cache off in the source, and let the button wait for the answer:
+
+```ts
+type Version = { text: string }
+
+const version = useQuery<Version>(api, { url: `/versions/${id}`, cache: false })
+
+const mayAct = () => version.current !== undefined && !version.loading && !version.error && !version.stale
+```
+
+- With `cache: false` nothing that is kept or remembered is shown: each time the source changes or comes back, `current` is `initial` until the server has answered. Without `keepPrevious`, which shows the answer of the source before, marked `stale`.
+- While the source stays, the query still shows its answer during a `refetch()` and after one that failed. So the check of `loading`, `error` and `stale` is needed with any query.
+- The answer is as old as the request. Where the server can change under the page, send what was shown with the write, such as a version number or an `ETag`, and let the server refuse.
 
 ## The options
 
@@ -1305,7 +1363,7 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
 | `select` | none | Give `current` a part of the answer, or something made of it. |
-| `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
+| `max` | `50` | How many answers the query remembers by itself, for as long as the cache keeps them. The client remembers them for every query too. An answer that is not cached is not remembered. |
 
 The [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
 
@@ -1650,6 +1708,32 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 
 What it keeps is this request's alone: it needs no `scope`, and a `store` in its options is left out. It takes the options of `createClient`, such as `headers`. With `openapi-typescript`, `eventClient<paths>(event)` is typed by the paths.
 
+A `fetch` in the options is used in place of the event's: for an API that the server calls by itself, in the same process or with a token, where the visitor's cookies are not to go. A path is then resolved against the `baseURL` you give.
+
+## One client for a request
+
+Each `eventClient(event)` is a client of its own, so two `load` functions that each make one share nothing. Make it once for the request, in `handle`, and keep it in `event.locals`, which SvelteKit makes anew for every request:
+
+```ts file=hooks.server.ts
+import type { Client } from 'torioki'
+import { eventClient } from 'torioki/sveltekit'
+
+interface Event {
+  url: URL
+  fetch: typeof fetch
+  locals: { api?: Client }
+}
+
+export async function handle(input: { event: Event; resolve: (event: Event) => Promise<Response> }) {
+  input.event.locals.api = eventClient(input.event)
+  return input.resolve(input.event)
+}
+```
+
+Never keep it in a module, or in anything that outlives the request: the next visitor would read it.
+
+Calls of one client that ask the same at the same time share one request, and its answers go to the page with `api.dehydrate()`. An app whose `load` functions already pass their data on with `parent()`, and whose browser never calls the API, gains neither: nothing runs at the same time to be shared, and the page has nothing to ask for again. There the client is one way to write the calls and their errors, and no request is saved.
+
 A visitor writes the parameters of a route. Check one before it goes into a path: `..` in it would call another
 route, with the visitor's cookies.
 
@@ -1781,7 +1865,7 @@ In SvelteKit, [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/d
 A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no `initial` in between, also when another query or a plain `api()` call fetched it. `dehydrate()` gives what is remembered as plain data, and `hydrate()` takes it.
 
 - **Only an answer that is cached is remembered.** A call with `cache: false`, a failure, a stream and a file are not, so they are never carried.
-- **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store.
+- **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store, and an answer is remembered [for as long as the store keeps it](https://pavlovt.github.io/projects/torioki/docs/cache/#fresh-and-stale): its `gcTime`, five minutes by default. One that `hydrate()` brought counts from the hand-over.
 - **A call is known by how it is written:** its method, its URL with the query, its body, and any option that may say whose the answer is, such as a header or a `scope`. `'/todos?status=open'` and `{ url: '/todos', query: { status: 'open' } }` are the same call. Write the call on the server as the query has it.
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
 - **The data is shared, not copied.** Do not change an answer that a call gave you.
@@ -2365,7 +2449,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
-`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store: `{ data, key, tags, scope, hydrated, fresh, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its `gcTime`): `{ data, key, tags, scope, hydrated, fresh, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -2526,6 +2610,9 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - In Svelte, a function of `refetchInterval` runs after an answer or a failure of its own query, and not yet when other state that it reads changes. Where the interval depends on another query, call `refetch()` when that one changes. In React it also runs at each render.
 - A test that runs in Node is outside a browser, so a client that an app makes for the browser counts there as [a server's](https://pavlovt.github.io/projects/torioki/docs/server/#in-a-test): a call with a `fetch` of its own, or with a credential, is not cached.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
+- A query shows a kept answer before it has asked, and keeps its data when a request fails. Beside a button that acts on what is shown, use `cache: false` and wait for `loading`, `error` and `stale`: see [Data that someone acts on](https://pavlovt.github.io/projects/torioki/docs/svelte/#data-that-someone-acts-on).
+- A query that is read keeps what it shows, however old: the `gcTime` ends what is kept and remembered, not what is on a page that is open.
+- The body is read as its content type says, not as the call expects. The HTML of a sign-in page that a redirect led to, with the status 200, is given as a string. A client whose answers are all JSON says [`responseType: 'json'`](https://pavlovt.github.io/projects/torioki/docs/calls/#the-answer), and it is a failure.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
 - An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a `cache.scope` or a `cache.key` of its own is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not).
 - `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
@@ -2561,7 +2648,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.17.0" } }
+{ "dependencies": { "torioki": "~0.18.0" } }
 ```
 
 A fix is made for the last version only.
@@ -2598,6 +2685,15 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.18.0 (2026-12-29)
+
+What the second app of real use found: the admin of brace-cms (step 39 of the plan).
+
+- **Changed:** what a client and a query remember has an age. The parsed answers that `api.known` gives and that a query shows at once stayed until 500 newer ones pushed them out (50 in a query), whatever the `gcTime`: a query whose source came back hours later showed the old answer while it asked, and kept it when the request failed. Now an answer is not given once it is older than the larger of the `gcTime` and the `staleTime`, five minutes by default, as `docs/cache.md` said of every answer: of the call that stored it, and of the call that asks. The time counts from when it was stored or last confirmed with a `304`; for an answer of `hydrate()`, from the hand-over. A reader that comes back to a query after that time sees `initial` until the server answers. A query that is read all the time keeps what it shows, as before.
+- **Changed:** a query whose call is not cached (`cache: false`, `'no-store'`, a client without a cache, the rule of a server) remembers no answer of a source it has left. When the source comes back, `current` is `initial` until the server answers; before, the old answer was shown at once while the query was read. `keepPrevious` is as it was.
+- **Changed:** `eventClient(event, { fetch })` of `torioki/sveltekit` calls the `fetch` that it is given. The types took it and the code put `event.fetch` in its place. Who passed one that must not be called should take it out.
+- The docs say: how to show data that someone acts on (`cache: false`, and a check of `loading`, `error` and `stale`), that the HTML of a sign-in page with the status 200 is given as text unless the client says `responseType: 'json'`, how to keep one client for a request in SvelteKit (`event.locals`), and when the server part saves no request.
 
 ## 0.17.0 (2026-12-28)
 

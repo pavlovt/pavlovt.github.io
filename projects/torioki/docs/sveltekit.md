@@ -18,6 +18,32 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 
 What it keeps is this request's alone: it needs no `scope`, and a `store` in its options is left out. It takes the options of `createClient`, such as `headers`. With `openapi-typescript`, `eventClient<paths>(event)` is typed by the paths.
 
+A `fetch` in the options is used in place of the event's: for an API that the server calls by itself, in the same process or with a token, where the visitor's cookies are not to go. A path is then resolved against the `baseURL` you give.
+
+## One client for a request
+
+Each `eventClient(event)` is a client of its own, so two `load` functions that each make one share nothing. Make it once for the request, in `handle`, and keep it in `event.locals`, which SvelteKit makes anew for every request:
+
+```ts file=hooks.server.ts
+import type { Client } from 'torioki'
+import { eventClient } from 'torioki/sveltekit'
+
+interface Event {
+  url: URL
+  fetch: typeof fetch
+  locals: { api?: Client }
+}
+
+export async function handle(input: { event: Event; resolve: (event: Event) => Promise<Response> }) {
+  input.event.locals.api = eventClient(input.event)
+  return input.resolve(input.event)
+}
+```
+
+Never keep it in a module, or in anything that outlives the request: the next visitor would read it.
+
+Calls of one client that ask the same at the same time share one request, and its answers go to the page with `api.dehydrate()`. An app whose `load` functions already pass their data on with `parent()`, and whose browser never calls the API, gains neither: nothing runs at the same time to be shared, and the page has nothing to ask for again. There the client is one way to write the calls and their errors, and no request is saved.
+
 A visitor writes the parameters of a route. Check one before it goes into a path: `..` in it would call another
 route, with the visitor's cookies.
 

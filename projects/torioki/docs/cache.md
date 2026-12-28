@@ -15,6 +15,10 @@ An answer is **fresh** for `staleTime` milliseconds after it was stored, and is 
 
 An answer is removed `gcTime` milliseconds after it was stored, five minutes by default. When `staleTime` is longer than `gcTime`, it is kept for the `staleTime`.
 
+The same holds for the parsed answers that a client and a query remember, to show at once: one that is older is not shown, and the call asks first. The time counts from when the answer was stored, or last confirmed by the server with a `304`. `api.known` gives nothing for a call whose own `gcTime` is shorter than the age of the answer. An answer that came with [`hydrate()`](server-rendering.md) counts from the hand-over.
+
+Only a query that is being read keeps what it shows for longer: nothing is taken from a page that is left open. Use [`refetchInterval` or `refetchOnFocus`](svelte.md#the-options) there.
+
 ## What you get with the default
 
 `staleTime` is `0` by default, so nothing is given without asking the server. The cache still does two things:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 (2026-12-29)
+
+What the second app of real use found: the admin of brace-cms (step 39 of the plan).
+
+- **Changed:** what a client and a query remember has an age. The parsed answers that `api.known` gives and that a query shows at once stayed until 500 newer ones pushed them out (50 in a query), whatever the `gcTime`: a query whose source came back hours later showed the old answer while it asked, and kept it when the request failed. Now an answer is not given once it is older than the larger of the `gcTime` and the `staleTime`, five minutes by default, as `docs/cache.md` said of every answer: of the call that stored it, and of the call that asks. The time counts from when it was stored or last confirmed with a `304`; for an answer of `hydrate()`, from the hand-over. A reader that comes back to a query after that time sees `initial` until the server answers. A query that is read all the time keeps what it shows, as before.
+- **Changed:** a query whose call is not cached (`cache: false`, `'no-store'`, a client without a cache, the rule of a server) remembers no answer of a source it has left. When the source comes back, `current` is `initial` until the server answers; before, the old answer was shown at once while the query was read. `keepPrevious` is as it was.
+- **Changed:** `eventClient(event, { fetch })` of `torioki/sveltekit` calls the `fetch` that it is given. The types took it and the code put `event.fetch` in its place. Who passed one that must not be called should take it out.
+- The docs say: how to show data that someone acts on (`cache: false`, and a check of `loading`, `error` and `stale`), that the HTML of a sign-in page with the status 200 is given as text unless the client says `responseType: 'json'`, how to keep one client for a request in SvelteKit (`event.locals`), and when the server part saves no request.
+
 ## 0.17.0 (2026-12-28)
 
 What the first app of real use found: the dashboard of qa-gard (step 39 of the plan).
