@@ -11,7 +11,9 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
-- An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
+- An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a `cache.scope` or a `cache.key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not).
+- `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
+- A failed `change` of a query that another drop of the client crossed may leave the query at `initial` until the server answers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
 - A text answer of a cached call is read whole before its size is known, so `maxBodySize` does not limit the memory that it takes. For a large download use `cache: false`.
 - Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.

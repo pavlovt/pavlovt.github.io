@@ -2477,7 +2477,9 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
-- An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
+- An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers, a `cache.scope` or a `cache.key` of its own is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not).
+- `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
+- A failed `change` of a query that another drop of the client crossed may leave the query at `initial` until the server answers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
 - A text answer of a cached call is read whole before its size is known, so `maxBodySize` does not limit the memory that it takes. For a large download use `cache: false`.
 - Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.
@@ -2493,6 +2495,52 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
 - Caching of binary answers.
+
+---
+
+# Versions
+
+URL: https://pavlovt.github.io/projects/torioki/docs/versions.md
+
+torioki follows [semantic versioning](https://semver.org). The [changelog](https://pavlovt.github.io/projects/torioki/docs/changelog.md) has each release.
+
+## Before 1.0
+
+A minor version may break something. Its line in the changelog begins with **Breaking:** and says what to do.
+A patch version does not. So pin the minor version, which is what `npm install` writes:
+
+```json
+{ "dependencies": { "torioki": "~0.16.1" } }
+```
+
+A fix is made for the last version only.
+
+## From 1.0
+
+What breaks something is a major version. These stay as they are until then:
+
+- **What the package exports.** The names, the options, their defaults and the types, of `torioki`,
+  `torioki/reactive` and every entry of a framework that is there on the day of 1.0.
+- **The rules of the cache.** What is kept, for how long, what a write drops, how requests are shared, and
+  the [rule of a server](https://pavlovt.github.io/projects/torioki/docs/server.md) that keeps one user's answer from another.
+- **What is stored and what is handed over.** The keys, the tags, the entry in a store and the data of
+  `dehydrate()`.
+
+An option, an entry or a method that is added is a minor version. A fix that makes torioki do what its
+documentation says is a patch version, also when some code relied on the mistake: the changelog says so.
+A rule that shows one user another's answer is fixed at once, in whatever version that takes.
+
+## What is in a store after an upgrade
+
+A store such as Redis outlives a release, so it can hold entries that an older version wrote. An entry has a
+format number, `v: 1`, and an entry with another number is not used: the call asks the server, and writes a
+new one. The data of `dehydrate()` has the same number, and `hydrate()` takes nothing of another. So a later
+format is safe to deploy while old entries or old pages are around.
+
+A newer version may add a field to an entry without a new number. One such field is `byHand`, since 0.16.0:
+an answer written with `set` is marked, and no `onResponse` hook runs on it. An older torioki that reads the
+same store does not know the mark, and runs the hooks. While two versions share a store, give them a
+`namespace` of their own.
 
 ---
 

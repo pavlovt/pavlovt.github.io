@@ -46,3 +46,4 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [API](api.md): every export, method and option.
 - [Coming from ofetch, axios or TanStack Query](coming-from.md): what is the same and what is not.
 - [Limits](limits.md): what it does not do, and what to watch for.
+- [Versions](versions.md): what 1.0 promises, and what a store holds after an upgrade.
