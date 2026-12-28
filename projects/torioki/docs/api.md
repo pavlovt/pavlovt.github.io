@@ -66,6 +66,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
+| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](svelte.md#the-state-of-a-write). |
 
 ## torioki/sveltekit
 
@@ -87,5 +88,6 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](reactive.md). |
+| `createAction(createSubscriber)` | Makes `action` for a framework. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `QuerySource` and `QueryCall` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `QueryCall`, `Action` and `CreateAction` are exported too.

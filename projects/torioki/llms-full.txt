@@ -425,21 +425,21 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.9.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.10.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/vanilla) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.9.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/vanilla) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.10.0/examples/api) |
 
 ---
 
@@ -808,9 +808,12 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
 | `error` | what the last request threw. The data stays |
+| `stale` | what is shown is known to be old: past its `staleTime`, just dropped, or of the source before |
+| `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
 | `set(value)` | writes the cache, and every query of this URL shows it |
+| `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](https://pavlovt.github.io/projects/torioki/docs/svelte/#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects |
 
 ## When it fetches
@@ -838,6 +841,8 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `initial` | `undefined` | What `current` is while there is no answer. |
 | `keepPrevious` | `false` | While another page or filter loads, show the one before. |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
+| `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
+| `select` | none | Give `current` a part of the answer, or something made of it. |
 | `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
 
 The [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
@@ -850,6 +855,64 @@ list.current.length
 ```
 
 `keepPrevious` holds while the URL, the query or the body changes. With another `scope` or header the old data may be another user's, so it is not shown.
+
+## Ask again and again
+
+`refetchInterval` asks again this long after the last answer or failure, so a slow server is not asked twice at once. It asks only while the query is read and the page is shown, and catches up when the page is shown again. A function gets the data and can stop it:
+
+```ts
+const job = query<Job>(api, () => `/jobs/${id}`, {
+  refetchInterval: (data) => (data?.status === 'done' ? false : 2000),
+})
+```
+
+## A part of the answer
+
+`select` makes what `current` is. It may read state, and it gives the same object while its result says the same. The cache keeps the whole answer, and `set` writes the whole one.
+
+```ts
+const open = query(api, () => '/todos', { select: (todos: Todo[]) => todos.filter((todo) => !todo.done).length })
+```
+
+## Write the value
+
+`set` takes a value, or a function of the old one. One that gives `undefined` changes nothing.
+
+```ts
+await todos.set((old) => old?.filter((todo) => !todo.done))
+```
+
+## Show a write before it is done
+
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+
+```ts
+await todos.change(
+  (old) => old?.map((todo) => (todo.id === id ? { ...todo, done: true } : todo)),
+  () => api.patch(`/todos/${id}`, { done: true }),
+)
+```
+
+## The state of a write
+
+`action(api, write)` holds what a form needs to show:
+
+```svelte
+<script lang="ts">
+  import { action } from 'torioki/svelte'
+
+  let title = $state('')
+  const add = action(api, (title: string) => api.post('/todos', { title }))
+</script>
+
+<form onsubmit={(event) => (event.preventDefault(), add.run(title))}>
+  <input bind:value={title} />
+  <button disabled={add.pending}>Add</button>
+  {#if add.error}<p role="alert">Not saved</p>{/if}
+</form>
+```
+
+`run` never rejects: a failure is in `error`, and it gives `undefined`. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
 
 ## Signing out
 
@@ -1359,7 +1422,7 @@ A write drops the answers that torioki keeps, but `resource` does not hear of it
 
 URL: https://pavlovt.github.io/projects/torioki/docs/reactive.md
 
-`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. The entry for Svelte is all of this:
+`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. `createAction` makes `action` from the same function. The entry for Svelte is all of this:
 
 ```ts
 import { createSubscriber } from 'svelte/reactivity'
@@ -1582,6 +1645,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md). |
+| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#the-state-of-a-write). |
 
 ## torioki/sveltekit
 
@@ -1603,8 +1667,9 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive.md). |
+| `createAction(createSubscriber)` | Makes `action` for a framework. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `QuerySource` and `QueryCall` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `QueryCall`, `Action` and `CreateAction` are exported too.
 
 ---
 
@@ -1665,7 +1730,7 @@ const todos = query(api, () => ({ url: '/todos', query: { status: filter.status 
 - `placeholderData: keepPreviousData` is `keepPrevious: true`.
 - `refetchOnWindowFocus` is on by default there. `refetchOnFocus` is off by default here.
 
-TanStack Query has infinite queries, optimistic updates, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md), which the framework carries by hand for now.
+`refetchInterval` and `select` are the same. A mutation with an optimistic update is `action()` around `change(value, write)` of a query. TanStack Query has infinite queries, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md), which the framework carries by hand for now.
 
 ---
 
@@ -1691,7 +1756,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - `query()` for React, Vue and Angular. With re-runes, use [`resource`](https://pavlovt.github.io/projects/torioki/docs/re-runes.md).
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
-- Infinite queries, optimistic updates and devtools.
+- Infinite queries and devtools.
 - Entries that carry the answers of a server to the browser in SvelteKit, Next.js and Nuxt. [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) are there, and are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age` or `Retry-After`.
@@ -1702,6 +1767,15 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.10.0 (2026-12-28)
+
+- A query has `refetchInterval` (a number, or a function of the data) and `select`.
+- `set` also takes a function of the old value.
+- `change(value, write)` shows a value at once and puts the old one back when the write fails.
+- `stale` and `storedAt`.
+- `action(api, write)` gives `run`, `pending` and `error`; `createAction` in `torioki/reactive`.
+- `api.known()` and `api.dehydrate()` carry when an answer was stored.
 
 ## 0.9.0 (2026-12-28)
 

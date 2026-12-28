@@ -48,9 +48,12 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
 | `error` | what the last request threw. The data stays |
+| `stale` | what is shown is known to be old: past its `staleTime`, just dropped, or of the source before |
+| `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
 | `set(value)` | writes the cache, and every query of this URL shows it |
+| `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects |
 
 ## When it fetches
@@ -78,6 +81,8 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `initial` | `undefined` | What `current` is while there is no answer. |
 | `keepPrevious` | `false` | While another page or filter loads, show the one before. |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
+| `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
+| `select` | none | Give `current` a part of the answer, or something made of it. |
 | `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
 
 The [cache options](cache.md#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
@@ -90,6 +95,64 @@ list.current.length
 ```
 
 `keepPrevious` holds while the URL, the query or the body changes. With another `scope` or header the old data may be another user's, so it is not shown.
+
+## Ask again and again
+
+`refetchInterval` asks again this long after the last answer or failure, so a slow server is not asked twice at once. It asks only while the query is read and the page is shown, and catches up when the page is shown again. A function gets the data and can stop it:
+
+```ts
+const job = query<Job>(api, () => `/jobs/${id}`, {
+  refetchInterval: (data) => (data?.status === 'done' ? false : 2000),
+})
+```
+
+## A part of the answer
+
+`select` makes what `current` is. It may read state, and it gives the same object while its result says the same. The cache keeps the whole answer, and `set` writes the whole one.
+
+```ts
+const open = query(api, () => '/todos', { select: (todos: Todo[]) => todos.filter((todo) => !todo.done).length })
+```
+
+## Write the value
+
+`set` takes a value, or a function of the old one. One that gives `undefined` changes nothing.
+
+```ts
+await todos.set((old) => old?.filter((todo) => !todo.done))
+```
+
+## Show a write before it is done
+
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+
+```ts
+await todos.change(
+  (old) => old?.map((todo) => (todo.id === id ? { ...todo, done: true } : todo)),
+  () => api.patch(`/todos/${id}`, { done: true }),
+)
+```
+
+## The state of a write
+
+`action(api, write)` holds what a form needs to show:
+
+```svelte
+<script lang="ts">
+  import { action } from 'torioki/svelte'
+
+  let title = $state('')
+  const add = action(api, (title: string) => api.post('/todos', { title }))
+</script>
+
+<form onsubmit={(event) => (event.preventDefault(), add.run(title))}>
+  <input bind:value={title} />
+  <button disabled={add.pending}>Add</button>
+  {#if add.error}<p role="alert">Not saved</p>{/if}
+</form>
+```
+
+`run` never rejects: a failure is in `error`, and it gives `undefined`. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
 
 ## Signing out
 

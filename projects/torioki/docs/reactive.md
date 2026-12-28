@@ -1,6 +1,6 @@
 # Another framework
 
-`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. The entry for Svelte is all of this:
+`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. `createAction` makes `action` from the same function. The entry for Svelte is all of this:
 
 ```ts
 import { createSubscriber } from 'svelte/reactivity'

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 (2026-12-28)
+
+- A query has `refetchInterval` (a number, or a function of the data) and `select`.
+- `set` also takes a function of the old value.
+- `change(value, write)` shows a value at once and puts the old one back when the write fails.
+- `stale` and `storedAt`.
+- `action(api, write)` gives `run`, `pending` and `error`; `createAction` in `torioki/reactive`.
+- `api.known()` and `api.dehydrate()` carry when an answer was stored.
+
 ## 0.9.0 (2026-12-28)
 
 - `torioki/sveltekit`: `eventClient(event)` for `load`, `pageClient(api, url)` and `useClient()` for the page. The HTML of the server has the data, and the browser asks for nothing while it takes the page over.

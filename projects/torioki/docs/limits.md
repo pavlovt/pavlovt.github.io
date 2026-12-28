@@ -18,7 +18,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - `query()` for React, Vue and Angular. With re-runes, use [`resource`](re-runes.md).
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
-- Infinite queries, optimistic updates and devtools.
+- Infinite queries and devtools.
 - Entries that carry the answers of a server to the browser in SvelteKit, Next.js and Nuxt. [`dehydrate()` and `hydrate()`](server-rendering.md) are there, and are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age` or `Retry-After`.
