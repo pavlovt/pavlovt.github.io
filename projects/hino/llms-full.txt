@@ -331,7 +331,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.61.1 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.62.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -4664,6 +4664,22 @@ createClient<Api>(manifest, {
 
 await client.users.get({ params: { id: 7 } }, { signal, headers: { 'x-trace': id } })
 ```
+
+## A call for another client
+
+`request()` of a method gives the call as it would be sent, at once and without sending it: the URL,
+the method, the headers and the body. It is for a client that sends and keeps the answer itself, such as
+[torioki](https://pavlovt.github.io/projects/torioki/), whose `query` takes it as its source.
+
+```ts
+const request = client.users.get.request({ params: { id: 7 } })
+// { url: 'https://api.example.com/users/7', method: 'GET', headers: { accept: '…' } }
+```
+
+The type of what comes back travels with it: `ClientRequest<T>` has the type of the body of a `2xx`
+answer, for a stream of events a `ReadableStream`. The `headers` of `createClient()` are in it when they
+are an object, or a function that gives one at once. A function that gives a promise throws here: give
+those headers to the client that sends. A socket has no `request()`.
 
 ## In tests
 
@@ -19740,6 +19756,14 @@ and what makes a measurement count.
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.62.0
+
+Added:
+
+- `hinojs/client`: `request()` on every method that is not a socket gives the call as it would be sent,
+  without sending it: URL, method, headers and body, with the type of the answer. It is what torioki's
+  `query` takes, so that a typed call can be cached.
 
 ## 0.61.1
 
