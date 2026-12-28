@@ -70,7 +70,7 @@ What a call gives is the type of a good answer. With [`ignoreResponseError`](cal
 
 ## In a query
 
-[`query()`](svelte.md) reads the type of its answer from the path that its source gives:
+[`query()`](svelte.md) reads the type of its answer from the path that its source gives, and so does [`useQuery()`](react.md) of React, whose source is the value itself:
 
 ```ts
 const todos = query(api, () => ({ url: '/api/todos', query: { status: 'open' } }))

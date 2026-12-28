@@ -4,7 +4,9 @@ A client in a browser serves one person. A client on a server serves many from o
 
 ## The rule
 
-A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key` or `x-goog-api-key` header is **not cached**, unless you say whose it is. The last three carry the keys of model providers (see [with language models](ai.md)).
+A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key`, `x-goog-api-key`, `x-auth-token`, `x-access-token` or `x-session-token` header is **not cached**, unless you say whose it is. `x-api-key`, `api-key` and `x-goog-api-key` carry the keys of model providers (see [with language models](ai.md)).
+
+This list cannot be complete. A header of your own that says who is asking is not seen: give such a call a `scope`. A `key` function of your own lifts the rule too, as a `scope` does, so what it returns has to say whose the answer is.
 
 ```ts
 // not cached: nothing says whose orders these are
@@ -47,6 +49,12 @@ Some `fetch` functions add a visitor's cookies where torioki cannot see them. Sv
 
 These are not cached without a `scope` or a `key` either.
 
+The `fetch` given to `createClient` without a `store` is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a `scope`.
+
+## A URL from a visitor
+
+Do not give a client a URL that a visitor wrote. A full URL goes wherever it says, with the headers of the client. A path such as `//other/x` stays on the host of `baseURL`, but it still reaches any path of that API: check it first.
+
 ## Turning the rule off
 
 `cache: { shared: false }` says that the store is one visitor's. It is right for a client that is made in a request, without a `store`, and goes away with it:
@@ -63,4 +71,4 @@ const forRequest = createClient({
 
 ## What the server's answer says
 
-Where the store is shared, an answer with `Set-Cookie` or `Cache-Control: private` is not kept.
+Where the store is shared, an answer with `Set-Cookie` or `Cache-Control: private` is not kept. A `304 Not Modified` with one of them removes what is kept.

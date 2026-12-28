@@ -4,7 +4,7 @@ A page that a server renders has its data in the HTML. The browser must then sho
 
 1. Make a client for the request.
 2. Await the calls that the page needs, before it is rendered.
-3. Put `api.dehydrate()` in the page.
+3. Put `api.dehydrate()` in the page. If you write it into a `<script>` yourself, write `<` as `\u003c`: `JSON.stringify(data).replace(/</g, '\\u003c')`. What the framework carries, such as the data of a `load` in SvelteKit, is escaped already.
 4. In the browser, give it to `api.hydrate()` before a query is read.
 
 ```ts

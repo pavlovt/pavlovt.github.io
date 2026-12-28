@@ -129,7 +129,8 @@
 <h1 id="caching-on-a-server">Caching on a server</h1>
 <p>A client in a browser serves one person. A client on a server serves many from one cache, and there one user&#39;s answer must never reach another. torioki has a rule for that, and it is on outside a browser.</p>
 <h2 id="the-rule">The rule</h2>
-<p>A request that has an <code>authorization</code>, <code>cookie</code>, <code>proxy-authorization</code>, <code>x-api-key</code>, <code>api-key</code> or <code>x-goog-api-key</code> header is <strong>not cached</strong>, unless you say whose it is. The last three carry the keys of model providers (see <a href="../ai/">with language models</a>).</p>
+<p>A request that has an <code>authorization</code>, <code>cookie</code>, <code>proxy-authorization</code>, <code>x-api-key</code>, <code>api-key</code>, <code>x-goog-api-key</code>, <code>x-auth-token</code>, <code>x-access-token</code> or <code>x-session-token</code> header is <strong>not cached</strong>, unless you say whose it is. <code>x-api-key</code>, <code>api-key</code> and <code>x-goog-api-key</code> carry the keys of model providers (see <a href="../ai/">with language models</a>).</p>
+<p>This list cannot be complete. A header of your own that says who is asking is not seen: give such a call a <code>scope</code>. A <code>key</code> function of your own lifts the rule too, as a <code>scope</code> does, so what it returns has to say whose the answer is.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// not cached: nothing says whose orders these are</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> api</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/orders'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { headers: { authorization: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`Bearer ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">userToken</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } })</span></span></code></pre>
 <p>Such a call works, and it goes to the network every time.</p>
@@ -154,6 +155,9 @@
 <li>a <code>fetch</code> given to <code>createClient</code> together with a <code>store</code>.</li>
 </ul>
 <p>These are not cached without a <code>scope</code> or a <code>key</code> either.</p>
+<p>The <code>fetch</code> given to <code>createClient</code> without a <code>store</code> is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a <code>scope</code>.</p>
+<h2 id="a-url-from-a-visitor">A URL from a visitor</h2>
+<p>Do not give a client a URL that a visitor wrote. A full URL goes wherever it says, with the headers of the client. A path such as <code>//other/x</code> stays on the host of <code>baseURL</code>, but it still reaches any path of that API: check it first.</p>
 <h2 id="turning-the-rule-off">Turning the rule off</h2>
 <p><code>cache: { shared: false }</code> says that the store is one visitor&#39;s. It is right for a client that is made in a request, without a <code>store</code>, and goes away with it:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> forRequest</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createClient</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
@@ -163,7 +167,7 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
 <p><strong>Never set it on a client that lives longer than a request, or on one with a store that several users share.</strong> One user would then be given another&#39;s answers.</p>
 <h2 id="what-the-servers-answer-says">What the server&#39;s answer says</h2>
-<p>Where the store is shared, an answer with <code>Set-Cookie</code> or <code>Cache-Control: private</code> is not kept.</p>
+<p>Where the store is shared, an answer with <code>Set-Cookie</code> or <code>Cache-Control: private</code> is not kept. A <code>304 Not Modified</code> with one of them removes what is kept.</p>
 <nav class="turns"><a href="../invalidation/">← Dropping and writing answers</a><a href="../stores/">Next: Stores</a></nav>
 </main>
 </div>

@@ -39,6 +39,10 @@ const api = createClient({ timeout: 10_000 }) // milliseconds
 
 `timeout` is for one attempt. With `retry: 2`, a call may take three times that, and the waits between.
 
+The limit covers the body as well as the headers, and ends when the body has been read. For a `Response` of `api.fetch` it runs to its end, because you read that body: a body that is still coming then fails with a `TimeoutError`. A stream (`text/event-stream`, lines of JSON) has no limit after its headers.
+
+`timeout` is a number above 0, and at most 2 147 483 647 (about 24 days). A call with another value throws a `TypeError`.
+
 ## Retries
 
 There are no retries unless you set them:
@@ -49,7 +53,7 @@ const api = createClient({ retry: 2 }) // up to two more attempts
 
 A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice (see [idempotency keys](#posts-that-may-be-sent-twice)). A body that can be read only once, such as a stream, is not sent again.
 
-The wait is one second, then two, then four, up to 30 seconds. All of it can be changed:
+The wait is one second, then two, then four, up to 30 seconds. Each time it is between half of that and the whole, by chance, so that clients that failed together do not all try again at the same moment. A `delay` of your own is taken as it is. All of it can be changed:
 
 ```ts
 await api('/reports', {
@@ -107,4 +111,4 @@ With `staleIfError`, a call whose request fails gives the answer that is kept, h
 await api('/rates', { cache: { staleTime: 60_000, staleIfError: true } })
 ```
 
-It is for a request that fails, not for a status of 500. An abort is never answered this way.
+It is for a request that fails, not for a status of 500. An abort is never answered this way. The `onError` hooks hear of the failure, though the call gets an answer.

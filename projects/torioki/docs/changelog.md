@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.12.0 (2026-12-28)
+
+- **Breaking:** `//host/x` is a path, joined to `baseURL` (and to the origin of a page) as any other. It led to another host, with the headers of the client: a server that passed a visitor's path on was an open proxy. Write another host with its scheme.
+- **Breaking:** `vary` and `tags` of the client, of `create()` and of a call are joined to one list, and so are those of a query and of the `cache` of its source. The call's list replaced the client's: its key lost a header that the client had named, and a drop of the client's tag left its answer. Such calls get other keys, so what a shared store keeps for them is asked for once more.
+- A `304` with `Cache-Control: no-store`, or with `private` or `Set-Cookie` where the store is shared, gives the kept answer to that call and removes it. It was kept, and with a `staleTime` given as fresh, as if the server had not said it. A call that waited for the same request makes its own.
+- With a `staleTime` of 0, a `304` stores the answer again when more than half of its lifetime is over. An answer that was confirmed every minute was still removed after its `gcTime`, with its `ETag`, and then sent whole. The new lifetime is that of the call that confirmed it.
+- A `POST` whose call asks for the cache (`cache: true` or cache options) no longer drops its path and its parent when it could not be kept: the cache switched off, no `scope` on a server, or no SHA-256. It drops what `invalidates` names.
+- The safety rule of a server also sees `x-auth-token`, `x-access-token` and `x-session-token`.
+- The timer of `timeout` ends when the body has been read or let go. It stayed until its time was over for every call that had answered, so a busy server held thousands of them. A `Response` of `api.fetch` keeps it, as before.
+- `timeout` must be above 0 and at most 2 147 483 647, or the call throws a `TypeError`. Such a value ended the call at once.
+- No copy of a `401` is left unread with `onUnauthorized`: an unread copy held its connection in Node until it was collected. The `response` of the hook can be read until the hook ends.
+- A body that an `onResponse` hook did not read, because it gave another `Response`, is let go.
+- `torioki/react`: a source with a `File`, a `Blob` or another object that is not plain, changed twice with no render between (a file picked again while the first is sent), no longer shows the error of a source that is made at each render. It showed for one render and went. Three such changes in a row still show it for one render.
+- The `onError` hooks hear of what an `onResponse` hook throws, and of a failed request that `staleIfError` answered with what was kept.
+- The memory of a client no longer keeps an answer when the entry it came from and the one that replaced it are both gone.
+- **Changed:** the default wait before a retry is between half of what it was and the whole, by chance. A `delay` of your own and what `Retry-After` asks are as before.
+- `torioki paths`: a segment `__proto__` beside `proto` no longer loses its path; a carriage return or a line separator in a path is written as an escape, and a backslash before an `n` is read back right; a reserved word is refused as `--name`, `--check=...` is refused, and `"paths": []` is not a document.
+- A `refetchInterval` of `Infinity`, or of more than a timer holds, made a query ask without end; it is no interval now. A function that throws goes to `console.error` and is no interval. In `useQuery`, another or no interval at a later render takes effect then.
+- `api.known()` gives nothing for a call with `cache: false` or `'no-store'`, and a query with one no longer takes a server's answer in place of its request.
+- A `Date` that a `parseJson` reviver makes no longer counts as a new answer at each fetch.
+- An optional field of a typed `multipart/form-data` body takes a `Blob`.
+- `eventClient()` keeps `cache: 'no-store'` and the other strings. The client of a request on a server keeps the `namespace` and `maxBodySize` of the first.
+- `memoryStore().set` with a lifetime of 0 or less stores nothing. `hydrate()` skips what is not an answer.
+- **Changed:** `torioki/reactive` no longer exports the types `Held`, `InitialOf` and `SourceOf`, which were for `useQuery` alone.
+- The package is built from an empty `dist/`, so no file of an older version is published with it.
+- An entry of a shared store that is damaged (a status that is none, headers that are not pairs) is a miss, where it made the call throw.
+
 ## 0.11.0 (2026-12-28)
 
 - `torioki/react`: `useQuery(api, source, options)` and `useAction(api, write)`, with everything that `query()` and `action()` have. The source is a value given at each render, and equal values are one source. A render changes nothing, so `StrictMode` and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.

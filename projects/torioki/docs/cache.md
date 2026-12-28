@@ -20,7 +20,7 @@ An answer is removed `gcTime` milliseconds after it was stored, five minutes by 
 `staleTime` is `0` by default, so nothing is given without asking the server. The cache still does two things:
 
 - **Identical calls that run together share one request.** Ten components that ask for `/me` at once make one request.
-- **An `ETag` or `Last-Modified` is sent back.** The server can answer `304 Not Modified`, and the kept body is used.
+- **An `ETag` or `Last-Modified` is sent back.** The server can answer `304 Not Modified`, and the kept body is used. An answer that the server confirms again and again stays: it is stored anew when more than half of its `gcTime` is over, so its `ETag` is not lost after five minutes.
 
 ## A stale answer at once
 
@@ -34,7 +34,7 @@ With `staleIfError` a stale answer is given when the request fails.
 
 ## The options
 
-They go in `cache`, on the client or on a call.
+They go in `cache`, on the client or on a call. The call's option is used in place of the client's, except `vary` and `tags`: these lists are joined.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -44,6 +44,7 @@ They go in `cache`, on the client or on a call.
 | `staleIfError` | `false` | Give a stale answer when the request fails. |
 | `tags` | none | Names for [`api.invalidate({ tags })`](invalidation.md#tags). |
 | `vary` | none | Header names whose values are part of the key, such as `accept-language`. |
+| `mode` | none | One of `fetch`'s strings (`'no-store'`, `'reload'`, `'no-cache'`, `'force-cache'`), for a call that needs it together with other options. |
 | `scope` | none | Whose data this is. See [Caching on a server](server.md). |
 | `key` | none | A function `(request) => string` in place of the built-in key. |
 | `store` | memory | Where answers are kept. Client only. See [Stores](stores.md). |
@@ -58,6 +59,15 @@ await api('/news', {
   headers: { 'accept-language': 'bg' },
   cache: { staleTime: 60_000, vary: ['accept-language'] },
 })
+```
+
+The `vary` and the `tags` of the client, of `create()` and of the call are one list, without repeats. The same holds for the options of a query and the `cache` of its source. A call cannot take a header out of the key, or a name away from an answer:
+
+```ts
+const api = createClient({ cache: { vary: ['accept-language'], tags: ['all'] } })
+
+// The key has both headers, and `invalidate({ tags: ['all'] })` drops this answer too.
+await api('/news', { cache: { vary: ['accept'], tags: ['news'] } })
 ```
 
 ## Turning it off
@@ -79,6 +89,8 @@ All of these have to hold:
 - the text is not longer than `maxBodySize`;
 - the server did not say `Cache-Control: no-store`;
 - where the store is shared, the answer has no `Set-Cookie` and no `Cache-Control: private`.
+
+The last two are also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are not read.
 
 The rest of the server's `Cache-Control`, such as `max-age`, is not read: `staleTime` decides.
 

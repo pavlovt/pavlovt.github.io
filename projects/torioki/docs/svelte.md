@@ -48,7 +48,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
 | `error` | what the last request threw. The data stays |
-| `stale` | what is shown is known to be old: past its `staleTime`, just dropped, or of the source before |
+| `stale` | what is shown was old when it was taken (past its `staleTime`), was dropped since, or is of the source before. It does not turn on by itself when the `staleTime` passes |
 | `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
@@ -105,6 +105,8 @@ const job = query<Job>(api, () => `/jobs/${id}`, {
   refetchInterval: (data) => (data?.status === 'done' ? false : 2000),
 })
 ```
+
+`Infinity`, or more than a timer can hold (2 147 483 647), is no interval.
 
 ## A part of the answer
 

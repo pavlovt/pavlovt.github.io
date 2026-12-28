@@ -42,7 +42,7 @@ function Profile({ id }: { id: number | null }) {
 
 **Equal values are one source.** An object that is written in the component is another object at each render, and still the same source, so it needs no `useMemo`. When the value says something else, the query loads the new URL.
 
-**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks without end. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
+**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks without end. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`: at the third render in a row with another one. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
 
 The cache options beside the source are a part of it: with another `scope` it is another query.
 
@@ -53,7 +53,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
 | `error` | what the last request threw. The data stays |
-| `stale` | what is shown is known to be old: past its `staleTime`, just dropped, or of the source before |
+| `stale` | what is shown was old when it was taken (past its `staleTime`), was dropped since, or is of the source before. It does not turn on by itself when the `staleTime` passes |
 | `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
@@ -117,6 +117,8 @@ function Progress({ id }: { id: number }) {
   return <p>{job.current?.status}</p>
 }
 ```
+
+When a later render gives another time, it counts from when the wait began. `Infinity`, or more than a timer can hold (2 147 483 647), is no interval.
 
 `select` makes what `current` is, and gives the same object while its result says the same. The cache keeps the whole answer, and `set` writes the whole one.
 
@@ -244,7 +246,7 @@ export async function render(request: Request, app: ReactNode) {
       <Hydrate data={answers}>{app}</Hydrate>
     </ToriokiProvider>,
   )
-  // Put `answers` in the page as JSON: the browser renders the same tree with them.
+  // Put `answers` in the page as JSON, with `<` escaped (see below): the browser renders the same tree with them.
   return { html, answers }
 }
 ```
@@ -266,6 +268,8 @@ export function start(root: Element, app: ReactNode) {
 
 The HTML has the data, the browser shows the same at its first render, and it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. See [Server rendering](server-rendering.md).
 
+- **In a `<script>`, escape `<`.** `JSON.stringify` leaves `</script>` as it is, so a text that your API answers could end the script and start one of its own. Write `JSON.stringify(answers).replace(/</g, '\\u003c')`. A `<script type="application/json">` needs the same.
+- **`data` is one object** for the answers of a page. A new object literal at each render gives them again each time.
 - **`<Hydrate>` can be anywhere below the provider**, and more than once: around a page, with the answers of that page. Given newer answers later, the queries that are shown take them.
 - **`baseURL` of the provider** is the origin of the site, for a client with relative URLs and a component that makes a call by itself during the render on a server. A query needs none: it asks for nothing there.
 - **With more than one client**, put a provider around the app for each, and say whose the answers are: `<Hydrate data={answers} client={other}>`.

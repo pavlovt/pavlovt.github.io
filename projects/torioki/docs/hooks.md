@@ -31,9 +31,11 @@ An API that wraps every body can be unwrapped here:
 ```ts
 const api = createClient({
   onResponse: async ({ response }) => {
-    if (!response.ok) return
+    // A `204` and an answer to a `HEAD` have no body to unwrap.
+    if (!response.ok || !response.body) return
     const { data } = await response.json()
-    return Response.json(data)
+    // With the status and the headers of the answer.
+    return Response.json(data, response)
   },
 })
 ```
@@ -42,4 +44,4 @@ The cache keeps what the server sent, before the hook. So `api.set` takes the bo
 
 ## onError
 
-Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. It also hears of failures that no call shows you: a refresh behind a stale answer, or a store that does not answer.
+Gets `{ request, error, options }`, and only looks: the error is thrown whatever the hook does. It also hears of what an `onResponse` hook throws, and of failures that no call shows you: a refresh behind a stale answer, a failed request that `staleIfError` answered, or a store that does not answer.

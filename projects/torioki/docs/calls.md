@@ -38,7 +38,9 @@ Every option that is not torioki's own goes to `fetch`: `signal`, `credentials`,
 
 ## The URL
 
-A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://host/api/users`. A full URL is used as it is.
+A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://host/api/users`. `//other/x` is a path as any other: a URL of another host is written with its scheme.
+
+A full URL, one with a scheme, is used as it is, and it gets the headers of the client too. A client that has a credential in its headers is therefore for one API.
 
 `query` is added to the URL. `undefined` and `null` are left out, and an array repeats the name:
 
@@ -116,7 +118,7 @@ const found = await api.raw('/users/7', { ignoreResponseError: true })
 if (!found.ok) console.log(found.status, found.data)
 ```
 
-Nothing of it is cached, and `onError` does not hear of it. A query of Svelte takes a bad status as a failure whatever the client says.
+Nothing of it is cached, and `onError` does not hear of it. A query, of Svelte or of React, takes a bad status as a failure whatever the client says.
 
 ## The status and the headers too
 

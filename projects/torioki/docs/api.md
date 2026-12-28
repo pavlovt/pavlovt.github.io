@@ -10,7 +10,7 @@
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
 
 ## The client
 
@@ -34,7 +34,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
-`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store: `{ data, key, tags, scope, hydrated, fresh }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store: `{ data, key, tags, scope, hydrated, fresh, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -48,8 +48,8 @@ Of a client and of a call.
 | `params` | none | The values of `{id}` and the like in the URL. See [path parameters](calls.md#path-parameters). |
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
-| `timeout` | none | Milliseconds for one attempt. |
-| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods }`. |
+| `timeout` | none | Milliseconds for one attempt: above 0, and at most 2 147 483 647. |
+| `retry` | `0` | A number, or `{ attempts, delay, statuses, methods, maxRetryAfter, idempotencyKey }`. See [retries](errors.md#retries). |
 | `onUnauthorized` | none | Runs on a `401`, once for all who wait; the call is then sent once more. |
 | `ignoreResponseError` | `false` | A bad status is given as any answer, not thrown. |
 | `dispatcher` | none | Node's; with any other field that is not of `RequestInit`, given to `fetch`. |
@@ -94,6 +94,7 @@ The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too
 |---|---|
 | `groupPaths(document, { prefix })` | The paths of an OpenAPI document as one object, a level for each segment. See [OpenAPI](openapi.md#the-paths-in-one-place). |
 | `pathsSource(document, { name, prefix })` | The TypeScript file of that object, as the `torioki paths` command writes it. |
+| `pathsIn(source)` | The paths that a file written by `pathsSource` has. |
 
 ## torioki/reactive
 
@@ -104,4 +105,4 @@ The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too
 | `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](reactive.md#a-framework-with-hooks). |
 | `createHookAction(api, write)` | The state of a write, followed the same way. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction` and `Snapshot` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction` and `Snapshot` are exported too.

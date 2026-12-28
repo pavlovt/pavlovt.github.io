@@ -13,6 +13,8 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
 - An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
+- A text answer of a cached call is read whole before its size is known, so `maxBodySize` does not limit the memory that it takes. For a large download use `cache: false`.
+- Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.
 
 ## What is not there
 
@@ -21,7 +23,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
-- Entries that carry the answers of a server to the browser in SvelteKit, Next.js and Nuxt. [`dehydrate()` and `hydrate()`](server-rendering.md) are there, and are carried by hand.
+- Entries for Next.js and Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md) and React has [`<Hydrate>`](react.md#on-a-server); elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
-- Reading `Cache-Control: max-age` or `Retry-After`.
+- Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
 - Caching of binary answers.

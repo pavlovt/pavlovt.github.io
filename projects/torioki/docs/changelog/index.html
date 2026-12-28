@@ -127,6 +127,33 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="0120-2026-12-28">0.12.0 (2026-12-28)</h2>
+<ul>
+<li><strong>Breaking:</strong> <code>//host/x</code> is a path, joined to <code>baseURL</code> (and to the origin of a page) as any other. It led to another host, with the headers of the client: a server that passed a visitor&#39;s path on was an open proxy. Write another host with its scheme.</li>
+<li><strong>Breaking:</strong> <code>vary</code> and <code>tags</code> of the client, of <code>create()</code> and of a call are joined to one list, and so are those of a query and of the <code>cache</code> of its source. The call&#39;s list replaced the client&#39;s: its key lost a header that the client had named, and a drop of the client&#39;s tag left its answer. Such calls get other keys, so what a shared store keeps for them is asked for once more.</li>
+<li>A <code>304</code> with <code>Cache-Control: no-store</code>, or with <code>private</code> or <code>Set-Cookie</code> where the store is shared, gives the kept answer to that call and removes it. It was kept, and with a <code>staleTime</code> given as fresh, as if the server had not said it. A call that waited for the same request makes its own.</li>
+<li>With a <code>staleTime</code> of 0, a <code>304</code> stores the answer again when more than half of its lifetime is over. An answer that was confirmed every minute was still removed after its <code>gcTime</code>, with its <code>ETag</code>, and then sent whole. The new lifetime is that of the call that confirmed it.</li>
+<li>A <code>POST</code> whose call asks for the cache (<code>cache: true</code> or cache options) no longer drops its path and its parent when it could not be kept: the cache switched off, no <code>scope</code> on a server, or no SHA-256. It drops what <code>invalidates</code> names.</li>
+<li>The safety rule of a server also sees <code>x-auth-token</code>, <code>x-access-token</code> and <code>x-session-token</code>.</li>
+<li>The timer of <code>timeout</code> ends when the body has been read or let go. It stayed until its time was over for every call that had answered, so a busy server held thousands of them. A <code>Response</code> of <code>api.fetch</code> keeps it, as before.</li>
+<li><code>timeout</code> must be above 0 and at most 2 147 483 647, or the call throws a <code>TypeError</code>. Such a value ended the call at once.</li>
+<li>No copy of a <code>401</code> is left unread with <code>onUnauthorized</code>: an unread copy held its connection in Node until it was collected. The <code>response</code> of the hook can be read until the hook ends.</li>
+<li>A body that an <code>onResponse</code> hook did not read, because it gave another <code>Response</code>, is let go.</li>
+<li><code>torioki/react</code>: a source with a <code>File</code>, a <code>Blob</code> or another object that is not plain, changed twice with no render between (a file picked again while the first is sent), no longer shows the error of a source that is made at each render. It showed for one render and went. Three such changes in a row still show it for one render.</li>
+<li>The <code>onError</code> hooks hear of what an <code>onResponse</code> hook throws, and of a failed request that <code>staleIfError</code> answered with what was kept.</li>
+<li>The memory of a client no longer keeps an answer when the entry it came from and the one that replaced it are both gone.</li>
+<li><strong>Changed:</strong> the default wait before a retry is between half of what it was and the whole, by chance. A <code>delay</code> of your own and what <code>Retry-After</code> asks are as before.</li>
+<li><code>torioki paths</code>: a segment <code>__proto__</code> beside <code>proto</code> no longer loses its path; a carriage return or a line separator in a path is written as an escape, and a backslash before an <code>n</code> is read back right; a reserved word is refused as <code>--name</code>, <code>--check=...</code> is refused, and <code>&quot;paths&quot;: []</code> is not a document.</li>
+<li>A <code>refetchInterval</code> of <code>Infinity</code>, or of more than a timer holds, made a query ask without end; it is no interval now. A function that throws goes to <code>console.error</code> and is no interval. In <code>useQuery</code>, another or no interval at a later render takes effect then.</li>
+<li><code>api.known()</code> gives nothing for a call with <code>cache: false</code> or <code>&#39;no-store&#39;</code>, and a query with one no longer takes a server&#39;s answer in place of its request.</li>
+<li>A <code>Date</code> that a <code>parseJson</code> reviver makes no longer counts as a new answer at each fetch.</li>
+<li>An optional field of a typed <code>multipart/form-data</code> body takes a <code>Blob</code>.</li>
+<li><code>eventClient()</code> keeps <code>cache: &#39;no-store&#39;</code> and the other strings. The client of a request on a server keeps the <code>namespace</code> and <code>maxBodySize</code> of the first.</li>
+<li><code>memoryStore().set</code> with a lifetime of 0 or less stores nothing. <code>hydrate()</code> skips what is not an answer.</li>
+<li><strong>Changed:</strong> <code>torioki/reactive</code> no longer exports the types <code>Held</code>, <code>InitialOf</code> and <code>SourceOf</code>, which were for <code>useQuery</code> alone.</li>
+<li>The package is built from an empty <code>dist/</code>, so no file of an older version is published with it.</li>
+<li>An entry of a shared store that is damaged (a status that is none, headers that are not pairs) is a miss, where it made the call throw.</li>
+</ul>
 <h2 id="0110-2026-12-28">0.11.0 (2026-12-28)</h2>
 <ul>
 <li><code>torioki/react</code>: <code>useQuery(api, source, options)</code> and <code>useAction(api, write)</code>, with everything that <code>query()</code> and <code>action()</code> have. The source is a value given at each render, and equal values are one source. A render changes nothing, so <code>StrictMode</code> and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.</li>
