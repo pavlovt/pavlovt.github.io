@@ -27,7 +27,7 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [SvelteKit](sveltekit.md): the client in `load` and on the server.
 - [Server rendering](server-rendering.md): `dehydrate()` and `hydrate()`, and what a query does on a server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
-- [OpenAPI](openapi.md): the cache under a typed client that is made from an OpenAPI document.
+- [OpenAPI](openapi.md): a client that knows its API from an OpenAPI document, and its paths in one place.
 - [re-runes](re-runes.md): torioki as the fetcher of `resource`.
 - [Another framework](reactive.md): `createQuery` of `torioki/reactive`.
 

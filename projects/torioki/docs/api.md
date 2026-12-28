@@ -5,6 +5,7 @@
 | Export | What it is |
 |---|---|
 | `createClient(options?)` | Makes a [client](#the-client). |
+| `createClient<paths>(options?)` | Makes a client that [knows its API](openapi.md), from the `paths` of an OpenAPI document. |
 | `ToriokiError` | What a call throws. See [Errors](errors.md). |
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
@@ -44,6 +45,7 @@ Of a client and of a call.
 | `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
 | `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
 | `query` | none | Added to the URL. |
+| `params` | none | The values of `{id}` and the like in the URL. See [path parameters](calls.md#path-parameters). |
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
 | `timeout` | none | Milliseconds for one attempt. |
@@ -64,6 +66,13 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
+
+## torioki/openapi
+
+| Export | What it is |
+|---|---|
+| `groupPaths(document, { prefix })` | The paths of an OpenAPI document as one object, a level for each segment. See [OpenAPI](openapi.md#the-paths-in-one-place). |
+| `pathsSource(document, { name, prefix })` | The TypeScript file of that object, as the `torioki paths` command writes it. |
 
 ## torioki/reactive
 

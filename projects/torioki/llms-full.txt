@@ -129,6 +129,19 @@ await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undef
 // /users?page=2&role=admin&role=editor
 ```
 
+### Path parameters
+
+`params` fills the `{name}` of a URL, as the paths of an OpenAPI document are written:
+
+```ts
+await api.get('/users/{id}/posts/{post}', { params: { id: 7, post: 'first one' } })
+// /users/7/posts/first%20one
+```
+
+A value is encoded, so it is always one segment of the path. A call throws before it is sent when a `{name}` has no value, when a value is empty, `.` or `..`, which would make another path of it, and when `params` has a name that the URL has no place for. In axios `params` is the query: here that is `query`, and the last of these errors says so.
+
+`params` is an option of one call and is not merged with the client's. With [a client that knows its API](https://pavlovt.github.io/projects/torioki/docs/openapi.md) its names and types are checked.
+
 ## Headers
 
 `headers` is an object, a `Headers`, or a function that gives one. A function may be async, and the client's runs for every call, so a token is never an old one:
@@ -412,21 +425,21 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.7.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.8.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/vanilla) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/hino) |
-| a typed client made from an OpenAPI document, over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/vanilla) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.8.0/examples/api) |
 
 ---
 
@@ -1011,6 +1024,8 @@ const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
 
 Errors stay those of Hino's client. Streams and sockets pass through.
 
+Hino's typed client takes its types from the server's code, so it is for a front end in the same repository. A front end elsewhere gets them from the document that Hino serves: see [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi.md).
+
 ## Typed calls in a query
 
 `request()` of Hino's client, from hinojs 0.62.0, gives a call without sending it. A query takes it as its source: the query is typed by the controller, and the call gets everything torioki does.
@@ -1056,15 +1071,189 @@ const api = createClient({ baseURL: 'http://localhost', fetch: (request, init) =
 
 URL: https://pavlovt.github.io/projects/torioki/docs/openapi.md
 
-A client that is made from an OpenAPI document works over torioki when it takes a `fetch`. Give it `api.fetch`. There is nothing more to install, and torioki does not read the document.
+A server that describes itself with an OpenAPI document gives the front end its types. The client then knows every path, what a call takes and what it gives, and a call that no longer fits the server does not compile. The two need not be in one repository or on one server: the document is all that passes between them.
 
-## A typed client
+[Hino](https://pavlovt.github.io/projects/torioki/docs/hino.md) writes the document from its routes and serves it at `GET /openapi.json`. Any other OpenAPI document does as well.
 
-[openapi-typescript](https://openapi-ts.dev/) writes the types of a document to a file, and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) makes the calls with them:
+## A client that knows its API
+
+[openapi-typescript](https://openapi-ts.dev/) writes the types of a document to a file:
 
 ```powershell
-npx openapi-typescript openapi.json -o schema.d.ts
+npx openapi-typescript https://api.example.com/openapi.json -o src/schema.d.ts
 ```
+
+Give its `paths` to `createClient`:
+
+```ts
+import { createClient } from 'torioki'
+import type { paths } from './schema.d.ts'
+
+const api = createClient<paths>({ baseURL: 'https://api.example.com', cache: { staleTime: 60_000 } })
+
+const todos = await api.get('/api/todos', { query: { status: 'open' } }) // { id, title, done }[]
+const todo = await api.get('/api/todos/{id}', { params: { id: 7 } })
+await api.patch('/api/todos/{id}', { done: true }, { params: { id: 7 } })
+```
+
+It is the same client: only its types are other ones. Nothing more is installed, and torioki does not read the document while the app runs.
+
+| Of a call | Its type |
+|---|---|
+| the URL | A path of the document that has the method. |
+| `params` | The values of `{id}` and the like. Required when the path has any. See [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters). |
+| `query` | The query the document declares, required when it requires a name. Any query when it declares none. |
+| the body | The request body of the document. In `post`, `put` and `patch` it comes before the options. |
+| what it gives | The body of the answers from 200 to 299, and `undefined` for one without a body. `unknown` when the document declares no such answer. |
+
+The other options stay as they are. With a `responseType` such as `'text'` or `'blob'` a call gives that, whatever the document says.
+
+A mistake is an error of the compiler, not a `404`:
+
+```ts
+import { createClient } from 'torioki'
+import type { paths } from './schema.d.ts'
+
+const api = createClient<paths>()
+
+// @ts-expect-error: there is no such path
+await api.get('/api/todo')
+// @ts-expect-error: `id` is a number
+await api.get('/api/todos/{id}', { params: { id: 'seven' } })
+// @ts-expect-error: `{id}` needs its value
+await api.get('/api/todos/{id}')
+// @ts-expect-error: a todo needs a title
+await api.post('/api/todos', {})
+```
+
+The type of an answer comes from the document, so it is not named in the call: `api.get<Todo>(...)` does not compile here. To name a part of a path elsewhere, such as the type of a variable, there are `DataOf`, `BodyOf`, `QueryOf` and `ParamsOf`:
+
+```ts
+import type { DataOf } from 'torioki'
+import type { paths } from './schema.d.ts'
+
+type Todo = DataOf<paths, '/api/todos/{id}', 'get'>
+```
+
+A URL with a scheme, such as `https://other.example.com/rates`, is another API than the document's. So is a `URL` or a `Request`. It is taken as it is and gives `unknown`.
+
+What a call gives is the type of a good answer. With [`ignoreResponseError`](https://pavlovt.github.io/projects/torioki/docs/calls/#a-status-that-is-not-thrown) the body of a failure comes in its place, and the type does not say so.
+
+## In a query
+
+[`query()`](https://pavlovt.github.io/projects/torioki/docs/svelte.md) reads the type of its answer from the path that its source gives:
+
+```ts
+const todos = query(api, () => ({ url: '/api/todos', query: { status: 'open' } }))
+// todos.current is { id, title, done }[] | undefined
+
+const todo = query(api, () => (selected.id === null ? null : { url: '/api/todos/{id}', params: { id: selected.id } }))
+```
+
+A path that needs no option may be given alone: `query(api, () => '/api/todos')`. A source that gives one path or another has the type of either answer.
+
+The URL, `params` and the `query` are checked as in a call. A name that is not an option, such as `qurey`, is not caught in a source: TypeScript does not look for that in what a function returns.
+
+## The paths in one place
+
+`torioki paths` writes the paths of the document as one object, a level for each segment, to keep in the configuration of an app:
+
+```powershell
+npx torioki paths https://api.example.com/openapi.json -o src/api-paths.ts
+```
+
+From the paths `/api/sign-in`, `/api/me`, `/api/todos`, `/api/todos/{id}`, `/api/todos/{id}/comments` and `/api/users/{userId}/avatar` it writes:
+
+```ts no-check
+// src/api-paths.ts
+export const apiPaths = {
+  signIn: '/api/sign-in',
+  me: '/api/me',
+  todos: {
+    $: '/api/todos',
+    $id: {
+      $: '/api/todos/{id}',
+      comments: '/api/todos/{id}/comments',
+    },
+  },
+  users: {
+    $userId: {
+      avatar: '/api/users/{userId}/avatar',
+    },
+  },
+} as const
+```
+
+A value keeps its text as its type, so a call through the object is checked as one that writes the path out:
+
+```ts
+const config = { apis: apiPaths }
+
+const todos = await api.get(config.apis.todos.$)
+const todo = await api.get(config.apis.todos.$id.$, { params: { id: 7 } })
+```
+
+- A segment is a level, and `sign-in` is `signIn`.
+- `{id}` is `$id`.
+- A path with paths below it is under `$`, as `todos.$` and `todos.$id.$` are. One without them is the text itself, as `me` is.
+- The segments that every path starts with, here `/api`, are not levels. The values keep them.
+- There are no methods in it: one path serves a `GET` and a `POST`, and the method is the call's.
+
+When the server adds a path below one that had none, the text becomes an object: `apis.me` is then `apis.me.$`, and the compiler shows every place that used it.
+
+| Option | What it does |
+|---|---|
+| `-o`, `--output <file>` | The file to write. Without it the result is printed. |
+| `--check` | Writes nothing, and fails when the file is not what would be written. |
+| `--name <name>` | The name of the constant. `apiPaths` when left out. |
+| `--prefix <path>` | The start of the paths that is not a level, such as `/api`. `''` keeps every segment. |
+| `-H`, `--header <line>` | A header for the request of a URL, such as `'authorization: Bearer ...'`, for a document that is [protected](https://pavlovt.github.io/projects/hino/docs/openapi/). |
+
+The document is a JSON file or the URL of one. `groupPaths(document)` and `pathsSource(document)` of `torioki/openapi` do the same in a script of your own.
+
+## Keeping the files up to date
+
+Both files are a copy of the server's document at the moment they were written. Three things keep the copy from getting old without anybody seeing it.
+
+**Write them at every start and build.** A build then always has the present API, and a call that no longer fits fails it:
+
+```json
+{
+  "scripts": {
+    "api": "openapi-typescript https://api.example.com/openapi.json -o src/schema.d.ts && torioki paths https://api.example.com/openapi.json -o src/api-paths.ts",
+    "predev": "pnpm api",
+    "prebuild": "pnpm api"
+  }
+}
+```
+
+**Check them where the code is checked, and every night.** When the files are committed, write them again and fail if that changed anything: `pnpm api && git diff --exit-code src/schema.d.ts src/api-paths.ts`. For the paths alone, `torioki paths ... -o src/api-paths.ts --check` writes nothing and names what is new and what is gone:
+
+```text
+torioki: src/api-paths.ts is behind the document.
+  + /api/todos/{id}/comments
+  - /api/me
+```
+
+A file that a formatter has changed still passes. A run every night finds a change of the server when nobody touches the front end.
+
+**Check the document where it is made.** In the server's own checks, write the document to a file with Hino's `createOpenApiDocument` and compare it with the one of the last release. A path that is gone then shows in the change that removes it, before any front end meets it.
+
+None of this helps a front end that was built last week and meets a server that changed today. That is the server's part: it adds paths and fields, and does not change or remove what is published. For a change that breaks, Hino has [API versions](https://pavlovt.github.io/projects/hino/docs/controllers/).
+
+## What a write drops
+
+`params` are put in the path before the cache sees the request. So the `PATCH` above drops `/api/todos/7` and the lists at `/api/todos`, as [any write](https://pavlovt.github.io/projects/torioki/docs/invalidation/#what-a-write-drops) does, and a call with `/api/todos/{id}` and one with `/api/todos/7` find the same answer.
+
+When a write changes something else, drop it by hand:
+
+```ts
+await api.invalidate('/api/stock')
+```
+
+## Another typed client
+
+A client that is made from an OpenAPI document by another library works over torioki when it takes a `fetch`. Give it `api.fetch`. [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is one:
 
 ```ts
 import createTypedClient from 'openapi-fetch'
@@ -1078,29 +1267,11 @@ const { data, error } = await typed.GET('/api/todos/{id}', { params: { path: { i
 await typed.PATCH('/api/todos/{id}', { params: { path: { id: 7 } }, body: { done: true } })
 ```
 
-The typed calls get the cache, the shared requests, the time limit and the retries. The types, the path, the query and the body stay those of openapi-fetch.
+The typed calls get the cache, the shared requests, the time limit and the retries. The types, the path, the query and the body stay those of openapi-fetch. It fills `{id}` before torioki sees the request, so a write drops as above.
 
-## What a write drops
+`api.fetch` gives a `Response` whatever its status, so a bad status is what the typed client makes of it: openapi-fetch gives it as `error`, and does not throw. An answer with a bad status is not kept. A failure of the network or a [time limit](https://pavlovt.github.io/projects/torioki/docs/errors/#time-limits) is thrown, as `fetch` throws it.
 
-openapi-fetch puts `7` in the place of `{id}` before torioki sees the request. So the `PATCH` above drops `/api/todos/7` and the lists at `/api/todos`, as [a write of torioki](https://pavlovt.github.io/projects/torioki/docs/invalidation/#what-a-write-drops) does.
-
-When a write changes something else, drop it by hand:
-
-```ts
-await api.invalidate('/api/stock')
-```
-
-## Errors
-
-`api.fetch` gives a `Response` whatever its status, so a bad status is what the typed client makes of it: openapi-fetch gives it as `error`, and does not throw. An answer with a bad status is not kept.
-
-A failure of the network or a [time limit](https://pavlovt.github.io/projects/torioki/docs/errors/#time-limits) is thrown, as `fetch` throws it.
-
-## The options of one call
-
-The options of torioki are those of the client that gave the `fetch`. A typed call can change two things.
-
-It can give one of [the `cache` strings of `fetch`](https://pavlovt.github.io/projects/torioki/docs/cache/#turning-it-off):
+The options of torioki are those of the client that gave the `fetch`. A typed call can change two things. It can give one of [the `cache` strings of `fetch`](https://pavlovt.github.io/projects/torioki/docs/cache/#turning-it-off):
 
 ```ts
 await typed.GET('/api/todos', { cache: 'reload' }) // asks the server, and keeps the answer
@@ -1113,25 +1284,7 @@ const patient = api.create({ timeout: 60_000 })
 await typed.GET('/api/todos', { fetch: patient.fetch })
 ```
 
-## In a query
-
-[`query()`](https://pavlovt.github.io/projects/torioki/docs/svelte.md) takes a URL, not a typed call. Give it the URL, and name the type from the document:
-
-```ts
-import type { paths } from './schema.d.ts'
-
-type Todos = paths['/api/todos']['get']['responses'][200]['content']['application/json']
-
-const todos = query<Todos>(api, () => ({ url: '/api/todos', query: { status: 'open' } }))
-```
-
-The URL of a query is not checked against the document.
-
-The query and the typed client find the same answers, because an answer is known by its URL. A write through either one makes the query load again.
-
-## Other clients
-
-Any client that takes a `fetch` gets the same from `api.fetch`. Only openapi-fetch is tried here: its [example](https://pavlovt.github.io/projects/torioki/docs/examples.md) runs with every change.
+Only openapi-fetch is tried here. Its [example](https://pavlovt.github.io/projects/torioki/docs/examples.md), and that of the client that knows its API, run with every change.
 
 With [Hino](https://pavlovt.github.io/projects/torioki/docs/hino.md) on both ends in one repository, Hino's typed client needs no document and no generated file.
 
@@ -1324,6 +1477,7 @@ URL: https://pavlovt.github.io/projects/torioki/docs/api.md
 | Export | What it is |
 |---|---|
 | `createClient(options?)` | Makes a [client](https://pavlovt.github.io/projects/torioki/docs/api/#the-client). |
+| `createClient<paths>(options?)` | Makes a client that [knows its API](https://pavlovt.github.io/projects/torioki/docs/openapi.md), from the `paths` of an OpenAPI document. |
 | `ToriokiError` | What a call throws. See [Errors](https://pavlovt.github.io/projects/torioki/docs/errors.md). |
 | `memoryStore({ max })` | The store in memory. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
@@ -1363,6 +1517,7 @@ Of a client and of a call.
 | `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
 | `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
 | `query` | none | Added to the URL. |
+| `params` | none | The values of `{id}` and the like in the URL. See [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters). |
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
 | `timeout` | none | Milliseconds for one attempt. |
@@ -1383,6 +1538,13 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md). |
+
+## torioki/openapi
+
+| Export | What it is |
+|---|---|
+| `groupPaths(document, { prefix })` | The paths of an OpenAPI document as one object, a level for each segment. See [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/#the-paths-in-one-place). |
+| `pathsSource(document, { name, prefix })` | The TypeScript file of that object, as the `torioki paths` command writes it. |
 
 ## torioki/reactive
 
@@ -1488,6 +1650,15 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.8.0 (2026-12-28)
+
+- `createClient<paths>()` makes a client that knows its API, from the `paths` that openapi-typescript writes from an OpenAPI document, such as the one Hino serves. A call takes a path of the document, and its `params`, `query` and body, and what it gives, have the types of the document: a call that no longer fits the server does not compile. The front end and the server need not be in one repository.
+- `params` fills the `{name}` of a URL, with any client: `api.get('/todos/{id}', { params: { id: 7 } })`. A URL with a `{name}` in its path and no value for it now throws before it is sent.
+- With such a client, `query()` reads the type of its answer from the path that its source gives.
+- The `torioki paths` command writes the paths of an OpenAPI document as one object, a level for each segment, to keep in a configuration: `api.get(apiPaths.todos.$id.$, { params: { id: 7 } })`. With `--check` it writes nothing and fails when the file is behind the document. `torioki/openapi` exports `groupPaths` and `pathsSource`.
+- `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf` and `PathsOf` name the parts of a path of the document.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters) are on the page of the calls.
 
 ## 0.7.0 (2026-12-28)
 

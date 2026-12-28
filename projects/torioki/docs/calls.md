@@ -47,6 +47,19 @@ await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undef
 // /users?page=2&role=admin&role=editor
 ```
 
+### Path parameters
+
+`params` fills the `{name}` of a URL, as the paths of an OpenAPI document are written:
+
+```ts
+await api.get('/users/{id}/posts/{post}', { params: { id: 7, post: 'first one' } })
+// /users/7/posts/first%20one
+```
+
+A value is encoded, so it is always one segment of the path. A call throws before it is sent when a `{name}` has no value, when a value is empty, `.` or `..`, which would make another path of it, and when `params` has a name that the URL has no place for. In axios `params` is the query: here that is `query`, and the last of these errors says so.
+
+`params` is an option of one call and is not merged with the client's. With [a client that knows its API](openapi.md) its names and types are checked.
+
 ## Headers
 
 `headers` is an object, a `Headers`, or a function that gives one. A function may be async, and the client's runs for every call, so a token is never an old one:

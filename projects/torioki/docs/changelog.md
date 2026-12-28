@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (2026-12-28)
+
+- `createClient<paths>()` makes a client that knows its API, from the `paths` that openapi-typescript writes from an OpenAPI document, such as the one Hino serves. A call takes a path of the document, and its `params`, `query` and body, and what it gives, have the types of the document: a call that no longer fits the server does not compile. The front end and the server need not be in one repository.
+- `params` fills the `{name}` of a URL, with any client: `api.get('/todos/{id}', { params: { id: 7 } })`. A URL with a `{name}` in its path and no value for it now throws before it is sent.
+- With such a client, `query()` reads the type of its answer from the path that its source gives.
+- The `torioki paths` command writes the paths of an OpenAPI document as one object, a level for each segment, to keep in a configuration: `api.get(apiPaths.todos.$id.$, { params: { id: 7 } })`. With `--check` it writes nothing and fails when the file is behind the document. `torioki/openapi` exports `groupPaths` and `pathsSource`.
+- `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf` and `PathsOf` name the parts of a path of the document.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters) are on the page of the calls.
+
 ## 0.7.0 (2026-12-28)
 
 - A query takes the `request()` of Hino's typed client (hinojs 0.62.0) as its source, and is typed by it.
