@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-12-28)
+
+- `onUnauthorized`: signs in again on a `401`, once for all the calls that wait, and sends each once more.
+
 ## 0.3.0 (2026-12-28)
 
 - `ignoreResponseError`: a bad status is given, not thrown, as in ofetch.

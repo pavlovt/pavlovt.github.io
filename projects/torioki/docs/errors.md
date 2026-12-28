@@ -74,6 +74,31 @@ await api.post('/payments', { amount: 10 }, { retry: { attempts: 3, idempotencyK
 
 A key that the call gives itself, in its `headers`, is kept. Do not turn it on for a server that ignores the header: it would do the work twice.
 
+## Signing in again
+
+`onUnauthorized` runs on a `401`. It refreshes the token, or renews the session, and the call is then built again, so that `headers` gives the new credential, and sent once more.
+
+```ts no-check
+let token = await load()
+
+const api = createClient({
+  headers: () => ({ authorization: `Bearer ${token}` }),
+  async onUnauthorized() {
+    const renewed = await api.post<{ token: string }>('/auth/refresh', {}, { onUnauthorized: false })
+    token = renewed.token
+  },
+})
+```
+
+- It runs **once** for all the calls that got a `401` at the same time. They wait for it, and each is sent again.
+- A request made inside it needs `onUnauthorized: false`, or its own `401` would wait for itself.
+- Return `false` to send nothing again, such as after sending the user to the sign-in page. When it throws, the calls get their `401` and `onError` gets what it threw.
+- A second `401` is given as it is: it does not run twice for one call.
+- A body that can be read only once, such as a stream, cannot be sent again, so it does not run.
+- Nothing of the `401` is cached. The `onRequest` hooks run again for the second request.
+
+Calls that share a hook function share its run. On a server, where each visitor has a token of their own, give each visitor's client its own: `api.create({ onUnauthorized })`.
+
 ## An old answer in place of an error
 
 With `staleIfError`, a call whose request fails gives the answer that is kept, however old:

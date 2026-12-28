@@ -8,6 +8,7 @@ What is different:
 
 - **There are no retries unless you set `retry`.** ofetch retries most requests once by default.
 - `ignoreResponseError` and `responseType` are there.
+- To refresh a token, use `onUnauthorized` instead of an `onResponseError` that calls again: it runs once for all waiting calls.
 - `post`, `put` and `patch` are functions, and take the body as the second argument.
 - Hooks get a `Request`, not a URL and options.
 - There is a cache. With the default `staleTime: 0` it shares requests that run together, and gives nothing without asking.
