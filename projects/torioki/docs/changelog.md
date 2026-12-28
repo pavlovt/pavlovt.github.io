@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 (2026-12-28)
+
+- `torioki/next`, for the App Router of Next.js 16: `requestClient({ origin })` gives the client of a request for Server Components, one for each request through React's `cache()`. It sends the visitor's cookies to `origin` and to no other origin, and keeps nothing for another request. A page gives `api.dehydrate()` to `<Hydrate>` of `torioki/react`: the HTML has the data, and the browser asks for nothing while it takes the page over.
+- It opts out of what Next.js does to `fetch`: a call is not answered with an earlier one of the same render, and is sent with `cache: 'no-store'` unless it names a `cache` of `fetch` or `next` itself.
+- `next` is an optional peer dependency, 16 or above.
+- `examples/next`, with the pages and the browser test of the other apps. The test now also fails on an error in the console while a page is taken over, and asks for the pages of four visitors at once.
+
 ## 0.13.1 (2026-12-28)
 
 - `known()` and `dehydrate()` no longer give an answer that the server has since said not to keep (a `304` or a `200` with `no-store`).

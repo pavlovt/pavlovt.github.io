@@ -80,6 +80,14 @@ Every other option goes to `fetch`.
 
 The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query.
 
+## torioki/next
+
+| Export | What it is |
+|---|---|
+| `requestClient(options)` | Gives a function that gives the client of the present request, for Server Components: one for each request, with the visitor's cookies for `origin`. The options are those of `createClient`, and `origin`. See [Next.js](next.md). |
+
+The type `RequestClientOptions` is exported too.
+
 ## torioki/sveltekit
 
 | Export | What it is |

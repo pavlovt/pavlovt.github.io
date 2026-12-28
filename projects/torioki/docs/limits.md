@@ -23,7 +23,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
-- Entries for Next.js and Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md) and React has [`<Hydrate>`](react.md#on-a-server); elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
+- An entry for Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md), React has [`<Hydrate>`](react.md#on-a-server) and Next.js has [`torioki/next`](next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
 - Caching of binary answers.

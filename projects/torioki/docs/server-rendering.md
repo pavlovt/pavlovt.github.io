@@ -23,7 +23,7 @@ export async function answersOf(request: { origin: string; fetch: typeof fetch }
 api.hydrate(answers)
 ```
 
-In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps the client of the page. In React, [`<ToriokiProvider>` and `<Hydrate>`](react.md#on-a-server) do the last two. Entries for Next.js and Nuxt are planned; until then the framework's own way carries the data: the props of a component, a payload.
+In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps the client of the page. In React, [`<ToriokiProvider>` and `<Hydrate>`](react.md#on-a-server) do the last two, and in Next.js [`torioki/next`](next.md) has the client of a request for them. An entry for Nuxt is planned; until then the framework's own way carries the data: a payload.
 
 ## What the client knows
 

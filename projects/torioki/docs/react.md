@@ -205,6 +205,8 @@ await api.invalidate()
 
 ## On a server
 
+In Next.js, see [Next.js](next.md): it has the client of a request, and the provider and `<Hydrate>` below do the rest.
+
 A client that a module exports serves every visitor of a server, so it must never render a page there: the next visitor would read it. `<ToriokiProvider>` sees to that. Put it around the app, with the client of the app:
 
 ```tsx file=Root.tsx

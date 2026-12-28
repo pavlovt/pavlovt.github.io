@@ -448,22 +448,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.13.1/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.14.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/react) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.13.1/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/api) |
 
 ---
 
@@ -1189,6 +1190,8 @@ await api.invalidate()
 
 ## On a server
 
+In Next.js, see [Next.js](https://pavlovt.github.io/projects/torioki/docs/next.md): it has the client of a request, and the provider and `<Hydrate>` below do the rest.
+
 A client that a module exports serves every visitor of a server, so it must never render a page there: the next visitor would read it. `<ToriokiProvider>` sees to that. Put it around the app, with the client of the app:
 
 ```tsx file=Root.tsx
@@ -1259,6 +1262,138 @@ The HTML has the data, the browser shows the same at its first render, and it as
 - **With more than one client**, put a provider around the app for each, and say whose the answers are: `<Hydrate data={answers} client={other}>`.
 
 `torioki/react` is marked `'use client'`, so in Next.js its components can be rendered by a Server Component. An entry for Next.js, with the client of a request, is planned.
+
+---
+
+# Next.js
+
+URL: https://pavlovt.github.io/projects/torioki/docs/next.md
+
+`torioki/next` has the client of a request, for Server Components of the App Router. With `<ToriokiProvider>` and `<Hydrate>` of [`torioki/react`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server), the HTML of the server has the data, and the browser asks for nothing while it takes the page over. The [example](https://github.com/pavlovt/torioki/tree/main/examples/next) is a whole app.
+
+It needs Next.js 16 and React 19. Only the App Router is served.
+
+## The client of a request
+
+`requestClient` gives a function. Called in a Server Component, the function gives the client of the present request: the same one in the layout and the page of that request, through React's `cache()`, and another for the next request.
+
+```ts file=lib/server.ts
+import { requestClient } from 'torioki/next'
+
+export const serverApi = requestClient({ origin: process.env.ORIGIN ?? 'http://localhost:3000' })
+```
+
+- **`origin` is where the server reaches the site itself.** A path is resolved against it. You say it, in a setting of the server: the `Host` of a request is the visitor's word, and torioki does not read it.
+- **The visitor's cookies go to that origin and to no other.** A call to a URL of another origin, or with a `baseURL` elsewhere, is sent without them. Nothing else of the visitor's request is passed on. A `cookie` header that a call sets itself is left as it is.
+- **What it keeps is this request's alone.** It needs no `scope`, and a `store` in its options is left out.
+- It takes the other options of `createClient`, such as `headers`. With `openapi-typescript`, `requestClient<paths>(options)` is typed by the paths.
+
+A redirect of the site to another origin is followed without the cookies: Node's `fetch` takes them off.
+
+## The provider
+
+The Client Components use the client of the app, which a module exports. On a server that client serves every visitor, so `<ToriokiProvider>` gives each render one of its own in its place. A client cannot be a prop of a Client Component, so the provider is rendered in a `'use client'` file:
+
+```tsx file=app/providers.tsx
+'use client'
+
+import type { ReactNode } from 'react'
+import { ToriokiProvider } from 'torioki/react'
+
+export function Providers({ children }: { children: ReactNode }) {
+  return <ToriokiProvider client={api}>{children}</ToriokiProvider>
+}
+```
+
+```tsx file=app/layout.tsx
+import type { ReactNode } from 'react'
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  )
+}
+```
+
+## A page
+
+A Server Component awaits the calls of its page, and gives `api.dehydrate()` to `<Hydrate>`. The answers cross to the Client Components as props:
+
+```tsx file=app/page.tsx
+import { Hydrate } from 'torioki/react'
+
+export default async function Page() {
+  const api = serverApi()
+  await api('/api/todos', { query: { status: 'open' } })
+  return (
+    <Hydrate data={api.dehydrate()}>
+      <TodoList />
+    </Hydrate>
+  )
+}
+```
+
+```tsx file=app/todo-list.tsx
+'use client'
+
+import { useQuery } from 'torioki/react'
+
+export function TodoList() {
+  const todos = useQuery<Todo[]>(api, { url: '/api/todos', query: { status: 'open' } })
+  return (
+    <ul>
+      {todos.current?.map((todo) => (
+        <li key={todo.id}>{todo.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+Write the call in the page as the query has it: a call is known by its URL, its query and its body. The client of the request is not the client of the provider, so nothing else joins the two.
+
+- **A call that fails is not handed over.** Catch what the page can do without, such as a `401` of a visitor who is not signed in.
+- **`<Hydrate>` can be in a layout and in a page.** Each gives what the client of the request knew when it was rendered.
+- **A page that Next.js brings again**, after a link to it was followed, comes with new answers, and the queries that are shown take them.
+- **A part of the address is the visitor's.** Check a `params` value before it becomes a part of a path: the call is made with their cookies.
+
+```tsx file=app/todos/[id]/page.tsx
+import { Hydrate } from 'torioki/react'
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!/^\d+$/.test(id)) return <p>Not found</p>
+  const api = serverApi()
+  await api(`/api/todos/${id}`)
+  return (
+    <Hydrate data={api.dehydrate()}>
+      <TodoList />
+    </Hydrate>
+  )
+}
+```
+
+## What Next.js does to fetch
+
+Next.js replaces `fetch` on the server. Read in Next.js 16.5.3:
+
+- **It gives a second `GET` of one render the answer of the first**, when the URL and the headers are the same. A signal in the options of `fetch` turns that off, and the client of a request always gives one: torioki decides by itself what is asked again, so a call after a write reaches the server.
+- **It keeps an answer for other requests only where it is told to**: `cache: 'force-cache'` or `next: { revalidate }` of a call, or `fetchCache` of a route. The client of a request sends `cache: 'no-store'` with every call that names neither, so a `fetchCache` that makes keeping the default does not reach a visitor's answer. A call that names one is passed as it is: `api('/api/prices', { cache: 'force-cache' })`. Next.js then keeps the answer by the URL and the headers, the cookie among them. `fetchCache = 'force-cache'` overrules `no-store`, and with `'only-cache'` Next.js refuses the call.
+- **A page that asks for the client is rendered for each request.** `serverApi()` reads the headers of the request, which is what tells Next.js that the page cannot be made ahead.
+
+## Signing in and out
+
+As in [React](https://pavlovt.github.io/projects/torioki/docs/react/#signing-out): after the visitor has signed in or out, `api.invalidate()` in the browser drops everything, and the queries that are shown ask again.
+
+## Not tried
+
+- `<Suspense>` and streaming, and `cacheComponents`.
+- Server Actions and Route Handlers. Where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
+- The Pages Router, which has no Server Components: carry [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) in the props of `getServerSideProps`.
 
 ---
 
@@ -1405,7 +1540,7 @@ export async function answersOf(request: { origin: string; fetch: typeof fetch }
 api.hydrate(answers)
 ```
 
-In SvelteKit, [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md) does the first two and keeps the client of the page. In React, [`<ToriokiProvider>` and `<Hydrate>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server) do the last two. Entries for Next.js and Nuxt are planned; until then the framework's own way carries the data: the props of a component, a payload.
+In SvelteKit, [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md) does the first two and keeps the client of the page. In React, [`<ToriokiProvider>` and `<Hydrate>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server) do the last two, and in Next.js [`torioki/next`](https://pavlovt.github.io/projects/torioki/docs/next.md) has the client of a request for them. An entry for Nuxt is planned; until then the framework's own way carries the data: a payload.
 
 ## What the client knows
 
@@ -2011,6 +2146,14 @@ Every other option goes to `fetch`.
 
 The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query.
 
+## torioki/next
+
+| Export | What it is |
+|---|---|
+| `requestClient(options)` | Gives a function that gives the client of the present request, for Server Components: one for each request, with the visitor's cookies for `origin`. The options are those of `createClient`, and `origin`. See [Next.js](https://pavlovt.github.io/projects/torioki/docs/next.md). |
+
+The type `RequestClientOptions` is exported too.
+
 ## torioki/sveltekit
 
 | Export | What it is |
@@ -2097,7 +2240,7 @@ const todos = query(api, () => ({ url: '/todos', query: { status: filter.status 
 - `placeholderData: keepPreviousData` is `keepPrevious: true`.
 - `refetchOnWindowFocus` is on by default there. `refetchOnFocus` is off by default here.
 
-`refetchInterval` and `select` are the same. A mutation with an optimistic update is `action()` around `change(value, write)` of a query. TanStack Query has infinite queries, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), [`<Hydrate>` of React](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server), and [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for anything else.
+`refetchInterval` and `select` are the same. A mutation with an optimistic update is `action()` around `change(value, write)` of a query. TanStack Query has infinite queries, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), [`<Hydrate>` of React](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server), [`torioki/next`](https://pavlovt.github.io/projects/torioki/docs/next.md), and [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for anything else.
 
 ---
 
@@ -2128,7 +2271,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
-- Entries for Next.js and Nuxt. SvelteKit has [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md) and React has [`<Hydrate>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server); elsewhere [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) are carried by hand.
+- An entry for Nuxt. SvelteKit has [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), React has [`<Hydrate>`](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server) and Next.js has [`torioki/next`](https://pavlovt.github.io/projects/torioki/docs/next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
 - Caching of binary answers.
@@ -2138,6 +2281,13 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.14.0 (2026-12-28)
+
+- `torioki/next`, for the App Router of Next.js 16: `requestClient({ origin })` gives the client of a request for Server Components, one for each request through React's `cache()`. It sends the visitor's cookies to `origin` and to no other origin, and keeps nothing for another request. A page gives `api.dehydrate()` to `<Hydrate>` of `torioki/react`: the HTML has the data, and the browser asks for nothing while it takes the page over.
+- It opts out of what Next.js does to `fetch`: a call is not answered with an earlier one of the same render, and is sent with `cache: 'no-store'` unless it names a `cache` of `fetch` or `next` itself.
+- `next` is an optional peer dependency, 16 or above.
+- `examples/next`, with the pages and the browser test of the other apps. The test now also fails on an error in the console while a page is taken over, and asks for the pages of four visitors at once.
 
 ## 0.13.1 (2026-12-28)
 
