@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 (2026-12-28)
+
+- The documentation is in the package, with `llms.txt` and `llms-full.txt` for coding assistants.
+- [Examples](docs/examples.md): scripts, Hino, Cloudflare Workers and a SvelteKit app.
+
 ## 0.2.1 (2026-12-28)
 
 The code is that of 0.2.0.

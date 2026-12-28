@@ -12,6 +12,7 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [Calls and options](calls.md): the shortcuts, queries, bodies, headers, and how an answer is parsed.
 - [Errors, time limits and retries](errors.md): what a call throws, and when it tries again.
 - [Hooks](hooks.md): code that runs before a request, after an answer and on a failure.
+- [Examples](examples.md): apps and scripts to copy from, by what they show.
 
 ## The cache
 
