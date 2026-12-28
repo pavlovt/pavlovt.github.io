@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-28)
+
+The code is that of 0.5.0.
+
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/), a typed client made from an OpenAPI document over `api.fetch`, with an example of openapi-fetch.
+
 ## 0.5.0 (2026-12-28)
 
 - **Changed:** on a server, a request with `x-api-key`, `api-key` or `x-goog-api-key` is no longer cached without a `scope` or a `key`, as with `authorization`. Give it one.

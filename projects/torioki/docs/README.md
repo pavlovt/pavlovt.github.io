@@ -26,6 +26,7 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [Svelte](svelte.md): `query()`, which gives `current`, `loading` and `error`.
 - [SvelteKit](sveltekit.md): the client in `load` and on the server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
+- [OpenAPI](openapi.md): the cache under a typed client that is made from an OpenAPI document.
 - [re-runes](re-runes.md): torioki as the fetcher of `resource`.
 
 ## With language models
