@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 (2026-12-28)
+
+The code is that of 0.2.0.
+
+- [Documentation](https://pavlovt.github.io/projects/torioki/docs/): guides, a reference and the limits. The README
+  and the page on npm link to it.
+- Releases are published to npm from GitHub, with provenance.
+
 ## 0.2.0 (2026-12-28)
 
 The project is now called torioki. It was zapas.
