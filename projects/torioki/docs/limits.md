@@ -10,12 +10,14 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
+- In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
 - An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
 
 ## What is not there
 
-- `query()` for React, Vue and Angular. With re-runes, use [`resource`](re-runes.md).
+- `query()` for Vue and Angular. With re-runes, use [`resource`](re-runes.md). React has [`useQuery()`](react.md).
+- Suspense and `use()` in React, and answers that are streamed from the server.
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.

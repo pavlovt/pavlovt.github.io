@@ -68,6 +68,18 @@ Every other option goes to `fetch`.
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](svelte.md#the-state-of-a-write). |
 
+## torioki/react
+
+| Export | What it is |
+|---|---|
+| `useQuery(api, source, options?)` | A query in a component. The source is a value. See [React](react.md). |
+| `useAction(api, write)` | The state of a write: `run`, `pending` and `error`. See [React](react.md#the-state-of-a-write). |
+| `<ToriokiProvider client baseURL?>` | Gives the components below it their client: `client` in a browser, one of the render's own on a server. See [React](react.md#on-a-server). |
+| `useClient()`, `useClient(api)` | The client of the nearest provider, or the one that a provider gives for `api`. |
+| `<Hydrate data client?>` | Gives that client what `api.dehydrate()` gave on the server, before the components below it are rendered. |
+
+The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query.
+
 ## torioki/sveltekit
 
 | Export | What it is |
@@ -89,5 +101,7 @@ Every other option goes to `fetch`.
 |---|---|
 | `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](reactive.md). |
 | `createAction(createSubscriber)` | Makes `action` for a framework. |
+| `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](reactive.md#a-framework-with-hooks). |
+| `createHookAction(api, write)` | The state of a write, followed the same way. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `QueryCall`, `Action` and `CreateAction` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction` and `Snapshot` are exported too.

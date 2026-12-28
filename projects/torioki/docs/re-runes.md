@@ -13,4 +13,4 @@ export const todos = resource(
 
 A write drops the answers that torioki keeps, but `resource` does not hear of it. Call its `refetch()` after a write.
 
-`query()` for React, Vue and Angular, which does hear of it, is planned.
+In React, [`useQuery()`](react.md) of `torioki/react` does hear of it. `query()` for rune files in React, Vue and Angular is planned.

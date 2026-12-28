@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 (2026-12-28)
+
+- `torioki/react`: `useQuery(api, source, options)` and `useAction(api, write)`, with everything that `query()` and `action()` have. The source is a value given at each render, and equal values are one source. A render changes nothing, so `StrictMode` and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.
+- `<ToriokiProvider client={api}>` gives each render on a server a client of its own, so the client of a module never renders a page there; `useClient()` gives it, and `<Hydrate data={api.dehydrate()}>` gives it the answers of the server, there and in the browser.
+- `torioki/reactive` has `createHookQuery` and `createHookAction`, for a framework that runs a component again as a whole.
+- Docs: [React](https://pavlovt.github.io/projects/torioki/docs/react/). The example is `examples/react`.
+
 ## 0.10.0 (2026-12-28)
 
 - A query has `refetchInterval` (a number, or a function of the data) and `select`.

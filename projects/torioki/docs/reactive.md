@@ -29,6 +29,28 @@ A query keeps what it knows in plain variables. It never calls `update()` while 
 
 A whole app made this way is in [`examples/vanilla`](https://github.com/pavlovt/torioki/tree/main/examples/vanilla).
 
+## A framework with hooks
+
+Where a component runs again as a whole, as in React and Preact, there is no state to follow: the source is a value of each render, and a render may be thrown away. `createHookQuery(api, source, options)` makes a query for that:
+
+```ts
+import { createHookQuery } from 'torioki/reactive'
+
+const made = createHookQuery<Todo[]>(api, '/todos', { staleTime: 5000 })
+
+// As `useSyncExternalStore` takes it. The query loads while somebody listens.
+const stop = made.subscribe(() => {})
+// In a render: what a source shows. It changes nothing, and is the same object while it says the same.
+const { current, loading, error, stale, storedAt } = made.snapshot('/todos?page=2', { staleTime: 5000 })
+// After the render has stayed, in an effect: go over to its source and options.
+made.go('/todos?page=2', { staleTime: 5000 })
+// The functions of a query, for the source it has gone over to.
+await made.query.refetch()
+stop()
+```
+
+`snapshot(source, options, false)` is what a server shows, where nothing will be loaded. `createHookAction(api, write)` gives `subscribe`, `snapshot()` and `run`. [`torioki/react`](react.md) is made of the two.
+
 ## The cases
 
 `test/contract.ts` in the [repository](https://github.com/pavlovt/torioki/blob/main/test/contract.ts) holds the cases that the query of every entry passes. An entry gives it two things: state that the framework follows, and a query that is read as a component reads it.
