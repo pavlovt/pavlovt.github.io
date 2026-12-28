@@ -67,7 +67,7 @@ if (kept) console.log(kept.data, kept.stale, new Date(kept.storedAt))
 await api.set('/users/7', { id: 7, name: 'Ada' })
 ```
 
-Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key.
+Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key. The `onRequest` hooks run for both, as for a call. `set` takes the value as a call gives it: no `onResponse` hook runs on what it wrote.
 
 ## Hearing of changes
 

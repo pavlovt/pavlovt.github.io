@@ -133,9 +133,9 @@
 <h2 id="what-to-watch-for">What to watch for</h2>
 <ul>
 <li>Outside a browser, a relative URL needs a <code>baseURL</code>.</li>
-<li>With an <code>onResponse</code> hook that unwraps the body, <code>api.set</code> and <code>set</code> of a query take the body as the server sends it, before the hook.</li>
-<li>An <code>onRequest</code> hook that changes the URL or a header named in <code>vary</code> makes <code>peek</code> and <code>set</code> look in another place, because they do not run it.</li>
-<li>A source of a query that differs on every run by time or chance, such as <code>query: { t: Date.now() }</code>, asks without end.</li>
+<li>An answer written with <code>api.set</code> or with <code>set</code> of a query is given as it was written: no <code>onResponse</code> hook runs on it. With a hook that unwraps the body, write the value as a call gives it, unwrapped.</li>
+<li>An <code>onRequest</code> hook also runs when nothing is sent: for <code>api.peek</code>, <code>api.set</code>, <code>api.keyOf</code> and <code>api.where</code>, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.</li>
+<li>A source of a query that differs on every run by time or chance, such as <code>query: { t: Date.now() }</code>, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user&#39;s hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.</li>
 <li>On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor&#39;s request first, the others may fail. Make the client in the request where that matters.</li>
 <li>An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.</li>
 <li>In React, a component that makes a new <code>AbortSignal</code>, <code>Blob</code> or instance of a class for the source of <code>useQuery</code> at each render turns the query off, with an error. Make it once.</li>

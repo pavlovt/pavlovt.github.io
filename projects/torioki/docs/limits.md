@@ -5,9 +5,9 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 ## What to watch for
 
 - Outside a browser, a relative URL needs a `baseURL`.
-- With an `onResponse` hook that unwraps the body, `api.set` and `set` of a query take the body as the server sends it, before the hook.
-- An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
-- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
+- An answer written with `api.set` or with `set` of a query is given as it was written: no `onResponse` hook runs on it. With a hook that unwraps the body, write the value as a call gives it, unwrapped.
+- An `onRequest` hook also runs when nothing is sent: for `api.peek`, `api.set`, `api.keyOf` and `api.where`, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.
+- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user's hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.

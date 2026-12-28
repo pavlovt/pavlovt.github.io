@@ -416,11 +416,13 @@ const api = createClient({
 
 Gets `{ request, options }`. It may change the headers of the request, or return another `Request`. It may be async.
 
+It also runs when nothing is sent: for `api.peek`, `api.set`, `api.keyOf` and `api.where`. Where a call is kept depends on its URL and its headers, so they need the request as the hook leaves it. A load of a query runs it up to three times. Do not count requests in it.
+
 Do not add a credential here on a server. Put it in `headers`, where it belongs to the call, and read [Caching on a server](https://pavlovt.github.io/projects/torioki/docs/server.md).
 
 ## onResponse
 
-Gets `{ request, response, cached, stale, options }`. It may return another `Response`. It runs for every answer that is given, also for one from the cache.
+Gets `{ request, response, cached, stale, options }`. It may return another `Response`. It runs for every answer of the server that is given, also for one from the cache. It does not run for an answer that was written with `api.set` or `query.set`.
 
 An API that wraps every body can be unwrapped here:
 
@@ -436,7 +438,7 @@ const api = createClient({
 })
 ```
 
-The cache keeps what the server sent, before the hook. So `api.set` takes the body as the server would send it, wrapped.
+The cache keeps what the server sent, before the hook, and the hook runs each time that answer is given. `api.set` and `query.set` take the value as a call gives it, unwrapped: what is written by hand is marked, and no `onResponse` hook runs on it.
 
 ## onError
 
@@ -448,23 +450,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.15.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.16.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/next) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.16.0/examples/api) |
 
 ---
 
@@ -647,7 +649,7 @@ if (kept) console.log(kept.data, kept.stale, new Date(kept.storedAt))
 await api.set('/users/7', { id: 7, name: 'Ada' })
 ```
 
-Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key.
+Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key. The `onRequest` hooks run for both, as for a call. `set` takes the value as a call gives it: no `onResponse` hook runs on what it wrote.
 
 ## Hearing of changes
 
@@ -718,7 +720,7 @@ These are not cached without a `scope` or a `key` either.
 
 The `fetch` given to `createClient` without a `store` is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a `scope`.
 
-`api.set` holds to the same rule, also for a credential that an `onRequest` hook adds: on a shared client, for a call with no `scope` and no `key`, it runs the hooks on a copy of the request, and when one of them has added a credential it writes nothing and gives `false`. The key of what `set` writes and `peek` reads is still that of the call before the hooks.
+`api.set`, `api.peek`, `api.keyOf` and `api.where` run the `onRequest` hooks as a call does, so they hold to the same rule, also for a credential that a hook adds: on a shared client, for a call with no `scope` and no `key`, `set` writes nothing and gives `false`, and the others find no place. The key of what `set` writes and `peek` reads is that of the request after the hooks, as it is for a call.
 
 ## A URL from a visitor
 
@@ -2125,8 +2127,8 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
-| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
-| `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
+| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
+| `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
 | `api.dehydrate()` | The answers the client knows, as plain data. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md). |
 | `api.hydrate(data)` | Takes what `dehydrate()` gave on the server. |
@@ -2159,7 +2161,7 @@ Of a client and of a call.
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options), or one of `fetch`'s own strings. |
-| `invalidates` | `'auto'` | What a write drops: `'auto'`, `false`, or a list. |
+| `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](https://pavlovt.github.io/projects/torioki/docs/hooks.md): a function or a list. |
 
 Every other option goes to `fetch`.
@@ -2290,9 +2292,9 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 ## What to watch for
 
 - Outside a browser, a relative URL needs a `baseURL`.
-- With an `onResponse` hook that unwraps the body, `api.set` and `set` of a query take the body as the server sends it, before the hook.
-- An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
-- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
+- An answer written with `api.set` or with `set` of a query is given as it was written: no `onResponse` hook runs on it. With a hook that unwraps the body, write the value as a call gives it, unwrapped.
+- An `onRequest` hook also runs when nothing is sent: for `api.peek`, `api.set`, `api.keyOf` and `api.where`, which need the request to know where the call is kept. A load of a query runs it up to three times. Do not count requests in it.
+- A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks up to 100 times and then stops, with an error that says so. A source that changes 100 times in a row at the user's hand, with no answer read in between, shows that error too: the query asks again when the source has stayed the same for a second.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
 - An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
@@ -2318,6 +2320,15 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.16.0 (2026-12-28)
+
+The rules that 1.0 would freeze, decided (step 36 of the plan).
+
+- **Breaking:** `api.set` and `set` of a query take the value as a call gives it, after the `onResponse` hooks. An answer written by hand is marked in its entry (`byHand: true`), and no `onResponse` hook runs on it: not for a call, `api.fetch`, `api.peek` or `api.read`. With a hook that unwraps the body, `set` took the wrapped body, and the query that wrote showed another value than the others. Who wrote the wrapped body now writes the value.
+- **Breaking:** `api.peek`, `api.set`, `api.keyOf` and `api.where` run the `onRequest` hooks, as a call does. Their key is that of the request after the hooks, so a hook that changes the URL or a header named in `vary` no longer makes them miss, and on a shared client a call that a hook signs has no place for any of them. A hook now also runs where nothing is sent, and up to three times for a load of a query: one that counts requests counts too many.
+- **Changed:** a query whose source was another one 100 times in a row, with no answer read in between, stops with a `TypeError` that says so, and asks nothing. A source that differs on every run, such as `query: { t: Date.now() }`, asked without end. The query asks again when its source has stayed the same for a second, then two, and so on.
+- `docs/api.md` says that `invalidates` is `false` by default for a `POST` that asks for the cache.
 
 ## 0.15.0 (2026-12-28)
 

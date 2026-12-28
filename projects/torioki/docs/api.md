@@ -22,8 +22,8 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
-| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
-| `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
+| `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
+| `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
 | `api.dehydrate()` | The answers the client knows, as plain data. See [Server rendering](server-rendering.md). |
 | `api.hydrate(data)` | Takes what `dehydrate()` gave on the server. |
@@ -56,7 +56,7 @@ Of a client and of a call.
 | `responseType` | by content type | `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`. |
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](cache.md#the-options), or one of `fetch`'s own strings. |
-| `invalidates` | `'auto'` | What a write drops: `'auto'`, `false`, or a list. |
+| `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](hooks.md): a function or a list. |
 
 Every other option goes to `fetch`.

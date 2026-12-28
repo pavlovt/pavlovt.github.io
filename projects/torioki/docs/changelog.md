@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 (2026-12-28)
+
+The rules that 1.0 would freeze, decided (step 36 of the plan).
+
+- **Breaking:** `api.set` and `set` of a query take the value as a call gives it, after the `onResponse` hooks. An answer written by hand is marked in its entry (`byHand: true`), and no `onResponse` hook runs on it: not for a call, `api.fetch`, `api.peek` or `api.read`. With a hook that unwraps the body, `set` took the wrapped body, and the query that wrote showed another value than the others. Who wrote the wrapped body now writes the value.
+- **Breaking:** `api.peek`, `api.set`, `api.keyOf` and `api.where` run the `onRequest` hooks, as a call does. Their key is that of the request after the hooks, so a hook that changes the URL or a header named in `vary` no longer makes them miss, and on a shared client a call that a hook signs has no place for any of them. A hook now also runs where nothing is sent, and up to three times for a load of a query: one that counts requests counts too many.
+- **Changed:** a query whose source was another one 100 times in a row, with no answer read in between, stops with a `TypeError` that says so, and asks nothing. A source that differs on every run, such as `query: { t: Date.now() }`, asked without end. The query asks again when its source has stayed the same for a second, then two, and so on.
+- `docs/api.md` says that `invalidates` is `false` by default for a `POST` that asks for the cache.
+
 ## 0.15.0 (2026-12-28)
 
 What an independent read of the server part found.
