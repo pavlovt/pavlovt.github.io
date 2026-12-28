@@ -14,6 +14,21 @@ const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
 
 Errors stay those of Hino's client. Streams and sockets pass through.
 
+## Typed calls in a query
+
+`request()` of Hino's client, from hinojs 0.62.0, gives a call without sending it. A query takes it as its source: the query is typed by the controller, and the call gets everything torioki does.
+
+```ts no-check
+const client = createTypedClient<Api>(manifest)
+const user = query(api, () => client.users.get.request({ params: { id: selected.id } }))
+
+user.current // what UserController.get returns, or undefined
+```
+
+- `api` sends it, so its `headers`, hooks, retries and `onUnauthorized` apply. Give the base URL to one of the two clients.
+- A write needs no source: `await client.users.create({ body })` on a client whose `fetch` is `api.fetch` drops what it made old, and the query loads again.
+- For a route with `responses`, the type is that of its `2xx` bodies; any other status is the query's `error`.
+
 ## Hino's stores
 
 Every store of `hinojs/cache` is a torioki store as it is. There is no adapter to install:

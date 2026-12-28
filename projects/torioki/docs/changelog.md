@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-28)
+
+- A query takes the `request()` of Hino's typed client (hinojs 0.62.0) as its source, and is typed by it.
+
 ## 0.6.0 (2026-12-28)
 
 - The client remembers the answers it has parsed: a query that is made later, in another component or page, shows a known answer at its first read.

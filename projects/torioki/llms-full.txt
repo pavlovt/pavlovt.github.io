@@ -412,21 +412,21 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.6.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.7.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/vanilla) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/sveltekit) |
-| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/hino) |
-| a typed client made from an OpenAPI document, over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/vanilla) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/hino) |
+| a typed client made from an OpenAPI document, over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.7.0/examples/api) |
 
 ---
 
@@ -1011,6 +1011,21 @@ const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
 
 Errors stay those of Hino's client. Streams and sockets pass through.
 
+## Typed calls in a query
+
+`request()` of Hino's client, from hinojs 0.62.0, gives a call without sending it. A query takes it as its source: the query is typed by the controller, and the call gets everything torioki does.
+
+```ts no-check
+const client = createTypedClient<Api>(manifest)
+const user = query(api, () => client.users.get.request({ params: { id: selected.id } }))
+
+user.current // what UserController.get returns, or undefined
+```
+
+- `api` sends it, so its `headers`, hooks, retries and `onUnauthorized` apply. Give the base URL to one of the two clients.
+- A write needs no source: `await client.users.create({ body })` on a client whose `fetch` is `api.fetch` drops what it made old, and the query loads again.
+- For a route with `responses`, the type is that of its `2xx` bodies; any other status is the query's `error`.
+
 ## Hino's stores
 
 Every store of `hinojs/cache` is a torioki store as it is. There is no adapter to install:
@@ -1473,6 +1488,10 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.7.0 (2026-12-28)
+
+- A query takes the `request()` of Hino's typed client (hinojs 0.62.0) as its source, and is typed by it.
 
 ## 0.6.0 (2026-12-28)
 
