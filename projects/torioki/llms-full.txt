@@ -412,20 +412,21 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.5.1/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.6.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/node/server-cache.ts) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/sveltekit) |
-| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/hino) |
-| a typed client made from an OpenAPI document, over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.5.1/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/vanilla) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/sveltekit) |
+| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/hino) |
+| a typed client made from an OpenAPI document, over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.6.0/examples/api) |
 
 ---
 
@@ -797,6 +798,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
 | `set(value)` | writes the cache, and every query of this URL shows it |
+| `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects |
 
 ## When it fetches
 
@@ -805,6 +807,10 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 - **When its answer is dropped**, by a write, `api.invalidate` or `invalidate()`. The old data is shown until the new one is there.
 
 An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer.
+
+In a browser the client remembers the answers it has parsed. So a query that is made later, in another component or page, shows a known answer at its first read, and `initial` is never seen in between.
+
+When a refetch brings the same data, `current` stays the same object.
 
 So after a write there is nothing to do:
 
@@ -819,7 +825,7 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `initial` | `undefined` | What `current` is while there is no answer. |
 | `keepPrevious` | `false` | While another page or filter loads, show the one before. |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
-| `max` | `50` | How many answers the query remembers. |
+| `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
 
 The [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
 
@@ -842,7 +848,11 @@ await api.invalidate()
 
 ## On the server
 
-Nothing is fetched while a page is rendered on the server, and `current` is `initial`. In [SvelteKit](https://pavlovt.github.io/projects/torioki/docs/sveltekit.md), load the data in `load`.
+A read on a server never starts a request. `current` is what the client of the request knows, or `initial`.
+
+So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and asks for nothing. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
+
+The client that renders a page on a server has to be the request's own. A query in a module, as at the top of this page, is for the browser.
 
 ---
 
@@ -883,6 +893,8 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 }
 ```
 
+A client like this one remembers what it has fetched. `api.dehydrate()` gives that as plain data for the page, and `api.hydrate()` takes it in the browser, so that a query shows it at its first read. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
+
 ## A cache for many requests
 
 For a cache that the requests share, make the store once and give the visitor's id as the `scope`. Never use `shared: false` here.
@@ -913,6 +925,71 @@ import { createClient } from 'torioki'
 
 export const api = createClient({ cache: { staleTime: 10_000 } })
 ```
+
+---
+
+# Server rendering
+
+URL: https://pavlovt.github.io/projects/torioki/docs/server-rendering.md
+
+A page that a server renders has its data in the HTML. The browser must then show the same data at its first read, and ask for nothing while it takes the page over. torioki does this in one way for every framework:
+
+1. Make a client for the request.
+2. Await the calls that the page needs, before it is rendered.
+3. Put `api.dehydrate()` in the page.
+4. In the browser, give it to `api.hydrate()` before a query is read.
+
+```ts
+import { createClient, type Dehydrated } from 'torioki'
+
+// On the server, once for each request.
+export async function answersOf(request: { origin: string; fetch: typeof fetch }): Promise<Dehydrated> {
+  const api = createClient({ baseURL: request.origin, fetch: request.fetch, cache: { shared: false } })
+  await Promise.all([api('/api/todos'), api('/api/me')])
+  return api.dehydrate()
+}
+```
+
+```ts
+// In the browser, with the client that the queries use.
+api.hydrate(answers)
+```
+
+Entries that carry the data for you, in SvelteKit, Next.js and Nuxt, are planned. Until then the framework's own way does it: the `data` of a page, the props of a component, a payload.
+
+## What the client knows
+
+A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no `initial` in between, also when another query or a plain `api()` call fetched it. `dehydrate()` gives what is remembered as plain data, and `hydrate()` takes it.
+
+- **Only an answer that is cached is remembered.** A call with `cache: false`, a failure, a stream and a file are not, so they are never carried.
+- **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store.
+- **A call is known by how it is written:** its method, its URL with the query, its body, and any option that may say whose the answer is, such as a header or a `scope`. `'/todos?status=open'` and `{ url: '/todos', query: { status: 'open' } }` are the same call. Write the call on the server as the query has it.
+- **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
+- **The data is shared, not copied.** Do not change an answer that a call gave you.
+
+## An answer of the server is fresh for a moment
+
+An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`: the server has just fetched it. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+
+A query that is on the screen when `hydrate()` brings a newer answer for its source shows that answer.
+
+## On the server
+
+- **A read never starts a request there.** `current` is what the client of the request knows, or `initial`.
+- **`load()` of a query fetches there too.** It gives the data and never rejects. Use it where the framework waits for a promise before it renders.
+
+```ts
+const todos = query<Todo[]>(api, () => '/api/todos')
+const list = await todos.load()
+```
+
+## One visitor's data
+
+The client that renders a page on a server must be the request's own, made with `cache: { shared: false }`. A client that a module exports is read by the next visitor.
+
+torioki holds to this by itself: a client whose cache is [shared between visitors](https://pavlovt.github.io/projects/torioki/docs/server.md) remembers nothing. Outside a browser that is every client without `shared: false`. On such a client a query shows no answer before it has loaded it, `known()` gives nothing, and `dehydrate()` and `hydrate()` throw.
+
+A client made with `api.create()` has a memory of its own.
 
 ---
 
@@ -1066,6 +1143,47 @@ A write drops the answers that torioki keeps, but `resource` does not hear of it
 
 ---
 
+# Another framework
+
+URL: https://pavlovt.github.io/projects/torioki/docs/reactive.md
+
+`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. The entry for Svelte is all of this:
+
+```ts
+import { createSubscriber } from 'svelte/reactivity'
+import { createQuery } from 'torioki/reactive'
+
+export const query = createQuery(createSubscriber)
+```
+
+## The function it needs
+
+```ts
+import type { CreateSubscriber } from 'torioki/reactive'
+
+const createSubscriber: CreateSubscriber = (start) => {
+  // Give back a function. The query calls it wherever one of its values is read.
+  // When the first reader comes, call `start(update)`, and keep what it returns.
+  // Call `update()` to make the readers read again. A query calls it after each change.
+  // When the last reader goes, call what `start` returned.
+  return () => {}
+}
+```
+
+The one above follows nothing, which is what a framework does on a server: a query made with it never starts a request by itself, and `load()` still works.
+
+A query keeps what it knows in plain variables. It never calls `update()` while a value is being read, because a framework refuses a change of state there.
+
+A whole app made this way is in [`examples/vanilla`](https://github.com/pavlovt/torioki/tree/main/examples/vanilla).
+
+## The cases
+
+`test/contract.ts` in the [repository](https://github.com/pavlovt/torioki/blob/main/test/contract.ts) holds the cases that the query of every entry passes. An entry gives it two things: state that the framework follows, and a query that is read as a component reads it.
+
+`api.known`, `api.forget`, `api.onHydrate`, `api.where`, `api.drops` and `api.read` are what a query uses of the client.
+
+---
+
 # Calling a model
 
 URL: https://pavlovt.github.io/projects/torioki/docs/ai.md
@@ -1195,7 +1313,7 @@ URL: https://pavlovt.github.io/projects/torioki/docs/api.md
 | `memoryStore({ max })` | The store in memory. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
 
 ## The client
 
@@ -1210,12 +1328,16 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Sto
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
 | `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
+| `api.dehydrate()` | The answers the client knows, as plain data. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md). |
+| `api.hydrate(data)` | Takes what `dehydrate()` gave on the server. |
 | `api.cache.enabled` | Turns the cache off and on while the app runs. |
 | `api.create(options?)` | A client with other defaults, and the same store and events. |
 
 `url` is a string, a `URL` or a `Request`.
 
-`api.keyOf`, `api.where`, `api.drops` and `api.read` are for code that builds a reactive layer on the client. You do not need them otherwise.
+`api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
+
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store: `{ data, key, tags, scope, hydrated, fresh }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -1246,6 +1368,14 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md). |
+
+## torioki/reactive
+
+| Export | What it is |
+|---|---|
+| `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive.md). |
+
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `QuerySource` and `QueryCall` are exported too.
 
 ---
 
@@ -1306,7 +1436,7 @@ const todos = query(api, () => ({ url: '/todos', query: { status: filter.status 
 - `placeholderData: keepPreviousData` is `keepPrevious: true`.
 - `refetchOnWindowFocus` is on by default there. `refetchOnFocus` is off by default here.
 
-TanStack Query has infinite queries, optimistic updates, devtools, persistence and server rendering helpers. torioki has none of these. If you need them, stay with it.
+TanStack Query has infinite queries, optimistic updates, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md), which the framework carries by hand for now.
 
 ---
 
@@ -1323,6 +1453,8 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
 - A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
+- An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
+- An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
 
 ## What is not there
@@ -1331,7 +1463,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries, optimistic updates and devtools.
-- Helpers for server rendering.
+- Entries that carry the answers of a server to the browser in SvelteKit, Next.js and Nuxt. [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) are there, and are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age` or `Retry-After`.
 - Caching of binary answers.
@@ -1341,6 +1473,16 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.6.0 (2026-12-28)
+
+- The client remembers the answers it has parsed: a query that is made later, in another component or page, shows a known answer at its first read.
+- `api.dehydrate()` and `api.hydrate(data)` hand the answers of a server to the browser. A hydrated answer is shown at the first read, and the page asks for nothing while it hydrates.
+- `load()` of a query fetches now and gives the data, also on a server. A read on a server never starts a request.
+- `current` stays the same object when a refetch brings the same data.
+- `torioki/reactive` exports `createQuery`, for a framework that has no entry.
+- A client whose cache is shared between visitors remembers nothing, and `dehydrate()` and `hydrate()` throw on it: the client that renders a page on a server is made for the request, with `cache: { shared: false }`.
+- Docs: [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive/).
 
 ## 0.5.1 (2026-12-28)
 

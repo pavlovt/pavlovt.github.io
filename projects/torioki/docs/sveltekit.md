@@ -33,6 +33,8 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 }
 ```
 
+A client like this one remembers what it has fetched. `api.dehydrate()` gives that as plain data for the page, and `api.hydrate()` takes it in the browser, so that a query shows it at its first read. See [Server rendering](server-rendering.md).
+
 ## A cache for many requests
 
 For a cache that the requests share, make the store once and give the visitor's id as the `scope`. Never use `shared: false` here.

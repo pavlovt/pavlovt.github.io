@@ -9,6 +9,8 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - An `onRequest` hook that changes the URL or a header named in `vary` makes `peek` and `set` look in another place, because they do not run it.
 - A source of a query that differs on every run by time or chance, such as `query: { t: Date.now() }`, asks without end.
 - On Cloudflare Workers a client shared between requests keeps its cache, and calls that run together share one request. That request belongs to the visitor who started it: if Workers ends that visitor's request first, the others may fail. Make the client in the request where that matters.
+- An answer is shared between the call that got it, the queries that show it and what the client remembers. Do not change it.
+- An answer of a server is found in the browser only when the call is written there as it was on the server: the same URL, query, body and headers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
 
 ## What is not there
@@ -17,7 +19,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries, optimistic updates and devtools.
-- Helpers for server rendering.
+- Entries that carry the answers of a server to the browser in SvelteKit, Next.js and Nuxt. [`dehydrate()` and `hydrate()`](server-rendering.md) are there, and are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age` or `Retry-After`.
 - Caching of binary answers.

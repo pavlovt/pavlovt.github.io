@@ -9,7 +9,7 @@
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too.
 
 ## The client
 
@@ -24,12 +24,16 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Sto
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. |
 | `api.set(url, value, options?)` | Writes an answer. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
+| `api.dehydrate()` | The answers the client knows, as plain data. See [Server rendering](server-rendering.md). |
+| `api.hydrate(data)` | Takes what `dehydrate()` gave on the server. |
 | `api.cache.enabled` | Turns the cache off and on while the app runs. |
 | `api.create(options?)` | A client with other defaults, and the same store and events. |
 
 `url` is a string, a `URL` or a `Request`.
 
-`api.keyOf`, `api.where`, `api.drops` and `api.read` are for code that builds a reactive layer on the client. You do not need them otherwise.
+`api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
+
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store: `{ data, key, tags, scope, hydrated, fresh }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -60,3 +64,11 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
+
+## torioki/reactive
+
+| Export | What it is |
+|---|---|
+| `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](reactive.md). |
+
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `QuerySource` and `QueryCall` are exported too.

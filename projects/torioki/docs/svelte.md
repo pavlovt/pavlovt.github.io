@@ -51,6 +51,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
 | `set(value)` | writes the cache, and every query of this URL shows it |
+| `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects |
 
 ## When it fetches
 
@@ -59,6 +60,10 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 - **When its answer is dropped**, by a write, `api.invalidate` or `invalidate()`. The old data is shown until the new one is there.
 
 An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer.
+
+In a browser the client remembers the answers it has parsed. So a query that is made later, in another component or page, shows a known answer at its first read, and `initial` is never seen in between.
+
+When a refetch brings the same data, `current` stays the same object.
 
 So after a write there is nothing to do:
 
@@ -73,7 +78,7 @@ await api.post('/todos', { title: 'Write the guide' }) // every query of /todos 
 | `initial` | `undefined` | What `current` is while there is no answer. |
 | `keepPrevious` | `false` | While another page or filter loads, show the one before. |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
-| `max` | `50` | How many answers the query remembers. |
+| `max` | `50` | How many answers the query remembers by itself. The client remembers them for every query too. |
 
 The [cache options](cache.md#the-options) `staleTime`, `gcTime`, `staleWhileRevalidate`, `staleIfError`, `tags`, `vary`, `scope` and `key` go beside them.
 
@@ -96,4 +101,8 @@ await api.invalidate()
 
 ## On the server
 
-Nothing is fetched while a page is rendered on the server, and `current` is `initial`. In [SvelteKit](sveltekit.md), load the data in `load`.
+A read on a server never starts a request. `current` is what the client of the request knows, or `initial`.
+
+So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and asks for nothing. See [Server rendering](server-rendering.md).
+
+The client that renders a page on a server has to be the request's own. A query in a module, as at the top of this page, is for the browser.

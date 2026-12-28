@@ -53,4 +53,4 @@ const todos = query(api, () => ({ url: '/todos', query: { status: filter.status 
 - `placeholderData: keepPreviousData` is `keepPrevious: true`.
 - `refetchOnWindowFocus` is on by default there. `refetchOnFocus` is off by default here.
 
-TanStack Query has infinite queries, optimistic updates, devtools, persistence and server rendering helpers. torioki has none of these. If you need them, stay with it.
+TanStack Query has infinite queries, optimistic updates, devtools and persistence. torioki has none of these. If you need them, stay with it. For server rendering there are [`dehydrate()` and `hydrate()`](server-rendering.md), which the framework carries by hand for now.

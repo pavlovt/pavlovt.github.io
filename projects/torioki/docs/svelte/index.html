@@ -67,9 +67,11 @@
 <ul>
 <li><a href="../svelte/" aria-current="page">Svelte</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
+<li><a href="../server-rendering/">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../re-runes/">re-runes</a></li>
+<li><a href="../reactive/">Another framework</a></li>
 </ul>
 <p>With language models</p>
 <ul>
@@ -103,9 +105,11 @@
 <ul>
 <li><a href="../svelte/" aria-current="page">Svelte</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
+<li><a href="../server-rendering/">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
 <li><a href="../re-runes/">re-runes</a></li>
+<li><a href="../reactive/">Another framework</a></li>
 </ul>
 <p>With language models</p>
 <ul>
@@ -179,6 +183,10 @@
 <td><code>set(value)</code></td>
 <td>writes the cache, and every query of this URL shows it</td>
 </tr>
+<tr>
+<td><code>load()</code></td>
+<td>fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects</td>
+</tr>
 </tbody></table></div>
 <h2 id="when-it-fetches">When it fetches</h2>
 <ul>
@@ -187,6 +195,8 @@
 <li><strong>When its answer is dropped</strong>, by a write, <code>api.invalidate</code> or <code>invalidate()</code>. The old data is shown until the new one is there.</li>
 </ul>
 <p>An answer that is kept is shown at once, also a stale one, and then a new one is fetched behind it. Queries of one URL share their answer.</p>
+<p>In a browser the client remembers the answers it has parsed. So a query that is made later, in another component or page, shows a known answer at its first read, and <code>initial</code> is never seen in between.</p>
+<p>When a refetch brings the same data, <code>current</code> stays the same object.</p>
 <p>So after a write there is nothing to do:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> api.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">post</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/todos'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { title: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Write the guide'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// every query of /todos loads again</span></span></code></pre>
 <h2 id="the-options">The options</h2>
@@ -216,7 +226,7 @@
 <tr>
 <td><code>max</code></td>
 <td><code>50</code></td>
-<td>How many answers the query remembers.</td>
+<td>How many answers the query remembers by itself. The client remembers them for every query too.</td>
 </tr>
 </tbody></table></div>
 <p>The <a href="../cache/#the-options">cache options</a> <code>staleTime</code>, <code>gcTime</code>, <code>staleWhileRevalidate</code>, <code>staleIfError</code>, <code>tags</code>, <code>vary</code>, <code>scope</code> and <code>key</code> go beside them.</p>
@@ -228,7 +238,9 @@
 <p>Data on the screen follows the source. Give <code>null</code> when there is no user, and drop what is kept:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> api.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">invalidate</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span></code></pre>
 <h2 id="on-the-server">On the server</h2>
-<p>Nothing is fetched while a page is rendered on the server, and <code>current</code> is <code>initial</code>. In <a href="../sveltekit/">SvelteKit</a>, load the data in <code>load</code>.</p>
+<p>A read on a server never starts a request. <code>current</code> is what the client of the request knows, or <code>initial</code>.</p>
+<p>So await the calls of the page before it is rendered, in SvelteKit in <code>load</code>, and hand the answers to the browser with <code>api.dehydrate()</code> and <code>api.hydrate()</code>. The page in the browser then shows them at its first read and asks for nothing. See <a href="../server-rendering/">Server rendering</a>.</p>
+<p>The client that renders a page on a server has to be the request&#39;s own. A query in a module, as at the top of this page, is for the browser.</p>
 <nav class="turns"><a href="../stores/">← Stores</a><a href="../sveltekit/">Next: SvelteKit</a></nav>
 </main>
 </div>

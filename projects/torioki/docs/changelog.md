@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (2026-12-28)
+
+- The client remembers the answers it has parsed: a query that is made later, in another component or page, shows a known answer at its first read.
+- `api.dehydrate()` and `api.hydrate(data)` hand the answers of a server to the browser. A hydrated answer is shown at the first read, and the page asks for nothing while it hydrates.
+- `load()` of a query fetches now and gives the data, also on a server. A read on a server never starts a request.
+- `current` stays the same object when a refetch brings the same data.
+- `torioki/reactive` exports `createQuery`, for a framework that has no entry.
+- A client whose cache is shared between visitors remembers nothing, and `dehydrate()` and `hydrate()` throw on it: the client that renders a page on a server is made for the request, with `cache: { shared: false }`.
+- Docs: [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive/).
+
 ## 0.5.1 (2026-12-28)
 
 The code is that of 0.5.0.
