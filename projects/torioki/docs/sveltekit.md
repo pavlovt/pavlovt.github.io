@@ -1,43 +1,93 @@
 # SvelteKit
 
+`torioki/sveltekit` has a client for `load`, and the client of a page. With the two, the HTML of the server has the data, and the browser asks for nothing while it takes the page over. The [example](https://github.com/pavlovt/torioki/tree/main/examples/sveltekit) is a whole app.
+
 ## In load
 
-Make the client in `load`, with the `fetch` of the event and the origin of the site:
+`eventClient(event)` is the client of one request. It calls through the `fetch` of the event, which adds the visitor's cookies, and resolves a path against the origin of the page. `api.dehydrate()` hands what it fetched to the page:
 
-```ts file=+page.ts
-import { createClient } from 'torioki'
+```ts file=+page.server.ts
+import { eventClient } from 'torioki/sveltekit'
 
 export async function load(event: { url: URL; fetch: typeof fetch }) {
-  const api = createClient({ baseURL: event.url.origin, fetch: event.fetch })
+  const api = eventClient(event)
+  await api('/api/users', { query: { role: 'admin' } })
+  return { answers: api.dehydrate() }
+}
+```
+
+What it keeps is this request's alone: it needs no `scope`, and a `store` in its options is left out. It takes the options of `createClient`, such as `headers`. With `openapi-typescript`, `eventClient<paths>(event)` is typed by the paths.
+
+A call that fails is not handed over. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
+
+## The page
+
+In the root layout, `pageClient` gives the client that the components use: your own in the browser, and on the server one of this render's own, with the same options.
+
+```svelte
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { pageClient } from 'torioki/sveltekit'
+  import { page } from '$app/state'
+  import { api } from '#lib/api'
+
+  let { children } = $props()
+  pageClient(api, untrack(() => page.url))
+</script>
+
+{@render children()}
+```
+
+A component takes it with `useClient()`, gives it the answers of its `load`, and reads it with [`query()`](svelte.md):
+
+```svelte
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { query } from 'torioki/svelte'
+  import { useClient } from 'torioki/sveltekit'
+
+  let { data } = $props()
+  const api = useClient()
+  // On the server and while the page is taken over,
+  api.hydrate(untrack(() => data.answers))
+  // and after each new load.
+  $effect.pre(() => {
+    const answers = data.answers
+    untrack(() => api.hydrate(answers))
+  })
+
+  const users = query<User[]>(api, () => ({ url: '/api/users', query: { role: 'admin' } }))
+</script>
+```
+
+Write the call in the query as `load` has it: a call is known by its URL, its query and its body.
+
+The client of the browser is a module, as any other. It serves one visitor, so it can keep answers:
+
+```ts file=api.ts
+import { createClient } from 'torioki'
+
+export const api = createClient({ cache: { staleTime: 10_000 } })
+```
+
+Use `useClient()` in components, not this module: on the server the module's client serves every visitor, and knows nothing to show.
+
+## In a universal load
+
+A `+page.ts` runs on the server and in the browser. SvelteKit replays what its `event.fetch` got when the browser takes the page over, when the request has the same URL and headers there:
+
+```ts file=+page.ts
+import { eventClient } from 'torioki/sveltekit'
+
+export async function load(event: { url: URL; fetch: typeof fetch }) {
+  const api = eventClient(event)
   return { users: await api<User[]>('/api/users') }
 }
 ```
 
-`event.fetch` answers from the page's own data when the browser takes it over, so the request is not made twice.
-
-`baseURL` is needed: outside a browser torioki does not resolve a relative URL, also with `event.fetch`.
-
-## A cache for one request
-
-`event.fetch` adds the visitor's cookies, so what it brings is [not cached](server.md#a-fetch-that-adds-cookies) on the server without a `scope`. For a cache that lives as long as the request, say that it is one visitor's, and give no `store`:
-
-```ts
-export async function load(event: { url: URL; fetch: typeof fetch }) {
-  const api = createClient({
-    baseURL: event.url.origin,
-    fetch: event.fetch,
-    cache: { shared: false, staleTime: 5000 },
-  })
-  const [me, team] = await Promise.all([api<User>('/api/me'), api<User[]>('/api/team')])
-  return { me, team }
-}
-```
-
-A client like this one remembers what it has fetched. `api.dehydrate()` gives that as plain data for the page, and `api.hydrate()` takes it in the browser, so that a query shows it at its first read. See [Server rendering](server-rendering.md).
-
 ## A cache for many requests
 
-For a cache that the requests share, make the store once and give the visitor's id as the `scope`. Never use `shared: false` here.
+For a cache that the requests share, make the store once and give the visitor's id as the `scope`, with a client of your own. Never use `shared: false` here.
 
 ```ts
 import { createClient, memoryStore } from 'torioki'
@@ -54,14 +104,8 @@ export async function load(event: { url: URL; fetch: typeof fetch; locals: { use
 }
 ```
 
-A visitor who is not signed in has no id. An empty scope counts as none, so their requests are not cached.
+A visitor who is not signed in has no id. An empty scope counts as none, so their requests are not cached. Such a client is shared, so it has no hand-over: return the data itself.
 
-## In the browser
+## Under a typed client
 
-A client in a module serves the pages in the browser, with [`query()`](svelte.md) for what changes while the page is open. No `baseURL` is needed there:
-
-```ts file=api.ts
-import { createClient } from 'torioki'
-
-export const api = createClient({ cache: { staleTime: 10_000 } })
-```
+Hino's typed client and openapi-fetch take `api.fetch`. See [Hino](hino.md) and [OpenAPI](openapi.md).

@@ -23,7 +23,7 @@ export async function answersOf(request: { origin: string; fetch: typeof fetch }
 api.hydrate(answers)
 ```
 
-Entries that carry the data for you, in SvelteKit, Next.js and Nuxt, are planned. Until then the framework's own way does it: the `data` of a page, the props of a component, a payload.
+In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps the client of the page. Entries for Next.js and Nuxt are planned; until then the framework's own way carries the data: the props of a component, a payload.
 
 ## What the client knows
 

@@ -67,6 +67,14 @@ Every other option goes to `fetch`.
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
 
+## torioki/sveltekit
+
+| Export | What it is |
+|---|---|
+| `eventClient(event, options?)` | The client of one request, for `load`. See [SvelteKit](sveltekit.md). |
+| `pageClient(api, url)` | The client of a page, in the root layout: `api` in the browser, one of the render's own on the server. |
+| `useClient()` | That client, in a component below the layout. |
+
 ## torioki/openapi
 
 | Export | What it is |

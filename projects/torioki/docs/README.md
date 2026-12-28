@@ -24,7 +24,7 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 ## With a framework
 
 - [Svelte](svelte.md): `query()`, which gives `current`, `loading` and `error`.
-- [SvelteKit](sveltekit.md): the client in `load` and on the server.
+- [SvelteKit](sveltekit.md): `torioki/sveltekit`, the client of a `load` and of a page, with server rendering.
 - [Server rendering](server-rendering.md): `dehydrate()` and `hydrate()`, and what a query does on a server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
 - [OpenAPI](openapi.md): a client that knows its API from an OpenAPI document, and its paths in one place.

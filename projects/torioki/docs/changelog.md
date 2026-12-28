@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (2026-12-28)
+
+- `torioki/sveltekit`: `eventClient(event)` for `load`, `pageClient(api, url)` and `useClient()` for the page. The HTML of the server has the data, and the browser asks for nothing while it takes the page over.
+
 ## 0.8.0 (2026-12-28)
 
 - `createClient<paths>()` makes a client that knows its API, from the `paths` that openapi-typescript writes from an OpenAPI document, such as the one Hino serves. A call takes a path of the document, and its `params`, `query` and body, and what it gives, have the types of the document: a call that no longer fits the server does not compile. The front end and the server need not be in one repository.
