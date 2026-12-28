@@ -18,6 +18,9 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 
 What it keeps is this request's alone: it needs no `scope`, and a `store` in its options is left out. It takes the options of `createClient`, such as `headers`. With `openapi-typescript`, `eventClient<paths>(event)` is typed by the paths.
 
+A visitor writes the parameters of a route. Check one before it goes into a path: `..` in it would call another
+route, with the visitor's cookies.
+
 A call that fails is not handed over. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
 
 ## The page

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 (2026-12-28)
+
+What an independent read of the server part found.
+
+- **Breaking:** `dehydrate()` leaves out an answer of a call that has headers, a `cache.scope` or a `cache.key` of its own. Its name held them as plain text, so a call with `headers: { authorization }` put the token in the page. Say whose the calls are in the options of the request's client, which were never in a name.
+- **Changed:** `hydrate()` no longer puts an older answer over a newer one. It does not take an answer that is older than the one the client has, or one from before the last drop of the client. An answer that the server fetched more than a minute ago, as of a page built ahead, is shown with `stale` true and asked for again; it counted as fresh. The server's clock may be ahead of the browser's: the docs say what is reckoned with.
+- **Changed:** when two `change` calls of a query overlap and both fail, the query goes back to what was saved, not to the value of the first. The path is fetched again once, when the last of them has ended.
+- A `change` that fails after a drop began, such as the `api.invalidate()` of a sign-out, puts nothing back: the value before could be shown to the next visitor, and stay when the refetch failed. A drop counts from when it is called, also with a store that takes its time.
+- `api.set` writes nothing and gives `false` on a shared client whose `onRequest` hook adds a credential, for a call with no `scope` and no `key`. It stored the answer for every visitor.
+- A retry after a sign-in no longer waits for a request that was sent before it.
+- A `baseURL` such as `/api` works in `torioki/next`, in `torioki/sveltekit` and under `<ToriokiProvider>` on a server: it is a path of the origin that the server is given.
+- A `<ToriokiProvider>` inside another keeps the client of the render.
+
 ## 0.14.0 (2026-12-28)
 
 - `torioki/next`, for the App Router of Next.js 16: `requestClient({ origin })` gives the client of a request for Server Components, one for each request through React's `cache()`. It sends the visitor's cookies to `origin` and to no other origin, and keeps nothing for another request. A page gives `api.dehydrate()` to `<Hydrate>` of `torioki/react`: the HTML has the data, and the browser asks for nothing while it takes the page over.

@@ -151,7 +151,7 @@ function Clear({ todos }: { todos: Query<Todo[]> }) {
 
 ## Show a write before it is done
 
-`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, what was saved last comes back, the path is fetched again, and the failure is thrown. Of two changes that run at once and both fail, neither value stays: the query goes back to the one before the first. After a drop that began while the write ran, such as the `api.invalidate()` of a sign-out, nothing is put back: the value that was not saved goes, and the query shows what the server says. When it succeeds, the write has dropped the path, and the query shows what the server has.
 
 ```tsx
 import type { Query } from 'torioki/react'
@@ -234,9 +234,10 @@ import { createClient } from 'torioki'
 import { Hydrate, ToriokiProvider } from 'torioki/react'
 
 export async function render(request: Request, app: ReactNode) {
-  // The client of this request: its origin, and the visitor's cookie.
+  // The client of this request: the site's origin, and the visitor's cookie. The origin is from your settings,
+  // not from the request: its `Host` is the visitor's word, and the cookie would go where it says.
   const own = createClient({
-    baseURL: new URL(request.url).origin,
+    baseURL: 'https://example.com',
     headers: { cookie: request.headers.get('cookie') ?? '' },
     cache: { shared: false },
   })
@@ -268,7 +269,7 @@ export function start(root: Element, app: ReactNode) {
 }
 ```
 
-The HTML has the data, the browser shows the same at its first render, and it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. See [Server rendering](server-rendering.md).
+The HTML has the data, the browser shows the same at its first render, and for answers that the server fetched in the last minute it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. An answer of a call with headers or a `scope` of its own is not handed over, and an old answer or one from before a drop is [asked for again or not taken](server-rendering.md#an-answer-of-the-server-is-fresh-for-a-moment). See [Server rendering](server-rendering.md).
 
 - **In a `<script>`, escape `<`.** `JSON.stringify` leaves `</script>` as it is, so a text that your API answers could end the script and start one of its own. Write `JSON.stringify(answers).replace(/</g, '\\u003c')`. A `<script type="application/json">` needs the same.
 - **`data` is one object** for the answers of a page. A new object literal at each render gives them again each time.
@@ -276,4 +277,4 @@ The HTML has the data, the browser shows the same at its first render, and it as
 - **`baseURL` of the provider** is the origin of the site, for a client with relative URLs and a component that makes a call by itself during the render on a server. A query needs none: it asks for nothing there.
 - **With more than one client**, put a provider around the app for each, and say whose the answers are: `<Hydrate data={answers} client={other}>`.
 
-`torioki/react` is marked `'use client'`, so in Next.js its components can be rendered by a Server Component. An entry for Next.js, with the client of a request, is planned.
+`torioki/react` is marked `'use client'`, so in Next.js its components can be rendered by a Server Component.

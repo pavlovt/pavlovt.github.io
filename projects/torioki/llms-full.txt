@@ -448,23 +448,23 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.14.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.15.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/next) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.14.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/next) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.15.0/examples/api) |
 
 ---
 
@@ -718,6 +718,8 @@ These are not cached without a `scope` or a `key` either.
 
 The `fetch` given to `createClient` without a `store` is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a `scope`.
 
+`api.set` holds to the same rule, also for a credential that an `onRequest` hook adds: on a shared client, for a call with no `scope` and no `key`, it runs the hooks on a copy of the request, and when one of them has added a credential it writes nothing and gives `false`. The key of what `set` writes and `peek` reads is still that of the call before the hooks.
+
 ## A URL from a visitor
 
 Do not give a client a URL that a visitor wrote. A full URL goes wherever it says, with the headers of the client. A path such as `//other/x` stays on the host of `baseURL`, but it still reaches any path of that API: check it first.
@@ -933,7 +935,7 @@ await todos.set((old) => old?.filter((todo) => !todo.done))
 
 ## Show a write before it is done
 
-`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, what was saved last comes back, the path is fetched again, and the failure is thrown. Of two changes that run at once and both fail, neither value stays: the query goes back to the one before the first. After a drop that began while the write ran, such as the `api.invalidate()` of a sign-out, nothing is put back: the value that was not saved goes, and the query shows what the server says. When it succeeds, the write has dropped the path, and the query shows what the server has.
 
 ```ts
 await todos.change(
@@ -975,7 +977,7 @@ await api.invalidate()
 
 A read on a server never starts a request. `current` is what the client of the request knows, or `initial`.
 
-So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and asks for nothing. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
+So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and, for answers that were just fetched, asks for nothing. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
 
 The client that renders a page on a server has to be the request's own. A query in a module, as at the top of this page, is for the browser.
 
@@ -1136,7 +1138,7 @@ function Clear({ todos }: { todos: Query<Todo[]> }) {
 
 ## Show a write before it is done
 
-`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, what was saved last comes back, the path is fetched again, and the failure is thrown. Of two changes that run at once and both fail, neither value stays: the query goes back to the one before the first. After a drop that began while the write ran, such as the `api.invalidate()` of a sign-out, nothing is put back: the value that was not saved goes, and the query shows what the server says. When it succeeds, the write has dropped the path, and the query shows what the server has.
 
 ```tsx
 import type { Query } from 'torioki/react'
@@ -1219,9 +1221,10 @@ import { createClient } from 'torioki'
 import { Hydrate, ToriokiProvider } from 'torioki/react'
 
 export async function render(request: Request, app: ReactNode) {
-  // The client of this request: its origin, and the visitor's cookie.
+  // The client of this request: the site's origin, and the visitor's cookie. The origin is from your settings,
+  // not from the request: its `Host` is the visitor's word, and the cookie would go where it says.
   const own = createClient({
-    baseURL: new URL(request.url).origin,
+    baseURL: 'https://example.com',
     headers: { cookie: request.headers.get('cookie') ?? '' },
     cache: { shared: false },
   })
@@ -1253,7 +1256,7 @@ export function start(root: Element, app: ReactNode) {
 }
 ```
 
-The HTML has the data, the browser shows the same at its first render, and it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
+The HTML has the data, the browser shows the same at its first render, and for answers that the server fetched in the last minute it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. An answer of a call with headers or a `scope` of its own is not handed over, and an old answer or one from before a drop is [asked for again or not taken](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#an-answer-of-the-server-is-fresh-for-a-moment). See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md).
 
 - **In a `<script>`, escape `<`.** `JSON.stringify` leaves `</script>` as it is, so a text that your API answers could end the script and start one of its own. Write `JSON.stringify(answers).replace(/</g, '\\u003c')`. A `<script type="application/json">` needs the same.
 - **`data` is one object** for the answers of a page. A new object literal at each render gives them again each time.
@@ -1261,7 +1264,7 @@ The HTML has the data, the browser shows the same at its first render, and it as
 - **`baseURL` of the provider** is the origin of the site, for a client with relative URLs and a component that makes a call by itself during the render on a server. A query needs none: it asks for nothing there.
 - **With more than one client**, put a provider around the app for each, and say whose the answers are: `<Hydrate data={answers} client={other}>`.
 
-`torioki/react` is marked `'use client'`, so in Next.js its components can be rendered by a Server Component. An entry for Next.js, with the client of a request, is planned.
+`torioki/react` is marked `'use client'`, so in Next.js its components can be rendered by a Server Component.
 
 ---
 
@@ -1419,6 +1422,9 @@ export async function load(event: { url: URL; fetch: typeof fetch }) {
 
 What it keeps is this request's alone: it needs no `scope`, and a `store` in its options is left out. It takes the options of `createClient`, such as `headers`. With `openapi-typescript`, `eventClient<paths>(event)` is typed by the paths.
 
+A visitor writes the parameters of a route. Check one before it goes into a path: `..` in it would call another
+route, with the visitor's cookies.
+
 A call that fails is not handed over. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
 
 ## The page
@@ -1552,11 +1558,42 @@ A client remembers the parsed answers of its calls, 500 at most. A query shows s
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
 - **The data is shared, not copied.** Do not change an answer that a call gave you.
 
+## What is handed over, and what is not
+
+`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it.
+
+- **The name is the call as it is written:** the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.
+- **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself.
+- **The options of the client are never in it.** So say whose the calls are where the client of the request is made, with its `headers`, and not in each call:
+
+```ts
+import { createClient } from 'torioki'
+
+export function clientOf(request: Request) {
+  // Not `api('/api/me', { headers: { authorization } })`: that answer would not be handed over.
+  return createClient({
+    baseURL: 'https://example.com',
+    headers: { authorization: request.headers.get('authorization') ?? '' },
+    cache: { shared: false },
+  })
+}
+```
+
+- **Render the page from what was handed over.** The entries of the frameworks do: on the server too, the client that renders is filled with `hydrate()`, so the HTML shows what the browser can show. If you render with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
+
 ## An answer of the server is fresh for a moment
 
-An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`: the server has just fetched it. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+
+`hydrate()` does not take every answer, and does not count every one as fresh:
+
+- **An answer that is older than a minute is shown, and asked for again.** That is a page built ahead, or one that a cache kept. The first read shows what the HTML has, with `stale` true, and the query loads.
+- **An answer that is older than the one the client has is not taken.** A page that arrives late does not put an old list over a new one.
+- **An answer from before the last drop of this client is not taken**, and neither is one without `at` after a drop. It may be from before a write, or, in a page that was fetched ahead, from before another visitor signed in. The query asks.
 
 A query that is on the screen when `hydrate()` brings a newer answer for its source shows that answer.
+
+The times are the server's `at` and the browser's clock. A server whose clock is ahead is reckoned with, by as much as an answer has shown: one that says it was stored after now. A browser whose clock is ahead takes a page that was just rendered for an old one, and asks once more. A browser whose clock is behind by more than its pages have shown can still take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can, and do not count on `hydrate()` alone to tell the two apart.
 
 ## On the server
 
@@ -2281,6 +2318,19 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.15.0 (2026-12-28)
+
+What an independent read of the server part found.
+
+- **Breaking:** `dehydrate()` leaves out an answer of a call that has headers, a `cache.scope` or a `cache.key` of its own. Its name held them as plain text, so a call with `headers: { authorization }` put the token in the page. Say whose the calls are in the options of the request's client, which were never in a name.
+- **Changed:** `hydrate()` no longer puts an older answer over a newer one. It does not take an answer that is older than the one the client has, or one from before the last drop of the client. An answer that the server fetched more than a minute ago, as of a page built ahead, is shown with `stale` true and asked for again; it counted as fresh. The server's clock may be ahead of the browser's: the docs say what is reckoned with.
+- **Changed:** when two `change` calls of a query overlap and both fail, the query goes back to what was saved, not to the value of the first. The path is fetched again once, when the last of them has ended.
+- A `change` that fails after a drop began, such as the `api.invalidate()` of a sign-out, puts nothing back: the value before could be shown to the next visitor, and stay when the refetch failed. A drop counts from when it is called, also with a store that takes its time.
+- `api.set` writes nothing and gives `false` on a shared client whose `onRequest` hook adds a credential, for a call with no `scope` and no `key`. It stored the answer for every visitor.
+- A retry after a sign-in no longer waits for a request that was sent before it.
+- A `baseURL` such as `/api` works in `torioki/next`, in `torioki/sveltekit` and under `<ToriokiProvider>` on a server: it is a path of the origin that the server is given.
+- A `<ToriokiProvider>` inside another keeps the client of the render.
 
 ## 0.14.0 (2026-12-28)
 

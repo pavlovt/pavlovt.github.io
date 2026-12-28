@@ -129,6 +129,18 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="0150-2026-12-28">0.15.0 (2026-12-28)</h2>
+<p>What an independent read of the server part found.</p>
+<ul>
+<li><strong>Breaking:</strong> <code>dehydrate()</code> leaves out an answer of a call that has headers, a <code>cache.scope</code> or a <code>cache.key</code> of its own. Its name held them as plain text, so a call with <code>headers: { authorization }</code> put the token in the page. Say whose the calls are in the options of the request&#39;s client, which were never in a name.</li>
+<li><strong>Changed:</strong> <code>hydrate()</code> no longer puts an older answer over a newer one. It does not take an answer that is older than the one the client has, or one from before the last drop of the client. An answer that the server fetched more than a minute ago, as of a page built ahead, is shown with <code>stale</code> true and asked for again; it counted as fresh. The server&#39;s clock may be ahead of the browser&#39;s: the docs say what is reckoned with.</li>
+<li><strong>Changed:</strong> when two <code>change</code> calls of a query overlap and both fail, the query goes back to what was saved, not to the value of the first. The path is fetched again once, when the last of them has ended.</li>
+<li>A <code>change</code> that fails after a drop began, such as the <code>api.invalidate()</code> of a sign-out, puts nothing back: the value before could be shown to the next visitor, and stay when the refetch failed. A drop counts from when it is called, also with a store that takes its time.</li>
+<li><code>api.set</code> writes nothing and gives <code>false</code> on a shared client whose <code>onRequest</code> hook adds a credential, for a call with no <code>scope</code> and no <code>key</code>. It stored the answer for every visitor.</li>
+<li>A retry after a sign-in no longer waits for a request that was sent before it.</li>
+<li>A <code>baseURL</code> such as <code>/api</code> works in <code>torioki/next</code>, in <code>torioki/sveltekit</code> and under <code>&lt;ToriokiProvider&gt;</code> on a server: it is a path of the origin that the server is given.</li>
+<li>A <code>&lt;ToriokiProvider&gt;</code> inside another keeps the client of the render.</li>
+</ul>
 <h2 id="0140-2026-12-28">0.14.0 (2026-12-28)</h2>
 <ul>
 <li><code>torioki/next</code>, for the App Router of Next.js 16: <code>requestClient({ origin })</code> gives the client of a request for Server Components, one for each request through React&#39;s <code>cache()</code>. It sends the visitor&#39;s cookies to <code>origin</code> and to no other origin, and keeps nothing for another request. A page gives <code>api.dehydrate()</code> to <code>&lt;Hydrate&gt;</code> of <code>torioki/react</code>: the HTML has the data, and the browser asks for nothing while it takes the page over.</li>

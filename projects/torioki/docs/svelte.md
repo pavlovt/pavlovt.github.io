@@ -126,7 +126,7 @@ await todos.set((old) => old?.filter((todo) => !todo.done))
 
 ## Show a write before it is done
 
-`change(value, write)` shows `value` at once and runs `write`. When the write fails, the value before comes back, the path is fetched again, and the failure is thrown. When it succeeds, the write has dropped the path, and the query shows what the server has.
+`change(value, write)` shows `value` at once and runs `write`. When the write fails, what was saved last comes back, the path is fetched again, and the failure is thrown. Of two changes that run at once and both fail, neither value stays: the query goes back to the one before the first. After a drop that began while the write ran, such as the `api.invalidate()` of a sign-out, nothing is put back: the value that was not saved goes, and the query shows what the server says. When it succeeds, the write has dropped the path, and the query shows what the server has.
 
 ```ts
 await todos.change(
@@ -168,6 +168,6 @@ await api.invalidate()
 
 A read on a server never starts a request. `current` is what the client of the request knows, or `initial`.
 
-So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and asks for nothing. See [Server rendering](server-rendering.md).
+So await the calls of the page before it is rendered, in SvelteKit in `load`, and hand the answers to the browser with `api.dehydrate()` and `api.hydrate()`. The page in the browser then shows them at its first read and, for answers that were just fetched, asks for nothing. See [Server rendering](server-rendering.md).
 
 The client that renders a page on a server has to be the request's own. A query in a module, as at the top of this page, is for the browser.

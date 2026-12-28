@@ -35,11 +35,42 @@ A client remembers the parsed answers of its calls, 500 at most. A query shows s
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
 - **The data is shared, not copied.** Do not change an answer that a call gave you.
 
+## What is handed over, and what is not
+
+`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it.
+
+- **The name is the call as it is written:** the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.
+- **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself.
+- **The options of the client are never in it.** So say whose the calls are where the client of the request is made, with its `headers`, and not in each call:
+
+```ts
+import { createClient } from 'torioki'
+
+export function clientOf(request: Request) {
+  // Not `api('/api/me', { headers: { authorization } })`: that answer would not be handed over.
+  return createClient({
+    baseURL: 'https://example.com',
+    headers: { authorization: request.headers.get('authorization') ?? '' },
+    cache: { shared: false },
+  })
+}
+```
+
+- **Render the page from what was handed over.** The entries of the frameworks do: on the server too, the client that renders is filled with `hydrate()`, so the HTML shows what the browser can show. If you render with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
+
 ## An answer of the server is fresh for a moment
 
-An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`: the server has just fetched it. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+
+`hydrate()` does not take every answer, and does not count every one as fresh:
+
+- **An answer that is older than a minute is shown, and asked for again.** That is a page built ahead, or one that a cache kept. The first read shows what the HTML has, with `stale` true, and the query loads.
+- **An answer that is older than the one the client has is not taken.** A page that arrives late does not put an old list over a new one.
+- **An answer from before the last drop of this client is not taken**, and neither is one without `at` after a drop. It may be from before a write, or, in a page that was fetched ahead, from before another visitor signed in. The query asks.
 
 A query that is on the screen when `hydrate()` brings a newer answer for its source shows that answer.
+
+The times are the server's `at` and the browser's clock. A server whose clock is ahead is reckoned with, by as much as an answer has shown: one that says it was stored after now. A browser whose clock is ahead takes a page that was just rendered for an old one, and asks once more. A browser whose clock is behind by more than its pages have shown can still take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can, and do not count on `hydrate()` alone to tell the two apart.
 
 ## On the server
 

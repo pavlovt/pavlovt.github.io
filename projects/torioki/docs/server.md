@@ -51,6 +51,8 @@ These are not cached without a `scope` or a `key` either.
 
 The `fetch` given to `createClient` without a `store` is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a `scope`.
 
+`api.set` holds to the same rule, also for a credential that an `onRequest` hook adds: on a shared client, for a call with no `scope` and no `key`, it runs the hooks on a copy of the request, and when one of them has added a credential it writes nothing and gives `false`. The key of what `set` writes and `peek` reads is still that of the call before the hooks.
+
 ## A URL from a visitor
 
 Do not give a client a URL that a visitor wrote. A full URL goes wherever it says, with the headers of the client. A path such as `//other/x` stays on the host of `baseURL`, but it still reaches any path of that API: check it first.
