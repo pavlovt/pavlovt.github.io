@@ -313,6 +313,7 @@ services, its errors go the way of a route&#39;s errors, and a query has limits.
 <li><a href="#resolvers-are-a-service">Resolvers are a service</a></li>
 <li><a href="#resolver-classes">Resolver classes</a></li>
 <li><a href="#guards-on-a-field">Guards on a field</a></li>
+<li><a href="#several-mutations-in-one-operation">Several mutations in one operation</a></li>
 <li><a href="#what-is-answered">What is answered</a></li>
 <li><a href="#errors">Errors</a></li>
 <li><a href="#limits-on-a-query">Limits on a query</a></li>
@@ -667,6 +668,25 @@ request. Give the middleware to the app, limit the endpoint, and bound a query w
 <li><code>fieldGuards</code> with a field of <code>Query</code> or <code>Mutation</code> that has a resolver in the schema: move it to a class;</li>
 <li>a guard on a method that answers no field.</li>
 </ul>
+<h2 id="several-mutations-in-one-operation">Several mutations in one operation</h2>
+<p>The fields of <code>Mutation</code> run one after the other, in one request. Three things follow:</p>
+<ul>
+<li><a href="../batching/#in-graphql">Loaders</a> forget their rows before each field, so the second reads what the first wrote.</li>
+<li>The caller stays the same: see <a href="#guards-on-a-field">Guards on a field</a>.</li>
+<li>A request keeps the cookies that it came with. A cookie that the first field sets with <code>setCookie()</code> is not there when
+the second reads it. Keep what has changed in a value of the request, and read that first:</li>
+</ul>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> type</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { Context } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hono'</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { getCookie, setCookie } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'hono/cookie'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> NewCart</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createContextKey</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'newCart'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> cartOf</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">c</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Context</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> NewCart.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">find</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">??</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> getCookie</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c, </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'cart'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">function</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> startCart</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">c</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Context</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">id</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  setCookie</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c, </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'cart'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, id, { httpOnly: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, sameSite: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Lax'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, path: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  NewCart.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">set</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c, id)</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <h2 id="what-is-answered">What is answered</h2>
 <div class="table-scroll"><table>
 <thead>
@@ -1636,6 +1656,20 @@ an open <code>login</code>, and a subscription that ends when the user signs out
 error, a refused form and a query that is too deep or
 costs too much. Its folder <a href="https://github.com/pavlovt/hino/blob/main/examples/graphql/web/books.ts"><code>web</code></a> is a front end with typed queries. Started with
 <code>NODE_ENV=development</code>, it has the GraphiQL page.</p>
+<h3 id="a-larger-example-the-store">A larger example: the store</h3>
+<p>The <a href="https://github.com/pavlovt/hino/tree/main/integrations/store-api">store</a> is a shop on this page&#39;s features, with a
+<a href="https://github.com/pavlovt/hino/tree/main/integrations/store">front end</a> in SvelteKit. It is not part of the npm package. It shows:</p>
+<ul>
+<li><a href="https://github.com/pavlovt/hino/tree/main/integrations/store-api/src/resolvers">resolver classes</a> over services, and
+<a href="https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/rows.ts">loaders</a>, also for a field with arguments;</li>
+<li>guards on the endpoint&#39;s fields and on single fields, such as the supplier&#39;s price, which only an admin reads;</li>
+<li>the limits and the <a href="https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/list-sizes.ts">cost</a> of a query, set to what its pages need;</li>
+<li>a subscription for the stock of a product;</li>
+<li>the same operations written twice: as <a href="#types-for-the-front-end">typed objects</a> and as
+<a href="#graphql-text-with-gqltada">GraphQL text with gql.tada</a>.</li>
+</ul>
+<p>It is an example and not a product: its database is PGlite in a folder unless you give <code>DATABASE_URL</code>, and its payment
+provider is a fake.</p>
 <p>All the examples are described in <a href="../examples/">Examples</a>.</p>
 <nav class="turns"><a href="../client/">← Typed client</a><a href="../mcp/">Next: MCP</a></nav>
 </main>

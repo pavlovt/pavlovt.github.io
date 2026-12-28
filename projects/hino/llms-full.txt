@@ -220,6 +220,15 @@ live together; for one feature, take its example below.
 | [shop](https://pavlovt.github.io/projects/hino/examples/shop.md) | An API over products, orders and payment: a transaction over several services, sign-in by token, permissions for each order, idempotent payment, a signed webhook, mail through the outbox, a cache and files. | See [its README](https://pavlovt.github.io/projects/hino/examples/shop.md): PostgreSQL, and its settings. |
 | [helpdesk](https://pavlovt.github.io/projects/hino/examples/helpdesk.md) | Tickets with server-rendered pages and forms, a JSON API, a WebSocket room per ticket, a feed that resumes, two languages, uploads, a job on one instance and tools for an AI agent, behind one access rule. | See [its README](https://pavlovt.github.io/projects/hino/examples/helpdesk.md). |
 
+## A larger app: a store
+
+The store is in the folder `integrations` of the repository, which is not part of the npm package. Its back end is Hino with
+GraphQL, and its front end is SvelteKit with pages in BraceML.
+
+| Project | What it shows | To start it |
+| --- | --- | --- |
+| [store-api](https://github.com/pavlovt/hino/tree/main/integrations/store-api) and [store](https://github.com/pavlovt/hino/tree/main/integrations/store) | A shop: catalogue, cart, checkout with a fake payment, accounts and an admin. Resolver classes, loaders, guards on fields, limits, a subscription, sign-in with better-auth, photo uploads, and typed operations as objects or with gql.tada. Tests of the back end, and of the pages in a browser. | In `integrations`: `pnpm install`, then `pnpm --filter store dev`. PGlite keeps the database in a folder. See [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql/#a-larger-example-the-store) and [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit/#a-larger-example-the-store). |
+
 ## Routes and requests
 
 | Example | What it shows | Guide |
@@ -467,6 +476,9 @@ app.get('/users/:id', async (req, res) => {
 | Server-sent events | yes | yes | `@fastify/sse` | by hand | yes |
 | WebSockets | yes, `ws` | `@nestjs/websockets`, Socket.IO or `ws` | `@fastify/websocket` | library | yes; on Node with `ws` |
 | GraphQL | [yes](https://pavlovt.github.io/projects/hino/docs/graphql.md), subscriptions over SSE, [typed queries](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end) for a front end, also with [gql.tada](https://pavlovt.github.io/projects/hino/docs/graphql/#graphql-text-with-gqltada) | `@nestjs/graphql` | library (`mercurius`) | library | `@hono/graphql-server` |
+
+An example that uses GraphQL, its guards, subscriptions and typed queries together is the
+[store](https://github.com/pavlovt/hino/tree/main/integrations/store-api).
 
 ### Access
 
@@ -3307,6 +3319,16 @@ const app = await createTestApp({
 })
 ```
 
+The value of an override is not read by the schema, so it gets no defaults: a setting that you leave out is `undefined`.
+To have them, let the schema read your values:
+
+```ts
+const app = await createTestApp({
+  controllers,
+  overrides: [{ provide: Env, useValue: parseConfig(schema, { source: { DATABASE_URL: 'postgres://test' } }) }],
+})
+```
+
 ## Example
 
 The [config example](https://pavlovt.github.io/projects/hino/examples/config.md) has a schema, a service that injects the values and a test
@@ -4789,6 +4811,29 @@ These stop the boot, since they would do nothing or less than they say:
 - `fieldGuards` with a field of `Query` or `Mutation` that has a resolver in the schema: move it to a class;
 - a guard on a method that answers no field.
 
+## Several mutations in one operation
+
+The fields of `Mutation` run one after the other, in one request. Three things follow:
+
+- [Loaders](https://pavlovt.github.io/projects/hino/docs/batching/#in-graphql) forget their rows before each field, so the second reads what the first wrote.
+- The caller stays the same: see [Guards on a field](https://pavlovt.github.io/projects/hino/docs/graphql/#guards-on-a-field).
+- A request keeps the cookies that it came with. A cookie that the first field sets with `setCookie()` is not there when
+  the second reads it. Keep what has changed in a value of the request, and read that first:
+
+```ts
+import type { Context } from 'hono'
+import { getCookie, setCookie } from 'hono/cookie'
+
+const NewCart = createContextKey<string>('newCart')
+
+const cartOf = (c: Context) => NewCart.find(c) ?? getCookie(c, 'cart')
+
+function startCart(c: Context, id: string) {
+  setCookie(c, 'cart', id, { httpOnly: true, sameSite: 'Lax', path: '/' })
+  NewCart.set(c, id)
+}
+```
+
 ## What is answered
 
 | The request | Status | `extensions.code` |
@@ -5752,6 +5797,22 @@ an open `login`, and a subscription that ends when the user signs out, with a te
 error, a refused form and a query that is too deep or
 costs too much. Its folder [`web`](https://github.com/pavlovt/hino/blob/main/examples/graphql/web/books.ts) is a front end with typed queries. Started with
 `NODE_ENV=development`, it has the GraphiQL page.
+
+### A larger example: the store
+
+The [store](https://github.com/pavlovt/hino/tree/main/integrations/store-api) is a shop on this page's features, with a
+[front end](https://github.com/pavlovt/hino/tree/main/integrations/store) in SvelteKit. It is not part of the npm package. It shows:
+
+- [resolver classes](https://github.com/pavlovt/hino/tree/main/integrations/store-api/src/resolvers) over services, and
+  [loaders](https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/rows.ts), also for a field with arguments;
+- guards on the endpoint's fields and on single fields, such as the supplier's price, which only an admin reads;
+- the limits and the [cost](https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/list-sizes.ts) of a query, set to what its pages need;
+- a subscription for the stock of a product;
+- the same operations written twice: as [typed objects](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end) and as
+  [GraphQL text with gql.tada](https://pavlovt.github.io/projects/hino/docs/graphql/#graphql-text-with-gqltada).
+
+It is an example and not a product: its database is PGlite in a folder unless you give `DATABASE_URL`, and its payment
+provider is a fake.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
@@ -7619,6 +7680,10 @@ const app = await createApp({
 The [site example](https://pavlovt.github.io/projects/hino/examples/site.md) has pages, a form, error pages and an API in
 one app.
 
+BraceML also writes the pages of a SvelteKit front end, with `@braceml/svelte`, in place of Svelte's own markup. Hino
+does not render those pages: SvelteKit does. The [store](https://github.com/pavlovt/hino/tree/main/integrations/store) is an example, with
+[Hino behind it](https://pavlovt.github.io/projects/hino/docs/sveltekit/#a-larger-example-the-store).
+
 ---
 
 # Translations
@@ -8185,6 +8250,22 @@ class FileController {
   began with. Windows cannot replace a file that is open, and there a file that is replaced or
   deleted while it is read fails the stream.
 - It is for one machine. With more than one instance, use a store that they share.
+
+The `adapter` of `storage()` is made when the app is described, before any provider exists, so it cannot take its folder from
+an injected setting. Read the settings before with [`parseConfig`](https://pavlovt.github.io/projects/hino/docs/configuration/#other-sources), or leave the plugin out
+and provide `Storage` yourself:
+
+```ts
+import { createApp, createConfig, inject } from 'hinojs'
+import { diskStorage, Storage } from 'hinojs/storage'
+import { z } from 'zod'
+
+const Env = createConfig(z.object({ FILES_DIR: z.string().default('files') }))
+
+export const app = await createApp({
+  providers: [{ provide: Storage, useFactory: () => new Storage(diskStorage(inject(Env).FILES_DIR)) }],
+})
+```
 
 ## S3 and what speaks like it
 
@@ -9267,6 +9348,23 @@ pnpm --filter tracker-sveltekit start
 
   An open live stream is a request that does not finish, so the adapter waits for `SHUTDOWN_TIMEOUT`, which is 30 seconds, before
   it closes them. Set a shorter time if your platform waits less.
+
+## A larger example: the store
+
+The [store](https://github.com/pavlovt/hino/tree/main/integrations/store) is a shop with SvelteKit 3 and Hino, whose pages are written in BraceML.
+Its `load` functions and form actions call a [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) endpoint of the Hino app that SvelteKit's server holds,
+in the same way as above. Three things to look at:
+
+- **The visitor's address.** [`server/store.ts`](https://github.com/pavlovt/hino/blob/main/integrations/store/src/lib/server/store.ts) passes
+  `event.getClientAddress()` to Hino as the other end of the connection, `app.fetch(request, { remoteAddr: { hostname } })`,
+  so the app needs no `trustProxy`. It also replaces `x-forwarded-for` for better-auth's own routes.
+- **Cookies.** The `fetch` of the event sends the visitor's cookie with a request to `/api`, and SvelteKit adds the cookies
+  that the answer sets to the answer of the page. So a mutation in a form action can sign a visitor in, also without JavaScript.
+- **The `fetch` of each call.** One [typed client](https://pavlovt.github.io/projects/hino/docs/graphql/#types-for-the-front-end) is made for the app, and each call
+  gets the `fetch` of its event: `home({ fetch })`, where `home` is an operation of the store that passes it to `gql.query`.
+
+The built app needs `ORIGIN`, and `BODY_SIZE_LIMIT` for the photos. Its
+[README](https://github.com/pavlovt/hino/blob/main/integrations/store/README.md) says how to run it.
 
 ## Mistakes and what they look like
 
@@ -10695,6 +10793,10 @@ The plugin reads the base path from the instance (`/api/auth`, or the `basePath`
   is a `413` in better-auth's shape.
 - The boot log has one line with the path.
 
+To take one of these routes away, use better-auth's option `disabledPaths`, with the path without the base path:
+`betterAuth({ disabledPaths: ['/sign-in/email'], ... })`. The route answers `404`, and `auth.api.signInEmail()` still
+works. That is what you want when a controller or a resolver of yours signs people in.
+
 ## The session in a handler
 
 ```ts
@@ -10791,6 +10893,33 @@ a problem document with better-auth's status and message, and its `code` as a fi
 ```json
 { "type": "about:blank", "title": "Not Found", "status": 404, "detail": "User not found", "code": "USER_NOT_FOUND" }
 ```
+
+### Sign in from your own code
+
+A call of `auth.api` sends no cookie by itself. With `returnHeaders: true` it gives the headers of better-auth's answer.
+Add their cookies to your response with `append`, so that each `Set-Cookie` stays. The same works in a resolver, which has
+the context as its second argument.
+
+```ts
+// The token with the type of your instance, so that `auth.api` has its endpoints.
+const AppAuth = betterAuthToken<AuthInstance>()
+
+@Controller('session')
+@Public()
+class SessionController {
+  private auth = inject(AppAuth)
+
+  @Post('', signIn)
+  async create({ body }: Input<typeof signIn>, c: Context) {
+    const { headers } = await this.auth.api.signInEmail({ body, headers: c.req.raw.headers, returnHeaders: true })
+    for (const cookie of headers.getSetCookie()) c.header('set-cookie', cookie, { append: true })
+    return { ok: true }
+  }
+}
+```
+
+A call of `auth.api` is also not counted by [better-auth's rate limit](https://pavlovt.github.io/projects/hino/docs/better-auth/#the-rate-limit). To limit the tries, see
+[counting in a service](https://pavlovt.github.io/projects/hino/docs/rate-limiting/#counting-in-a-service).
 
 ## Requests from other sites
 
@@ -11657,7 +11786,8 @@ compile, and fails when the class is defined, with the list of the names that ar
 | `transaction(fn)`, `afterCommit(fn)` | see [Transactions](https://pavlovt.github.io/projects/hino/docs/repositories/#transactions) |
 
 The names are Drizzle's verbs, so `create`, `register` and `remove` stay free for the
-service's own methods.
+service's own methods. The names in the table are taken, also for a `private` method: a `private count()` in your class
+does not compile.
 
 Everything else is a query on `this.db`, with `this.table`:
 
@@ -11902,7 +12032,8 @@ class UserController {
 | `secret` | signs the cursors: see below |
 
 `nextCursor` is `null` on the last page. A cursor is opaque to the client, and belongs to
-one `orderBy`. One that cannot be read, or whose values are not of the columns' types,
+one `orderBy`. The direction is not part of it, also with a `secret`: a client that turns the order around starts again
+without a cursor. One that cannot be read, or whose values are not of the columns' types,
 throws an `InvalidCursorError`, which `databaseErrors()` turns into a `400`. A cursor is
 not signed: one that a client made by hand with values of the right types is a place to go
 on from like any other, and it shows no row that `where` leaves out.
@@ -11920,6 +12051,36 @@ where rows lie. So do not order by, or page on behalf of a client by, a column t
 client may not see, whether or not the response schema leaves it out. The table needs a primary key of one column. A column
 that can be `NULL` cannot order a page: `paginate()` throws for it, because its rows without
 a value would be on no page.
+
+### An order that is no column
+
+`orderBy` takes a column of the table. For an order by an expression, such as the length of a text, write the page as a
+query of your own. The condition compares the value and the key of the last row as a pair, so that rows with the same value
+are not lost:
+
+```ts
+import { sql } from 'drizzle-orm'
+
+@Injectable()
+class NoteService extends Repository('notes') {
+  async longestLast(limit: number, after?: { length: number; id: number }) {
+    const length = sql<number>`length(${this.table.text})`
+    const rows = await this.db
+      .select({ id: this.table.id, text: this.table.text, length })
+      .from(this.table)
+      .where(after && sql`(${length}, ${this.table.id}) > (${after.length}, ${after.id})`)
+      .orderBy(length, this.table.id)
+      .limit(limit + 1)
+    const items = rows.slice(0, limit)
+    const last = rows.length > limit ? items.at(-1) : undefined
+    return { items, next: last ? { length: last.length, id: last.id } : null }
+  }
+}
+```
+
+The client gets `next` as it likes, for example as base64 text. Check what comes back before it goes into the query. When
+the value is a time, note that PostgreSQL keeps microseconds and a `Date` milliseconds: a cursor made from a `Date` points
+beside its row. Give the column `precision: 3`, or keep the time in the cursor as the database's own text.
 
 ## Pages by number
 
@@ -12860,6 +13021,46 @@ The fields of `Mutation` run one after the other, and every loader forgets its r
 `mutation { a: raisePrice { price } b: raisePrice { price } }`, `b` reads the price that it wrote and not the one that `a` read. Inside
 of one field the keys are collected as always. A method that asks a loader, writes, and asks again still calls `clear(key)`
 after the write. The fields of a query share the rows.
+
+### A field with arguments
+
+A loader has one key for each row that is asked for. For a field with arguments, such as `Category.books(first:)`, put the
+arguments into the key, as text beside the id. In `load`, read the keys with the same arguments together:
+
+```ts
+import type { Context } from 'hono'
+
+@Injectable({ scope: Scope.REQUEST })
+class CategoryBooksLoader extends Loader<string, Book[]> {
+  private library = inject(Library)
+
+  protected async load(keys: readonly string[]) {
+    const groups = new Map<string, number[]>() // arguments -> the ids that asked with them
+    for (const key of keys) {
+      const [id, args] = JSON.parse(key) as [number, string]
+      groups.set(args, [...(groups.get(args) ?? []), id])
+    }
+    const found = new Map<string, Book[]>()
+    for (const [args, ids] of groups) {
+      const books = await this.library.booksOfCategories(ids, JSON.parse(args))
+      for (const id of ids) found.set(JSON.stringify([id, args]), books.get(id) ?? [])
+    }
+    return found
+  }
+}
+
+@Resolver('Category')
+class CategoryResolvers {
+  private app = inject(App)
+
+  @ResolveField()
+  books(category: { id: number }, args: { first: number }, c: Context) {
+    return this.app.resolve(CategoryBooksLoader, c).get(JSON.stringify([category.id, JSON.stringify(args)]))
+  }
+}
+```
+
+GraphQL gives the arguments in the order of the schema, so equal arguments are equal as text.
 
 The endpoint itself is in [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md).
 
@@ -15461,6 +15662,10 @@ logger is silent. Every call makes a new service, so tests share nothing.
 
 What nothing provides is an error that names it and who needs it: `no provider for Token(REGION)
 (needed by Prices -> Pool)`.
+
+`mapError` does not run for a service that a test calls, since it belongs to a request. An insert of a key that exists
+throws the database's own error here, not the `409` that a route answers. Test what the mapper makes of it by calling it,
+for example `databaseErrors()(error)`, or send a request through the app.
 
 ### With what waits
 
