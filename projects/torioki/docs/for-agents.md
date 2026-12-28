@@ -74,7 +74,7 @@ export function Users() {
 
 A query has `current`, `loading`, `error`, `stale` and `storedAt`.
 
-### The source is a function in Svelte, a value in React
+### The source is a function in Svelte and Vue, a value in React
 
 ```ts wrong
 import { query } from 'torioki/svelte'
@@ -89,7 +89,7 @@ const selected = $state({ id: null as number | null })
 const user = query<User>(api, () => (selected.id ? `/users/${selected.id}` : null))
 ```
 
-In React the source is the value: `useQuery(api, id ? `/users/${id}` : null)`. It must give the same value while the state is the same: a `Date.now()` in it stops the query with an error.
+In Vue it is a function too, which reads `ref.value`: `query(api, () => `/users/${selected.value}`)`. In React the source is the value: `useQuery(api, id ? `/users/${id}` : null)`. It must give the same value while the state is the same: a `Date.now()` in it stops the query with an error.
 
 ### Nothing is invalidated after a write
 
@@ -147,7 +147,7 @@ await api('/orders', { headers: { authorization: `Bearer ${userToken}` }, cache:
 
 Use the id of the user, not the token. Never set `cache: { shared: false }` on a client that lives longer than a request.
 
-A page is rendered by the client of the request, never by the client of a module: [`requestClient`](next.md) in Next.js, [`eventClient` and `pageClient`](sveltekit.md) in SvelteKit, [`<ToriokiProvider>`](react.md#on-a-server) in React.
+A page is rendered by the client of the request, never by the client of a module: [`requestClient`](next.md) in Next.js, [`eventClient` and `pageClient`](sveltekit.md) in SvelteKit, [`<ToriokiProvider>`](react.md#on-a-server) in React, [`createTorioki`](vue.md#on-a-server) in Vue.
 
 ### A stream is read, and never kept
 
@@ -169,6 +169,6 @@ Docs: node_modules/torioki/docs/ (start with for-agents.md). Types: node_modules
 - `await api('/x')` gives the data: no `.data`, no `.json()`. A bad status throws.
 - `api.post(url, body, options)`: the body is the second argument.
 - No query keys, no `queryFn`, no `invalidateQueries`: a write drops its path by itself.
-- A query has `current`, not `data`. The source is a function in Svelte, a value in React.
+- A query has `current`, not `data`. The source is a function in Svelte and Vue, a value in React.
 - On a server: a request with a credential needs `cache: { scope: userId }` to be kept, and a module's client never renders a page.
 ```

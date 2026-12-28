@@ -25,7 +25,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 
 ## What is not there
 
-- `query()` for Vue and Angular. With re-runes, use [`resource`](re-runes.md). React has [`useQuery()`](react.md).
+- `query()` for Angular. With re-runes, use [`resource`](re-runes.md). React has [`useQuery()`](react.md) and Vue has [`query()`](vue.md), which is experimental.
 - Suspense and `use()` in React, and answers that are streamed from the server.
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.

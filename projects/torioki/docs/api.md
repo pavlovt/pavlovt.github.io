@@ -97,6 +97,19 @@ The type `RequestClientOptions` is exported too.
 | `pageClient(api, url)` | The client of a page, in the root layout: `api` in the browser, one of the render's own on the server. |
 | `useClient()` | That client, in a component below the layout. |
 
+## torioki/vue
+
+Experimental: see [Versions](versions.md#experimental-entries).
+
+| Export | What it is |
+|---|---|
+| `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](vue.md). |
+| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](vue.md#the-state-of-a-write). |
+| `createTorioki({ client, server? })` | The plugin: on a server, a client of its own for the app. See [Vue](vue.md#on-a-server). |
+| `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
+
+The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query.
+
 ## torioki/openapi
 
 | Export | What it is |

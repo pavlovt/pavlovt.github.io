@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.18.0" } }
+{ "dependencies": { "torioki": "~0.19.0" } }
 ```
 
 A fix is made for the last version only.
@@ -27,6 +27,12 @@ What breaks something is a major version. These stay as they are until then:
 An option, an entry or a method that is added is a minor version. A fix that makes torioki do what its
 documentation says is a patch version, also when some code relied on the mistake: the changelog says so.
 A rule that shows one user another's answer is fixed at once, in whatever version that takes.
+
+## Experimental entries
+
+`torioki/vue` is experimental: it is not part of what 1.0 promises, and it may change in a minor version,
+with a **Breaking:** line in the changelog. It comes into the promise in a minor version, after it has been
+used in real apps. Its page and its types say so.
 
 ## What is in a store after an upgrade
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0 (2026-12-29)
+
+Vue, asked for by Hino's trackers (step 22 of the plan).
+
+- `torioki/vue`, experimental: `query(api, source, options?)` and `action(api, write)` on Vue's refs, counted by component and effect scope, `createTorioki({ client, server? })`, which gives an app that a server renders a client of its own and waits for the queries of a `setup` with `onServerPrefetch`, and `useClient()`. It is not part of what 1.0 promises. It needs Vue 3.5 or later.
+- `examples/vue`, a Vite app with the pages and the browser test of the other apps.
+
 ## 0.18.0 (2026-12-29)
 
 What the second app of real use found: the admin of brace-cms (step 39 of the plan).

@@ -1,0 +1,116 @@
+# Vue
+
+`query()` and `action()` from `torioki/vue` make calls reactive. It needs Vue 3.5 or later.
+
+**Experimental.** `torioki/vue` is not part of [what 1.0 promises](versions.md#experimental-entries): it may change in a minor version until it has been used in real apps.
+
+```ts
+import { ref } from 'vue'
+import { query } from 'torioki/vue'
+
+const status = ref('all')
+const todos = query<Todo[]>(api, () => ({ url: '/todos', query: { status: status.value } }), {
+  staleTime: 5000,
+  keepPrevious: true,
+})
+```
+
+```vue
+<script setup lang="ts">
+import { query } from 'torioki/vue'
+import { api } from './api'
+
+const props = defineProps<{ id: number }>()
+const todo = query<Todo>(api, () => `/todos/${props.id}`)
+</script>
+
+<template>
+  <p v-if="todo.error">Failed to load</p>
+  <h1 v-else-if="todo.current">{{ todo.current.title }}</h1>
+  <p v-else>Loading</p>
+</template>
+```
+
+## The source
+
+The second argument is a function that gives what to fetch. It runs again when the refs or reactive state it reads change, and the query then loads the new URL. So write `status.value`, not `status`.
+
+It gives a URL, an object with `url` and the options of a call, or `null`, `undefined` or `false` for "do not fetch yet". It has to give the same value while the state is the same, as [for Svelte](svelte.md#the-source).
+
+## What a query has
+
+The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)` and `load()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options).
+
+**Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a `ref`, and `reactive()` leaves it as it is.
+
+The data is what was parsed, not a reactive object: to change it, use `set` or `change`. A field that is changed by hand is not noticed, and it would change what the cache holds.
+
+## When it fetches
+
+- **When something reads it**: a template, a `computed` or a watcher of a component or of an [effect scope](https://vuejs.org/api/reactivity-advanced.html#effectscope). A query that nobody reads makes no request, and neither does a read in an event handler.
+- **While a reader is there.** Also the component or scope that made the query counts, from the first read. When the last one is gone, the query stops and its request is aborted.
+- **When the source gives something else**, or **when its answer is dropped** by a write.
+
+A query made in a store of Pinia, or in an `effectScope`, lives as long as that scope.
+
+## Make it in `setup`
+
+Make a query in `setup`, in a composable that `setup` calls, or in an effect scope. That is what a query counts as its owner, and what a server waits for.
+
+A query that a module makes, with a `computed` of it that the module makes too, is followed while a component shows the `computed`. But when the component that read it first goes and another still shows it, the query stops and starts again: a request that was running is asked again, and an answer that is not cached is loaded again. After the last such component goes, the query stops at its next change, so one more request may be made. A query made in `setup`, a composable or a store has none of this.
+
+## The state of a write
+
+```ts
+import { ref } from 'vue'
+import { action } from 'torioki/vue'
+
+const title = ref('')
+const add = action(api, async (text: string) => {
+  await api.post('/todos', { title: text })
+  title.value = ''
+})
+```
+
+`add.run(title.value)` never rejects: a failure is in `add.error`, and `add.pending` is true while a run has not ended. The second argument of `write` is the client.
+
+## Signing out
+
+Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
+
+```ts
+await api.invalidate()
+```
+
+## On a server
+
+A client that a module exports serves every visitor of a server, so the app that renders a page needs one of its own. `createTorioki` makes it, for each app, which means for each request:
+
+```ts no-check
+// Where the app is made for a request.
+const app = createSSRApp(App)
+const torioki = createTorioki({
+  client: api,
+  server: { baseURL: 'https://example.com', headers: { cookie: request.headers.cookie ?? '' } },
+})
+app.use(torioki)
+
+const html = await renderToString(app)
+const answers = torioki.client.dehydrate()
+// Put `answers` in the page, with `<` written as `\u003c`.
+```
+
+- **A query made in `setup` is waited for**, with `onServerPrefetch`, and its answer is in the HTML.
+- `server` holds what the client of this request gets besides: the origin when the client's `baseURL` is a path, the visitor's `headers`, or a `fetch` that calls the API in the same process. It is used on a server only.
+- In the browser, give the answers to the client before the app is mounted. It then shows them at the first read and asks for nothing:
+
+```ts no-check
+const app = createSSRApp(App)
+app.use(createTorioki({ client: api }))
+api.hydrate(window.__ANSWERS__)
+app.mount('#app')
+```
+
+In a `setup`, `useClient()` gives the client of the plugin, for a call of your own, and `query()` and `action()` use it by themselves when they are given `api`. See [Server rendering](server-rendering.md) for what is handed over and what is not.
+
+Without the plugin, a client that every visitor shares renders nothing but `initial`, so no visitor's data can reach another through the HTML.
