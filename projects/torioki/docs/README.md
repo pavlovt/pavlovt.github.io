@@ -28,6 +28,10 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
 - [re-runes](re-runes.md): torioki as the fetcher of `resource`.
 
+## With language models
+
+- [Calling a model](ai.md): kept answers, rate limits, the SDKs of the providers and the tools of an agent.
+
 ## Reference
 
 - [API](api.md): every export, method and option.

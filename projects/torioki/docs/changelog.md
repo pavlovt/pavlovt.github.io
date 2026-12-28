@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-28)
+
+- **Changed:** on a server, a request with `x-api-key`, `api-key` or `x-goog-api-key` is no longer cached without a `scope` or a `key`, as with `authorization`. Give it one.
+- Docs: calling a language model, with examples of the SDKs, rate limits and the tools of an agent.
+
 ## 0.4.0 (2026-12-28)
 
 - `onUnauthorized`: signs in again on a `401`, once for all the calls that wait, and sends each once more.

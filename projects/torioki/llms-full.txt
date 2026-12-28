@@ -412,16 +412,19 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.4.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.5.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/node/server-cache.ts) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/sveltekit) |
-| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/hino) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/workers) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.4.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/node/server-cache.ts) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/sveltekit) |
+| Hino's typed client over torioki | [hino](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/hino) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.5.0/examples/api) |
 
 ---
 
@@ -614,7 +617,7 @@ A client in a browser serves one person. A client on a server serves many from o
 
 ## The rule
 
-A request that has an `authorization`, `cookie` or `proxy-authorization` header is **not cached**, unless you say whose it is.
+A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key` or `x-goog-api-key` header is **not cached**, unless you say whose it is. The last three carry the keys of model providers (see [with language models](https://pavlovt.github.io/projects/torioki/docs/ai.md)).
 
 ```ts
 // not cached: nothing says whose orders these are
@@ -977,6 +980,122 @@ A write drops the answers that torioki keeps, but `resource` does not hear of it
 
 ---
 
+# Calling a model
+
+URL: https://pavlovt.github.io/projects/torioki/docs/ai.md
+
+torioki is a fetch client, not an AI SDK. Under a call to a language model, or under the SDK that makes it, it keeps an answer by the body of its request, shares equal requests, waits out a rate limit and limits the time. The [examples](https://github.com/pavlovt/torioki/tree/main/examples/ai) run against a model that is made up, with no key.
+
+## A client for a model
+
+```ts
+const model = createClient({
+  baseURL: 'https://api.openai.com/v1',
+  headers: { authorization: `Bearer ${serviceKey}` },
+  // A call to a model changes nothing on its server: it must not drop what is kept.
+  invalidates: false,
+})
+
+type Completion = { choices: { message: { content: string } }[] }
+
+const answer = await model.post<Completion>(
+  '/chat/completions',
+  { model: 'gpt-4.1-mini', messages: [{ role: 'user', content: 'What is a cache?' }] },
+  { cache: { staleTime: 3_600_000, scope: 'service' } },
+)
+```
+
+A `POST` is kept only when the call itself has cache options. Its key has the URL, the `scope` and a hash of the body: the model, the messages and the temperature are in it. Two equal calls at once make one request, and later ones are answered from the cache for `staleTime`.
+
+Asking again for a new answer is `cache: { ...options, mode: 'reload' }`, which also keeps it. With a temperature above 0 a kept answer is one of many.
+
+## Under an SDK
+
+The SDKs of OpenAI, Anthropic and the AI SDK take a `fetch`. Give them a wrapper of one line:
+
+```ts no-check
+import OpenAI from 'openai'
+import { createClient } from 'torioki'
+
+const api = createClient({ invalidates: false })
+
+const openai = new OpenAI({
+  maxRetries: 0, // one side retries, not both
+  fetch: (input, init) =>
+    api.fetch(input, { ...init, cache: { staleTime: 3_600_000, scope: 'service' } }),
+})
+```
+
+A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept.
+
+## Rate limits
+
+```ts
+const model = createClient({
+  retry: { attempts: 3, methods: ['POST'], statuses: [429, 500, 502, 503, 504, 529] },
+})
+```
+
+`POST` and Anthropic's `529` are not retried by default: a model call that is sent twice is paid twice. The wait is what the server says, in `retry-after-ms` or `Retry-After` (see [retries](https://pavlovt.github.io/projects/torioki/docs/errors/#retries)). For a provider that knows `Idempotency-Key`, `idempotencyKey: true` adds one.
+
+With an SDK, set either its `maxRetries: 0` or no `retry` here.
+
+## What to keep, and what not
+
+- **Keep** an answer that depends on nothing but what is in the body and the headers in `vary`.
+- **Do not keep** a call that names state on the provider's side by an id, such as a thread or a `previous_response_id`: the same body would give another answer.
+- **Do not keep** a call whose tools do something or search the web.
+- Only an answer with a status of 200 to 299 is stored: never a `429` or an error.
+
+## Whose answer is whose
+
+A request with `authorization`, `x-api-key`, `api-key` or `x-goog-api-key` is **not kept** on a server until it says whose it is ([the rule](https://pavlovt.github.io/projects/torioki/docs/server.md)). What to say:
+
+- **Your server calling the provider** with the service's key: `scope: 'service'`, when the answer depends on nothing but the body. It is wrong when a header says who asks.
+- **Your own route**, such as `/chat` behind a cookie: the `scope` is the user's id whenever the route adds something of the user that the body does not show, such as a system prompt, their documents or a memory. When in doubt, the user's id.
+- **In a browser** the cache is one visitor's. A provider's key is never in the code of a browser: call your own route.
+
+## Counting tokens
+
+A hook sees every answer. Count by the answer's `id`, so that a kept answer, or one that two calls shared, is counted once:
+
+```ts
+const counted = new Set<string>()
+let tokens = 0
+const model = createClient({
+  invalidates: false,
+  async onResponse({ response }) {
+    if (!response.ok || !response.headers.get('content-type')?.includes('json')) return
+    const { id, usage } = await response.clone().json()
+    if (usage && !counted.has(id)) {
+      counted.add(id)
+      tokens += usage.total_tokens
+    }
+  },
+})
+```
+
+## The tools of an agent
+
+A tool that calls your API through torioki asks once however often the model wants the same list, and a write drops it by itself. Make one client for each user, with their credential and their id as the `scope`. Give the model the words of a failure, not a stack:
+
+```ts
+import { ToriokiError } from 'torioki'
+
+async function tool(url: string): Promise<string> {
+  try {
+    return JSON.stringify(await api(url))
+  } catch (error) {
+    if (!(error instanceof ToriokiError) || !error.status) throw error
+    return `Error ${error.status}: ${error.statusText}`
+  }
+}
+```
+
+The MCP client takes a `fetch` too: `new StreamableHTTPClientTransport(url, { fetch: api.fetch })` gives it time limits and retries.
+
+---
+
 # API
 
 URL: https://pavlovt.github.io/projects/torioki/docs/api.md
@@ -1136,6 +1255,11 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.5.0 (2026-12-28)
+
+- **Changed:** on a server, a request with `x-api-key`, `api-key` or `x-goog-api-key` is no longer cached without a `scope` or a `key`, as with `authorization`. Give it one.
+- Docs: calling a language model, with examples of the SDKs, rate limits and the tools of an agent.
 
 ## 0.4.0 (2026-12-28)
 

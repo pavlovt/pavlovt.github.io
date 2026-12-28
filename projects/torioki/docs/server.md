@@ -4,7 +4,7 @@ A client in a browser serves one person. A client on a server serves many from o
 
 ## The rule
 
-A request that has an `authorization`, `cookie` or `proxy-authorization` header is **not cached**, unless you say whose it is.
+A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key` or `x-goog-api-key` header is **not cached**, unless you say whose it is. The last three carry the keys of model providers (see [with language models](ai.md)).
 
 ```ts
 // not cached: nothing says whose orders these are
