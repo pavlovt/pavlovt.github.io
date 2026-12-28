@@ -16,7 +16,7 @@ Batching: a list of 50 books and the author of each, read with 2 calls of the da
  * injects it.
  */
 import { type AppOptions, Controller, createApp, Get, Injectable, inject, Scope } from 'hinojs'
-import { Loader } from 'hinojs/loader'
+import { defineLoader, Loader } from 'hinojs/loader'
 
 interface Author {
   id: number
@@ -50,6 +50,12 @@ export class Library {
     this.calls++
     return this.#authors.filter((author) => ids.includes(author.id))
   }
+
+  /** select … where author_id in (…) */
+  async booksOf(authorIds: readonly number[]): Promise<Book[]> {
+    this.calls++
+    return this.#books.filter((book) => authorIds.includes(book.authorId))
+  }
 }
 
 @Injectable({ scope: Scope.REQUEST })
@@ -63,16 +69,32 @@ class AuthorLoader extends Loader<number, Author> {
   }
 }
 
+/** The same from a function, for a loader that needs no more than its `load`. */
+const TitlesLoader = defineLoader(async (authorIds: readonly number[]) => {
+  const books = await inject(Library).booksOf(authorIds)
+  return new Map(
+    authorIds.map((id) => [id, books.filter((book) => book.authorId === id).map(({ title }) => title)]),
+  )
+})
+
 // It injects a loader, so it is one for each request too.
 @Controller('books', { scope: Scope.REQUEST })
 class BookController {
   private library = inject(Library)
   private authors = inject(AuthorLoader)
+  private titles = inject(TitlesLoader)
 
   @Get()
   async list() {
     const books = await this.library.books()
     return Promise.all(books.map((book) => this.withAuthor(book)))
+  }
+
+  /** Each author with their books: the titles of all of them are one call. */
+  @Get('by-author')
+  async byAuthor() {
+    const authors = await this.library.authorsById([1, 2, 3])
+    return Promise.all(authors.map(async ({ id, name }) => ({ name, titles: await this.titles.get(id) })))
   }
 
   /** The same answer, for comparison: every book asks the database for itself. */
@@ -129,6 +151,17 @@ test('50 books with their authors are 2 calls of the database, and 51 without th
   expect(batched).toHaveLength(50)
   expect(batched[11]).toEqual({ title: 'Book 12', author: 'Author 2' })
   expect(batched).toEqual(oneByOne)
+})
+
+test('a loader from a function collects too', async () => {
+  const app = await createTestApp(options)
+  const authors = (await (await app.request('/books/by-author')).json()) as unknown[]
+  expect(authors).toHaveLength(3)
+  expect(authors[1]).toEqual({
+    name: 'Author 2',
+    titles: ['Book 2', 'Book 12', 'Book 22', 'Book 32', 'Book 42'],
+  })
+  expect(app.get(Library).calls).toBe(2)
 })
 
 test('the next request reads again: nothing is kept from one user for another', async () => {

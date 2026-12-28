@@ -331,7 +331,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.58.1 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.59.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -2749,6 +2749,41 @@ one `400`:
 
 A body that is not valid JSON is also a `400`.
 
+## Checking a value yourself
+
+A value that no route checks, such as an argument of a [GraphQL field](https://pavlovt.github.io/projects/hino/docs/graphql/#checking-an-argument), a line of a
+file or the answer of another service, goes through `checkValue()`:
+
+```ts
+import { checkValue, Injectable } from 'hinojs'
+import { z } from 'zod'
+
+const Address = z.object({ street: z.string().min(1), postcode: z.string().min(4) })
+
+@Injectable()
+class Addresses {
+  save(input: unknown) {
+    const address = checkValue(Address, input, { status: 422, path: 'input.address' })
+    return address.postcode // address has the type that the schema gives
+  }
+}
+```
+
+It returns what the schema makes of the value, with defaults and conversions. When the value does not fit, it throws the
+`ValidationException` of a route, with every issue, and the client gets the answer [above](https://pavlovt.github.io/projects/hino/docs/validation/#invalid-requests).
+
+| Option | Default | What it does |
+|---|---|---|
+| `status` | `400` | the status of the answer |
+| `path` | none | stands in front of the path of each issue: `postcode` becomes `input.address.postcode` |
+| `in` | `'body'` | `in` of each issue |
+
+- **A schema that has to wait**, for example one with an `async` refinement, needs `await checkValueAsync(...)`, which takes
+  the same arguments. `checkValue()` cannot wait. It throws an ordinary `Error` for such a schema, which is a `500`.
+- **The messages are those of the schema.** The translations of [`hinojs/i18n`](https://pavlovt.github.io/projects/hino/docs/i18n.md) are for the schemas of routes.
+- **Not every wrong value is the client's mistake.** For the answer of another service, catch the exception, or the client
+  gets a `400` for what it did not send.
+
 ## The body's content type
 
 A route with a `body` schema reads JSON (`application/json` and the types built on it, such
@@ -4590,6 +4625,7 @@ since it is no controller route.
 | `introspection` | `false` | whether a caller may read the schema |
 | `validationRules` | none | rules of your own, which refuse a query before it runs |
 | `cost` | none | what an operation may cost: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#what-a-query-costs) |
+| `scalars` | none | the functions of scalars of your own: see [below](https://pavlovt.github.io/projects/hino/docs/graphql/#a-scalar-of-your-own) |
 | `subscriptions` | `false` | whether subscriptions run, and their limits: see [Subscriptions](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions) |
 | `ui`, `uiAssets`, `uiInProduction` | no page | a [page to try queries in](https://pavlovt.github.io/projects/hino/docs/graphql/#a-page-to-try-queries-in) |
 | `cache` | 200 | how many parsed and validated queries are kept by their text. One longer than 8 KiB is not kept |
@@ -4627,7 +4663,8 @@ class Resolvers {
 - **Who may do what:** in a class like this one, guards decide for the endpoint as a whole, and a field that
   not everybody may ask for checks in its method, as `removeBook` does. A decorator such as `@Roles()` in it
   stops the boot. For guards on one field, use a [`@Resolver()` class](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes).
-- **Arguments** are checked by GraphQL against the schema. Hino's schemas are not involved.
+- **Arguments** are checked by GraphQL against the schema. For more than that, see [Checking an
+  argument](https://pavlovt.github.io/projects/hino/docs/graphql/#checking-an-argument).
 - **Fields of other types**, such as `Book.author`, are read from the object that the resolver returned, unless
   a [`@ResolveField()`](https://pavlovt.github.io/projects/hino/docs/graphql/#resolver-classes) method answers them.
   Where one is a function, GraphQL calls it as `(args, c, info)`, and only for a query that asks for it.
@@ -4779,6 +4816,11 @@ comes on top.
 - **A guard runs once for a request and a field**, however many rows or aliases ask for it. So it gets neither
   the arguments nor the object. What depends on one record is decided in the method, as in a handler: see
   [Permissions](https://pavlovt.github.io/projects/hino/docs/permissions.md).
+- **One refusal is an error for each row.** When a guard refuses a field of a list with three rows, the guard runs once,
+  and `errors` has three entries that differ in `path`: `["rows", 0, "secret"]` to `["rows", 2, "secret"]`. This is how
+  GraphQL reports failed fields. A page that shows errors shows the first one, or one for each `code`. The client of
+  Hino throws one `GraphqlError` with the `code` of the first, and with [`partial`](https://pavlovt.github.io/projects/hino/docs/graphql/#when-it-fails) it returns the rows
+  and all the errors.
 - **What a guard sees** is the `ExecutionContext` of a route, so one that reads `context.c` and
   `getMetadata()` works for both. `context.field` is `{ type: 'Mutation', name: 'removeBook' }`, and `undefined`
   on a route.
@@ -4905,42 +4947,121 @@ besides. A query over a limit is a `warn`. One with a mistake in it is not logge
 
 "Anything else" includes what GraphQL itself says of a value that a resolver returned, such as
 `Int cannot represent non-integer value`: the value is in that message. To tell the two kinds of `GraphQLError`
-apart, a schema with resolvers of its own runs as a copy, so `info.schema` is not the object that you gave,
+apart, a schema with resolvers of its own runs as a copy, as does one with the option `scalars`. So `info.schema` is not the object that you gave,
 and neither are its object, interface and union types: compare them by `name`, not with `===`.
-
-**A scalar of your own** that throws for a value of the client is a `422`. The client is told which value and
-which type; the message of the scalar's error is only in the log, as a `warn`, unless it is a `GraphQLError` or
-one of Hino's exceptions below `500`.
-
-`buildSchema` knows only the name of a scalar, and takes any value for it. Give it its functions, all three:
-
-```ts
-import { buildSchema, GraphQLError, type GraphQLScalarType, type ValueNode, valueFromASTUntyped } from 'graphql'
-
-const schema = buildSchema(`
-  scalar Cents
-  type Query { cheaperThan(price: Cents!): [String!]! }
-`)
-
-function cents(value: unknown): number {
-  if (typeof value === 'number' && Number.isInteger(value)) return value
-  throw new GraphQLError('Cents is a whole number')
-}
-
-Object.assign(schema.getType('Cents') as GraphQLScalarType, {
-  serialize: cents, // what a resolver returned
-  parseValue: cents, // a value in the variables
-  parseLiteral: (node: ValueNode, variables?: Record<string, unknown>) =>
-    cents(valueFromASTUntyped(node, variables)), // a value in the text of the query
-})
-```
-
-With `parseValue` alone, `cheaperThan(price: "x")` in the text of a query is not checked, and the resolver gets `"x"`. A
-`new GraphQLScalarType({ name, parseValue })` makes `parseLiteral` from it; a scalar of `buildSchema` has been made already.
 
 **Make a field that can fail nullable.** When a field marked `!` fails, GraphQL has nothing to put in its
 place and gives up its parent, up to `data` itself. The status stays `200`, but the client loses the fields
 that did not fail. That is why the schema above has `book(id: ID!): Book` and not `Book!`.
+
+### Checking an argument
+
+GraphQL checks that an argument has the type of the schema, and not that a name has two letters. `checkValue()` checks it
+[as a route does](https://pavlovt.github.io/projects/hino/docs/validation/#checking-a-value-yourself), with a schema of zod or another library:
+
+```ts
+import { checkValue } from 'hinojs'
+import { Mutation, Resolver } from 'hinojs/graphql'
+import { z } from 'zod'
+
+const NewOrder = z.object({ address: z.object({ postcode: z.string().min(4) }) })
+
+@Resolver()
+class OrderResolvers {
+  private orders = inject(Orders)
+
+  @Mutation()
+  order(args: { input: unknown }) {
+    return this.orders.create(checkValue(NewOrder, args.input, { status: 422, path: 'input' }))
+  }
+}
+```
+
+The client gets every issue in `extensions.errors`, the name that they have in the answer of a route. `path` starts with the name
+of the argument:
+
+```json
+{
+  "message": "Request validation failed",
+  "path": ["order"],
+  "extensions": {
+    "errors": [
+      {
+        "in": "body",
+        "path": "input.address.postcode",
+        "message": "Too small: expected string to have >=4 characters"
+      }
+    ],
+    "code": "UNPROCESSABLE",
+    "status": 422
+  }
+}
+```
+
+### A scalar of your own
+
+`buildSchema` knows only the name of a scalar, and takes any value for it. The option `scalars` gives it its functions:
+
+```ts
+import { buildSchema, GraphQLError } from 'graphql'
+import { graphql } from 'hinojs/graphql'
+
+const schema = buildSchema(`
+  scalar DateTime
+  type Query { ordersSince(time: DateTime!): [String!]! }
+`)
+
+graphql({
+  schema,
+  resolvers: [Resolvers],
+  scalars: {
+    DateTime: {
+      // What a resolver returned, for the answer.
+      serialize: (value) => (value as Date).toISOString(),
+      // What the client sent, for the resolver.
+      parseValue(value) {
+        const time = new Date(typeof value === 'string' ? value : Number.NaN)
+        if (Number.isNaN(time.getTime())) throw new GraphQLError('DateTime is a text such as 2026-12-28T09:30:00Z')
+        return time
+      },
+    },
+  },
+})
+```
+
+- **`parseValue` is for every value of the client**: in the variables, in the text of the query, and inside a list or an input
+  object. For a value in the text you can give `parseLiteral(node, variables)`, for example to tell `1` from `1.0`.
+- **The default values** in the text of the schema go through it too. One that does not fit stops the boot.
+- **What is left out** stays as the schema has it. With `serialize` alone, every value of the client is taken.
+- **A name that the schema does not have** stops the boot. So does `parseLiteral` without `parseValue`, which would leave the
+  variables unchecked.
+- **A scalar that nobody gave functions** passes every value on, in both directions, and nothing warns.
+- **A `GraphQLScalarType`** of a library fits: `scalars: { DateTime: GraphQLDateTime }`.
+
+A scalar that throws for a value of the client is a `422`. The client is told which value and which type. The message of the
+scalar's error is only in the log, as a `warn`, unless it is a `GraphQLError` or one of Hino's exceptions below `500`. What
+`serialize` throws is an `Internal error` of that field.
+
+`scalars` of [`createGraphqlTypes()`](https://pavlovt.github.io/projects/hino/docs/graphql/#the-file-of-the-schema) has the same names and says something else: the TypeScript type
+that the front end sees in JSON. For the scalar above that is `{ DateTime: 'string' }`: `serialize` returns a string and
+`parseValue` takes one.
+
+The endpoint works with a copy of the schema, and yours stays as it was. When other code runs the same schema, such as a
+test that calls `execute`, set the functions on the schema itself, all three, and leave the option out:
+
+```ts
+import { type GraphQLScalarType, type ValueNode, valueFromASTUntyped } from 'graphql'
+
+Object.assign(schema.getType('Cents') as GraphQLScalarType, {
+  serialize: cents,
+  parseValue: cents,
+  // Without it a value in the text of the query is not checked.
+  parseLiteral: (node: ValueNode, variables?: Record<string, unknown>) =>
+    cents(valueFromASTUntyped(node, variables)),
+})
+```
+
+A `new GraphQLScalarType({ name, serialize, parseValue })` in a schema made of code has its functions, and needs none of this.
 
 ## Limits on a query
 
@@ -5004,7 +5125,7 @@ under it counts as often as the list has items:
 ```
 
 The answer is a `422` with `{ "code": "COST", "cost": 1101, "max": 1000 }` in `extensions`, and the log has a
-`warn`. A test with a low `max` shows what the queries of your own front end cost.
+`warn`. [`graphqlCost()`](https://pavlovt.github.io/projects/hino/docs/graphql/#checking-your-own-queries) says what the queries of your own front end cost.
 
 - **`size`** is a number, or the name of an `Int` argument. The value comes from the query, its variables, or the
   default in the schema. When there is none, or it is negative, the query is refused, since nothing says how
@@ -5025,6 +5146,55 @@ The answer is a `422` with `{ "code": "COST", "cost": 1101, "max": 1000 }` in `e
 
 Where the size is in an input object, such as `page: { first: 10 }`, give the largest size as a number. The
 [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) counts requests and does not know their cost.
+
+### Checking your own queries
+
+`graphqlCost()` says what a query asks for and which limits would refuse it, without running it. It uses the code of the
+endpoint, so the numbers and the messages are the same. Keep the limits in a file of their own, and give the same object to
+both:
+
+```ts
+// src/limits.ts
+import type { GraphqlCostOptions } from 'hinojs/graphql'
+
+export const limits = {
+  maxDepth: 6,
+  cost: { max: 1000, fields: { 'Query.books': { size: 'first', most: 100 }, 'Author.books': { size: 20 } } },
+} satisfies GraphqlCostOptions
+```
+
+The app has `graphql({ schema, resolvers, ...limits })`. This script checks every file of the front end in CI:
+
+```ts
+// scripts/check-operations.ts
+import { readdirSync, readFileSync } from 'node:fs'
+import { graphqlCost } from 'hinojs/graphql'
+import { limits } from '../src/limits.js'
+import { schema } from '../src/schema.js'
+import { samples } from './samples.js' // the largest variables that a page sends, by the name of the file
+
+for (const file of readdirSync('operations').filter((name) => name.endsWith('.graphql'))) {
+  try {
+    const query = readFileSync(`operations/${file}`, 'utf8')
+    const { cost, depth, rootFields, refusals } = graphqlCost(schema, query, { ...limits, variables: samples[file] })
+    console.log(file, { cost, depth, rootFields })
+    for (const { limit, message } of refusals) throw new Error(`${limit}: ${message}`)
+  } catch (error) {
+    console.error(`${file}: ${(error as Error).message}`)
+    process.exitCode = 1
+  }
+}
+```
+
+- **The query** is a text or a parsed document, such as one of gql.tada. `operationName` says which operation to measure when
+  there are several.
+- **The options** are `maxDepth`, `maxRootFields`, `maxTokens`, `cost` and `scalars` of `graphql()`, with the same defaults.
+  `cost` in the answer is `undefined` without the option `cost`, and when the size of a list is missing or too large.
+- **`refusals`** is empty for a query that may run. Else it has `limit`, `code` and `message` of each limit that refuses it. The
+  endpoint stops at the first kind: it looks at the cost only when the query passed the other limits.
+- **It throws** when the query has a mistake, does not fit the schema, or gets variables of the wrong type.
+- `bodyLimit`, `introspection` and `validationRules` are not looked at.
+- The schema has to come from the copy of `graphql` that Hino loads. Else it throws, and says so: see [Testing](https://pavlovt.github.io/projects/hino/docs/graphql/#testing).
 
 ### Reading the schema
 
@@ -5325,7 +5495,8 @@ const app = await createApp({ controllers: [...controllers, ...(development ? [S
 ```
 
 **A scalar of your own** is `unknown` until `scalars` says what it is in JSON, as the text of a type. Nobody turns the
-value into another: a `DateTime` stays the string that was sent.
+value into another: a `DateTime` stays the string that was sent. This is not the option [`scalars` of
+`graphql()`](https://pavlovt.github.io/projects/hino/docs/graphql/#a-scalar-of-your-own), which has the functions that the server runs.
 
 **The file shows the schema.** The types are gone in the bundle, but the constant `schema` stays: the names of the types, of the
 fields that have arguments and of those that lead to an object, for the whole schema. So a [closed
@@ -12023,12 +12194,12 @@ class UserController {
 
 | Option | Meaning |
 |---|---|
-| `limit` | the size of the page. `pageQuery({ default: 20, max: 100 })` sets what a request may ask for |
+| `limit` | the size of the page. `0` reads no rows, for `total` alone. `pageQuery({ default: 20, max: 100 })` sets what a request may ask for |
 | `cursor` | `nextCursor` of the page before. Without it, the first page |
-| `orderBy` | one column that is `NOT NULL`. The primary key breaks ties. Default: the primary key |
+| `orderBy` | one column that is `NOT NULL`, or [an expression](https://pavlovt.github.io/projects/hino/docs/repositories/#order-by-an-expression). The primary key breaks ties. Default: the primary key |
 | `direction` | `'asc'` (default) or `'desc'` |
 | `where` | the filter that `findMany` takes |
-| `total` | `true` also counts every row that matches. It is a second query, so it is off by default |
+| `total` | `true` also counts every row that matches. It is a second query, so it is off by default. `'lazy'` [counts later](https://pavlovt.github.io/projects/hino/docs/repositories/#count-later) |
 | `secret` | signs the cursors: see below |
 
 `nextCursor` is `null` on the last page. A cursor is opaque to the client, and belongs to
@@ -12049,13 +12220,66 @@ A cursor is not secret either. It holds the `orderBy` value and the key of the l
 the page, as base64 that anyone can read, and a client can make cursors to learn by trial
 where rows lie. So do not order by, or page on behalf of a client by, a column that the
 client may not see, whether or not the response schema leaves it out. The table needs a primary key of one column. A column
-that can be `NULL` cannot order a page: `paginate()` throws for it, because its rows without
-a value would be on no page.
+that can be `NULL` cannot order a page by its name: `paginate()` throws for it, because its rows without
+a value would be on no page. As an expression it can.
 
-### An order that is no column
+### Count later
 
-`orderBy` takes a column of the table. For an order by an expression, such as the length of a text, write the page as a
-query of your own. The condition compares the value and the key of the last row as a pair, so that rows with the same value
+With `total: 'lazy'` the `total` of the page is a function. It counts when it is called, once for each call. In
+[GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md) it is a resolver, so the rows are counted only when somebody asks for the field:
+
+```ts
+@Injectable()
+class NoteService extends Repository('notes') {
+  // { items: [...], nextCursor: '...', total: () => Promise<number> }
+  page(limit: number, cursor?: string) {
+    return this.paginate({ limit, cursor, total: 'lazy' })
+  }
+}
+```
+
+`limit: 0` with a `total` reads no rows and only counts. Its `nextCursor` is `null`.
+
+### Order by an expression
+
+`orderBy` also takes a piece of SQL, with the type of its value:
+
+```ts
+import { sql } from 'drizzle-orm'
+
+@Injectable()
+class UserService extends Repository('users') {
+  byName(limit: number, cursor?: string) {
+    return this.paginate({
+      orderBy: { expression: (t) => sql`lower(${t.name})`, type: 'text' },
+      limit,
+      cursor,
+    })
+  }
+}
+```
+
+- **Take the columns from `t`**, and not from `this.table`: the query gives the table another name. A subquery on
+  another table works: ``sql`(select count(*) from ${notes} where ${notes.userId} = ${t.id})` ``.
+- **`type`** is `text`, `integer`, `bigint`, `numeric`, `real`, `double precision`, `boolean`, `date`, `timestamp`,
+  `timestamptz` or `uuid`. SQLite has `text`, `integer` and `real`. The value is converted to it, and the rows are
+  sorted by the result, so `integer` for a fraction sorts by the whole number.
+- **`NULL` is allowed.** Those rows are where the database sorts them: PostgreSQL has them last with `asc` and first
+  with `desc`, SQLite the other way round.
+- **A cursor belongs to one expression, with its parameters.** One of another order is an `InvalidCursorError`, also
+  without a `secret`. So is one from before a change of the expression.
+- **For speed it needs an index** on the expression and the primary key, such as
+  ``index().on(sql`lower(${t.name})`, t.id)``. On SQLite the index is on `cast(lower(name) as text)`. The index
+  saves the sorting. PostgreSQL goes straight to the page only with `desc`: with `asc`, and on SQLite, it still reads the
+  rows before the page.
+
+A row must have the same value on each page. `paginate()` refuses `random()`. It cannot see that `now()` is in the
+expression in a way that moves the rows: sort by `created_at`, and not by `now() - created_at`. An aggregate or a window
+function of the query itself is refused by the database, for it cannot be in a `where`. Put it into a subquery.
+
+### A page as a query of your own
+
+For a page that is not the rows of one table, such as one with a join, write a query of your own. The condition compares the value and the key of the last row as a pair, so that rows with the same value
 are not lost:
 
 ```ts
@@ -12270,7 +12494,10 @@ export const { Database, Repository } = defineDatabase(relations, () =>
   queries, let PostgreSQL log them: `log_min_duration_statement = 200` writes every
   statement that took more than 200 ms to the server's log.
 - The request's id is not on the line. Hino keeps no current request in a global.
-- `memoryDatabase()` makes its own connection, so tests log no queries.
+- `memoryDatabase()` makes its own connection, so it has a `logger` of its own. With it a test can
+  [count the queries](https://pavlovt.github.io/projects/hino/docs/batching/#count-the-queries-in-a-test):
+  `memoryDatabase(Database, { migrations, logger: { logQuery: (query) => queries.push(query) } })`. The migrations are
+  not in it.
 
 ## One database for several tenants
 
@@ -12902,6 +13129,37 @@ returns a `bigint` column as text gives the key `'7'` where `7` was asked for, a
 missing. For a key of two parts use a string, such as `` `${tenant}:${id}` ``: two objects are never the
 same key.
 
+### From a function
+
+`defineLoader()` makes the same class from the function alone. The types of the key and the row come from it:
+
+```ts
+import { Injectable, inject } from 'hinojs'
+import { defineLoader } from 'hinojs/loader'
+
+@Injectable()
+class Library {
+  async authorsById(ids: readonly number[]): Promise<Array<{ id: number; name: string }>> {
+    return [] // select … where id in (…)
+  }
+}
+
+const AuthorLoader = defineLoader(async (ids: readonly number[]) => {
+  const authors = await inject(Library).authorsById(ids)
+  return new Map(authors.map((author) => [author.id, author]))
+})
+```
+
+Use it as a class: `inject(AuthorLoader)`, or `app.resolve(AuthorLoader, c)`. Each request has one of its own.
+
+**Call `inject()` first**, before the function has waited for something. After an `await` it throws.
+
+| Option | Meaning |
+|---|---|
+| `key` | makes a text or a number of a key that is an object: see [A field with arguments](https://pavlovt.github.io/projects/hino/docs/batching/#a-field-with-arguments) |
+| `maxBatch` | the largest number of keys for one call. Default 1000 |
+| `name` | the name in errors and in the log. Default: the name of the function, if it has one |
+
 ## Use it
 
 A class that is one for each request injects it:
@@ -13062,7 +13320,68 @@ class CategoryResolvers {
 
 GraphQL gives the arguments in the order of the schema, so equal arguments are equal as text.
 
+With [`defineLoader()`](https://pavlovt.github.io/projects/hino/docs/batching/#from-a-function) the key can be an object. The option `key` says which keys are the same:
+
+```ts
+import { inject } from 'hinojs'
+import { defineLoader } from 'hinojs/loader'
+
+interface BooksKey {
+  id: number
+  first: number
+}
+
+const BooksOfCategory = defineLoader(
+  async (keys: readonly BooksKey[]) => {
+    const library = inject(Library)
+    const found = new Map<BooksKey, Book[]>()
+    for (const first of new Set(keys.map((key) => key.first))) {
+      const same = keys.filter((key) => key.first === first)
+      const books = await library.booksOfCategories(same.map(({ id }) => id), { first })
+      for (const key of same) found.set(key, books.get(key.id) ?? [])
+    }
+    return found
+  },
+  { key: ({ id, first }) => `${id}:${first}` },
+)
+```
+
+A resolver calls `get({ id: category.id, first: args.first })`. Without `key` an object as a key is an error.
+
 The endpoint itself is in [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql.md).
+
+## Count the queries in a test
+
+A loader that does not collect gives the right answer, only slowly, so no other test finds it. Give
+[`memoryDatabase()`](https://pavlovt.github.io/projects/hino/docs/repositories/#testing) a `logger` and count the queries. A longer list must not need more of them:
+
+```ts
+import { memoryDatabase } from 'hinojs/drizzle'
+import { createTestApp } from 'hinojs/testing'
+import { expect, test } from 'vitest'
+
+test('the authors of a list are one query', async () => {
+  const queries: string[] = []
+  const app = await createTestApp({
+    controllers: [BookController],
+    overrides: [
+      await memoryDatabase(Database, { migrations, logger: { logQuery: (query) => queries.push(query) } }),
+    ],
+  })
+  // ... insert 20 books by 10 authors
+  const queriesOf = async (path: string) => {
+    queries.length = 0
+    expect((await app.request(path)).status).toBe(200)
+    return queries.length
+  }
+
+  expect(await queriesOf('/books?limit=20')).toBe(2)
+  expect(await queriesOf('/books?limit=1')).toBe(2)
+  await app.close()
+})
+```
+
+The migrations are not counted. Both `memoryDatabase()`, for PostgreSQL and for SQLite, have the option.
 
 ## Example
 
@@ -18992,6 +19311,25 @@ URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
 
+## 0.59.0
+
+Added:
+
+- `hinojs`: `checkValue(schema, value, { status, path, in })` checks a value with a schema outside of a route, and throws
+  the `ValidationException` of a route. `checkValueAsync` is for a schema that is asynchronous. `ValidationException` takes
+  `{ status }`. See [Checking a value yourself](https://pavlovt.github.io/projects/hino/docs/validation/#checking-a-value-yourself).
+- `hinojs/graphql`: `graphqlCost(schema, query, options)` says the cost, the depth and the root fields of an operation, and
+  which limits would refuse it. See [Checking your own queries](https://pavlovt.github.io/projects/hino/docs/graphql/#checking-your-own-queries).
+- `hinojs/graphql`: the option `scalars` of `graphql()` sets the functions of your own scalars.
+- `hinojs/loader`: `defineLoader(load, options)` makes a loader from a function, with `key` for keys that are objects.
+- `hinojs/drizzle`: `orderBy` of `paginate()` and `batches()` takes an SQL expression with its type. `paginate()` takes
+  `limit: 0`, and `total: 'lazy'` counts when the total is asked for.
+- `hinojs/drizzle`: the option `logger` of `memoryDatabase()`.
+
+May need a change, when you come from 0.58:
+
+- A repository that has a method of its own with the name `paginate` no longer compiles. Give your method another name.
+
 ## 0.58.1
 
 Fixed:
@@ -20861,7 +21199,7 @@ Batching: a list of 50 books and the author of each, read with 2 calls of the da
  * injects it.
  */
 import { type AppOptions, Controller, createApp, Get, Injectable, inject, Scope } from 'hinojs'
-import { Loader } from 'hinojs/loader'
+import { defineLoader, Loader } from 'hinojs/loader'
 
 interface Author {
   id: number
@@ -20895,6 +21233,12 @@ export class Library {
     this.calls++
     return this.#authors.filter((author) => ids.includes(author.id))
   }
+
+  /** select … where author_id in (…) */
+  async booksOf(authorIds: readonly number[]): Promise<Book[]> {
+    this.calls++
+    return this.#books.filter((book) => authorIds.includes(book.authorId))
+  }
 }
 
 @Injectable({ scope: Scope.REQUEST })
@@ -20908,16 +21252,32 @@ class AuthorLoader extends Loader<number, Author> {
   }
 }
 
+/** The same from a function, for a loader that needs no more than its `load`. */
+const TitlesLoader = defineLoader(async (authorIds: readonly number[]) => {
+  const books = await inject(Library).booksOf(authorIds)
+  return new Map(
+    authorIds.map((id) => [id, books.filter((book) => book.authorId === id).map(({ title }) => title)]),
+  )
+})
+
 // It injects a loader, so it is one for each request too.
 @Controller('books', { scope: Scope.REQUEST })
 class BookController {
   private library = inject(Library)
   private authors = inject(AuthorLoader)
+  private titles = inject(TitlesLoader)
 
   @Get()
   async list() {
     const books = await this.library.books()
     return Promise.all(books.map((book) => this.withAuthor(book)))
+  }
+
+  /** Each author with their books: the titles of all of them are one call. */
+  @Get('by-author')
+  async byAuthor() {
+    const authors = await this.library.authorsById([1, 2, 3])
+    return Promise.all(authors.map(async ({ id, name }) => ({ name, titles: await this.titles.get(id) })))
   }
 
   /** The same answer, for comparison: every book asks the database for itself. */
@@ -20974,6 +21334,17 @@ test('50 books with their authors are 2 calls of the database, and 51 without th
   expect(batched).toHaveLength(50)
   expect(batched[11]).toEqual({ title: 'Book 12', author: 'Author 2' })
   expect(batched).toEqual(oneByOne)
+})
+
+test('a loader from a function collects too', async () => {
+  const app = await createTestApp(options)
+  const authors = (await (await app.request('/books/by-author')).json()) as unknown[]
+  expect(authors).toHaveLength(3)
+  expect(authors[1]).toEqual({
+    name: 'Author 2',
+    titles: ['Book 2', 'Book 12', 'Book 22', 'Book 32', 'Book 42'],
+  })
+  expect(app.get(Library).calls).toBe(2)
 })
 
 test('the next request reads again: nothing is kept from one user for another', async () => {
@@ -24514,6 +24885,7 @@ import { buildSchema } from 'graphql'
 import {
   type AppOptions,
   type CanActivate,
+  checkValue,
   createApp,
   createContextKey,
   type ExecutionContext,
@@ -24529,6 +24901,7 @@ import {
 import { createEvent, EventBus, events, memoryTransport } from 'hinojs/events'
 import {
   feed,
+  type GraphqlCostOptions,
   graphql,
   Mutation,
   Query,
@@ -24538,6 +24911,7 @@ import {
   Subscriptions,
 } from 'hinojs/graphql'
 import type { Context } from 'hono'
+import { z } from 'zod'
 
 interface User {
   name: string
@@ -24732,10 +25106,17 @@ export class AuthorResolvers {
 interface Review {
   bookId: string
   stars: number
-  text?: string
+  text?: string | null
 }
 
 const ReviewAdded = createEvent<Review>('review.added')
+
+/** What the schema of GraphQL cannot say. */
+const NewReview = z.object({
+  bookId: z.string(),
+  stars: z.number().min(1).max(5),
+  text: z.string().max(500).nullish(),
+})
 
 @Resolver()
 export class ReviewResolvers {
@@ -24743,7 +25124,9 @@ export class ReviewResolvers {
   private library = inject(Library)
 
   @Mutation()
-  async addReview(review: Review) {
+  async addReview(args: Review) {
+    // The client gets each issue in `extensions.errors`.
+    const review = checkValue(NewReview, args, { status: 422 })
     this.library.find(review.bookId)
     // With `events({ transport })` every instance hears it, and so do the subscriptions that it has open.
     await this.bus.broadcast(ReviewAdded, review)
@@ -24791,6 +25174,16 @@ export class OpenResolvers {
   }
 }
 
+/** In a constant of their own, so that a test can measure the queries of the front end with `graphqlCost()`. */
+export const limits = {
+  maxDepth: 6,
+  // A field costs 1, and a list what is asked of each item, as many times as it has items.
+  cost: {
+    max: 500,
+    fields: { 'Query.books': { size: 'first', most: 50 }, 'Author.books': { size: 20 } },
+  },
+} satisfies GraphqlCostOptions
+
 export const optionsFor = (development: boolean) =>
   ({
     plugins: [
@@ -24804,12 +25197,7 @@ export const optionsFor = (development: boolean) =>
         fieldGuards: [AuthGuard, RolesGuard],
         // For one instance. With more, `redisTransport()` carries `disconnect()` and the events to all.
         subscriptions: { caller: (c) => CurrentUser.get(c).name, transport: memoryTransport() },
-        maxDepth: 6,
-        // A field costs 1, and a list what is asked of each item, as many times as it has items.
-        cost: {
-          max: 500,
-          fields: { 'Query.books': { size: 'first', most: 50 }, 'Author.books': { size: 20 } },
-        },
+        ...limits,
         // GraphiQL at `/graphiql`: type {"authorization": "Bearer token-of-ada"} under "Headers".
         introspection: development,
         ui: development && 'graphiql',
@@ -24839,10 +25227,10 @@ await listen(await buildApp(), { port: 3000 })
 import { readFileSync } from 'node:fs'
 import type { AppOptions } from 'hinojs'
 import { createGraphqlClient, GraphqlError } from 'hinojs/client'
-import { graphqlFields } from 'hinojs/graphql'
+import { graphqlCost, graphqlFields } from 'hinojs/graphql'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { AuthGuard, options, optionsFor, RolesGuard } from './app.js'
+import { AuthGuard, limits, options, optionsFor, RolesGuard, schema as serverSchema } from './app.js'
 import { bookPage, signIn } from './web/books.js'
 import { schema } from './web/graphql-schema.js'
 import { files } from './write-types.js'
@@ -24999,6 +25387,26 @@ test('a query that costs too much is refused with its cost, and a list has a lar
 
   const large = await ask(query, 'token-of-ada', { first: 1000 })
   expect(large.body.errors[0]).toMatchObject({ extensions: { code: 'ARGUMENT_TOO_LARGE', most: 50 } })
+})
+
+test('what a query costs, without a request', () => {
+  const query = 'query ($first: Int) { books(first: $first) { author { books { title } } } }'
+  expect(graphqlCost(serverSchema, query, { ...limits, variables: { first: 5 } })).toEqual({
+    cost: 111,
+    depth: 4,
+    rootFields: 1,
+    refusals: [],
+  })
+  const { refusals } = graphqlCost(serverSchema, query, { ...limits, variables: { first: 50 } })
+  expect(refusals).toMatchObject([{ limit: 'cost', message: 'The query costs 1101, and 500 is the most' }])
+})
+
+test('an argument with a value that the schema of GraphQL allows and the service does not', async () => {
+  const { body } = await ask('mutation { addReview(bookId: "1", stars: 9) { stars } }')
+  expect(body).toMatchObject({
+    data: { addReview: null },
+    errors: [{ extensions: { code: 'UNPROCESSABLE', errors: [{ path: 'stars' }] } }],
+  })
 })
 
 test('the GraphiQL page is there in development only', async () => {

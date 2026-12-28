@@ -634,7 +634,7 @@ validation, the response filter, the <a href="../openapi/">OpenAPI document</a> 
 </thead>
 <tbody><tr>
 <td><code>limit</code></td>
-<td>the size of the page. <code>pageQuery({ default: 20, max: 100 })</code> sets what a request may ask for</td>
+<td>the size of the page. <code>0</code> reads no rows, for <code>total</code> alone. <code>pageQuery({ default: 20, max: 100 })</code> sets what a request may ask for</td>
 </tr>
 <tr>
 <td><code>cursor</code></td>
@@ -642,7 +642,7 @@ validation, the response filter, the <a href="../openapi/">OpenAPI document</a> 
 </tr>
 <tr>
 <td><code>orderBy</code></td>
-<td>one column that is <code>NOT NULL</code>. The primary key breaks ties. Default: the primary key</td>
+<td>one column that is <code>NOT NULL</code>, or <a href="#order-by-an-expression">an expression</a>. The primary key breaks ties. Default: the primary key</td>
 </tr>
 <tr>
 <td><code>direction</code></td>
@@ -654,7 +654,7 @@ validation, the response filter, the <a href="../openapi/">OpenAPI document</a> 
 </tr>
 <tr>
 <td><code>total</code></td>
-<td><code>true</code> also counts every row that matches. It is a second query, so it is off by default</td>
+<td><code>true</code> also counts every row that matches. It is a second query, so it is off by default. <code>&#39;lazy&#39;</code> <a href="#count-later">counts later</a></td>
 </tr>
 <tr>
 <td><code>secret</code></td>
@@ -677,11 +677,53 @@ hide what a cursor holds.</p>
 the page, as base64 that anyone can read, and a client can make cursors to learn by trial
 where rows lie. So do not order by, or page on behalf of a client by, a column that the
 client may not see, whether or not the response schema leaves it out. The table needs a primary key of one column. A column
-that can be <code>NULL</code> cannot order a page: <code>paginate()</code> throws for it, because its rows without
-a value would be on no page.</p>
-<h3 id="an-order-that-is-no-column">An order that is no column</h3>
-<p><code>orderBy</code> takes a column of the table. For an order by an expression, such as the length of a text, write the page as a
-query of your own. The condition compares the value and the key of the last row as a pair, so that rows with the same value
+that can be <code>NULL</code> cannot order a page by its name: <code>paginate()</code> throws for it, because its rows without
+a value would be on no page. As an expression it can.</p>
+<h3 id="count-later">Count later</h3>
+<p>With <code>total: &#39;lazy&#39;</code> the <code>total</code> of the page is a function. It counts when it is called, once for each call. In
+<a href="../graphql/">GraphQL</a> it is a resolver, so the rows are counted only when somebody asks for the field:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Injectable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> NoteService</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> extends</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Repository</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'notes'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">  // { items: [...], nextCursor: '...', total: () => Promise&#x3C;number> }</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  page</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">limit</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> number</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">cursor</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">?:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">paginate</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ limit, cursor, total: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'lazy'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p><code>limit: 0</code> with a <code>total</code> reads no rows and only counts. Its <code>nextCursor</code> is <code>null</code>.</p>
+<h3 id="order-by-an-expression">Order by an expression</h3>
+<p><code>orderBy</code> also takes a piece of SQL, with the type of its value:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { sql } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">@</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Injectable</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">class</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> UserService</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> extends</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Repository</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'users'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  byName</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">limit</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> number</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">cursor</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">?:</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> string</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">paginate</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      orderBy: { </span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">expression</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">t</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sql</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`lower(${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">t</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">name</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">})`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, type: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'text'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      limit,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      cursor,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<ul>
+<li><strong>Take the columns from <code>t</code></strong>, and not from <code>this.table</code>: the query gives the table another name. A subquery on
+another table works: <code>sql`(select count(*) from ${notes} where ${notes.userId} = ${t.id})` </code>.</li>
+<li><strong><code>type</code></strong> is <code>text</code>, <code>integer</code>, <code>bigint</code>, <code>numeric</code>, <code>real</code>, <code>double precision</code>, <code>boolean</code>, <code>date</code>, <code>timestamp</code>,
+<code>timestamptz</code> or <code>uuid</code>. SQLite has <code>text</code>, <code>integer</code> and <code>real</code>. The value is converted to it, and the rows are
+sorted by the result, so <code>integer</code> for a fraction sorts by the whole number.</li>
+<li><strong><code>NULL</code> is allowed.</strong> Those rows are where the database sorts them: PostgreSQL has them last with <code>asc</code> and first
+with <code>desc</code>, SQLite the other way round.</li>
+<li><strong>A cursor belongs to one expression, with its parameters.</strong> One of another order is an <code>InvalidCursorError</code>, also
+without a <code>secret</code>. So is one from before a change of the expression.</li>
+<li><strong>For speed it needs an index</strong> on the expression and the primary key, such as
+<code>index().on(sql`lower(${t.name})`, t.id)</code>. On SQLite the index is on <code>cast(lower(name) as text)</code>. The index
+saves the sorting. PostgreSQL goes straight to the page only with <code>desc</code>: with <code>asc</code>, and on SQLite, it still reads the
+rows before the page.</li>
+</ul>
+<p>A row must have the same value on each page. <code>paginate()</code> refuses <code>random()</code>. It cannot see that <code>now()</code> is in the
+expression in a way that moves the rows: sort by <code>created_at</code>, and not by <code>now() - created_at</code>. An aggregate or a window
+function of the query itself is refused by the database, for it cannot be in a <code>where</code>. Put it into a subquery.</p>
+<h3 id="a-page-as-a-query-of-your-own">A page as a query of your own</h3>
+<p>For a page that is not the rows of one table, such as one with a join, write a query of your own. The condition compares the value and the key of the last row as a pair, so that rows with the same value
 are not lost:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { sql } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'drizzle-orm'</span></span>
 <span class="line"></span>
@@ -847,7 +889,10 @@ developer&#39;s own machine.</li>
 queries, let PostgreSQL log them: <code>log_min_duration_statement = 200</code> writes every
 statement that took more than 200 ms to the server&#39;s log.</li>
 <li>The request&#39;s id is not on the line. Hino keeps no current request in a global.</li>
-<li><code>memoryDatabase()</code> makes its own connection, so tests log no queries.</li>
+<li><code>memoryDatabase()</code> makes its own connection, so it has a <code>logger</code> of its own. With it a test can
+<a href="../batching/#count-the-queries-in-a-test">count the queries</a>:
+<code>memoryDatabase(Database, { migrations, logger: { logQuery: (query) =&gt; queries.push(query) } })</code>. The migrations are
+not in it.</li>
 </ul>
 <h2 id="one-database-for-several-tenants">One database for several tenants</h2>
 <p>When every row belongs to a customer, a filter in each query is easy to forget once, and
