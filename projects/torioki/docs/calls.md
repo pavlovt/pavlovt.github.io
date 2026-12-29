@@ -34,6 +34,8 @@ await api('/reports', { timeout: 60_000 }) // this one may take a minute
 const admin = api.create({ headers: { 'x-role': 'admin' } })
 ```
 
+What one of them has asked for, the other is given. Not where the new one is another account, with a `cookie`, a token or an API key of its own: then each keeps [its own answers](cache.md#a-call-as-somebody-else). A header of another name, such as `x-role` here, does not say that: name it in `vary` if the answer depends on it.
+
 Every option that is not torioki's own goes to `fetch`: `signal`, `credentials`, `mode`, `redirect` and the others.
 
 ## The URL

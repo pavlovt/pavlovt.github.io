@@ -33,6 +33,29 @@ const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
 
 A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](#tags), where it asks for too much.
 
+## A page that deletes what it shows
+
+A write drops what it made old, and what is shown is asked for again. A page that deletes its own subject would ask for what is gone, and show a `404` before it leads elsewhere. Stop its query first:
+
+```ts no-check
+const task = query(api, () => `/tasks/${id}`)
+
+async function remove() {
+  task.stop()
+  try {
+    await api.delete(`/tasks/${id}`)
+  } catch (error) {
+    task.refetch() // not deleted: the page goes on
+    throw error
+  }
+  goto('/tasks')
+}
+```
+
+After `stop()` the query hears no drop, asks for nothing and keeps what it shows, also when its source changes on the way to the next page. The drop is as ever, so the list and every other query load again. A source that turns to nothing does not do this: such a query [shows nothing](svelte.md#what-a-query-has).
+
+A component that stays for another thing, such as a route whose `id` changes, calls `refetch()` or `load()` to go on.
+
 ## Dropping by hand
 
 ```ts

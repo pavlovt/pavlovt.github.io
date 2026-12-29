@@ -76,8 +76,8 @@ followChanges(api, '/changes', {
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
 - **Your own write loads twice, unless its event says whose it is.** The write drops what it changed, and the event that the server then sends for it drops that again. [A write of your own](#a-write-of-your-own) has the way to one load. Do not leave events out by user in `change`: another tab of the same user would keep the old answers.
-- **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
-- **`204` ends it**, as for an `EventSource`.
+- **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` of all who follow is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
+- **`204` ends it**, as for an `EventSource`. What `dropAtEnd` asks for is dropped then, also when it is the first answer.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
 - **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
 - **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
@@ -90,7 +90,29 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) is such a page.
+### Several pages on one feed
+
+Calls of `followChanges` with the same client, URL and `request` share one stream, and one event is one drop, whatever each of them drops. So every page and component that needs a feed can follow it. Between two pages that follow the same feed it is worth keeping, and with nobody on it nothing says any more what changes:
+
+```ts
+import { followChanges } from 'torioki/browser'
+
+declare const id: string
+
+const stop = followChanges(api, `/projects/${id}/changes`, {
+  drops: [`/projects/${id}`, '/tasks'],
+  linger: 1000,
+  dropAtEnd: true,
+})
+```
+
+- **`linger`** keeps the stream for that many milliseconds after it is stopped, so that a link from one page to the next opens no other. Until then the events are heard as before, so `change` and `writeId` of the page that left may still run. A page that follows the same `drops` takes over at once.
+- **`dropAtEnd`** drops all of `drops` when nobody follows them any more. With it the answers of the feed can have a long `staleTime`: they are new while the feed is followed, and are asked for again when it was not.
+- **Other options for the same feed are no other stream.** What the calls name for an event is dropped together. Where one of them reads the id of [a write](#a-write-of-your-own) from the event, it counts for all. Another `request`, or another client, is another stream, and so is one whose `request` has a function that is made anew for each call.
+- **A page that comes while the stream is lost** makes it open at once, not at the end of the wait. The wait and the failures are the same for all.
+- **When everything is dropped**, with `api.invalidate()` and no path as at [signing in or out](invalidation.md), the stream is opened again, as whoever is signed in then, without the `Last-Event-ID` of the one before. Pages that were leaving are forgotten.
+
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/live) is such a page.
 
 ## A write of your own
 

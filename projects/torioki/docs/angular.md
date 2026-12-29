@@ -2,8 +2,6 @@
 
 `query()`, `action()` and `stream()` from `torioki/angular` make calls reactive, on signals. It needs Angular 22 or later.
 
-**Experimental.** `torioki/angular` is not part of [what 1.0 promises](versions.md#experimental-entries): it may change in a minor version until it has been used in real apps.
-
 ```ts
 import { signal } from '@angular/core'
 import { query } from 'torioki/angular'
@@ -52,7 +50,7 @@ A part of the address of a page is the visitor's. Put it in a path with [`params
 
 ## What a query has
 
-The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)` and `load()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options). There is one more, `injector`.
+The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options). There is one more, `injector`.
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a signal: you read `todos.current`, not `todos()`.
 
@@ -176,8 +174,10 @@ With `@angular/ssr` this is all there is to do: the client of a request takes it
 - **The answers go to the browser** in `TransferState`. The query of the browser shows them at its first read and asks for nothing.
 - **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](server-rendering.md#what-is-not-in-the-html) (not cached, or of a call with headers other than `accept`, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. A failure with a status that stays, such as a `404`, is [handed over as that status](server-rendering.md#a-failure-is-handed-over-as-its-status): the query has `error` in the HTML and at the first read in the browser, which does not ask again.
 - **`status: true` gives the page the status of a query that was refused:** `provideTorioki({ client: api, status: true })`. A status that is handed over, such as `404`, is that of the page, a `401` leaves it alone, and any other failure makes it `503`. It writes to Angular's `RESPONSE_INIT`, which `@angular/ssr` provides. Without it the page answers `200`.
+- **A session that is renewed while the page is rendered reaches the visitor.** An API may set a cookie with any answer, and here the server is the one that gets it. The providers put its `Set-Cookie` into `RESPONSE_INIT`, for a call that ends before the app is stable. It is one of a call to the site's own origin that carried the visitor's own cookie and no other credential: not of a call as another account, not of one with an `authorization` or an API key beside the cookie, as the session may be of the account that key names, and not of another site. A header that is not in [the list](server.md#the-rule) is not seen: a service that signs in by another name needs `credentials: 'omit'`. The answer of that page is then `private, no-store`, so that no cache gives the cookie to somebody else. It is on by default, because without it a visitor is signed out later and nothing says why. `cookies: false` of `provideTorioki` turns it off. The calls that the page still makes go with the cookie it came with.
 - **Where it runs is what Angular says**, its `PLATFORM_ID`, not whether there is a `window`: a server that defines one, as with domino, is still a server.
 - **The cookie goes to the site's own origin and nowhere else**, and never over a `cookie` that a call has set.
+- **For another account, such as a service with a token,** make a client from this one: `injectClient().create({ headers: { authorization }, credentials: 'omit' })`. Its answers are kept apart from the visitor's and are not handed over with them. Without `credentials: 'omit'` the visitor's cookie goes along too. See [A call as somebody else](cache.md#a-call-as-somebody-else).
 
 `server` holds what the client of a request gets besides. Give it in the config that only the server has, for the same client, and it counts in place of the first:
 

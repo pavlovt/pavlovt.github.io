@@ -12,7 +12,7 @@
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`, `ReadyOptions`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
 
 ## The client
 
@@ -22,6 +22,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.get`, `api.head`, `api.delete` | `(url, options?)` |
 | `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
+| `api.send(call, options?)` | The parsed body of a call that another typed client made, such as `request()` of [Hino's](hino.md#typed-calls-in-a-query), typed by it. The options are over those of the call, with the headers and the query joined. |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?, { writeId }?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. With the `writeId` of an event, less what [that write of the client](streams.md#a-write-of-your-own) dropped itself. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
@@ -32,7 +33,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.cache.enabled` | Turns the cache off and on while the app runs. |
 | `api.create(options?)` | A client with other defaults, and the same store and events. |
 
-`url` is a string, a `URL` or a `Request`.
+`url` is a string, a `URL` or a `Request`. `api.peek`, `api.set`, `api.known` and `api.forget` also take a call as `api.send` does, in place of the URL.
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
@@ -100,7 +101,14 @@ The types `UseQuery`, `UseStream`, `ToriokiProviderProps` and `HydrateProps` are
 |---|---|
 | `requestClient(options)` | Gives a function that gives the client of the present request, for Server Components: one for each request, with the visitor's cookies for `origin`. The options are those of `createClient`, and `origin`. See [Next.js](next.md). |
 
-The type `RequestClientOptions` is exported too.
+The type `RequestClientOptions` is exported too. Its `actionDrops: true` tells the browser what a [Server Action](next.md#server-actions) dropped.
+
+## torioki/next/client
+
+| Export | What it is |
+|---|---|
+| `useActionDrops(api, pending)` | Drops in the browser what a server action has dropped, when `pending` of `useActionState` ends. See [Next.js](next.md#server-actions). |
+| `takeActionDrops(api)` | The same for an action that is called by hand, when it has ended. |
 
 ## torioki/sveltekit
 
@@ -111,8 +119,6 @@ The type `RequestClientOptions` is exported too.
 | `useClient()` | That client, in a component below the layout. |
 
 ## torioki/vue
-
-Experimental: see [Versions](versions.md#experimental-entries).
 
 | Export | What it is |
 |---|---|
@@ -126,8 +132,6 @@ The types `Torioki` and `ToriokiOptions` are exported too, with the types of a q
 
 ## torioki/nuxt
 
-Experimental: see [Versions](versions.md#experimental-entries).
-
 | Export | What it is |
 |---|---|
 | default | The module, for `modules` of `nuxt.config`. Its option `client` names the file of the app's client, `~/torioki`. See [Nuxt](nuxt.md). |
@@ -135,8 +139,6 @@ Experimental: see [Versions](versions.md#experimental-entries).
 `torioki/nuxt/runtime` has `toriokiPlugin(given)`, the plugin that the module adds, and the type `ToriokiApp` of the app's file. The type `ModuleOptions` is exported too.
 
 ## torioki/angular
-
-Experimental: see [Versions](versions.md#experimental-entries).
 
 | Export | What it is |
 |---|---|
@@ -154,7 +156,7 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
-| `followChanges(api, url, { drops, change, writeId, request })` | Drops what an event stream says has changed, and opens it again when it is lost. `writeId` reads the id of a write from an event, so that [a write of the page](streams.md#a-write-of-your-own) loads once. See [Streams](streams.md#follow-changes). |
+| `followChanges(api, url, { drops, change, writeId, request, linger, dropAtEnd })` | Drops what an event stream says has changed, and opens it again when it is lost. Calls for one stream [share it](streams.md#several-pages-on-one-feed). `writeId` reads the id of a write from an event, so that [a write of the page](streams.md#a-write-of-your-own) loads once. See [Streams](streams.md#follow-changes). |
 
 See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 

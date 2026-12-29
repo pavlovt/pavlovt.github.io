@@ -151,7 +151,7 @@
 <h1 id="caching-on-a-server">Caching on a server</h1>
 <p>A client in a browser serves one person. A client on a server serves many from one cache, and there one user&#39;s answer must never reach another. torioki has a rule for that, and it is on outside a browser.</p>
 <h2 id="the-rule">The rule</h2>
-<p>A request that has an <code>authorization</code>, <code>cookie</code>, <code>proxy-authorization</code>, <code>x-api-key</code>, <code>api-key</code>, <code>x-goog-api-key</code>, <code>x-auth-token</code>, <code>x-access-token</code> or <code>x-session-token</code> header is <strong>not cached</strong>, unless you say whose it is. <code>x-api-key</code>, <code>api-key</code> and <code>x-goog-api-key</code> carry the keys of model providers (see <a href="../ai/">with language models</a>).</p>
+<p>A request that has an <code>authorization</code>, <code>cookie</code>, <code>proxy-authorization</code>, <code>x-api-key</code>, <code>api-key</code>, <code>x-goog-api-key</code>, <code>x-auth-token</code>, <code>x-access-token</code>, <code>x-session-token</code>, <code>x-session-id</code>, <code>x-user-token</code>, <code>x-token</code> or <code>apikey</code> header is <strong>not cached</strong>, unless you say whose it is. <code>x-api-key</code>, <code>api-key</code> and <code>x-goog-api-key</code> carry the keys of model providers (see <a href="../ai/">with language models</a>).</p>
 <p>This list cannot be complete. A header of your own that says who is asking is not seen: give such a call a <code>scope</code>. A <code>key</code> function of your own lifts the rule too, as a <code>scope</code> does, so what it returns has to say whose the answer is.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// not cached: nothing says whose orders these are</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> api</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/orders'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { headers: { authorization: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`Bearer ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">userToken</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } })</span></span></code></pre>
@@ -162,7 +162,7 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  headers: { authorization: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">`Bearer ${</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">userToken</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  cache: { scope: userId, staleTime: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">30_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">})</span></span></code></pre>
-<p>It is a string, or a function that gives one. An empty scope counts as none. Use an id that belongs to one user, or to one tenant when everyone in it sees the same. Do not use the token.</p>
+<p>It is a string, or a function <code>(request) =&gt; string</code>. An empty scope counts as none. Use an id that belongs to one user, or to one tenant when everyone in it sees the same. Do not use the token.</p>
 <h2 id="one-key-for-everyone">One key for everyone</h2>
 <p>A service that calls another API with its own key gets the same answer for every user. Say so with a scope that is the same for all:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> rates</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createClient</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({</span></span>
@@ -176,9 +176,182 @@
 <li>a <code>fetch</code> given to <code>create()</code> or to a call;</li>
 <li>a <code>fetch</code> given to <code>createClient</code> together with a <code>store</code>.</li>
 </ul>
-<p>These are not cached without a <code>scope</code> or a <code>key</code> either.</p>
+<p>These are not cached without a <code>scope</code> or a <code>key</code> either. For a <code>fetch</code> given to <code>create()</code> or to a call it has to be said there too, or in a later <code>create()</code>: one of the client before is of the account before, and no function can read what a <code>fetch</code> adds.</p>
 <p>The <code>fetch</code> given to <code>createClient</code> without a <code>store</code> is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a <code>scope</code>.</p>
 <p><code>api.set</code>, <code>api.peek</code>, <code>api.keyOf</code> and <code>api.where</code> run the <code>onRequest</code> hooks as a call does, so they hold to the same rule, also for a credential that a hook adds: on a shared client, for a call with no <code>scope</code> and no <code>key</code>, <code>set</code> writes nothing and gives <code>false</code>, and the others find no place. The key of what <code>set</code> writes and <code>peek</code> reads is that of the request after the hooks, as it is for a call.</p>
+<h2 id="who-gets-which-answer">Who gets which answer</h2>
+<p>Three may ask: <strong>the client</strong> that <code>createClient</code> made, a client made from it with <strong><code>create()</code></strong>, and <strong>a call</strong> with options of its own. Each may bring the credential in fixed <code>headers</code>, in a function that is <code>headers</code>, in an <code>onRequest</code> hook, by <code>credentials</code>, or unseen in a <code>fetch</code>. A client of <code>create()</code> or a call that brings none asks as the client it belongs to. This is what the key of an answer says of the account then, and whether one person can be given the answer of another:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Who asks</th>
+<th>The credential is from</th>
+<th><code>scope</code> or <code>key</code></th>
+<th>Shared</th>
+<th>The key says</th>
+<th>One gets the answer of another</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>the client</td>
+<td>headers, function, hook</td>
+<td>none</td>
+<td>yes</td>
+<td>not cached</td>
+<td>no</td>
+</tr>
+<tr>
+<td>the client</td>
+<td>credentials, fetch</td>
+<td>none</td>
+<td>yes</td>
+<td>nothing</td>
+<td>the app decides (1)</td>
+</tr>
+<tr>
+<td>the client</td>
+<td>any</td>
+<td>none</td>
+<td>no</td>
+<td>nothing</td>
+<td>the app decides (2)</td>
+</tr>
+<tr>
+<td>the client</td>
+<td>any</td>
+<td>its own</td>
+<td>any</td>
+<td>what the app says</td>
+<td>the app decides (3)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>headers, function, hook</td>
+<td>none</td>
+<td>yes</td>
+<td>not cached</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>headers, function, hook</td>
+<td>none</td>
+<td>no</td>
+<td>a hash</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>headers, function, hook</td>
+<td>of the client, without the request</td>
+<td>any</td>
+<td>a hash</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>credentials</td>
+<td>none</td>
+<td>yes</td>
+<td>the option</td>
+<td>the app decides (1)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>credentials</td>
+<td>none</td>
+<td>no</td>
+<td>the option</td>
+<td>the app decides (2)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>credentials</td>
+<td>of the client, without the request</td>
+<td>any</td>
+<td>the option</td>
+<td>the app decides (1, 2)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>headers, function, hook, credentials</td>
+<td>of the client, with the request</td>
+<td>any</td>
+<td>what the app says</td>
+<td>the app decides (3)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>none</td>
+<td>yes</td>
+<td>not cached</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>of the client, without the request</td>
+<td>yes</td>
+<td>not cached</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>of the client, with the request</td>
+<td>yes</td>
+<td>not cached</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>none</td>
+<td>no</td>
+<td>nothing</td>
+<td>the app decides (4)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>of the client, without the request</td>
+<td>no</td>
+<td>what the app says</td>
+<td>the app decides (4)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>fetch</td>
+<td>of the client, with the request</td>
+<td>no</td>
+<td>what the app says</td>
+<td>the app decides (4)</td>
+</tr>
+<tr>
+<td><code>create()</code>, a call</td>
+<td>any</td>
+<td>its own</td>
+<td>any</td>
+<td>what the app says</td>
+<td>the app decides (3)</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Shared</strong> is a client outside a browser without <code>shared: false</code>.</li>
+<li><strong>Its own</strong> is a <code>scope</code> or a <code>key</code> that is said in the same place as the credential, or after it: in the same <code>create()</code> or call, or in one that comes later.</li>
+<li><strong>Without the request</strong> is a text, or a function that takes no parameter, such as <code>() =&gt; session.userId</code>: it knows the person of the client and nothing of another credential. <strong>With the request</strong> is a function that takes it, such as <code>(request) =&gt; userOf(request.headers)</code>. torioki counts the parameters, so one that reads <code>arguments</code> counts as one without. It can only miss then.</li>
+<li><strong>A hash</strong> is one of the credentials in the headers, with the option <code>credentials</code>. <strong>The option</strong> is that word alone, such as <code>omit</code>: it keeps the answer without a cookie from the one with it, and says nothing of whose cookie it is. The same credential finds its answer again, from another client and after a restart. A token that is renewed does not.</li>
+</ul>
+<p>Where the app decides:</p>
+<ol>
+<li>The <code>fetch</code> of a server has no cookies to add, whatever <code>credentials</code> says, and a <code>fetch</code> that the client was made with is trusted. If yours adds what differs from visitor to visitor, give each call a <code>scope</code>. With a <code>store</code> beside that <code>fetch</code> nothing is cached until there is one.</li>
+<li>A client that is not shared is one person&#39;s, and so are the clients of <code>create()</code> and the calls that go with the browser&#39;s cookie, as with <code>credentials: &#39;include&#39;</code>: torioki cannot see whose cookie that is. The same holds for a client whose <code>headers</code> give the token of the moment. When another person signs in, or this one signs out, call <code>api.invalidate()</code>.</li>
+<li>The <code>scope</code> or the <code>key</code> names the person, and torioki believes it. <strong>A <code>key</code> that leaves the account out, such as <code>(request) =&gt; new URL(request.url).pathname</code>, gives one person&#39;s answer to the next.</strong> Say the account in it, or give a <code>scope</code> with it.</li>
+<li>Such a <code>fetch</code> counts as the same visitor, as <code>event.fetch</code> of SvelteKit is. If it adds the credential of somebody else, give it a <code>scope</code>.</li>
+</ol>
+<p><strong>The table is about what is kept.</strong> A client that is not shared also remembers what it has shown, to show it again at once, and it does so by the call as it is written: the token of the moment is not in that. So after a change of the person <code>api.known()</code>, and a query at its first read, can still give the answer of the one before, until that call has been made again. Call <code>api.invalidate()</code> at every sign-in and every sign-out, also with a client of <code>create()</code>, whose key does have a hash.</p>
+<p>Whichever it is, a header that is not in <a href="#the-rule">the list</a> is no credential here: name it in <code>vary</code>, or give a <code>scope</code>.</p>
 <h2 id="a-url-from-a-visitor">A URL from a visitor</h2>
 <p>Do not give a client a URL that a visitor wrote. A full URL goes wherever it says, with the headers of the client. A path such as <code>//other/x</code> stays on the host of <code>baseURL</code>, but it still reaches any path of that API: check it first.</p>
 <h2 id="turning-the-rule-off">Turning the rule off</h2>

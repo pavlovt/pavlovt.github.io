@@ -28,9 +28,9 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [React](react.md): `useQuery()` and `useAction()`, and a provider for a page that a server renders.
 - [Next.js](next.md): `torioki/next`, the client of a request for Server Components, with server rendering.
 - [SvelteKit](sveltekit.md): `torioki/sveltekit`, the client of a `load` and of a page, with server rendering.
-- [Vue](vue.md): `query()` and `action()`, and a plugin for a page that a server renders. Experimental.
-- [Nuxt](nuxt.md): the module `torioki/nuxt`, with server rendering. Experimental.
-- [Angular](angular.md): `query()` and `action()` on signals, with server rendering. Experimental.
+- [Vue](vue.md): `query()` and `action()`, and a plugin for a page that a server renders.
+- [Nuxt](nuxt.md): the module `torioki/nuxt`, with server rendering.
+- [Angular](angular.md): `query()` and `action()` on signals, with server rendering.
 - [In the browser](browser.md): a store that survives a reload, and drops that reach the other tabs.
 - [Server rendering](server-rendering.md): `dehydrate()` and `hydrate()`, and what a query does on a server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.

@@ -295,6 +295,8 @@ await api('/reports', { timeout: 60_000 }) // this one may take a minute
 const admin = api.create({ headers: { 'x-role': 'admin' } })
 ```
 
+What one of them has asked for, the other is given. Not where the new one is another account, with a `cookie`, a token or an API key of its own: then each keeps [its own answers](https://pavlovt.github.io/projects/torioki/docs/cache/#a-call-as-somebody-else). A header of another name, such as `x-role` here, does not say that: name it in `vary` if the answer depends on it.
+
 Every option that is not torioki's own goes to `fetch`: `signal`, `credentials`, `mode`, `redirect` and the others.
 
 ## The URL
@@ -535,8 +537,8 @@ followChanges(api, '/changes', {
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
 - **Your own write loads twice, unless its event says whose it is.** The write drops what it changed, and the event that the server then sends for it drops that again. [A write of your own](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) has the way to one load. Do not leave events out by user in `change`: another tab of the same user would keep the old answers.
-- **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
-- **`204` ends it**, as for an `EventSource`.
+- **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` of all who follow is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
+- **`204` ends it**, as for an `EventSource`. What `dropAtEnd` asks for is dropped then, also when it is the first answer.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
 - **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
 - **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
@@ -549,7 +551,29 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) is such a page.
+### Several pages on one feed
+
+Calls of `followChanges` with the same client, URL and `request` share one stream, and one event is one drop, whatever each of them drops. So every page and component that needs a feed can follow it. Between two pages that follow the same feed it is worth keeping, and with nobody on it nothing says any more what changes:
+
+```ts
+import { followChanges } from 'torioki/browser'
+
+declare const id: string
+
+const stop = followChanges(api, `/projects/${id}/changes`, {
+  drops: [`/projects/${id}`, '/tasks'],
+  linger: 1000,
+  dropAtEnd: true,
+})
+```
+
+- **`linger`** keeps the stream for that many milliseconds after it is stopped, so that a link from one page to the next opens no other. Until then the events are heard as before, so `change` and `writeId` of the page that left may still run. A page that follows the same `drops` takes over at once.
+- **`dropAtEnd`** drops all of `drops` when nobody follows them any more. With it the answers of the feed can have a long `staleTime`: they are new while the feed is followed, and are asked for again when it was not.
+- **Other options for the same feed are no other stream.** What the calls name for an event is dropped together. Where one of them reads the id of [a write](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) from the event, it counts for all. Another `request`, or another client, is another stream, and so is one whose `request` has a function that is made anew for each call.
+- **A page that comes while the stream is lost** makes it open at once, not at the end of the wait. The wait and the failures are the same for all.
+- **When everything is dropped**, with `api.invalidate()` and no path as at [signing in or out](https://pavlovt.github.io/projects/torioki/docs/invalidation.md), the stream is opened again, as whoever is signed in then, without the `Last-Event-ID` of the one before. Pages that were leaving are forgotten.
+
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/live) is such a page.
 
 ## A write of your own
 
@@ -828,31 +852,31 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.25.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.26.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/next) |
-| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vue) |
-| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/nuxt) |
-| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/angular) |
-| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/re-runes) |
-| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/offline) |
-| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) |
-| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/sveltekit), [react](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/react), [next](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/next), [vue](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vue), [nuxt](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/nuxt), [angular](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/angular) and [vanilla](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vanilla) |
-| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/server) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/next) |
+| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/vue) |
+| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/nuxt) |
+| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/angular) |
+| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/re-runes) |
+| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/offline) |
+| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/live) |
+| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/sveltekit), [react](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/react), [next](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/next), [vue](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/vue), [nuxt](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/nuxt), [angular](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/angular) and [vanilla](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/vanilla) |
+| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/ai/server) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/api) |
 
 ## Larger apps
 
@@ -945,6 +969,41 @@ const api = createClient({ cache: { vary: ['accept-language'], tags: ['all'] } }
 await api('/news', { cache: { vary: ['accept'], tags: ['news'] } })
 ```
 
+## A call as somebody else
+
+A call that sends another credential than its client does (a `cookie`, an `authorization`, an API key, in one of [these headers](https://pavlovt.github.io/projects/torioki/docs/server/#the-rule)), leaves out one of the client's, or has other `credentials`, such as `'omit'`, is a call of another account. Its answer is kept under a key of its own, for the same credentials: the client's own calls never get it. Nor is it handed over by a server, if the credential is in a header or comes from a hook. An answer of a call with other `credentials` alone is handed over, under the name of just that call: a query in the page with the same option finds it.
+
+```ts
+declare const other: string
+
+await api('/me') // as the client: on a server, the visitor
+await api('/me', { headers: { cookie: other } }) // another answer, kept apart
+```
+
+- The key has a hash of the credentials, not the credentials. Where the platform has no SHA-256, as on a page that is not served securely, such a call is not cached, unless it differs by `credentials` alone, where there is nothing to hide.
+- A `scope` or a `key` of the call says whose the answer is, so the key has no hash then. One of the client does so only if it is a function that takes the request, such as `(request) => userOf(request.headers)`: a text, or `() => session.userId`, is of the client's own account, and the hash is there beside it. An empty `scope`, or a function that gives none, says nothing.
+- A `key` that takes the request and leaves the account out, such as `(request) => new URL(request.url).pathname`, gives the answer of one account to another. Say the account in it, or give a `scope` with it.
+- A drop is by path, and finds the answers of all of them.
+- A `fetch` given to one call, or to `create()`, does not make it another account: SvelteKit's `event.fetch` is given that way, and it is the same visitor. If yours adds a credential of somebody else, say so with a `scope`: `{ fetch: asService, cache: { scope: 'service' } }`.
+
+The same holds for a client made with `create()` whose `headers`, `credentials` or `onRequest` make it another account than the client it was made from:
+
+```ts
+declare const serviceKey: string
+
+const service = api.create({ headers: { authorization: `Bearer ${serviceKey}` } })
+await service('/me') // its own answer: `api` never gives it, and `service` never gives that of `api`
+```
+
+- Its answers have the same hash in their key. So another client for the same account finds them, also after a restart in a [store](https://pavlovt.github.io/projects/torioki/docs/stores.md) that lives longer than the process.
+- **Give the token of the person who is signed in to `createClient`, not to `create()`.** Or give the client of `create()` a `scope` of its own: `api.create({ headers, cache: { scope: () => userId } })`, and `scope: 'service'` for a service. A `scope` of the client it was made from is not enough.
+- Without that, **a token that is renewed is another credential.** Each query on screen is empty from its next load until the new answer comes, also with `keepPrevious`, as it may be another person's. What was kept with the old token stays in the store until its time is over, and in one with a limit, such as `indexedDBStore`, it pushes others out.
+- A client made from it in turn shares its answers, unless that one is another account again.
+- A client that differs in other things, such as `timeout` or an `accept` header, shares the answers of the first.
+- A write through one of them, and `invalidate()`, drops the answers of all.
+
+All cases, with a client on a server, are in [Who gets which answer](https://pavlovt.github.io/projects/torioki/docs/server/#who-gets-which-answer).
+
 ## Turning it off
 
 ```ts
@@ -1031,6 +1090,29 @@ const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
 
 A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](https://pavlovt.github.io/projects/torioki/docs/invalidation/#tags), where it asks for too much.
 
+## A page that deletes what it shows
+
+A write drops what it made old, and what is shown is asked for again. A page that deletes its own subject would ask for what is gone, and show a `404` before it leads elsewhere. Stop its query first:
+
+```ts no-check
+const task = query(api, () => `/tasks/${id}`)
+
+async function remove() {
+  task.stop()
+  try {
+    await api.delete(`/tasks/${id}`)
+  } catch (error) {
+    task.refetch() // not deleted: the page goes on
+    throw error
+  }
+  goto('/tasks')
+}
+```
+
+After `stop()` the query hears no drop, asks for nothing and keeps what it shows, also when its source changes on the way to the next page. The drop is as ever, so the list and every other query load again. A source that turns to nothing does not do this: such a query [shows nothing](https://pavlovt.github.io/projects/torioki/docs/svelte/#what-a-query-has).
+
+A component that stays for another thing, such as a route whose `id` changes, calls `refetch()` or `load()` to go on.
+
 ## Dropping by hand
 
 ```ts
@@ -1101,7 +1183,7 @@ A client in a browser serves one person. A client on a server serves many from o
 
 ## The rule
 
-A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key`, `x-goog-api-key`, `x-auth-token`, `x-access-token` or `x-session-token` header is **not cached**, unless you say whose it is. `x-api-key`, `api-key` and `x-goog-api-key` carry the keys of model providers (see [with language models](https://pavlovt.github.io/projects/torioki/docs/ai.md)).
+A request that has an `authorization`, `cookie`, `proxy-authorization`, `x-api-key`, `api-key`, `x-goog-api-key`, `x-auth-token`, `x-access-token`, `x-session-token`, `x-session-id`, `x-user-token`, `x-token` or `apikey` header is **not cached**, unless you say whose it is. `x-api-key`, `api-key` and `x-goog-api-key` carry the keys of model providers (see [with language models](https://pavlovt.github.io/projects/torioki/docs/ai.md)).
 
 This list cannot be complete. A header of your own that says who is asking is not seen: give such a call a `scope`. A `key` function of your own lifts the rule too, as a `scope` does, so what it returns has to say whose the answer is.
 
@@ -1123,7 +1205,7 @@ await api('/orders', {
 })
 ```
 
-It is a string, or a function that gives one. An empty scope counts as none. Use an id that belongs to one user, or to one tenant when everyone in it sees the same. Do not use the token.
+It is a string, or a function `(request) => string`. An empty scope counts as none. Use an id that belongs to one user, or to one tenant when everyone in it sees the same. Do not use the token.
 
 ## One key for everyone
 
@@ -1144,11 +1226,52 @@ Some `fetch` functions add a visitor's cookies where torioki cannot see them. Sv
 - a `fetch` given to `create()` or to a call;
 - a `fetch` given to `createClient` together with a `store`.
 
-These are not cached without a `scope` or a `key` either.
+These are not cached without a `scope` or a `key` either. For a `fetch` given to `create()` or to a call it has to be said there too, or in a later `create()`: one of the client before is of the account before, and no function can read what a `fetch` adds.
 
 The `fetch` given to `createClient` without a `store` is trusted: it serves every call of that client. If it adds a credential of its own that differs from visitor to visitor, give each call a `scope`.
 
 `api.set`, `api.peek`, `api.keyOf` and `api.where` run the `onRequest` hooks as a call does, so they hold to the same rule, also for a credential that a hook adds: on a shared client, for a call with no `scope` and no `key`, `set` writes nothing and gives `false`, and the others find no place. The key of what `set` writes and `peek` reads is that of the request after the hooks, as it is for a call.
+
+## Who gets which answer
+
+Three may ask: **the client** that `createClient` made, a client made from it with **`create()`**, and **a call** with options of its own. Each may bring the credential in fixed `headers`, in a function that is `headers`, in an `onRequest` hook, by `credentials`, or unseen in a `fetch`. A client of `create()` or a call that brings none asks as the client it belongs to. This is what the key of an answer says of the account then, and whether one person can be given the answer of another:
+
+| Who asks | The credential is from | `scope` or `key` | Shared | The key says | One gets the answer of another |
+|---|---|---|---|---|---|
+| the client | headers, function, hook | none | yes | not cached | no |
+| the client | credentials, fetch | none | yes | nothing | the app decides (1) |
+| the client | any | none | no | nothing | the app decides (2) |
+| the client | any | its own | any | what the app says | the app decides (3) |
+| `create()`, a call | headers, function, hook | none | yes | not cached | no |
+| `create()`, a call | headers, function, hook | none | no | a hash | no |
+| `create()`, a call | headers, function, hook | of the client, without the request | any | a hash | no |
+| `create()`, a call | credentials | none | yes | the option | the app decides (1) |
+| `create()`, a call | credentials | none | no | the option | the app decides (2) |
+| `create()`, a call | credentials | of the client, without the request | any | the option | the app decides (1, 2) |
+| `create()`, a call | headers, function, hook, credentials | of the client, with the request | any | what the app says | the app decides (3) |
+| `create()`, a call | fetch | none | yes | not cached | no |
+| `create()`, a call | fetch | of the client, without the request | yes | not cached | no |
+| `create()`, a call | fetch | of the client, with the request | yes | not cached | no |
+| `create()`, a call | fetch | none | no | nothing | the app decides (4) |
+| `create()`, a call | fetch | of the client, without the request | no | what the app says | the app decides (4) |
+| `create()`, a call | fetch | of the client, with the request | no | what the app says | the app decides (4) |
+| `create()`, a call | any | its own | any | what the app says | the app decides (3) |
+
+- **Shared** is a client outside a browser without `shared: false`.
+- **Its own** is a `scope` or a `key` that is said in the same place as the credential, or after it: in the same `create()` or call, or in one that comes later.
+- **Without the request** is a text, or a function that takes no parameter, such as `() => session.userId`: it knows the person of the client and nothing of another credential. **With the request** is a function that takes it, such as `(request) => userOf(request.headers)`. torioki counts the parameters, so one that reads `arguments` counts as one without. It can only miss then.
+- **A hash** is one of the credentials in the headers, with the option `credentials`. **The option** is that word alone, such as `omit`: it keeps the answer without a cookie from the one with it, and says nothing of whose cookie it is. The same credential finds its answer again, from another client and after a restart. A token that is renewed does not.
+
+Where the app decides:
+
+1. The `fetch` of a server has no cookies to add, whatever `credentials` says, and a `fetch` that the client was made with is trusted. If yours adds what differs from visitor to visitor, give each call a `scope`. With a `store` beside that `fetch` nothing is cached until there is one.
+2. A client that is not shared is one person's, and so are the clients of `create()` and the calls that go with the browser's cookie, as with `credentials: 'include'`: torioki cannot see whose cookie that is. The same holds for a client whose `headers` give the token of the moment. When another person signs in, or this one signs out, call `api.invalidate()`.
+3. The `scope` or the `key` names the person, and torioki believes it. **A `key` that leaves the account out, such as `(request) => new URL(request.url).pathname`, gives one person's answer to the next.** Say the account in it, or give a `scope` with it.
+4. Such a `fetch` counts as the same visitor, as `event.fetch` of SvelteKit is. If it adds the credential of somebody else, give it a `scope`.
+
+**The table is about what is kept.** A client that is not shared also remembers what it has shown, to show it again at once, and it does so by the call as it is written: the token of the moment is not in that. So after a change of the person `api.known()`, and a query at its first read, can still give the answer of the one before, until that call has been made again. Call `api.invalidate()` at every sign-in and every sign-out, also with a client of `create()`, whose key does have a hash.
+
+Whichever it is, a header that is not in [the list](https://pavlovt.github.io/projects/torioki/docs/server/#the-rule) is no credential here: name it in `vary`, or give a `scope`.
 
 ## A URL from a visitor
 
@@ -1298,6 +1421,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `set(value)` | writes the cache, and every query of this URL shows it |
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](https://pavlovt.github.io/projects/torioki/docs/svelte/#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server, where a query of a module [keeps nothing](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#one-visitors-data) of it. It never rejects |
+| `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](https://pavlovt.github.io/projects/torioki/docs/invalidation/#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
 
 ## When it fetches
 
@@ -1556,6 +1680,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 | `set(value)` | writes the cache, and every query of this URL shows it |
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](https://pavlovt.github.io/projects/torioki/docs/react/#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. It never rejects |
+| `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](https://pavlovt.github.io/projects/torioki/docs/invalidation/#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
 
 The first five are the values of this render. The functions stay the same ones for as long as the component is shown, and so does the whole object while nothing in it changes, so both can be named in the dependencies of an effect.
 
@@ -1880,8 +2005,11 @@ export const serverApi = requestClient({ origin: process.env.ORIGIN ?? 'http://l
 
 - **`origin` is where the server reaches the site itself.** A path is resolved against it. You say it, in a setting of the server: the `Host` of a request is the visitor's word, and torioki does not read it.
 - **The visitor's cookies go to that origin and to no other.** A call to a URL of another origin, or with a `baseURL` elsewhere, is sent without them. Nothing else of the visitor's request is passed on. A `cookie` header that a call sets itself is left as it is.
+- **For another account, such as a service with a token,** make a client from this one: `serverApi().create({ headers: { authorization }, credentials: 'omit' })`. Its answers are kept apart from the visitor's and are not handed over with them. Without `credentials: 'omit'` the visitor's cookie goes along too. See [A call as somebody else](https://pavlovt.github.io/projects/torioki/docs/cache/#a-call-as-somebody-else).
 - **What it keeps is this request's alone.** It needs no `scope`, and a `store` in its options is left out.
 - It takes the other options of `createClient`, such as `headers`. With `openapi-typescript`, `requestClient<paths>(options)` is typed by the paths.
+
+- **A cookie that the API sets does not reach the visitor.** An API that renews a session does so with any answer, and a Server Component can set no cookie: Next.js has no way for it, so torioki cannot pass it on as it does in Nuxt and Angular. Renew the session in `proxy.ts`, which runs before the page and may set cookies, or let the browser make the call that renews it.
 
 A redirect of the site to another origin is followed without the cookies: Node's `fetch` takes them off.
 
@@ -1986,12 +2114,59 @@ As in [React](https://pavlovt.github.io/projects/torioki/docs/react/#signing-out
 
 ## Server Actions
 
-A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. When the action has returned, drop what it changed in the browser, with [`api.invalidate()`](https://pavlovt.github.io/projects/torioki/docs/invalidation.md). `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. With `actionDrops`, the client of the request tells the browser what its writes have dropped:
+
+```ts file=lib/server.ts
+import { requestClient } from 'torioki/next'
+
+export const serverApi = requestClient({
+  origin: process.env.ORIGIN ?? 'http://localhost:3000',
+  actionDrops: true,
+})
+```
+
+```ts no-check file=app/actions.ts
+'use server'
+
+export async function add(state: State, form: FormData) {
+  await serverApi().post('/api/todos', { title: form.get('title') })
+  redirect('/todos')
+}
+```
+
+And `useActionDrops` of `torioki/next/client` drops the same in the browser when the action has ended:
+
+```tsx no-check file=app/add-form.tsx
+'use client'
+
+import { useActionState } from 'react'
+import { useActionDrops } from 'torioki/next/client'
+
+export function AddForm() {
+  const [state, run, pending] = useActionState(add, {})
+  useActionDrops(api, pending)
+  return <form action={run}>…</form>
+}
+```
+
+- **It works for an action that leads to another page** too, as with `redirect()`: the form goes while it is pending, and the drop is made then. An action that is called by hand is followed by `await takeActionDrops(api)`.
+- **It is every drop of the action**: of each write by the rules of [`invalidates`](https://pavlovt.github.io/projects/torioki/docs/invalidation.md), also of a library that was given `serverApi().fetch`, and of `serverApi().invalidate()`. A sign-in is a drop of everything: `await serverApi().invalidate()`.
+- **It goes in a cookie** of the answer to the action, which ends after a minute: only the answer to that visitor has it. A page that takes longer than that to render after the action does not hear of the drop. It has the paths and the names of `tags`, and nothing of an answer, so give a tag no name that the visitor must not read. The page's own scripts have to read it, so it is not `HttpOnly`. What is too long for a cookie is a drop of everything, and so are the drops of an action that follows many others within that minute.
+- **Next.js renders the page again** after an action that sets a cookie, as after `revalidatePath`. That is why it is not on by default.
+- **Only paths of the site itself are told**, those of `origin` or of the origin of `baseURL`. A write to another origin says nothing: the page need not learn which addresses the server calls. Drop what depends on it by a path or a tag of `invalidates`.
+- **What is shown is asked for again**, also when the page that the action led to has brought it: the browser cannot tell which of the two is newer.
+- `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+
+The [example](https://github.com/pavlovt/torioki/tree/main/examples/next/app/actions) has both kinds of action.
+
+## With `cacheComponents`
+
+Tried with Next.js 16.5.3, in a build and with two visitors at once: a component in `<Suspense>` that awaits `serverApi()('/api/me')`, the same through `serverApi().create({ headers: { authorization }, credentials: 'omit' })`, or a call with those options. The page around it is made ahead, and the component is rendered for each request.
 
 ## Not tried
 
-- `<Suspense>` and streaming, and `cacheComponents`.
-- Route Handlers. In them, and in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
+- `<Suspense>` and streaming, other than that.
+- Route Handlers. In them, as in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
 - The Pages Router, which has no Server Components: carry [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) in the props of `getServerSideProps`.
 
 ---
@@ -2147,8 +2322,6 @@ URL: https://pavlovt.github.io/projects/torioki/docs/vue.md
 
 `query()`, `action()` and `stream()` from `torioki/vue` make calls reactive. It needs Vue 3.5 or later.
 
-**Experimental.** `torioki/vue` is not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): it may change in a minor version until it has been used in real apps.
-
 ```ts
 import { ref } from 'vue'
 import { query } from 'torioki/vue'
@@ -2184,7 +2357,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 
 ## What a query has
 
-The same as in [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)` and `load()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options).
+The same as in [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options).
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a `ref`, and `reactive()` leaves it as it is.
 
@@ -2323,8 +2496,6 @@ URL: https://pavlovt.github.io/projects/torioki/docs/nuxt.md
 
 `torioki/nuxt` is a module for Nuxt 4: queries in components, server rendering, and a client of its own for each request on the server.
 
-**Experimental.** `torioki/nuxt` is not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): it may change in a minor version until it has been used in real apps.
-
 ```ts no-check
 // nuxt.config.ts
 export default defineNuxtConfig({
@@ -2372,6 +2543,8 @@ Nothing has to be written for it:
 - **The answers go to the browser in the payload** of Nuxt. The browser shows them at its first read and asks for nothing while it takes the page over.
 - **The HTML has only what is in the payload.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. A failure with a status that stays, such as a `404`, is [handed over as that status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status): the page above shows "Not found" for a todo that is not there, in the HTML and in the browser, which does not ask again.
 - **`status: true` gives the page the status of a query that was refused.** In `nuxt.config`: `torioki: { status: true }`. A status that is handed over, such as `404`, is that of the page, a `401` leaves it alone, and any other failure makes it `503`. Without it the page answers `200`. The page is still yours: for Nuxt's error page, throw `createError` yourself.
+- **A session that is renewed while the page is rendered reaches the visitor.** An API may set a cookie with any answer, and here the server is the one that gets it. The module puts its `Set-Cookie` on the answer of the page, unless that is on its way already. It is one of a call to the site's own origin that carried the visitor's own cookie and no other credential: not of a call as another account, not of one with an `authorization` or an API key beside the cookie, as the session may be of the account that key names, and not of another site. A header that is not in [the list](https://pavlovt.github.io/projects/torioki/docs/server/#the-rule) is not seen: a service that signs in by another name needs `credentials: 'omit'`. The answer of that page is then `private, no-store`, so that no cache gives the cookie to somebody else. It is on by default, because without it a visitor is signed out later and nothing says why. `torioki: { cookies: false }` in `nuxt.config` turns it off. The calls that the page still makes go with the cookie it came with.
+- **For another account, such as a service with a token,** make a client from this one: `useClient().create({ headers: { authorization }, credentials: 'omit' })`. Its answers are kept apart from the visitor's and are not handed over with them. Without `credentials: 'omit'` the visitor's cookie goes along too. See [A call as somebody else](https://pavlovt.github.io/projects/torioki/docs/cache/#a-call-as-somebody-else).
 - **Where it runs is what Nuxt says**, not whether there is a `window`: a server that defines one is still a server.
 
 A call to the app's own origin goes through `event.fetch` of Nuxt, so a server route answers it in the same process. For an API that the app holds in another way, such as a Hino app that is not a route, export `serverFetch` beside the client. It gets the request with the cookie, on the server only:
@@ -2422,8 +2595,6 @@ URL: https://pavlovt.github.io/projects/torioki/docs/angular.md
 
 `query()`, `action()` and `stream()` from `torioki/angular` make calls reactive, on signals. It needs Angular 22 or later.
 
-**Experimental.** `torioki/angular` is not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): it may change in a minor version until it has been used in real apps.
-
 ```ts
 import { signal } from '@angular/core'
 import { query } from 'torioki/angular'
@@ -2472,7 +2643,7 @@ A part of the address of a page is the visitor's. Put it in a path with [`params
 
 ## What a query has
 
-The same as in [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)` and `load()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options). There is one more, `injector`.
+The same as in [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options). There is one more, `injector`.
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a signal: you read `todos.current`, not `todos()`.
 
@@ -2596,8 +2767,10 @@ With `@angular/ssr` this is all there is to do: the client of a request takes it
 - **The answers go to the browser** in `TransferState`. The query of the browser shows them at its first read and asks for nothing.
 - **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html) (not cached, or of a call with headers other than `accept`, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. A failure with a status that stays, such as a `404`, is [handed over as that status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status): the query has `error` in the HTML and at the first read in the browser, which does not ask again.
 - **`status: true` gives the page the status of a query that was refused:** `provideTorioki({ client: api, status: true })`. A status that is handed over, such as `404`, is that of the page, a `401` leaves it alone, and any other failure makes it `503`. It writes to Angular's `RESPONSE_INIT`, which `@angular/ssr` provides. Without it the page answers `200`.
+- **A session that is renewed while the page is rendered reaches the visitor.** An API may set a cookie with any answer, and here the server is the one that gets it. The providers put its `Set-Cookie` into `RESPONSE_INIT`, for a call that ends before the app is stable. It is one of a call to the site's own origin that carried the visitor's own cookie and no other credential: not of a call as another account, not of one with an `authorization` or an API key beside the cookie, as the session may be of the account that key names, and not of another site. A header that is not in [the list](https://pavlovt.github.io/projects/torioki/docs/server/#the-rule) is not seen: a service that signs in by another name needs `credentials: 'omit'`. The answer of that page is then `private, no-store`, so that no cache gives the cookie to somebody else. It is on by default, because without it a visitor is signed out later and nothing says why. `cookies: false` of `provideTorioki` turns it off. The calls that the page still makes go with the cookie it came with.
 - **Where it runs is what Angular says**, its `PLATFORM_ID`, not whether there is a `window`: a server that defines one, as with domino, is still a server.
 - **The cookie goes to the site's own origin and nowhere else**, and never over a `cookie` that a call has set.
+- **For another account, such as a service with a token,** make a client from this one: `injectClient().create({ headers: { authorization }, credentials: 'omit' })`. Its answers are kept apart from the visitor's and are not handed over with them. Without `credentials: 'omit'` the visitor's cookie goes along too. See [A call as somebody else](https://pavlovt.github.io/projects/torioki/docs/cache/#a-call-as-somebody-else).
 
 `server` holds what the client of a request gets besides. Give it in the config that only the server has, for the same client, and it counts in place of the first:
 
@@ -2877,9 +3050,20 @@ user.current // what UserController.get returns, or undefined
 ```
 
 - `api` sends it, so its `headers`, hooks, retries and `onUnauthorized` apply. Give the base URL to one of the two clients.
-- A write needs no source: `await client.users.create({ body })` on a client whose `fetch` is `api.fetch` drops what it made old, and the query loads again.
+- `api.send(call)` sends such a call and gives the parsed body, typed by the controller. It is the way for a write, and for a read outside a query. The call goes as any other of `api` does: `mapError` gets its failure, and a write drops what it made old, so the query loads again.
+- `api.known`, `api.peek`, `api.set` and `api.forget` take such a call in place of the URL.
 - For a route with `responses`, the type is that of its `2xx` bodies; any other status is the query's `error`.
 - A query that a server waited for is [handed to the browser](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not), which does not ask again, as long as `accept` is the only header of the call. Hino's typed client adds others to a call with a body, to a call of an app that is versioned by a header, and where the typed client is given `headers` or cookies of its own: such an answer stays on the server.
+
+```ts no-check
+const add = client.users.create.request({ body: { name: 'Ada' } })
+const user = await api.send(add) // what UserController.create returns
+await api.send(add, { invalidates: ['/users', '/teams'] }) // options of torioki, over those of the call
+
+const list = client.users.list.request()
+api.known(list)?.data // the list, if the client knows it
+await api.set(list, [user])
+```
 
 ## Hino's stores
 
@@ -3136,8 +3320,6 @@ URL: https://pavlovt.github.io/projects/torioki/docs/re-runes.md
 
 [re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki has `query`, `action` and `stream` for its rune files, with an entry for each framework, and it also works as the fetcher of `resource`.
 
-**Experimental.** The three entries are not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): they may change in a minor version until they have been used in real apps.
-
 ## query, action and stream
 
 | Framework | Import from | With |
@@ -3178,7 +3360,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/re-runes) has all three.
 
 ### An answer that comes in parts
 
@@ -3548,7 +3730,7 @@ URL: https://pavlovt.github.io/projects/torioki/docs/api.md
 | `memoryStore({ max })` | The store in memory. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`, `ReadyOptions`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
 
 ## The client
 
@@ -3558,6 +3740,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.get`, `api.head`, `api.delete` | `(url, options?)` |
 | `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
+| `api.send(call, options?)` | The parsed body of a call that another typed client made, such as `request()` of [Hino's](https://pavlovt.github.io/projects/torioki/docs/hino/#typed-calls-in-a-query), typed by it. The options are over those of the call, with the headers and the query joined. |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?, { writeId }?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. With the `writeId` of an event, less what [that write of the client](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) dropped itself. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
@@ -3568,7 +3751,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.cache.enabled` | Turns the cache off and on while the app runs. |
 | `api.create(options?)` | A client with other defaults, and the same store and events. |
 
-`url` is a string, a `URL` or a `Request`.
+`url` is a string, a `URL` or a `Request`. `api.peek`, `api.set`, `api.known` and `api.forget` also take a call as `api.send` does, in place of the URL.
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
@@ -3636,7 +3819,14 @@ The types `UseQuery`, `UseStream`, `ToriokiProviderProps` and `HydrateProps` are
 |---|---|
 | `requestClient(options)` | Gives a function that gives the client of the present request, for Server Components: one for each request, with the visitor's cookies for `origin`. The options are those of `createClient`, and `origin`. See [Next.js](https://pavlovt.github.io/projects/torioki/docs/next.md). |
 
-The type `RequestClientOptions` is exported too.
+The type `RequestClientOptions` is exported too. Its `actionDrops: true` tells the browser what a [Server Action](https://pavlovt.github.io/projects/torioki/docs/next/#server-actions) dropped.
+
+## torioki/next/client
+
+| Export | What it is |
+|---|---|
+| `useActionDrops(api, pending)` | Drops in the browser what a server action has dropped, when `pending` of `useActionState` ends. See [Next.js](https://pavlovt.github.io/projects/torioki/docs/next/#server-actions). |
+| `takeActionDrops(api)` | The same for an action that is called by hand, when it has ended. |
 
 ## torioki/sveltekit
 
@@ -3647,8 +3837,6 @@ The type `RequestClientOptions` is exported too.
 | `useClient()` | That client, in a component below the layout. |
 
 ## torioki/vue
-
-Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries).
 
 | Export | What it is |
 |---|---|
@@ -3662,8 +3850,6 @@ The types `Torioki` and `ToriokiOptions` are exported too, with the types of a q
 
 ## torioki/nuxt
 
-Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries).
-
 | Export | What it is |
 |---|---|
 | default | The module, for `modules` of `nuxt.config`. Its option `client` names the file of the app's client, `~/torioki`. See [Nuxt](https://pavlovt.github.io/projects/torioki/docs/nuxt.md). |
@@ -3671,8 +3857,6 @@ Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/ver
 `torioki/nuxt/runtime` has `toriokiPlugin(given)`, the plugin that the module adds, and the type `ToriokiApp` of the app's file. The type `ModuleOptions` is exported too.
 
 ## torioki/angular
-
-Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries).
 
 | Export | What it is |
 |---|---|
@@ -3690,7 +3874,7 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](https://pavlovt.github.io/projects/torioki/docs/stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
-| `followChanges(api, url, { drops, change, writeId, request })` | Drops what an event stream says has changed, and opens it again when it is lost. `writeId` reads the id of a write from an event, so that [a write of the page](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) loads once. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes). |
+| `followChanges(api, url, { drops, change, writeId, request, linger, dropAtEnd })` | Drops what an event stream says has changed, and opens it again when it is lost. Calls for one stream [share it](https://pavlovt.github.io/projects/torioki/docs/streams/#several-pages-on-one-feed). `writeId` reads the id of a write from an event, so that [a write of the page](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) loads once. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes). |
 
 See [In the browser](https://pavlovt.github.io/projects/torioki/docs/browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 
@@ -3807,7 +3991,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 
 ## What is not there
 
-- A server part for `query()` in the rune files of React, Vue and Angular: [`torioki/re-runes/*`](https://pavlovt.github.io/projects/torioki/docs/re-runes.md) is for the browser. Without re-runes React has [`useQuery()`](https://pavlovt.github.io/projects/torioki/docs/react.md), Vue [`query()`](https://pavlovt.github.io/projects/torioki/docs/vue.md) and Angular [`query()`](https://pavlovt.github.io/projects/torioki/docs/angular.md), the last two experimental.
+- A server part for `query()` in the rune files of React, Vue and Angular: [`torioki/re-runes/*`](https://pavlovt.github.io/projects/torioki/docs/re-runes.md) is for the browser. Without re-runes React has [`useQuery()`](https://pavlovt.github.io/projects/torioki/docs/react.md), Vue [`query()`](https://pavlovt.github.io/projects/torioki/docs/vue.md) and Angular [`query()`](https://pavlovt.github.io/projects/torioki/docs/angular.md).
 - Suspense and `use()` in React, and answers that are streamed from the server.
 - Events between servers. Between tabs there is [`syncTabs`](https://pavlovt.github.io/projects/torioki/docs/browser/#between-tabs).
 - Infinite queries and devtools.
@@ -3831,7 +4015,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.25.0" } }
+{ "dependencies": { "torioki": "~0.26.0" } }
 ```
 
 A fix is made for the last version only.
@@ -3841,7 +4025,8 @@ A fix is made for the last version only.
 What breaks something is a major version. These stay as they are until then:
 
 - **What the package exports.** The names, the options, their defaults and the types, of `torioki`,
-  `torioki/reactive` and every entry of a framework that is there on the day of 1.0.
+  `torioki/reactive` and every entry of a framework that is there on the day of 1.0: Svelte and SvelteKit,
+  React and Next.js, Vue and Nuxt, Angular, and the three of re-runes. No entry is experimental.
 - **The rules of the cache.** What is kept, for how long, what a write drops, how requests are shared, and
   the [rule of a server](https://pavlovt.github.io/projects/torioki/docs/server.md) that keeps one user's answer from another.
 - **What is stored and what is handed over.** The keys, the tags, the entry in a store and the data of
@@ -3850,12 +4035,6 @@ What breaks something is a major version. These stay as they are until then:
 An option, an entry or a method that is added is a minor version. A fix that makes torioki do what its
 documentation says is a patch version, also when some code relied on the mistake: the changelog says so.
 A rule that shows one user another's answer is fixed at once, in whatever version that takes.
-
-## Experimental entries
-
-`torioki/vue`, `torioki/nuxt`, `torioki/angular` and the three `torioki/re-runes/` entries are experimental: they are not part of what 1.0 promises, and they may
-change in a minor version, with a **Breaking:** line in the changelog. Each comes into the promise in a minor
-version, after it has been used in real apps. Its page and its types say so.
 
 ## What is in a store after an upgrade
 
@@ -3876,6 +4055,25 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.26.0
+
+What an audit of the apps that use torioki asked for, and a leak between two accounts that is fixed.
+
+- **Fixed:** a call that sends a credential of its own, such as the `cookie` of another account, shared its answer with the calls of the client to the same address: the client of a request on a server, or that of a browser, could show that account's answer as the visitor's, join its request, or hand it to the page. Such an answer now has a key of its own, with a hash of the credentials, and a client remembers it only where the call names the credential in its plain `headers`. The same holds for a call that leaves out a credential of the client, that has other `credentials`, or whose own `onRequest` hook sets one. The keys of all other calls are as they were. See [A call as somebody else](https://pavlovt.github.io/projects/torioki/docs/cache/#a-call-as-somebody-else).
+- **Changed:** a client of `create()` with another credential than the client it was made from (in its `headers`, by its `credentials` or by its `onRequest`) no longer shares answers with it. Before, each was given what the other had asked for. The key of its answers has a hash of its credential, as that of such a call has. **What to do:** give the token of the person who is signed in to `createClient`, or give the client of `create()` a `scope` of its own, such as `api.create({ headers, cache: { scope: () => userId } })`. Without that, a token that is renewed is another credential: each query on screen is empty from its next load until the new answer comes, also with `keepPrevious`. And where the platform has no SHA-256, as on a page that is not served securely, such answers are not kept. Drops still reach all of them.
+- **Changed:** a `scope` or a `key` of a client says whose the answer of another credential is only if it is a function that takes the request. `scope: () => session.userId` knows the person of the client, and a call or a client of `create()` with the token of a service was given that person's answer, and the other way round.
+- **Changed:** on a shared client, a `fetch` given to `create()` or to a call is cached only with a `scope` or a `key` that is said there or later. One of the client before counted too, and `fetch` may add the credential of each visitor. [Who gets which answer](https://pavlovt.github.io/projects/torioki/docs/server/#who-gets-which-answer) has all cases.
+- `apikey`, `x-token`, `x-user-token` and `x-session-id` are credentials now, as `x-api-key` is: on a shared client a request with one of them is not cached without a `scope`.
+
+- `torioki/vue`, `torioki/nuxt`, `torioki/angular` and the three `torioki/re-runes/` entries are no longer experimental: every entry is a part of what 1.0 promises.
+- `api.send(call, options?)`: sends a call that another typed client made, such as `request()` of Hino's client, and gives the parsed body, typed by the call. `api.known`, `api.peek`, `api.set` and `api.forget` take such a call in place of the URL. The options are over those of the call; their headers and their query are joined with it, and an `undefined` leaves what the call has. `responseType` and `ignoreResponseError` are not among them, as the answer would not have the type of the call. The types are `ReadyCall` and `ReadyOptions`.
+- `followChanges` shares its stream: calls with the same client, URL and `request` use one, and one event is one drop. The last one that is stopped closes it.
+- `linger` of `followChanges` keeps the stream for a while after it is stopped, for the next page, and `dropAtEnd` drops what it speaks of when nobody follows it any more, so that those answers can have a long `staleTime`.
+- `query.stop()`, in every entry: the query hears no drop, asks for nothing and keeps what it shows, for a page that deletes what it shows. `refetch()` or `load()` starts it again.
+- `actionDrops: true` of `requestClient` in `torioki/next`, with `useActionDrops(api, pending)` and `takeActionDrops(api)` of the new entry `torioki/next/client`: what the writes of a server action dropped on the server is dropped in the browser too, also after a `redirect()`.
+- **Changed:** in Nuxt and Angular, a cookie that the API sets while a page is rendered, such as of a session that it renews, is on the answer of the page, which is then `private, no-store`. Only of a call to the site's own origin with the visitor's own cookie and no other credential. `cookies: false` of the module and of `provideTorioki` turns it off.
+- **Changed:** a stream of `followChanges` is opened again after `api.invalidate()` of everything, as at signing in or out: it was opened as the visitor before. And a call that comes while the stream is lost opens it at once.
 
 ## 0.25.0 (2026-12-29)
 

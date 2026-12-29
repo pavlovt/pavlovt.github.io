@@ -60,6 +60,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 | `set(value)` | writes the cache, and every query of this URL shows it |
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. It never rejects |
+| `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](invalidation.md#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
 
 The first five are the values of this render. The functions stay the same ones for as long as the component is shown, and so does the whole object while nothing in it changes, so both can be named in the dependencies of an effect.
 

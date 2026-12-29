@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.25.0" } }
+{ "dependencies": { "torioki": "~0.26.0" } }
 ```
 
 A fix is made for the last version only.
@@ -18,7 +18,8 @@ A fix is made for the last version only.
 What breaks something is a major version. These stay as they are until then:
 
 - **What the package exports.** The names, the options, their defaults and the types, of `torioki`,
-  `torioki/reactive` and every entry of a framework that is there on the day of 1.0.
+  `torioki/reactive` and every entry of a framework that is there on the day of 1.0: Svelte and SvelteKit,
+  React and Next.js, Vue and Nuxt, Angular, and the three of re-runes. No entry is experimental.
 - **The rules of the cache.** What is kept, for how long, what a write drops, how requests are shared, and
   the [rule of a server](server.md) that keeps one user's answer from another.
 - **What is stored and what is handed over.** The keys, the tags, the entry in a store and the data of
@@ -27,12 +28,6 @@ What breaks something is a major version. These stay as they are until then:
 An option, an entry or a method that is added is a minor version. A fix that makes torioki do what its
 documentation says is a patch version, also when some code relied on the mistake: the changelog says so.
 A rule that shows one user another's answer is fixed at once, in whatever version that takes.
-
-## Experimental entries
-
-`torioki/vue`, `torioki/nuxt`, `torioki/angular` and the three `torioki/re-runes/` entries are experimental: they are not part of what 1.0 promises, and they may
-change in a minor version, with a **Breaking:** line in the changelog. Each comes into the promise in a minor
-version, after it has been used in real apps. Its page and its types say so.
 
 ## What is in a store after an upgrade
 

@@ -30,9 +30,20 @@ user.current // what UserController.get returns, or undefined
 ```
 
 - `api` sends it, so its `headers`, hooks, retries and `onUnauthorized` apply. Give the base URL to one of the two clients.
-- A write needs no source: `await client.users.create({ body })` on a client whose `fetch` is `api.fetch` drops what it made old, and the query loads again.
+- `api.send(call)` sends such a call and gives the parsed body, typed by the controller. It is the way for a write, and for a read outside a query. The call goes as any other of `api` does: `mapError` gets its failure, and a write drops what it made old, so the query loads again.
+- `api.known`, `api.peek`, `api.set` and `api.forget` take such a call in place of the URL.
 - For a route with `responses`, the type is that of its `2xx` bodies; any other status is the query's `error`.
 - A query that a server waited for is [handed to the browser](server-rendering.md#what-is-handed-over-and-what-is-not), which does not ask again, as long as `accept` is the only header of the call. Hino's typed client adds others to a call with a body, to a call of an app that is versioned by a header, and where the typed client is given `headers` or cookies of its own: such an answer stays on the server.
+
+```ts no-check
+const add = client.users.create.request({ body: { name: 'Ada' } })
+const user = await api.send(add) // what UserController.create returns
+await api.send(add, { invalidates: ['/users', '/teams'] }) // options of torioki, over those of the call
+
+const list = client.users.list.request()
+api.known(list)?.data // the list, if the client knows it
+await api.set(list, [user])
+```
 
 ## Hino's stores
 

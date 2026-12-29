@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0
+
+What an audit of the apps that use torioki asked for, and a leak between two accounts that is fixed.
+
+- **Fixed:** a call that sends a credential of its own, such as the `cookie` of another account, shared its answer with the calls of the client to the same address: the client of a request on a server, or that of a browser, could show that account's answer as the visitor's, join its request, or hand it to the page. Such an answer now has a key of its own, with a hash of the credentials, and a client remembers it only where the call names the credential in its plain `headers`. The same holds for a call that leaves out a credential of the client, that has other `credentials`, or whose own `onRequest` hook sets one. The keys of all other calls are as they were. See [A call as somebody else](cache.md#a-call-as-somebody-else).
+- **Changed:** a client of `create()` with another credential than the client it was made from (in its `headers`, by its `credentials` or by its `onRequest`) no longer shares answers with it. Before, each was given what the other had asked for. The key of its answers has a hash of its credential, as that of such a call has. **What to do:** give the token of the person who is signed in to `createClient`, or give the client of `create()` a `scope` of its own, such as `api.create({ headers, cache: { scope: () => userId } })`. Without that, a token that is renewed is another credential: each query on screen is empty from its next load until the new answer comes, also with `keepPrevious`. And where the platform has no SHA-256, as on a page that is not served securely, such answers are not kept. Drops still reach all of them.
+- **Changed:** a `scope` or a `key` of a client says whose the answer of another credential is only if it is a function that takes the request. `scope: () => session.userId` knows the person of the client, and a call or a client of `create()` with the token of a service was given that person's answer, and the other way round.
+- **Changed:** on a shared client, a `fetch` given to `create()` or to a call is cached only with a `scope` or a `key` that is said there or later. One of the client before counted too, and `fetch` may add the credential of each visitor. [Who gets which answer](server.md#who-gets-which-answer) has all cases.
+- `apikey`, `x-token`, `x-user-token` and `x-session-id` are credentials now, as `x-api-key` is: on a shared client a request with one of them is not cached without a `scope`.
+
+- `torioki/vue`, `torioki/nuxt`, `torioki/angular` and the three `torioki/re-runes/` entries are no longer experimental: every entry is a part of what 1.0 promises.
+- `api.send(call, options?)`: sends a call that another typed client made, such as `request()` of Hino's client, and gives the parsed body, typed by the call. `api.known`, `api.peek`, `api.set` and `api.forget` take such a call in place of the URL. The options are over those of the call; their headers and their query are joined with it, and an `undefined` leaves what the call has. `responseType` and `ignoreResponseError` are not among them, as the answer would not have the type of the call. The types are `ReadyCall` and `ReadyOptions`.
+- `followChanges` shares its stream: calls with the same client, URL and `request` use one, and one event is one drop. The last one that is stopped closes it.
+- `linger` of `followChanges` keeps the stream for a while after it is stopped, for the next page, and `dropAtEnd` drops what it speaks of when nobody follows it any more, so that those answers can have a long `staleTime`.
+- `query.stop()`, in every entry: the query hears no drop, asks for nothing and keeps what it shows, for a page that deletes what it shows. `refetch()` or `load()` starts it again.
+- `actionDrops: true` of `requestClient` in `torioki/next`, with `useActionDrops(api, pending)` and `takeActionDrops(api)` of the new entry `torioki/next/client`: what the writes of a server action dropped on the server is dropped in the browser too, also after a `redirect()`.
+- **Changed:** in Nuxt and Angular, a cookie that the API sets while a page is rendered, such as of a session that it renews, is on the answer of the page, which is then `private, no-store`. Only of a call to the site's own origin with the visitor's own cookie and no other credential. `cookies: false` of the module and of `provideTorioki` turns it off.
+- **Changed:** a stream of `followChanges` is opened again after `api.invalidate()` of everything, as at signing in or out: it was opened as the visitor before. And a call that comes while the stream is lost opens it at once.
+
 ## 0.25.0 (2026-12-29)
 
 Two things that the audit of Hino's trackers asked for.

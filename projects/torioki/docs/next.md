@@ -16,8 +16,11 @@ export const serverApi = requestClient({ origin: process.env.ORIGIN ?? 'http://l
 
 - **`origin` is where the server reaches the site itself.** A path is resolved against it. You say it, in a setting of the server: the `Host` of a request is the visitor's word, and torioki does not read it.
 - **The visitor's cookies go to that origin and to no other.** A call to a URL of another origin, or with a `baseURL` elsewhere, is sent without them. Nothing else of the visitor's request is passed on. A `cookie` header that a call sets itself is left as it is.
+- **For another account, such as a service with a token,** make a client from this one: `serverApi().create({ headers: { authorization }, credentials: 'omit' })`. Its answers are kept apart from the visitor's and are not handed over with them. Without `credentials: 'omit'` the visitor's cookie goes along too. See [A call as somebody else](cache.md#a-call-as-somebody-else).
 - **What it keeps is this request's alone.** It needs no `scope`, and a `store` in its options is left out.
 - It takes the other options of `createClient`, such as `headers`. With `openapi-typescript`, `requestClient<paths>(options)` is typed by the paths.
+
+- **A cookie that the API sets does not reach the visitor.** An API that renews a session does so with any answer, and a Server Component can set no cookie: Next.js has no way for it, so torioki cannot pass it on as it does in Nuxt and Angular. Renew the session in `proxy.ts`, which runs before the page and may set cookies, or let the browser make the call that renews it.
 
 A redirect of the site to another origin is followed without the cookies: Node's `fetch` takes them off.
 
@@ -122,10 +125,57 @@ As in [React](react.md#signing-out): after the visitor has signed in or out, `ap
 
 ## Server Actions
 
-A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. When the action has returned, drop what it changed in the browser, with [`api.invalidate()`](invalidation.md). `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. With `actionDrops`, the client of the request tells the browser what its writes have dropped:
+
+```ts file=lib/server.ts
+import { requestClient } from 'torioki/next'
+
+export const serverApi = requestClient({
+  origin: process.env.ORIGIN ?? 'http://localhost:3000',
+  actionDrops: true,
+})
+```
+
+```ts no-check file=app/actions.ts
+'use server'
+
+export async function add(state: State, form: FormData) {
+  await serverApi().post('/api/todos', { title: form.get('title') })
+  redirect('/todos')
+}
+```
+
+And `useActionDrops` of `torioki/next/client` drops the same in the browser when the action has ended:
+
+```tsx no-check file=app/add-form.tsx
+'use client'
+
+import { useActionState } from 'react'
+import { useActionDrops } from 'torioki/next/client'
+
+export function AddForm() {
+  const [state, run, pending] = useActionState(add, {})
+  useActionDrops(api, pending)
+  return <form action={run}>…</form>
+}
+```
+
+- **It works for an action that leads to another page** too, as with `redirect()`: the form goes while it is pending, and the drop is made then. An action that is called by hand is followed by `await takeActionDrops(api)`.
+- **It is every drop of the action**: of each write by the rules of [`invalidates`](invalidation.md), also of a library that was given `serverApi().fetch`, and of `serverApi().invalidate()`. A sign-in is a drop of everything: `await serverApi().invalidate()`.
+- **It goes in a cookie** of the answer to the action, which ends after a minute: only the answer to that visitor has it. A page that takes longer than that to render after the action does not hear of the drop. It has the paths and the names of `tags`, and nothing of an answer, so give a tag no name that the visitor must not read. The page's own scripts have to read it, so it is not `HttpOnly`. What is too long for a cookie is a drop of everything, and so are the drops of an action that follows many others within that minute.
+- **Next.js renders the page again** after an action that sets a cookie, as after `revalidatePath`. That is why it is not on by default.
+- **Only paths of the site itself are told**, those of `origin` or of the origin of `baseURL`. A write to another origin says nothing: the page need not learn which addresses the server calls. Drop what depends on it by a path or a tag of `invalidates`.
+- **What is shown is asked for again**, also when the page that the action led to has brought it: the browser cannot tell which of the two is newer.
+- `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+
+The [example](https://github.com/pavlovt/torioki/tree/main/examples/next/app/actions) has both kinds of action.
+
+## With `cacheComponents`
+
+Tried with Next.js 16.5.3, in a build and with two visitors at once: a component in `<Suspense>` that awaits `serverApi()('/api/me')`, the same through `serverApi().create({ headers: { authorization }, credentials: 'omit' })`, or a call with those options. The page around it is made ahead, and the component is rendered for each request.
 
 ## Not tried
 
-- `<Suspense>` and streaming, and `cacheComponents`.
-- Route Handlers. In them, and in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
+- `<Suspense>` and streaming, other than that.
+- Route Handlers. In them, as in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
 - The Pages Router, which has no Server Components: carry [`dehydrate()` and `hydrate()`](server-rendering.md) in the props of `getServerSideProps`.
