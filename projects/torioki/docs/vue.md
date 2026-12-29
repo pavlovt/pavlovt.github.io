@@ -82,16 +82,26 @@ Data on the screen follows the source. Give `null` when there is no user, and dr
 await api.invalidate()
 ```
 
+A part of the address of a page is the visitor's. Put it in a path with [`params`](calls.md#path-parameters), or check it first: `..` in it would call another route, with their cookies.
+
 ## On a server
 
 A client that a module exports serves every visitor of a server, so the app that renders a page needs one of its own. `createTorioki` makes it, for each app, which means for each request:
 
 ```ts no-check
-// Where the app is made for a request.
+// Where the app is made for a request. The origin is from your settings, not from the request.
+const origin = 'https://example.com'
 const app = createSSRApp(App)
 const torioki = createTorioki({
   client: api,
-  server: { baseURL: 'https://example.com', headers: { cookie: request.headers.cookie ?? '' } },
+  server: {
+    baseURL: origin,
+    // The visitor's cookie, to the site itself and nowhere else.
+    fetch: (asked, init) => {
+      if (new URL(asked.url).origin === origin) asked.headers.set('cookie', request.headers.cookie ?? '')
+      return fetch(asked, init)
+    },
+  },
 })
 app.use(torioki)
 
@@ -100,8 +110,8 @@ const answers = torioki.client.dehydrate()
 // Put `answers` in the page, with `<` written as `\u003c`.
 ```
 
-- **A query made in `setup` is waited for**, with `onServerPrefetch`, and its answer is in the HTML.
-- `server` holds what the client of this request gets besides: the origin when the client's `baseURL` is a path, the visitor's `headers`, or a `fetch` that calls the API in the same process. It is used on a server only.
+- **A query made in `setup` is waited for**, with `onServerPrefetch`, and its answer is in the HTML. Not one whose source reads the answer of another query: that one shows `initial` on the server.
+- `server` holds what the client of this request gets besides: the origin when the client's `baseURL` is a path, and a `fetch` that adds the visitor's cookie or calls the API in the same process. It is used on a server only. `headers` there would go with every call, also to another origin, so a cookie does not belong in them.
 - In the browser, give the answers to the client before the app is mounted. It then shows them at the first read and asks for nothing:
 
 ```ts no-check

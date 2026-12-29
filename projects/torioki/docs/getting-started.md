@@ -66,4 +66,4 @@ import { query } from 'torioki/svelte'
 export const todos = query<Todo[]>(api, () => '/todos')
 ```
 
-`todos.current`, `todos.loading` and `todos.error` are then read in a template. See [Svelte](svelte.md). In React it is [`useQuery()`](react.md), and in Vue [`query()`](vue.md).
+`todos.current`, `todos.loading` and `todos.error` are then read in a template. See [Svelte](svelte.md). In React it is [`useQuery()`](react.md), and in Vue [`query()`](vue.md), with a [module for Nuxt](nuxt.md), and in Angular [`query()`](angular.md).

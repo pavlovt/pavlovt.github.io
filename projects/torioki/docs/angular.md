@@ -1,0 +1,153 @@
+# Angular
+
+`query()` and `action()` from `torioki/angular` make calls reactive, on signals. It needs Angular 22 or later.
+
+**Experimental.** `torioki/angular` is not part of [what 1.0 promises](versions.md#experimental-entries): it may change in a minor version until it has been used in real apps.
+
+```ts
+import { signal } from '@angular/core'
+import { query } from 'torioki/angular'
+
+class ListPage {
+  readonly status = signal('all')
+  readonly todos = query<Todo[]>(api, () => ({ url: '/todos', query: { status: this.status() } }), {
+    staleTime: 5000,
+    keepPrevious: true,
+  })
+}
+```
+
+```ts no-check
+@Component({
+  selector: 'app-todo',
+  template: `
+    @if (todo.error) {
+      <p>Failed to load</p>
+    } @else if (todo.current) {
+      <h1>{{ todo.current.title }}</h1>
+    } @else {
+      <p>Loading</p>
+    }
+  `,
+})
+export class TodoPage {
+  readonly id = input.required<number>()
+  readonly todo = query<Todo>(api, () => `/todos/${this.id()}`)
+}
+```
+
+`provideTorioki` gives the app its client. It is needed [on a server](#on-a-server); an app that runs in the browser only works without it.
+
+```ts no-check
+bootstrapApplication(App, { providers: [provideTorioki({ client: api })] })
+```
+
+## The source
+
+The second argument is a function that gives what to fetch. It runs again when the signals it reads change, and the query then loads the new URL. So write `status()`, not `status`.
+
+It gives a URL, an object with `url` and the options of a call, or `null`, `undefined` or `false` for "do not fetch yet". It has to give the same value while the state is the same, as [for Svelte](svelte.md#the-source).
+
+A part of the address of a page is the visitor's. Put it in a path with [`params`](calls.md#path-parameters), or check it first: `..` in it would call another route, with their cookies.
+
+## What a query has
+
+The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)` and `load()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options). There is one more, `injector`.
+
+**Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a signal: you read `todos.current`, not `todos()`.
+
+The data is what was parsed: to change it, use `set` or `change`. A field that is changed by hand is not noticed, and it would change what the cache holds.
+
+## Where to make it
+
+Make a query in an injection context: a field initializer or a constructor of a component, a directive or a service. Elsewhere, give the `injector`:
+
+```ts
+import { inject, Injector } from '@angular/core'
+import { query } from 'torioki/angular'
+
+class Page {
+  private readonly injector = inject(Injector)
+
+  open(id: number) {
+    return query<Todo>(api, () => `/todos/${id}`, { injector: this.injector })
+  }
+}
+```
+
+A query that a module makes has neither, and the call throws. So no query is shared by the visitors of a server.
+
+## When it fetches
+
+- **When something reads it**: a template, a `computed`, an `effect` or any other code. A query that nobody has read makes no request.
+- **While what made it lives.** A signal does not say who reads it, so it is the maker that counts and not the readers. When the component or service that made the query is destroyed, the query stops and its request is aborted. A query that was read stays followed until then, also while no template shows it.
+- **When the source gives something else**, or **when its answer is dropped** by a write.
+
+So a query that several components share is made in a service, such as one with `providedIn: 'root'`, or in a component above all of them. After its maker is destroyed, a query gives what it knew and fetches nothing, also to who still reads it.
+
+## The state of a write
+
+```ts
+import { signal } from '@angular/core'
+import { action } from 'torioki/angular'
+
+class NewTodo {
+  readonly title = signal('')
+  readonly add = action(api, async (text: string) => {
+    await api.post('/todos', { title: text })
+    this.title.set('')
+  })
+}
+```
+
+`add.run(title())` never rejects: a failure is in `add.error`, and `add.pending` is true while a run has not ended. The second argument of `write` is the client. An action is made where a query is, and takes `{ injector }` as its third argument.
+
+## Signing out
+
+Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
+
+```ts
+await api.invalidate()
+```
+
+## On a server
+
+A client that a module exports serves every visitor of a server, so an app that renders a page needs one of its own. `provideTorioki` makes it for each request:
+
+```ts
+import { provideTorioki } from 'torioki/angular'
+
+// In the config of the app: the browser and the server have it.
+const providers = [provideTorioki({ client: api })]
+```
+
+With `@angular/ssr` this is all there is to do: the client of a request takes its origin and the visitor's cookie from Angular's `REQUEST`.
+
+- **A query is waited for**, with `PendingTasks`, and its answer is in the HTML. Also one whose source reads the answer of another, or an input.
+- **The answers go to the browser** in `TransferState`. The query of the browser shows them at its first read and asks for nothing.
+- **The cookie goes to the site's own origin and nowhere else**, and never over a `cookie` that a call has set.
+
+`server` holds what the client of a request gets besides. Give it in the config that only the server has, for the same client, and it counts in place of the first:
+
+```ts no-check
+// app.config.server.ts
+export const config = mergeApplicationConfig(appConfig, {
+  providers: [
+    provideServerRendering(withRoutes(serverRoutes)),
+    // The API is in this process, so no request leaves it.
+    provideTorioki({ client: api, server: { fetch: (request) => backend.fetch(request) } }),
+  ],
+})
+```
+
+- `server.fetch` answers the calls to the site's own origin. There it takes the place of the client's own `fetch`; calls to other origins keep the client's.
+- `server.origin` is where the server reaches itself, such as `http://localhost:4000`. Without it the origin is that of the request. **The host of a request is the visitor's word**: `AngularNodeAppEngine` checks it against its `allowedHosts`, and so does `renderApplication` when it is given `allowedHosts`. In a server of your own that does neither, give `server.origin`, or a visitor chooses which host your server calls.
+- The other options of a client, such as `headers`, go to every call of the request.
+
+A server that renders with `renderApplication` of `@angular/platform-server` provides `REQUEST` itself. A page that is built ahead has no request: give `server.origin` or `server.fetch`, or a path cannot be fetched there.
+
+`injectClient()` gives the client of the providers, for a call of your own, and `query()` and `action()` use it by themselves when they are given `api`. See [Server rendering](server-rendering.md) for what is handed over and what is not.
+
+Without `provideTorioki`, a client that every visitor shares renders nothing but `initial`, so no visitor's data can reach another through the HTML.
+
+It was tried with Angular's zoneless change detection, which is the default. With `zone.js` it was not.

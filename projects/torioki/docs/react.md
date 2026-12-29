@@ -254,9 +254,14 @@ import { Hydrate, ToriokiProvider } from 'torioki/react'
 export async function render(request: Request, app: ReactNode) {
   // The client of this request: the site's origin, and the visitor's cookie. The origin is from your settings,
   // not from the request: its `Host` is the visitor's word, and the cookie would go where it says.
+  const origin = 'https://example.com'
   const own = createClient({
-    baseURL: 'https://example.com',
-    headers: { cookie: request.headers.get('cookie') ?? '' },
+    baseURL: origin,
+    // The cookie goes to the site itself and nowhere else, so it is not a header of the client.
+    fetch: (asked, init) => {
+      if (new URL(asked.url).origin === origin) asked.headers.set('cookie', request.headers.get('cookie') ?? '')
+      return fetch(asked, init)
+    },
     cache: { shared: false },
   })
   await Promise.allSettled([own('/api/todos'), own('/api/me')])

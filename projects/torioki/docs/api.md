@@ -110,6 +110,29 @@ Experimental: see [Versions](versions.md#experimental-entries).
 
 The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query.
 
+## torioki/nuxt
+
+Experimental: see [Versions](versions.md#experimental-entries).
+
+| Export | What it is |
+|---|---|
+| default | The module, for `modules` of `nuxt.config`. Its option `client` names the file of the app's client, `~/torioki`. See [Nuxt](nuxt.md). |
+
+`torioki/nuxt/runtime` has `toriokiPlugin(given)`, the plugin that the module adds, and the type `ToriokiApp` of the app's file. The type `ModuleOptions` is exported too.
+
+## torioki/angular
+
+Experimental: see [Versions](versions.md#experimental-entries).
+
+| Export | What it is |
+|---|---|
+| `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
+| `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
+| `provideTorioki({ client, server? })` | The providers that give the app its client, and on a server one for each request. |
+| `injectClient(api?)` | The client of the providers, in an injection context. |
+
+The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction` and those of a query. See [Angular](angular.md).
+
 ## torioki/openapi
 
 | Export | What it is |

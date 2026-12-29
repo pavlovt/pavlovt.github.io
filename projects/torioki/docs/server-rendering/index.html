@@ -70,6 +70,8 @@
 <li><a href="../next/">Next.js</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
 <li><a href="../vue/">Vue</a></li>
+<li><a href="../nuxt/">Nuxt</a></li>
+<li><a href="../angular/">Angular</a></li>
 <li><a href="../server-rendering/" aria-current="page">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -116,6 +118,8 @@
 <li><a href="../next/">Next.js</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
 <li><a href="../vue/">Vue</a></li>
+<li><a href="../nuxt/">Nuxt</a></li>
+<li><a href="../angular/">Angular</a></li>
 <li><a href="../server-rendering/" aria-current="page">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -158,7 +162,8 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// In the browser, with the client that the queries use.</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">api.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">hydrate</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(answers)</span></span></code></pre>
-<p>In SvelteKit, <a href="../sveltekit/"><code>torioki/sveltekit</code></a> does the first two and keeps the client of the page. In React, <a href="../react/#on-a-server"><code>&lt;ToriokiProvider&gt;</code> and <code>&lt;Hydrate&gt;</code></a> do the last two, and in Next.js <a href="../next/"><code>torioki/next</code></a> has the client of a request for them. In Vue, <a href="../vue/#on-a-server"><code>createTorioki</code></a> gives each app a client of its own, and the queries of a <code>setup</code> are waited for; the answers are still handed over by hand. An entry for Nuxt is planned; until then the framework&#39;s own way carries the data: a payload.</p>
+<p>In SvelteKit, <a href="../sveltekit/"><code>torioki/sveltekit</code></a> does the first two and keeps the client of the page. In React, <a href="../react/#on-a-server"><code>&lt;ToriokiProvider&gt;</code> and <code>&lt;Hydrate&gt;</code></a> do the last two, and in Next.js <a href="../next/"><code>torioki/next</code></a> has the client of a request for them. In Vue, <a href="../vue/#on-a-server"><code>createTorioki</code></a> gives each app a client of its own, and the queries of a <code>setup</code> are waited for; the answers are handed over by hand. In Nuxt, <a href="../nuxt/"><code>torioki/nuxt</code></a> does all of it, and in Angular <a href="../angular/#on-a-server"><code>provideTorioki</code></a>.</p>
+<p><strong>A cookie that the API sets while a page is rendered does not reach the browser.</strong> So do not renew a session there: renew it before the page is rendered, as in a middleware, or give the client of the request <code>onUnauthorized: false</code>. With refresh tokens that change at each use, the browser would keep a used one.</p>
 <h2 id="what-the-client-knows">What the client knows</h2>
 <p>A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no <code>initial</code> in between, also when another query or a plain <code>api()</code> call fetched it. <code>dehydrate()</code> gives what is remembered as plain data, and <code>hydrate()</code> takes it.</p>
 <ul>
@@ -173,7 +178,7 @@
 <ul>
 <li><strong>The name is the call as it is written:</strong> the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.</li>
 <li><strong>No header, <code>scope</code> or <code>key</code> of a call is in it.</strong> An answer of a call that has headers, a <code>cache.scope</code> or a <code>cache.key</code> of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself.</li>
-<li><strong>The options of the client are never in it.</strong> So say whose the calls are where the client of the request is made, with its <code>headers</code>, and not in each call:</li>
+<li><strong>The options of the client are never in it.</strong> So say whose the calls are where the client of the request is made, with its <code>headers</code>, and not in each call. The headers of a client go with every call it makes, so give such a client the calls of one site only:</li>
 </ul>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createClient } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'torioki'</span></span>
 <span class="line"></span>
@@ -209,7 +214,7 @@
 <p>The client that renders a page on a server must be the request&#39;s own, made with <code>cache: { shared: false }</code>. A client that a module exports is read by the next visitor.</p>
 <p>torioki holds to this by itself: a client whose cache is <a href="../server/">shared between visitors</a> remembers nothing. Outside a browser that is every client without <code>shared: false</code>. On such a client a query shows no answer before it has loaded it, <code>known()</code> gives nothing, and <code>dehydrate()</code> and <code>hydrate()</code> throw.</p>
 <p>A client made with <code>api.create()</code> has a memory of its own.</p>
-<nav class="turns"><a href="../vue/">← Vue</a><a href="../hino/">Next: Hino</a></nav>
+<nav class="turns"><a href="../angular/">← Angular</a><a href="../hino/">Next: Hino</a></nav>
 </main>
 </div>
 

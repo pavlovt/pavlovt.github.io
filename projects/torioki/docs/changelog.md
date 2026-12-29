@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0 (2026-12-29)
+
+Nuxt and Angular, asked for by Hino's trackers (steps 23 and 24 of the plan).
+
+- `torioki/nuxt`, experimental: a module for Nuxt 4. Each request on the server gets a client of its own, with the origin of the request and the visitor's cookie, which goes to that origin and nowhere else. A call to the site's own origin goes through `event.fetch`, or the app's `serverFetch`. The answers go to the browser in the payload, so it asks for nothing while it takes the page over. `query`, `action` and `useClient` are imported by themselves. It needs Nuxt 4 or later.
+- `torioki/angular`, experimental: `query` and `action` on signals, ended by `DestroyRef`, `provideTorioki` and `injectClient`. On a server each request gets a client of its own with the visitor's cookie for the site's own origin, a query is waited for with `PendingTasks`, and the answers go to the browser in `TransferState`. It needs Angular 22 or later.
+- `examples/nuxt` and `examples/angular`, with server rendering and the browser test of the other apps.
+- Fixed: in Next.js, a call with `credentials: 'omit'` no longer gets the visitor's cookie.
+- The samples of a server set up by hand in Vue and React add the cookie in a `fetch`, for the site's own origin, and not in the headers of the client, which go to every origin.
+
 ## 0.19.0 (2026-12-29)
 
 Vue, asked for by Hino's trackers (step 22 of the plan).

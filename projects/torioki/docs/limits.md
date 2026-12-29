@@ -25,13 +25,13 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 
 ## What is not there
 
-- `query()` for Angular. With re-runes, use [`resource`](re-runes.md). React has [`useQuery()`](react.md) and Vue has [`query()`](vue.md), which is experimental.
+- `query()` in a rune file of React, Vue or Angular: with re-runes, use [`resource`](re-runes.md). By themselves React has [`useQuery()`](react.md), Vue [`query()`](vue.md) and Angular [`query()`](angular.md), the last two experimental.
 - Suspense and `use()` in React, and answers that are streamed from the server.
 - Stores for the browser that survive a reload.
 - Events between tabs or servers.
 - Infinite queries and devtools.
 - A query of several calls, such as a list and one request for each of its items. A query has one source. Make the calls in a function of your own, each with the cache, or give the list and each item a query.
-- An entry for Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md), React has [`<Hydrate>`](react.md#on-a-server) and Next.js has [`torioki/next`](next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
+- An entry that hands the server's answers over for Vue outside Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md), Nuxt has [`torioki/nuxt`](nuxt.md), Angular has [`provideTorioki`](angular.md#on-a-server), React has [`<Hydrate>`](react.md#on-a-server) and Next.js has [`torioki/next`](next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
 - Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
 - Caching of binary answers.

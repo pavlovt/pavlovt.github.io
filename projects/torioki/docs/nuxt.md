@@ -1,0 +1,72 @@
+# Nuxt
+
+`torioki/nuxt` is a module for Nuxt 4: queries in components, server rendering, and a client of its own for each request on the server.
+
+**Experimental.** `torioki/nuxt` is not part of [what 1.0 promises](versions.md#experimental-entries): it may change in a minor version until it has been used in real apps.
+
+```ts no-check
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['torioki/nuxt'],
+})
+```
+
+The module takes the client from `app/torioki.ts`, its default export:
+
+```ts
+// app/torioki.ts
+import { createClient } from 'torioki'
+
+export default createClient({ cache: { staleTime: 10_000 } })
+```
+
+Another file is named with the option `torioki: { client: '~/api' }`.
+
+## In a page
+
+`query`, `action` and `useClient` of [`torioki/vue`](vue.md) are imported by themselves. A query is made in `setup`, as [in Vue](vue.md#make-it-in-setup):
+
+```vue
+<script setup lang="ts">
+import api from '../torioki'
+
+const route = useRoute()
+const todo = query<Todo>(api, () => ({ url: '/api/todos/{id}', params: { id: route.params.id } }))
+</script>
+
+<template>
+  <h1 v-if="todo.current">{{ todo.current.title }}</h1>
+  <p v-else>{{ todo.error ? 'Not found' : 'Loading' }}</p>
+</template>
+```
+
+**A part of the address is the visitor's.** Put it in a path with [`params`](calls.md#path-parameters), or check it first: `..` in it would call another route, with their cookies.
+
+## What happens on a server
+
+Nothing has to be written for it:
+
+- **Each request gets a client of its own**, with the options of yours. A path is resolved against the origin of the request, and the visitor's cookie goes to that origin and nowhere else.
+- **A query of a `setup` is waited for**, and its answer is in the HTML.
+- **The answers go to the browser in the payload** of Nuxt. The browser shows them at its first read and asks for nothing while it takes the page over.
+
+A call to the app's own origin goes through `event.fetch` of Nuxt, so a server route answers it in the same process. For an API that the app holds in another way, such as a Hino app that is not a route, export `serverFetch` beside the client. It gets the request with the cookie, on the server only:
+
+```ts no-check
+// app/torioki.ts
+export default createClient({ baseURL: '/api' })
+export const serverFetch = import.meta.server ? (request: Request) => hinoApp.fetch(request) : undefined
+```
+
+A client with a `fetch` of its own keeps it for other origins.
+
+An answer of a call with headers, a `scope` or a `key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not), so the browser asks for it again.
+
+## A call of your own
+
+`useClient()` in a `setup` gives the client of the request. Use it for a call outside a query on a server, such as in `useAsyncData`, so that the visitor's cookie goes with it:
+
+```ts no-check
+const client = useClient()
+const { data } = await useAsyncData('me', () => client<Visitor>('/api/me'))
+```
