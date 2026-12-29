@@ -94,6 +94,9 @@ See [reactivity](reactivity.md) and [`resource`](resource.md). `Persisted`, `Res
 - type `ResourceOptions`
 - type `ResourceContext`
 - type `ResourceDehydrated`
+- type `ResourceGroupOptions`
+- type `ResourceGroupWrite`
+- type `ResourceWrite`
 - type `ResourceIdle`
 - type `SearchParamOptions`
 
@@ -132,6 +135,59 @@ See [TanStack Query](tanstack-query.md).
 - `useSearchParam`
 - type `UrlParam`
 - type `SearchParamOptions`
+
+### `@re-runes/core/runes`
+
+For a rune file that several frameworks compile: see [One rune file for several frameworks](frameworks.md#one-rune-file-for-several-frameworks). Its `/reactivity` and `/reactivity/window` are below.
+
+- `$state`
+- `$derived`
+- `$effect`
+- `$inspect`
+- `untrack`
+- `batch`
+- `getAbortSignal`
+
+### `@re-runes/core/runes/reactivity`
+
+- `ReactiveMap`
+- `ReactiveSet`
+- `ReactiveDate`
+- `ReactiveURL`
+- `ReactiveURLSearchParams`
+- `MediaQuery`
+- `persisted`
+- `resource`
+- `resourceGroup`
+- `searchParam`
+- `entryState`
+- `createSubscriber`
+- type `Persisted`
+- type `PersistedOptions`
+- type `Resource`
+- type `ResourceContext`
+- type `ResourceDehydrated`
+- type `ResourceGroup`
+- type `ResourceGroupOptions`
+- type `ResourceGroupWrite`
+- type `ResourceIdle`
+- type `ResourceOptions`
+- type `ResourceWrite`
+- type `SearchParam`
+- type `SearchParamOptions`
+
+### `@re-runes/core/runes/reactivity/window`
+
+- `innerWidth`
+- `innerHeight`
+- `outerWidth`
+- `outerHeight`
+- `scrollX`
+- `scrollY`
+- `screenLeft`
+- `screenTop`
+- `online`
+- `devicePixelRatio`
 
 ## Build tools
 

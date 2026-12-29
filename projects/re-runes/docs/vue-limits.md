@@ -31,6 +31,7 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **`devtools()` copies the whole state on each change**, in development only. Leave it off for very large state.
 - **`persisted`, `entryState` and `ReactiveSet`** have the same limits as in React: see [Known limits](limits.md#browser-values).
 - **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.
+- **A `resource` made at module level is followed for ever once something has read it.** Vue does not say when the last reader of a value has gone, so the resource keeps following its source, for as long as the page lives. One made in `setup` stops with its component. So `invalidate()` and `clear()` send its request though the page that shows it is not open. Say when it may ask, with `when`: `resource(fetchCart, { when: () => router.path === '/cart' })`. See [Only on its page](resource.md#only-on-its-page-when).
 
 ## Not tried
 

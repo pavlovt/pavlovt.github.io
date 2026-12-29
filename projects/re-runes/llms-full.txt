@@ -49,7 +49,7 @@ In Next.js, wrap the config: `export default withReRunes(nextConfig)`, with `wit
 13. **Effects have no dependency array.** Only what is read before the first `await` is followed (silent otherwise). At module level an effect goes in `$effect.root`, and in a component `$effect.root` is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with `$derived`, or read it in `untrack`. `untrack` does not cover props: a callback prop that is a new function on every render runs the effect again, so [keep it in a ref](https://pavlovt.github.io/projects/re-runes/docs/effect/#a-callback-prop). [More](https://pavlovt.github.io/projects/re-runes/docs/effect/#writing-state-in-an-effect)
 14. **Compute with `$derived`, not `useMemo` or `useCallback`.** `useMemo(() => getTotal(), [])` stays stale (silent). Put ids in the deps of `useEffect`, not values from render. [More](https://pavlovt.github.io/projects/re-runes/docs/limits/#effects)
 15. **Never write shared state while a component renders.** In the browser that throws in development. On the server it throws always, because module state is shared by every request. Keep one user's data in props, in a component's state or in `createContextStore`. [More](https://pavlovt.github.io/projects/re-runes/docs/server-components/#module-state-is-shared-by-every-request)
-16. **Fetch with `resource(source, fetcher)`, not with `$effect` and `fetch`.** After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. In a class hold a resource in a rune field, `$state.raw(resource(…))`: one in a plain field never starts. One in a `#private` rune field starts only when a component reads it through a getter while rendering. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+16. **Fetch with `resource(source, fetcher)`, not with `$effect` and `fetch`.** After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource without a source that belongs to one page takes `{ when: () => router.path === '/cart' }`, and asks only then. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. In a class hold a resource in a rune field, `$state.raw(resource(…))`: one in a plain field never starts. One in a `#private` rune field starts only when a component reads it through a getter while rendering. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
 
 ## Samples
 
@@ -206,7 +206,7 @@ Import the runes by name from `@re-runes/vue`, and the reactive built-ins from `
 11. **`$effect` is not `watch`.** It runs once at the start, then after every change, with no previous value. Use `watch(() => x, (now, before) => …)` for the old value. At module level put an effect in `$effect.root`: a bare one never stops, and development warns. [More](https://pavlovt.github.io/projects/re-runes/docs/vue-derived-and-effect/#effect)
 12. **Effects do not run on the server.** Do server work in setup (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering.md)
 13. **State in a module is shared by every request on the server.** Keep one user's state in `createContextStore`. A write to module state while a request renders throws. [More](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#a-store-per-request)
-14. **Fetch with `resource(source, fetcher)` from `@re-runes/vue/reactivity`, not with `$effect` and `fetch`.** The source is a getter. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+14. **Fetch with `resource(source, fetcher)` from `@re-runes/vue/reactivity`, not with `$effect` and `fetch`.** The source is a getter. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
 
 ## Samples
 
@@ -339,7 +339,7 @@ It installs the package and maps the builders in `angular.json`, the test builde
 12. **A `$derived` follows runes and signals only.** `control.value` of a `FormControl` is not followed (silent): use `toSignal(control.valueChanges)`. `input()` and other signals are called with `()` inside a `$derived`. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
 13. **Use `$state.snapshot(x)` for plain data.** `JSON.stringify(instance)` drops rune fields, because they are accessors on the prototype. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
 14. **Take `ReactiveMap`, `ReactiveSet` and `resource` from `@re-runes/angular/reactivity`.** Replace a `$state.raw` value instead of changing it inside. A built-in `Map` in `$state` is not followed (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
-15. **`resource` of `@re-runes/angular/reactivity` is not Angular's `resource`.** It is `resource(source, fetcher)`, and its data is `current`, with no `()`. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+15. **`resource` of `@re-runes/angular/reactivity` is not Angular's `resource`.** It is `resource(source, fetcher)`, and its data is `current`, with no `()`. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
 
 ## Samples
 
@@ -481,6 +481,43 @@ re-runes has one package for each framework. They share the runes, the compiler 
 - The reactive built-ins of [`reactivity`](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md): `ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `MediaQuery`, `persisted`, `resource`, `searchParam`, `createSubscriber` and the window values. Import them from `@re-runes/vue/reactivity` or `@re-runes/angular/reactivity` instead of `@re-runes/react/reactivity`.
 - `untrack`, `batch` and `getAbortSignal`.
 - A rune is a function that the compiler removes. If a file reaches the browser without being compiled, calling a rune throws an error that says how to set up the plugin.
+
+## One rune file for several frameworks
+
+A store that a React, a Vue and an Angular app share is written once. Import the runes from `@re-runes/core/runes`, and the rest from `@re-runes/core/runes/reactivity` and `@re-runes/core/runes/reactivity/window`:
+
+```ts file=basket.rune.ts
+import { $derived, $state } from '@re-runes/core/runes';
+import { resource, type Resource } from '@re-runes/core/runes/reactivity';
+
+export interface Line {
+  id: string;
+  count: number;
+}
+
+export class Basket {
+  open = $state(false);
+  saved: Resource<Line[], Line[]> = $state.raw(
+    resource(({ signal }) => fetch('/api/basket', { signal }).then((r) => r.json() as Promise<Line[]>), {
+      initial: [],
+      when: () => this.open,
+    }),
+  );
+  count = $derived(this.saved.current.reduce((sum, line) => sum + line.count, 0));
+}
+
+export const basket = new Basket();
+```
+
+The plugin or the builder that compiles the file reads these imports as imports of its own package: `@re-runes/react`, `@re-runes/vue` or `@re-runes/angular`. What the app runs is what it would run if you had written that name. Nothing else has to be set up.
+
+- **Install `@re-runes/core`** where the file is, in the version of the other packages. It gives the editor and TypeScript the types.
+- **It has what all three packages have**, so no `$inspect.trace`, `useFactory` or `createContextStore`. A component, a hook or a `.vue` file belongs to one framework: keep it out of the shared folder. A few types are narrower: `ReactiveMap` is a `Map`, and no more is promised.
+- **The rules of every compiler hold.** React's is the strictest: state that modules share is in a `*.rune.ts` file, and a `ReactiveMap` or a `resource` in a class is in a rune field. A file that React takes is the safest start. Build the file in each of the apps.
+- **The name is read where it is written out**: in an `import`, an `export … from`, an `import()`, an `import('…')` type, `require` and `vi.mock`. A name that is put together (`import(name)`) or written with an escape is not.
+- **What differs between the frameworks still differs**: when an effect runs, that a React render reads a snapshot, and that a resource of a module is followed for ever in Vue and Angular (give it [`when`](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when)).
+- **The file is source, not a package from npm.** A path to a folder or a package of the same workspace works. What is really in `node_modules` is not compiled, and a rune in it throws an error that says so. In Next.js, name a workspace package in `transpilePackages`.
+- **Where the packages are found.** Compiled, the file imports the package of the app's framework. With npm or Yarn workspaces it is found at the root. With pnpm, Vite looks in the app when the shared package does not have it; for Angular, Next.js and the other bundlers, list the framework packages in the `devDependencies` of the shared package too.
 
 ## What is different
 
@@ -3933,6 +3970,7 @@ The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It a
 | `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again. Call it on sign-out: see [Data that belongs to a user](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user). |
 | `set(value, { for })` | Writes the answer of the current source value, as fresh as one of the server, and drops a request that is running. With `for`, the answer of that source value: see [Writing data](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data). |
 | `update(fn, { for })` | Changes the answer that is kept, with a function that gets it and returns the next one. The answer keeps its age, and a request that is running goes on and replaces it. Without an answer it does nothing. `for` is as in `set`. |
+| `begin()` | Call it before the request of a write: it gives an object whose `set()` refuses an answer that is late. See [Answers that come late](https://pavlovt.github.io/projects/re-runes/docs/resource/#answers-that-come-late-begin). |
 | `load()` | Fetches on the server too: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). |
 | `dehydrate()` | The answer as plain data for the page: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). |
 
@@ -3945,6 +3983,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 | `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). `dehydrate()` does not carry it: it is not an answer of the server. |
 | `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
 | `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
+| `when` | | A function: ask only while it gives `true`. See [Only on its page](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when). |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
 | `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
 | `hydrate` | | What `dehydrate()` gave on the server. |
@@ -4005,25 +4044,57 @@ export function signOut() {
 
 `clear()` also forgets `initial` as the answer for the first source value and what `load()` or `hydrate` gave. If something reads the resource when it is called, the current source value is fetched again; with the source `undefined` there is nothing to fetch. That request is sent in a microtask, just after the code that called `clear()`. If the last component that reads the resource is gone by then, nothing is sent. In React that is so when the route is changed just before `clear()` and is rendered at once; in a transition (`startTransition`, as many routers do), or with a router that changes the route later, the old page is still there and its request is sent. In Vue it is so for a resource made in the `setup` of the page that is left. In Angular, which renders in a later task, and for a resource made at module level in Vue, the request is sent. To be sure, wait until the next page is shown before you call `clear()`, or give the resource a source that is `undefined` when nobody is signed in. On the server it empties the cache and fetches nothing.
 
+### Another tab, and the Back button
+
+`clear()` acts in the page that calls it. Two pages may still show the data of a user who has gone: another tab of the same site, and a page that the browser restores from its back/forward cache, which comes back with the memory that it had. A group of what belongs to the user takes care of both:
+
+```ts file=visitor.rune.ts
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+
+export const visitor = resourceGroup('visitor', { clearOnRestore: true, tabs: 'my-shop/visitor' });
+
+export const invoices = resource(
+  ({ signal }) => fetch('/api/invoices', { signal }).then((r) => r.json() as Promise<string[]>),
+  { groups: [visitor] },
+);
+
+export async function leave() {
+  await fetch('/api/session', { method: 'DELETE' });
+  // Here, and in every other tab that has the shop open.
+  visitor.clear();
+}
+```
+
+- **`clearOnRestore: true`** clears the group when the page comes back from the back/forward cache (the `pageshow` event with `persisted`). What is on the screen is fetched again. A page that is loaded in the usual way is not touched. The other tabs are not told.
+- **`tabs`** passes each `clear()` of the group on to the groups with the same `tabs` name in the other tabs, through a [`BroadcastChannel`](https://developer.mozilla.org/docs/Web/API/BroadcastChannel). A tab that hears it does not pass it on again. Only `clear()` of the group is passed on: not `invalidate()`, and not `clear()` of one resource.
+- **The name is heard by the whole origin**, so by every app at that address: begin it with the name of your app. That is why it is not taken from the name of the group.
+- A page in the back/forward cache hears nothing from other tabs, so `tabs` clears on restore too, with or without `clearOnRestore`.
+- Call `clear()` when the server has ended the session, or has begun the next one: the other tabs ask at once.
+- It hears what calls `clear()`, and nothing else. When a session ends or changes in another way (it expires, or another app on the origin signs in), compare the user in the answer of your fetcher.
+- On a server the two options do nothing. In a browser without `BroadcastChannel`, `tabs` does no more than `clearOnRestore`.
+
 ## Writing data
 
 A write is a plain async function. Send it, and then tell the resource. `invalidate()` fetches the lists again, `refetch()` the current one, and `set()` shows what you already know. Nothing else is needed: there is no mutation object.
 
-An **optimistic update** is `set()` before the request. The rollback is yours: keep what was there, and put it back if the request fails.
+An **optimistic update** is `set()` before the request. The rollback is yours: keep what was there, and put it back if the request fails. Do both with the `set()` that [`begin()`](https://pavlovt.github.io/projects/re-runes/docs/resource/#answers-that-come-late-begin) gives: it does not put back the list of a user who has signed out meanwhile, or undo a newer write.
 
 ```ts file=toggle.ts
 import { updateTodo, type Todo } from './api';
-import { todos } from './todos.rune';
+import { filter, todos } from './todos.rune';
 
 export async function toggle(todo: Todo) {
+  const write = todos.begin();
+  // The list that is shown now: another may be when the request has failed.
+  const list = { for: filter.status };
   const before = todos.current;
   // Shown at once.
-  todos.set((before ?? []).map((item) => (item.id === todo.id ? { ...item, done: !item.done } : item)));
+  write.set((before ?? []).map((item) => (item.id === todo.id ? { ...item, done: !item.done } : item)), list);
   try {
     await updateTodo(todo.id, { done: !todo.done });
   } catch (error) {
     // The request failed: put back what was shown before.
-    if (before) todos.set(before);
+    if (before) write.set(before, list);
     throw error;
   } finally {
     // Either way, fetch the lists again: the server is right.
@@ -4087,6 +4158,64 @@ export function priceChanged(id: string, price: number) {
 }
 ```
 
+### Answers that come late: `begin()`
+
+`set()` writes whatever it is given. Two things can go wrong when what it is given is the answer of a request:
+
+- **Two writes overlap.** The user clicks twice, and the answer of the first click comes last. It lacks what the second did, and replaces it.
+- **The user has gone.** `clear()` drops the answers and the requests of a resource, but not a write that is under way. Its answer would be shown to the next user.
+
+`begin()` takes a place in the order before the request is sent. The `set()` of what it gives is the same `set()`, with an answer: `true` if it has written, and `false` if it has written nothing, because a write that began later has already written, or because the resource was cleared since. Then ask what is true now.
+
+```ts file=basket.rune.ts
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+
+interface Basket {
+  lines: string[];
+}
+interface Profile {
+  name: string;
+  itemCount: number;
+}
+
+export const visitor = resourceGroup('visitor');
+
+const json = async <T>(response: Promise<Response>) => (await response).json() as Promise<T>;
+
+export const basket = resource(({ signal }) => json<Basket>(fetch('/api/basket', { signal })), { groups: [visitor] });
+export const profile = resource(({ signal }) => json<Profile>(fetch('/api/profile', { signal })), { groups: [visitor] });
+
+/** The answer is the whole basket. */
+export async function add(product: string) {
+  const write = basket.begin();
+  const answer = await json<Basket>(fetch('/api/basket', { method: 'POST', body: product }));
+  if (!write.set(answer)) void basket.invalidate();
+}
+
+/** The answer has what two resources show: one `begin()` of the group. */
+export async function empty() {
+  const write = visitor.begin();
+  const answer = await json<{ basket: Basket; profile: Profile }>(fetch('/api/basket', { method: 'DELETE' }));
+  if (!write.set(basket, answer.basket)) void basket.invalidate();
+  if (!write.set(profile, answer.profile)) void profile.invalidate();
+  // Nothing of it is for the one who is here now.
+  if (write.cleared) return;
+  document.title = 'Your basket is empty';
+}
+```
+
+What counts, and what does not:
+
+- **The order is the order of `begin()`.** An older write is refused only once a newer one has written. While the newer one is under way, the older answer is shown, and then replaced.
+- **A write that failed counts for nothing.** It never calls `set()`, so an older answer that comes after it is written. If the failed one may have been done all the same (the connection was lost), call `invalidate()` where you catch the error. An older answer that comes before that request has ended still takes its place.
+- **Resources and groups share one order.** A write that began with `basket.begin()` and one that began with `visitor.begin()` are compared by when they began. What is compared is what each has written: in a group, each resource on its own.
+- **Each source value has its own order.** An answer for one product never refuses that of another. A resource with a source needs `for` here, and TypeScript asks for it: the source may have moved while the request ran. `for` with a value that means "do not fetch" writes nothing and gives `false`.
+- **`clear()` refuses every write that began before it**, of the resource, and of the group when the group was cleared. A write of the group can go to a resource that is not a member: it is refused with the rest after `clear()` of the group. `cleared` says that this happened, for what is not in a resource: a message, a change of page, an `update()`. `clear()` of one member does not set it for a write of the group; only that member refuses.
+- **`set()` and `update()` of the resource itself have no place in the order.** They are written as ever, and refuse nothing. For an optimistic update, call `set()` of the write before the request and again with the answer: the late answer of an older write then does not undo what is shown.
+- **`invalidate()` refuses nothing.** `set()` after it stands, and no request is made.
+
+It is the order in which you sent them, not the order in which the server did the work. If the server can do two writes that overlap in the other order, send the second after the first has answered, or call `invalidate()` after the last.
+
 ### Several resources at once
 
 One write often makes several resources old, and a sign-out clears all that belong to the visitor. `resourceGroup(name)` gives a group, and each resource names its groups where it is made. A resource that is added later joins there, so no list of names has to be kept up to date.
@@ -4116,6 +4245,7 @@ export async function signOut() {
 }
 ```
 
+- `resourceGroup(name, options)` can also clear its members in other tabs, and when the browser restores the page: see [Another tab, and the Back button](https://pavlovt.github.io/projects/re-runes/docs/resource/#another-tab-and-the-back-button).
 - `invalidate()` and `clear()` call the same method of each member. The promise of `invalidate()` ends when all of the requests have (a request that was replaced meanwhile is not waited for).
 - To keep the answer that a write gave for one member, call `set()` on it after `invalidate()` of the group: no request is made for that one.
 - A group is an object that you import, not a name: `groups: ['visitor']` is a TypeScript error and throws. Two groups with the same name are two groups.
@@ -4140,6 +4270,36 @@ export const related = resource(
 ```
 
 `details` is the resource of the page above, shared: reading `related` starts it too, so nothing runs for the two until a component reads `related`.
+
+### Only on its page: `when`
+
+A query with no variables has no source to be `undefined`. `when` says when it may ask: while the page that shows it is open, while the user is signed in, while a panel is unfolded. It is followed like a source, and it can stand beside one.
+
+```ts file=saved.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+
+export const router = $state({ path: '/' });
+
+export const saved = resource(
+  ({ signal }) => fetch('/api/saved', { signal }).then((r) => r.json() as Promise<string[]>),
+  { when: () => router.path === '/saved' },
+);
+
+/** From any page: the answer of a write is kept for when the page is opened. */
+export async function save(id: string) {
+  const write = saved.begin();
+  const response = await fetch('/api/saved', { method: 'POST', body: id });
+  if (!write.set((await response.json()) as string[])) void saved.invalidate();
+}
+```
+
+- **While it gives `false`** nothing is requested, by `refetch()` and `load()` neither. The request that runs is aborted, and `loading` is `false`. The answer that is kept is still shown, with its `error` if there is one.
+- **When it turns `true`** it is as if a first reader came: a stale answer is shown and fetched again behind it, and a fresh one (`staleTime`) is shown alone.
+- `set()`, `update()`, `invalidate()` and `clear()` work as ever, and need no `for` where there is no source. `invalidate()` and `clear()` send nothing: the answer is fetched when `when` turns `true`.
+- **With a source**, both must hold. The source is followed while `when` is `false` too, so `set()` writes for the source value of now. An idle source has no answer to show, and one that `when` holds back has: that is the difference between the two.
+
+It matters most where a resource is followed though its page is not open: at [module level in Vue and Angular](https://pavlovt.github.io/projects/re-runes/docs/resource/#lifetime-and-the-frameworks), and in a class in React, whose resources start when a component reads the class.
 
 ## Lists, search and pagination
 
@@ -4346,7 +4506,7 @@ Do not write `resource(...)` in a component's body, as for any state: it would b
 - **Vue.** The source may read `$state`, refs and `reactive` objects: Vue's own `watch` tells the resource when the source may have a new value, while the resource runs. A resource made in `setup` stops with the component.
 - **Angular.** The source may read signals and `$state`. A resource made in a component or a service stops with it. `@angular/core` has a `resource()` of its own, with another meaning: check that your editor imports it from `@re-runes/angular/reactivity`.
 - **A resource in a class is started through the class, with two limits.** A component that reads a class instance also starts the resources that the instance holds in rune fields (`$state` or `$state.raw`), and those that they hold in turn, though it reads them only through it. A resource in a `#private` rune field starts when a component first reads it while rendering, through a getter, a method or a `$derived` field of the class. In an array or a plain object it is not found this way: it starts when a component reads it, as `products.current`. In a plain field of a class (`#products = resource(…)`) it never starts for a component in React, and development warns: write `#products = $state.raw(resource(…))`.
-- **A resource made at module level in Vue or Angular is never stopped.** Nothing tells it that its last reader has gone, so it keeps following its source, and keeps its last request running, for as long as the page lives. Make the resource in `setup` or in a service if you need it to stop.
+- **A resource made at module level in Vue or Angular is never stopped.** Nothing tells it that its last reader has gone, so it keeps following its source, and keeps its last request running, for as long as the page lives. So `invalidate()` and `clear()` send its request again though no page shows it. Give it [`when`](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when), or make the resource in `setup` or in a component if you need it to stop.
 
 ## When to use `resource`
 
@@ -4359,7 +4519,7 @@ Use it when:
 
 ## When `resource` is not enough
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache (experimental). Use it when you need:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache. Use it when you need:
 
 - **Retries with backoff** as an option. With `resource` it is a function that you write, as above.
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
@@ -4551,31 +4711,19 @@ const AddToCart = graphql(`
 `);
 
 /** What belongs to one user. */
-export const visitor = resourceGroup('visitor');
+export const visitor = resourceGroup('visitor', { clearOnRestore: true, tabs: 'my-shop/visitor' });
 
 export const cart = resource(({ signal }) => gql.send(CartDetails, {}, { signal }), { groups: [visitor] });
 
-/** Another number for each user who comes. */
-let visit = 0;
-/** The number of the newest mutation of the cart. */
-let newest = 0;
-
-export function userChanged() {
-  visit += 1;
-  visitor.clear();
-}
-
 export async function addToCart(variantId: string) {
-  const here = visit;
-  const mine = ++newest;
+  const write = cart.begin();
   const { addToCart } = await gql.send(AddToCart, { variantId });
   // Of the user who left, or older than another one: ask what the cart holds now.
-  if (here !== visit || mine !== newest) void cart.invalidate();
-  else cart.set({ cart: addToCart });
+  if (!write.set({ cart: addToCart })) void cart.invalidate();
 }
 ```
 
-`set()` has no order: it takes what it is given and drops a request that is running. When a user clicks twice, the older answer may come last and would replace the newer one. Hence the number. `clear()` drops requests and answers of resources, not mutations that are under way, hence `visit`.
+When a user clicks twice, the older answer may come last, and `set()` alone would replace the newer one with it. It would also show the answer of a mutation that was under way when the user left. `begin()` before the request prevents both: see [Answers that come late](https://pavlovt.github.io/projects/re-runes/docs/resource/#answers-that-come-late-begin).
 
 ## Queries
 
@@ -4653,23 +4801,15 @@ export async function rate(id: string, stars: number) {
 
 Write the fragment once and use it in the query and in the mutation. The answer then has the fields that `set()` needs, and TypeScript reports it when one is missing.
 
-Answers come in any order, and `set()` does not know which mutation was sent later: number the mutations whose answers replace each other, as [`addToCart` above](https://pavlovt.github.io/projects/re-runes/docs/graphql/#with-hinojsclient-and-gqltada) does.
+Answers come in any order, and `set()` does not know which mutation was sent later: call `begin()` before a mutation whose answer replaces that of another, as [`addToCart` above](https://pavlovt.github.io/projects/re-runes/docs/graphql/#with-hinojsclient-and-gqltada) does. A mutation whose answer goes to several resources calls `begin()` of their group.
 
 ## Data that belongs to a user
 
 Make a group of those resources and call its `clear()` when another user signs in or out: see [Data that belongs to a user](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user).
 
-A page that the browser restores from its back/forward cache comes back with its memory, so with the data of then, although the user may have signed out since. No request is made for it. Clear it on `pageshow`, in code that runs in the browser only:
+A page that the browser restores from its back/forward cache comes back with its memory, so with the data of then, although the user may have signed out since. No request is made for it. Another tab does not hear of the sign-out either. The options `clearOnRestore` and `tabs` of the group, as [above](https://pavlovt.github.io/projects/re-runes/docs/graphql/#with-hinojsclient-and-gqltada), clear it in both cases: see [Another tab, and the Back button](https://pavlovt.github.io/projects/re-runes/docs/resource/#another-tab-and-the-back-button).
 
-```ts file=restored.ts
-import { userChanged } from './cart.rune';
-
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted) userChanged();
-});
-```
-
-`clear()` asks again for what is on the screen. A resource that is not in the group, such as one for the header with the user's name, needs a `clear()` of its own here: `invalidate()` keeps showing the old name while the request runs, and for good when it fails.
+`clear()` asks again for what is on the screen. A resource that is not in the group, such as one for the header with the user's name, belongs in the group too, or needs a `clear()` of its own: `invalidate()` keeps showing the old name while the request runs, and for good when it fails.
 
 ## Subscriptions
 
@@ -4725,9 +4865,9 @@ export function LiveStock({ id, listen }: Props) {
 
 ## Vue and Angular
 
-A resource made outside a component (in Angular, or a service) is never stopped once it has been read: it goes on following its source after the page that showed it is left. So an `invalidate()` or a `clear()` sends its request although nothing shows the answer. In React it stops when no component reads it.
+A resource made outside a component is never stopped once it has been read: it goes on following its source after the page that showed it is left. So an `invalidate()` or a `clear()` sends its request although nothing shows the answer. In React it stops when no component reads it.
 
-Make the resource in `setup` or a service, or give it a source that is `undefined` on other pages, also when the query has no variables:
+Make the resource in the component, or say with [`when`](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when) on which page it is asked for:
 
 ```ts file=pages.rune.ts
 import { $state } from '@re-runes/vue';
@@ -4736,15 +4876,15 @@ import { resource } from '@re-runes/vue/reactivity';
 export const view = $state({ page: 'home' });
 
 export const cart = resource(
-  () => (view.page === 'cart' ? {} : undefined),
-  async (_, { signal }) => {
+  async ({ signal }) => {
     const response = await fetch('/api/cart', { signal });
     return (await response.json()) as { itemCount: number };
   },
+  { when: () => view.page === 'cart' },
 );
 
-// From another page, `for` keeps the answer for when the cart is opened.
-export const cartIs = (answer: { itemCount: number }) => cart.set(answer, { for: {} });
+// Works from another page too: the answer is kept for when the cart is opened.
+export const cartIs = (answer: { itemCount: number }) => cart.set(answer);
 ```
 
 In Angular the same code imports from `@re-runes/angular`.
@@ -6921,6 +7061,7 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **`devtools()` copies the whole state on each change**, in development only. Leave it off for very large state.
 - **`persisted`, `entryState` and `ReactiveSet`** have the same limits as in React: see [Known limits](https://pavlovt.github.io/projects/re-runes/docs/limits/#browser-values).
 - **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.
+- **A `resource` made at module level is followed for ever once something has read it.** Vue does not say when the last reader of a value has gone, so the resource keeps following its source, for as long as the page lives. One made in `setup` stops with its component. So `invalidate()` and `clear()` send its request though the page that shows it is not open. Say when it may ask, with `when`: `resource(fetchCart, { when: () => router.path === '/cart' })`. See [Only on its page](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when).
 
 ## Not tried
 
@@ -7849,6 +7990,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component or a service keeps its listeners and its timers for the life of the page. One that a component or a service makes stops with it.
 - **The request guard covers a module that uses a rune or `@re-runes/angular/reactivity`.** A module that makes state only through functions of another file, and imports neither a rune nor `/reactivity`, is not marked as module code. If it is first loaded while a request renders, what it makes is taken for the state of that request and is not guarded. Make the state in a file that imports a rune (a `.rune.ts` file), or load such a module at start-up. State that is made after an `await` inside an async helper that the body calls is not guarded either (the waiting time is not module time): make it in the body.
 - **An `$effect` cannot be made inside another `$effect`**, also under `$effect.root`: Angular refuses it (NG0602). Make both side by side, or use one effect.
+- **A `resource` made at module level is followed for ever once something has read it.** Nothing tells it that its last reader has gone, so it keeps following its source, for as long as the page lives. The same holds for one in a service of the root, which lives as long as the app. One made in a component stops with it. So `invalidate()` and `clear()` send its request though the page that shows it is not open. Say when it may ask, with `when`: `resource(fetchCart, { when: () => router.path === '/cart' })`. See [Only on its page](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when).
 - **The source function of a `resource` can run more than once for a change.** It fetches once. Keep the source free of side effects.
 - **An object key of a `ReactiveMap`** that is state: what reads the map runs again for a change inside the key, and an effect that writes into a key of a map it reads runs without end. Read the map inside `untrack`; the effect then does not run again when the map changes.
 - **`persisted`, `entryState` and `ReactiveSet`** have the same limits as in React: see [Known limits](https://pavlovt.github.io/projects/re-runes/docs/limits/#browser-values).
@@ -8807,6 +8949,9 @@ See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
 - type `ResourceOptions`
 - type `ResourceContext`
 - type `ResourceDehydrated`
+- type `ResourceGroupOptions`
+- type `ResourceGroupWrite`
+- type `ResourceWrite`
 - type `ResourceIdle`
 - type `SearchParamOptions`
 
@@ -8845,6 +8990,59 @@ See [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-q
 - `useSearchParam`
 - type `UrlParam`
 - type `SearchParamOptions`
+
+### `@re-runes/core/runes`
+
+For a rune file that several frameworks compile: see [One rune file for several frameworks](https://pavlovt.github.io/projects/re-runes/docs/frameworks/#one-rune-file-for-several-frameworks). Its `/reactivity` and `/reactivity/window` are below.
+
+- `$state`
+- `$derived`
+- `$effect`
+- `$inspect`
+- `untrack`
+- `batch`
+- `getAbortSignal`
+
+### `@re-runes/core/runes/reactivity`
+
+- `ReactiveMap`
+- `ReactiveSet`
+- `ReactiveDate`
+- `ReactiveURL`
+- `ReactiveURLSearchParams`
+- `MediaQuery`
+- `persisted`
+- `resource`
+- `resourceGroup`
+- `searchParam`
+- `entryState`
+- `createSubscriber`
+- type `Persisted`
+- type `PersistedOptions`
+- type `Resource`
+- type `ResourceContext`
+- type `ResourceDehydrated`
+- type `ResourceGroup`
+- type `ResourceGroupOptions`
+- type `ResourceGroupWrite`
+- type `ResourceIdle`
+- type `ResourceOptions`
+- type `ResourceWrite`
+- type `SearchParam`
+- type `SearchParamOptions`
+
+### `@re-runes/core/runes/reactivity/window`
+
+- `innerWidth`
+- `innerHeight`
+- `outerWidth`
+- `outerHeight`
+- `scrollX`
+- `scrollY`
+- `screenLeft`
+- `screenTop`
+- `online`
+- `devicePixelRatio`
 
 ## Build tools
 
@@ -9405,6 +9603,14 @@ In development, re-runes warns once for each state and key when a component read
 URL: https://pavlovt.github.io/projects/re-runes/docs/changelog.md
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
+
+## 0.16.0
+
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: One rune file for React, Vue and Angular: import from `@re-runes/core/runes`, `@re-runes/core/runes/reactivity` and `@re-runes/core/runes/reactivity/window`, and the plugin or builder of each app reads the import as one of its own package. A store that several apps share is no longer written once for each. It holds what all three packages have. An app of React or Angular that is bundled with esbuild or webpack and uses `ReactiveMap` and no `persisted` is about 1.1 kB (gzip) smaller.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `resource.begin()` and `resourceGroup.begin()` give a write its place in the order before its request is sent. `set()` of what they give writes the answer and returns `true`, or writes nothing and returns `false` when a write that began later has written, or when the resource or its group was cleared since. The late answer of an older mutation no longer replaces a newer one, and the answer for a user who has left is not shown to the next.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `resourceGroup(name, { clearOnRestore, tabs })`: `clearOnRestore: true` clears the group when the browser shows the page again from its back/forward cache, and `tabs: 'my-app/visitor'` passes each `clear()` of the group on to the groups with that name in the other tabs of the origin. Without them nothing changes.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `resource(fetcher, { when: () => router.path === '/cart' })`: a resource that asks only while `when` gives `true`. Meanwhile the kept answer shows and can be written, with no `for`. It takes the place of a source made up for a query without variables, which a resource of a module needs in Vue and Angular, where it is followed for ever once it was read. ### Patch Changes
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: Deep `$state` in React and Angular is made and first read in about 40 % less time.
 
 ## 0.15.0
 

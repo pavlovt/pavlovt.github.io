@@ -105,31 +105,19 @@ const AddToCart = graphql(`
 `);
 
 /** What belongs to one user. */
-export const visitor = resourceGroup('visitor');
+export const visitor = resourceGroup('visitor', { clearOnRestore: true, tabs: 'my-shop/visitor' });
 
 export const cart = resource(({ signal }) => gql.send(CartDetails, {}, { signal }), { groups: [visitor] });
 
-/** Another number for each user who comes. */
-let visit = 0;
-/** The number of the newest mutation of the cart. */
-let newest = 0;
-
-export function userChanged() {
-  visit += 1;
-  visitor.clear();
-}
-
 export async function addToCart(variantId: string) {
-  const here = visit;
-  const mine = ++newest;
+  const write = cart.begin();
   const { addToCart } = await gql.send(AddToCart, { variantId });
   // Of the user who left, or older than another one: ask what the cart holds now.
-  if (here !== visit || mine !== newest) void cart.invalidate();
-  else cart.set({ cart: addToCart });
+  if (!write.set({ cart: addToCart })) void cart.invalidate();
 }
 ```
 
-`set()` has no order: it takes what it is given and drops a request that is running. When a user clicks twice, the older answer may come last and would replace the newer one. Hence the number. `clear()` drops requests and answers of resources, not mutations that are under way, hence `visit`.
+When a user clicks twice, the older answer may come last, and `set()` alone would replace the newer one with it. It would also show the answer of a mutation that was under way when the user left. `begin()` before the request prevents both: see [Answers that come late](resource.md#answers-that-come-late-begin).
 
 ## Queries
 
@@ -207,23 +195,15 @@ export async function rate(id: string, stars: number) {
 
 Write the fragment once and use it in the query and in the mutation. The answer then has the fields that `set()` needs, and TypeScript reports it when one is missing.
 
-Answers come in any order, and `set()` does not know which mutation was sent later: number the mutations whose answers replace each other, as [`addToCart` above](#with-hinojsclient-and-gqltada) does.
+Answers come in any order, and `set()` does not know which mutation was sent later: call `begin()` before a mutation whose answer replaces that of another, as [`addToCart` above](#with-hinojsclient-and-gqltada) does. A mutation whose answer goes to several resources calls `begin()` of their group.
 
 ## Data that belongs to a user
 
 Make a group of those resources and call its `clear()` when another user signs in or out: see [Data that belongs to a user](resource.md#data-that-belongs-to-a-user).
 
-A page that the browser restores from its back/forward cache comes back with its memory, so with the data of then, although the user may have signed out since. No request is made for it. Clear it on `pageshow`, in code that runs in the browser only:
+A page that the browser restores from its back/forward cache comes back with its memory, so with the data of then, although the user may have signed out since. No request is made for it. Another tab does not hear of the sign-out either. The options `clearOnRestore` and `tabs` of the group, as [above](#with-hinojsclient-and-gqltada), clear it in both cases: see [Another tab, and the Back button](resource.md#another-tab-and-the-back-button).
 
-```ts file=restored.ts
-import { userChanged } from './cart.rune';
-
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted) userChanged();
-});
-```
-
-`clear()` asks again for what is on the screen. A resource that is not in the group, such as one for the header with the user's name, needs a `clear()` of its own here: `invalidate()` keeps showing the old name while the request runs, and for good when it fails.
+`clear()` asks again for what is on the screen. A resource that is not in the group, such as one for the header with the user's name, belongs in the group too, or needs a `clear()` of its own: `invalidate()` keeps showing the old name while the request runs, and for good when it fails.
 
 ## Subscriptions
 
@@ -279,9 +259,9 @@ export function LiveStock({ id, listen }: Props) {
 
 ## Vue and Angular
 
-A resource made outside a component (in Angular, or a service) is never stopped once it has been read: it goes on following its source after the page that showed it is left. So an `invalidate()` or a `clear()` sends its request although nothing shows the answer. In React it stops when no component reads it.
+A resource made outside a component is never stopped once it has been read: it goes on following its source after the page that showed it is left. So an `invalidate()` or a `clear()` sends its request although nothing shows the answer. In React it stops when no component reads it.
 
-Make the resource in `setup` or a service, or give it a source that is `undefined` on other pages, also when the query has no variables:
+Make the resource in the component, or say with [`when`](resource.md#only-on-its-page-when) on which page it is asked for:
 
 ```ts file=pages.rune.ts
 import { $state } from '@re-runes/vue';
@@ -290,15 +270,15 @@ import { resource } from '@re-runes/vue/reactivity';
 export const view = $state({ page: 'home' });
 
 export const cart = resource(
-  () => (view.page === 'cart' ? {} : undefined),
-  async (_, { signal }) => {
+  async ({ signal }) => {
     const response = await fetch('/api/cart', { signal });
     return (await response.json()) as { itemCount: number };
   },
+  { when: () => view.page === 'cart' },
 );
 
-// From another page, `for` keeps the answer for when the cart is opened.
-export const cartIs = (answer: { itemCount: number }) => cart.set(answer, { for: {} });
+// Works from another page too: the answer is kept for when the cart is opened.
+export const cartIs = (answer: { itemCount: number }) => cart.set(answer);
 ```
 
 In Angular the same code imports from `@re-runes/angular`.
