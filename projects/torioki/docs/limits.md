@@ -20,7 +20,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
 - A failed `change` of a query that another drop of the client crossed may leave the query at `initial` until the server answers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
-- A text answer of a cached call is read whole before its size is known, so `maxBodySize` does not limit the memory that it takes. For a large download use `cache: false`.
+- A cached call reads an answer up to `maxBodySize` characters into memory. A longer one is handed on as it comes and not kept, so two callers that asked at once make two requests.
 - Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.
 
 ## What is not there

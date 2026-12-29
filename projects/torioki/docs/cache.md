@@ -55,7 +55,7 @@ They go in `cache`, on the client or on a call. The call's option is used in pla
 | `store` | memory | Where answers are kept. Client only. See [Stores](stores.md). |
 | `shared` | `true` outside a browser | Whether the store is read for more than one user. Client only. |
 | `namespace` | `'torioki'` | Begins every key. Client only. |
-| `maxBodySize` | `2_000_000` | A longer text is not kept. In characters. Client only. |
+| `maxBodySize` | `2_000_000` | A longer text is not kept, nor read whole. In characters. Client only. |
 
 If the answer depends on a header, name the header in `vary`. The key does not have it otherwise:
 

@@ -42,7 +42,32 @@ const openai = new OpenAI({
 })
 ```
 
-A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept.
+A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](#streams).
+
+## Streams
+
+A streamed answer comes in parts. Read it with [`readEvents`](streams.md#events), or `readLines` for a model that sends lines of JSON:
+
+```ts
+import { createClient, readEvents } from 'torioki'
+
+const model = createClient({ invalidates: false })
+const body = await model.post<ReadableStream<Uint8Array>>('/v1/chat/completions', {
+  model: 'gpt-5-mini',
+  stream: true,
+  messages: [{ role: 'user', content: 'Hello' }],
+})
+let text = ''
+for await (const { data } of readEvents(body)) {
+  if (data === '[DONE]') break
+  text += JSON.parse(data).choices[0]?.delta.content ?? ''
+}
+```
+
+- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both.
+- **A busy model is known before the first word**: the call rejects with its `429`, so your route can still answer with a status.
+- **The time limit of a call ends with its headers.** A stream that goes quiet is ended by the caller's `signal`.
+- **A model client has `invalidates: false`**: every stream is a `POST` that is not kept, and would drop the kept answers of its path.
 
 ## Rate limits
 

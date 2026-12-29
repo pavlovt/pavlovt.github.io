@@ -357,7 +357,7 @@ An answer is parsed by its content type:
 |---|---|
 | JSON (`application/json`, `*+json`) | the parsed value |
 | `text/*` and XML | a string |
-| `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end |
+| `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams.md) |
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 
@@ -452,6 +452,102 @@ controller.abort()
 ```
 
 The promise rejects with the reason of your abort, not with a `ToriokiError`.
+
+---
+
+# Streams
+
+URL: https://pavlovt.github.io/projects/torioki/docs/streams.md
+
+An answer of `text/event-stream`, `application/x-ndjson` or `application/jsonl` may have no end, so a call gives its body as it comes, and nothing of it is kept:
+
+```ts
+const body = await api<ReadableStream<Uint8Array>>('/feed')
+```
+
+The time limit of a call ends with its headers. To end a stream, give the call a `signal` and abort it.
+
+In a browser, give a feed that may be open twice, such as in two tabs, `cache: 'no-store'`: Firefox holds a second request for a URL back while the first one still streams. `followChanges` does it by itself.
+
+## Events
+
+`readEvents` reads an event stream, also the answer to a `POST`, which an `EventSource` cannot send:
+
+```ts
+import { readEvents } from 'torioki'
+
+const body = await api.post<ReadableStream<Uint8Array>>('/chat', { message: 'Hello' })
+for await (const { event, data } of readEvents(body)) {
+  if (data === '[DONE]') break
+  console.log(event, data)
+}
+```
+
+| Field | |
+|---|---|
+| `event` | the name, `message` when the server names none |
+| `data` | the `data` lines, joined with a newline. Text: parse it yourself |
+| `id` | the last id the server sent, if any |
+| `retry` | the last wait the server asked for, in milliseconds, if any |
+
+- Comments and events with no `data` are skipped.
+- Leaving the loop closes the connection.
+- An abort is thrown as it is. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
+- It also takes a `Response`, as `api.fetch` gives. A `Response` of `api.fetch` is not checked for an error status.
+
+## Lines of JSON
+
+`readLines` gives each line of `application/x-ndjson`, parsed. Empty lines are skipped:
+
+```ts
+import { readLines } from 'torioki'
+
+const body = await api<ReadableStream<Uint8Array>>('/export')
+for await (const todo of readLines<{ id: number; title: string }>(body)) {
+  console.log(todo.title)
+}
+```
+
+A second argument takes the place of `JSON.parse`, for dates or big numbers. It closes and throws as `readEvents` does.
+
+## Follow changes
+
+`followChanges` of `torioki/browser` listens to an event stream of the server, and drops what has changed, so that the queries of those paths load again, whoever made the change:
+
+```ts
+import { followChanges } from 'torioki/browser'
+
+const stop = followChanges(api, '/changes', { drops: '/todos' })
+```
+
+`drops` is all that the feed speaks of, in any form [`invalidate`](https://pavlovt.github.io/projects/torioki/docs/invalidation.md) takes. Where one event says which part changed, `change` picks it:
+
+```ts
+import { followChanges } from 'torioki/browser'
+
+followChanges(api, '/changes', {
+  drops: '/projects',
+  change: ({ data }) => `/projects/${JSON.parse(data).project}`,
+})
+```
+
+`change` gives nothing for an event that drops nothing. When it throws, all of `drops` is dropped.
+
+- **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
+- **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
+- **`204` ends it**, as for an `EventSource`.
+- **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
+- **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
+- **Each tab that follows holds one connection.** Over HTTP/1.1 a browser has six to one server.
+
+The function it gives stops it. In a component, give it back to whatever ends with the component:
+
+```ts no-check
+$effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
+useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
+```
+
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/live) is such a page.
 
 ---
 
@@ -680,28 +776,29 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.22.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.23.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/next) |
-| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/vue) |
-| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/nuxt) |
-| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/angular) |
-| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/re-runes) |
-| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/offline) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/next) |
+| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/vue) |
+| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/nuxt) |
+| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/angular) |
+| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/re-runes) |
+| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/offline) |
+| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/live) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/api) |
 
 ---
 
@@ -764,7 +861,7 @@ They go in `cache`, on the client or on a call. The call's option is used in pla
 | `store` | memory | Where answers are kept. Client only. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
 | `shared` | `true` outside a browser | Whether the store is read for more than one user. Client only. |
 | `namespace` | `'torioki'` | Begins every key. Client only. |
-| `maxBodySize` | `2_000_000` | A longer text is not kept. In characters. Client only. |
+| `maxBodySize` | `2_000_000` | A longer text is not kept, nor read whole. In characters. Client only. |
 
 If the answer depends on a header, name the header in `vary`. The key does not have it otherwise:
 
@@ -2233,7 +2330,7 @@ It was tried with Angular's zoneless change detection, which is the default. Wit
 
 URL: https://pavlovt.github.io/projects/torioki/docs/browser.md
 
-`torioki/browser` has a store that survives a reload, and brings the drops of one tab to the others.
+`torioki/browser` has a store that survives a reload, brings the drops of one tab to the others, and [follows the changes of a server](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes).
 
 ## A store that survives a reload
 
@@ -2281,7 +2378,7 @@ const stop = syncTabs(api)
 - The clients need the same `namespace`, as clients of one app do. Give `{ channel }` where two apps of one origin should not hear each other.
 - Where there is no `BroadcastChannel`, or on a server, it does nothing. `stop()` ends it.
 
-A change that another person makes on the server is not heard by this: that is what [streams](https://pavlovt.github.io/projects/torioki/docs/calls.md) and [`refetchOnFocus`](https://pavlovt.github.io/projects/torioki/docs/svelte/#the-options) are for.
+A change that another person makes on the server is not heard by this: that is what [`followChanges`](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes) and [`refetchOnFocus`](https://pavlovt.github.io/projects/torioki/docs/svelte/#the-options) are for.
 
 ---
 
@@ -2754,7 +2851,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.22.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/re-runes) has all three.
 
 ### Where to make a query
 
@@ -2912,7 +3009,32 @@ const openai = new OpenAI({
 })
 ```
 
-A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept.
+A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](https://pavlovt.github.io/projects/torioki/docs/ai/#streams).
+
+## Streams
+
+A streamed answer comes in parts. Read it with [`readEvents`](https://pavlovt.github.io/projects/torioki/docs/streams/#events), or `readLines` for a model that sends lines of JSON:
+
+```ts
+import { createClient, readEvents } from 'torioki'
+
+const model = createClient({ invalidates: false })
+const body = await model.post<ReadableStream<Uint8Array>>('/v1/chat/completions', {
+  model: 'gpt-5-mini',
+  stream: true,
+  messages: [{ role: 'user', content: 'Hello' }],
+})
+let text = ''
+for await (const { data } of readEvents(body)) {
+  if (data === '[DONE]') break
+  text += JSON.parse(data).choices[0]?.delta.content ?? ''
+}
+```
+
+- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both.
+- **A busy model is known before the first word**: the call rejects with its `429`, so your route can still answer with a status.
+- **The time limit of a call ends with its headers.** A stream that goes quiet is ended by the caller's `signal`.
+- **A model client has `invalidates: false`**: every stream is a `POST` that is not kept, and would drop the kept answers of its path.
 
 ## Rate limits
 
@@ -2993,10 +3115,12 @@ URL: https://pavlovt.github.io/projects/torioki/docs/api.md
 | `createClient(options?)` | Makes a [client](https://pavlovt.github.io/projects/torioki/docs/api/#the-client). |
 | `createClient<paths>(options?)` | Makes a client that [knows its API](https://pavlovt.github.io/projects/torioki/docs/openapi.md), from the `paths` of an OpenAPI document. |
 | `ToriokiError` | What a call throws. See [Errors](https://pavlovt.github.io/projects/torioki/docs/errors.md). |
+| `readEvents(from)` | The events of an event stream, as they come. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams.md). |
+| `readLines(from, parse?)` | The lines of a stream of JSON, each parsed. |
 | `memoryStore({ max })` | The store in memory. See [Stores](https://pavlovt.github.io/projects/torioki/docs/stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
 
 ## The client
 
@@ -3132,8 +3256,9 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](https://pavlovt.github.io/projects/torioki/docs/stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
+| `followChanges(api, url, { drops, change, request })` | Drops what an event stream says has changed, and opens it again when it is lost. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes). |
 
-See [In the browser](https://pavlovt.github.io/projects/torioki/docs/browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore` and `SyncTabsOptions`.
+See [In the browser](https://pavlovt.github.io/projects/torioki/docs/browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 
 ## torioki/openapi
 
@@ -3241,7 +3366,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
 - A failed `change` of a query that another drop of the client crossed may leave the query at `initial` until the server answers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
-- A text answer of a cached call is read whole before its size is known, so `maxBodySize` does not limit the memory that it takes. For a large download use `cache: false`.
+- A cached call reads an answer up to `maxBodySize` characters into memory. A longer one is handed on as it comes and not kept, so two callers that asked at once make two requests.
 - Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.
 
 ## What is not there
@@ -3270,7 +3395,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.22.0" } }
+{ "dependencies": { "torioki": "~0.23.0" } }
 ```
 
 A fix is made for the last version only.
@@ -3313,6 +3438,15 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.23.0 (2026-12-29)
+
+Streams (step 28 of the plan).
+
+- `readEvents(response)` and `readLines(response)`: the events of an event stream, also of a `POST`, and the lines of `application/x-ndjson`, as they come. Leaving the loop closes the connection; one that is lost is a `ToriokiError` of kind `'network'`.
+- `followChanges(api, url, { drops })` in `torioki/browser`: follows an event stream of the server and drops what changed, opens it again with `Last-Event-ID`, and drops all it speaks of after a gap.
+- A cached call no longer reads an answer whole when it is longer than `maxBodySize` and no header said so: it is handed on as it comes and not kept. Two callers that ask for such an answer at once now make two requests, as they did where `content-length` said it.
+- `examples/live`, and the other examples follow changes with `followChanges` in place of an `EventSource`.
 
 ## 0.22.0 (2026-12-29)
 

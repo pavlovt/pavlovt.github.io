@@ -1,6 +1,6 @@
 # In the browser
 
-`torioki/browser` has a store that survives a reload, and brings the drops of one tab to the others.
+`torioki/browser` has a store that survives a reload, brings the drops of one tab to the others, and [follows the changes of a server](streams.md#follow-changes).
 
 ## A store that survives a reload
 
@@ -48,4 +48,4 @@ const stop = syncTabs(api)
 - The clients need the same `namespace`, as clients of one app do. Give `{ channel }` where two apps of one origin should not hear each other.
 - Where there is no `BroadcastChannel`, or on a server, it does nothing. `stop()` ends it.
 
-A change that another person makes on the server is not heard by this: that is what [streams](calls.md) and [`refetchOnFocus`](svelte.md#the-options) are for.
+A change that another person makes on the server is not heard by this: that is what [`followChanges`](streams.md#follow-changes) and [`refetchOnFocus`](svelte.md#the-options) are for.

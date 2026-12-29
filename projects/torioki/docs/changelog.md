@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.0 (2026-12-29)
+
+Streams (step 28 of the plan).
+
+- `readEvents(response)` and `readLines(response)`: the events of an event stream, also of a `POST`, and the lines of `application/x-ndjson`, as they come. Leaving the loop closes the connection; one that is lost is a `ToriokiError` of kind `'network'`.
+- `followChanges(api, url, { drops })` in `torioki/browser`: follows an event stream of the server and drops what changed, opens it again with `Last-Event-ID`, and drops all it speaks of after a gap.
+- A cached call no longer reads an answer whole when it is longer than `maxBodySize` and no header said so: it is handed on as it comes and not kept. Two callers that ask for such an answer at once now make two requests, as they did where `content-length` said it.
+- `examples/live`, and the other examples follow changes with `followChanges` in place of an `EventSource`.
+
 ## 0.22.0 (2026-12-29)
 
 re-runes, the server's `max-age`, and the browser's memory (steps 25 and 27 of the plan), and a leak between visitors on a server that is fixed.

@@ -96,7 +96,7 @@ An answer is parsed by its content type:
 |---|---|
 | JSON (`application/json`, `*+json`) | the parsed value |
 | `text/*` and XML | a string |
-| `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end |
+| `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end. See [Streams](streams.md) |
 | anything else | a `Blob` |
 | no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
 

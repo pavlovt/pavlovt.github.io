@@ -7,10 +7,12 @@
 | `createClient(options?)` | Makes a [client](#the-client). |
 | `createClient<paths>(options?)` | Makes a client that [knows its API](openapi.md), from the `paths` of an OpenAPI document. |
 | `ToriokiError` | What a call throws. See [Errors](errors.md). |
+| `readEvents(from)` | The events of an event stream, as they come. See [Streams](streams.md). |
+| `readLines(from, parse?)` | The lines of a stream of JSON, each parsed. |
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
 
 ## The client
 
@@ -146,8 +148,9 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
+| `followChanges(api, url, { drops, change, request })` | Drops what an event stream says has changed, and opens it again when it is lost. See [Streams](streams.md#follow-changes). |
 
-See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore` and `SyncTabsOptions`.
+See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 
 ## torioki/openapi
 
