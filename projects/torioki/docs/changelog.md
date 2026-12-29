@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.0 (2026-12-29)
+
+What the review of the entries for Vue, Nuxt and Angular left to decide (step 26 of the plan). All three are experimental.
+
+- **Breaking:** in Vue, Nuxt and Angular the HTML of a server has only what is handed to the browser. A query that failed there (a `404` rendered "Not found"), one whose answer is not cached (`cache: false`, `Cache-Control: no-store`) and one of a call with headers, a `scope` or a `key` of its own had their state in the HTML, and the browser, which is handed none of it, showed "Loading" over it and asked again: a hydration mismatch. Such a query now renders as the browser has it before it has asked: `current` is `initial`, `error` is nothing and `loading` is true. Nothing more is handed over, so what was kept out of the cache or says whose it is stays out of the page. Who took the status of a page from the `error` of a query on a server makes that call with `useClient()` or `injectClient()`.
+- **Changed:** on a server, `loading` of a query in Vue, Nuxt and Angular is true when it has a source and no answer to show, also for a query that the server does not wait for. It was false, and true at the first read in the browser.
+- Fixed: a server that defines `window` and `document` (jsdom, domino) was taken for a browser, and the entries gave every visitor the client of the module: one visitor was shown another's answer. `torioki/angular` now goes by Angular's `PLATFORM_ID`, and `torioki/nuxt` by `import.meta.server` and the `ssrContext` of the app.
+- `createTorioki` of `torioki/vue` takes `onServer`, which says where the app runs: `onServer: import.meta.env.SSR` in Vite. Without it a server is where there is no `window` or no `document`, as before. A render to a string that was taken for a browser now throws, and names the option.
+- On such a server Vue and Angular fetch only with a client that they made for the request: the core takes any other for a browser's.
+- `createQuery` of `torioki/reactive` takes a second argument, `page`, for an entry that renders on a server with the client that fetched.
+- Not changed: the core, and the entries for SvelteKit, React and Next.js, still take a server that defines `window` and `document` for a browser. Nothing tells such a server from a test in jsdom, which `docs/server.md` says to use. The docs say to make the client of the module with `cache: { shared: true }` there.
+
 ## 0.20.0 (2026-12-29)
 
 Nuxt and Angular, asked for by Hino's trackers (steps 23 and 24 of the plan).

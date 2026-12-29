@@ -145,6 +145,17 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="0210-2026-12-29">0.21.0 (2026-12-29)</h2>
+<p>What the review of the entries for Vue, Nuxt and Angular left to decide (step 26 of the plan). All three are experimental.</p>
+<ul>
+<li><strong>Breaking:</strong> in Vue, Nuxt and Angular the HTML of a server has only what is handed to the browser. A query that failed there (a <code>404</code> rendered &quot;Not found&quot;), one whose answer is not cached (<code>cache: false</code>, <code>Cache-Control: no-store</code>) and one of a call with headers, a <code>scope</code> or a <code>key</code> of its own had their state in the HTML, and the browser, which is handed none of it, showed &quot;Loading&quot; over it and asked again: a hydration mismatch. Such a query now renders as the browser has it before it has asked: <code>current</code> is <code>initial</code>, <code>error</code> is nothing and <code>loading</code> is true. Nothing more is handed over, so what was kept out of the cache or says whose it is stays out of the page. Who took the status of a page from the <code>error</code> of a query on a server makes that call with <code>useClient()</code> or <code>injectClient()</code>.</li>
+<li><strong>Changed:</strong> on a server, <code>loading</code> of a query in Vue, Nuxt and Angular is true when it has a source and no answer to show, also for a query that the server does not wait for. It was false, and true at the first read in the browser.</li>
+<li>Fixed: a server that defines <code>window</code> and <code>document</code> (jsdom, domino) was taken for a browser, and the entries gave every visitor the client of the module: one visitor was shown another&#39;s answer. <code>torioki/angular</code> now goes by Angular&#39;s <code>PLATFORM_ID</code>, and <code>torioki/nuxt</code> by <code>import.meta.server</code> and the <code>ssrContext</code> of the app.</li>
+<li><code>createTorioki</code> of <code>torioki/vue</code> takes <code>onServer</code>, which says where the app runs: <code>onServer: import.meta.env.SSR</code> in Vite. Without it a server is where there is no <code>window</code> or no <code>document</code>, as before. A render to a string that was taken for a browser now throws, and names the option.</li>
+<li>On such a server Vue and Angular fetch only with a client that they made for the request: the core takes any other for a browser&#39;s.</li>
+<li><code>createQuery</code> of <code>torioki/reactive</code> takes a second argument, <code>page</code>, for an entry that renders on a server with the client that fetched.</li>
+<li>Not changed: the core, and the entries for SvelteKit, React and Next.js, still take a server that defines <code>window</code> and <code>document</code> for a browser. Nothing tells such a server from a test in jsdom, which <code>docs/server.md</code> says to use. The docs say to make the client of the module with <code>cache: { shared: true }</code> there.</li>
+</ul>
 <h2 id="0200-2026-12-29">0.20.0 (2026-12-29)</h2>
 <p>Nuxt and Angular, asked for by Hino&#39;s trackers (steps 23 and 24 of the plan).</p>
 <ul>

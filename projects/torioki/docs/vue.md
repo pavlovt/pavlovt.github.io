@@ -111,6 +111,8 @@ const answers = torioki.client.dehydrate()
 ```
 
 - **A query made in `setup` is waited for**, with `onServerPrefetch`, and its answer is in the HTML. Not one whose source reads the answer of another query: that one shows `initial` on the server.
+- **The HTML has only what is handed over.** A failure, an answer that is not cached, and one of a call with headers, a `scope` or a `key` of its own are [not in it](server-rendering.md#what-is-not-in-the-html): such a query renders `initial` with `loading` true, as the browser has it before it has asked. So do not take the status of the page from the `error` of a query: make that call with `useClient()`.
+- **`onServer` says where the app runs**, for a server that defines `window` and `document` (jsdom, domino), which would be taken for a browser: `createTorioki({ client: api, onServer: import.meta.env.SSR })` in Vite. Without it a server is where one of the two is missing. A render to a string that was taken for a browser throws, and says so.
 - `server` holds what the client of this request gets besides: the origin when the client's `baseURL` is a path, and a `fetch` that adds the visitor's cookie or calls the API in the same process. It is used on a server only. `headers` there would go with every call, also to another origin, so a cookie does not belong in them.
 - In the browser, give the answers to the client before the app is mounted. It then shows them at the first read and asks for nothing:
 
@@ -123,4 +125,4 @@ app.mount('#app')
 
 In a `setup`, `useClient()` gives the client of the plugin, for a call of your own, and `query()` and `action()` use it by themselves when they are given `api`. See [Server rendering](server-rendering.md) for what is handed over and what is not.
 
-Without the plugin, a client that every visitor shares renders nothing but `initial`, so no visitor's data can reach another through the HTML.
+Without the plugin, a client that every visitor shares renders nothing but `initial`, with `loading` true, so no visitor's data can reach another through the HTML.

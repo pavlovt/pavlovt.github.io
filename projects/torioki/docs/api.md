@@ -105,7 +105,7 @@ Experimental: see [Versions](versions.md#experimental-entries).
 |---|---|
 | `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](vue.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](vue.md#the-state-of-a-write). |
-| `createTorioki({ client, server? })` | The plugin: on a server, a client of its own for the app. See [Vue](vue.md#on-a-server). |
+| `createTorioki({ client, server?, onServer? })` | The plugin: on a server, a client of its own for the app. `onServer` says where it runs, for a server that defines `window` and `document`. See [Vue](vue.md#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
 
 The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query.
@@ -145,7 +145,7 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 
 | Export | What it is |
 |---|---|
-| `createQuery(createSubscriber)` | Makes `query` for a framework. See [Another framework](reactive.md). |
+| `createQuery(createSubscriber, page?)` | Makes `query` for a framework. See [Another framework](reactive.md). `page`, of the type `PageOf`, is for an entry that renders on a server with the client that fetched: it says that a query shows only what is handed over. |
 | `createAction(createSubscriber)` | Makes `action` for a framework. |
 | `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](reactive.md#a-framework-with-hooks). |
 | `createHookAction(api, write)` | The state of a write, followed the same way. |

@@ -49,6 +49,8 @@ Nothing has to be written for it:
 - **Each request gets a client of its own**, with the options of yours. A path is resolved against the origin of the request, and the visitor's cookie goes to that origin and nowhere else.
 - **A query of a `setup` is waited for**, and its answer is in the HTML.
 - **The answers go to the browser in the payload** of Nuxt. The browser shows them at its first read and asks for nothing while it takes the page over.
+- **The HTML has only what is in the payload.** A query that failed, or whose answer is [not handed over](server-rendering.md#what-is-not-in-the-html), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. The page above shows "Loading" for a todo that is not there, in the HTML and at first in the browser, which then asks and shows "Not found". For the status of the page, make the call with `useClient()`.
+- **Where it runs is what Nuxt says**, not whether there is a `window`: a server that defines one is still a server.
 
 A call to the app's own origin goes through `event.fetch` of Nuxt, so a server route answers it in the same process. For an API that the app holds in another way, such as a Hino app that is not a route, export `serverFetch` beside the client. It gets the request with the cookie, on the server only:
 
@@ -60,7 +62,7 @@ export const serverFetch = import.meta.server ? (request: Request) => hinoApp.fe
 
 A client with a `fetch` of its own keeps it for other origins.
 
-An answer of a call with headers, a `scope` or a `key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not), so the browser asks for it again.
+An answer of a call with headers, a `scope` or a `key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not), so it is not in the HTML, and the browser asks for it.
 
 ## A call of your own
 

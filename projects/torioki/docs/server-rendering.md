@@ -58,7 +58,19 @@ export function clientOf(request: Request) {
 }
 ```
 
-- **Render the page from what was handed over.** The entries of the frameworks do: on the server too, the client that renders is filled with `hydrate()`, so the HTML shows what the browser can show. If you render with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
+- **Render the page from what was handed over.** The entries of the frameworks do, so the HTML shows what the browser can show. In SvelteKit, React and Next.js the client that renders is filled with `hydrate()`. In Vue, Nuxt and Angular the client of the request renders, and a query shows there only what `dehydrate()` gives. If you render by hand with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
+
+## What is not in the HTML
+
+A query that a server waited for can end with something that is not handed over:
+
+- a failure, such as a `404`;
+- an answer that is not cached: a call with `cache: false`, or an answer with `Cache-Control: no-store`;
+- an answer of a call with headers, a `cache.scope` or a `cache.key` of its own.
+
+In Vue, Nuxt and Angular such a query renders on the server as the browser has it before it has asked: `current` is `initial`, `error` is nothing, and `loading` is true. The browser takes the page over as it is, and then asks. Nothing of these is put into the page to make them match: what was kept out of the cache, and a call that says whose it is, stay out of the HTML and out of the hand-over alike.
+
+So on a server, do not read the status of a page from the `error` of a query. Make that call yourself, with the client of the request (`useClient()` in Vue and Nuxt, `injectClient()` in Angular), and set the status from what it gives.
 
 ## An answer of the server is fresh for a moment
 
@@ -77,6 +89,7 @@ The times are the server's `at` and the browser's clock. A server whose clock is
 ## On the server
 
 - **A read never starts a request there.** `current` is what the client of the request knows, or `initial`.
+- **In Vue, Nuxt and Angular `loading` is true there** for a query that has a source and no answer to show, also one that the server does not wait for: the browser has to ask for it, and says so at its first read.
 - **`load()` of a query fetches there too.** It gives the data and never rejects. Use it where the framework waits for a promise before it renders.
 
 ```ts
@@ -91,3 +104,12 @@ The client that renders a page on a server must be the request's own, made with 
 torioki holds to this by itself: a client whose cache is [shared between visitors](server.md) remembers nothing. Outside a browser that is every client without `shared: false`. On such a client a query shows no answer before it has loaded it, `known()` gives nothing, and `dehydrate()` and `hydrate()` throw.
 
 A client made with `api.create()` has a memory of its own.
+
+### A server that looks like a browser
+
+Whether a client is in a browser is decided by whether there is a `window` and a `document`. A server that defines both, as some do with jsdom or domino, is taken for a browser: a client that a module exports there would remember one visitor's answers for the next.
+
+- **Angular and Nuxt are not misled.** `torioki/angular` goes by the platform that Angular names, and `torioki/nuxt` by what Nuxt says of the build.
+- **In Vue, say it:** `createTorioki({ client: api, onServer: true })`, or `onServer: import.meta.env.SSR` in Vite. A render to a string that was taken for a browser is refused with an error that says so.
+- **On such a server Vue and Angular fetch only with a client that they made for the request.** A query with another client renders `initial`.
+- **The core, and the entries for SvelteKit, React and Next.js, go by the two globals.** There is nothing else that tells such a server from a test that runs in jsdom. So on such a server make the client of the module with `cache: { shared: true }`: it then remembers nothing, and `hydrate()` and `<Hydrate>` throw, where they would have shared it.
