@@ -3756,7 +3756,7 @@ URL: https://pavlovt.github.io/projects/re-runes/docs/resource.md
 - [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering)
 - [Lifetime and the frameworks](https://pavlovt.github.io/projects/re-runes/docs/resource/#lifetime-and-the-frameworks)
 - [When to use `resource`](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-resource)
-- [When to use TanStack Query instead](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-tanstack-query-instead)
+- [When `resource` is not enough](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-resource-is-not-enough)
 - [`resource` and TanStack Query compared](https://pavlovt.github.io/projects/re-runes/docs/resource/#resource-and-tanstack-query-compared)
 
 The quick start is the demo of the Vite example app, which is tested in the browser with React Compiler on. The Vue and Angular example apps have the same demo, with a source that reads Vue's and Angular's state. The other samples are type-checked with the docs, not run in a browser.
@@ -3765,7 +3765,7 @@ The quick start is the demo of the Vite example app, which is tested in the brow
 
 `resource()` is a plain function that gives back an object, as [`persisted`](https://pavlovt.github.io/projects/re-runes/docs/reactivity/#kept-in-the-browser-persisted) and `createSubscriber` do. There is no `$resource`, because it needs nothing from the transform. It is in `@re-runes/react/reactivity`, `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, and works the same in the three.
 
-It is a fetch that follows state, with a cache. There is no client, no provider and no key to write: the value that your first function gives is the key. It is small on purpose. It does not retry, page, poll or send writes. [When to use TanStack Query instead](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-tanstack-query-instead) lists what it leaves to that library, which works beside it.
+It is a fetch that follows state, with a cache. There is no client, no provider and no key to write: the value that your first function gives is the key. It is small on purpose. It does not retry, page, poll or send writes. [When `resource` is not enough](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-resource-is-not-enough) lists what it leaves to that library, which works beside it.
 
 ## Quick start
 
@@ -4030,7 +4030,7 @@ export const page = resource(
 );
 ```
 
-To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-tanstack-query-instead).
+To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md).
 
 ## Errors and retries
 
@@ -4155,19 +4155,23 @@ Use it when:
 - loading, error, a cache for what was seen and a refetch after a write are all you need;
 - you want the same code in React, Vue and Angular.
 
-## When to use TanStack Query instead
+## When `resource` is not enough
 
-[TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) works beside runes, and is the one to use when you need:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache (experimental). Use it when you need:
+
+- **Retries with backoff** as an option. With `resource` it is a function that you write, as above.
+- **A persisted cache** that survives a reload, with drops that reach the other tabs.
+- **A cache that queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
+- **Writes with rollback**, and the `pending` and `error` of a write.
+- **Polling** as an option. With `resource` it is a timer in an `$effect` that calls `refetch()`.
+
+[TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) works beside runes too, and is the one for what neither has:
 
 - **Infinite and paged queries** that load one page after another and keep them together (`useInfiniteQuery`).
-- **Retries with backoff** as an option, with a default of three retries (four attempts), backing off exponentially up to 30 seconds. With `resource` it is a function that you write, as above.
-- **Offline support and a persisted cache** that survives a reload.
 - **Suspense and transitions**, with `useSuspenseQuery`.
-- **A cache that several components share by key**, with `setQueryData` and `invalidateQueries` from anywhere. A resource shares by being the same object.
+- **Offline support**, with writes that wait for the network.
 - **Prefetching on the server with a cache for each request** for modules that are shared, with `dehydrate` and `HydrationBoundary`. A resource is made for the request instead.
 - **Devtools** of its own.
-- **Mutations with a lifecycle** and helpers for rollback (`useMutation`, with `onMutate`, `onError` and `onSettled`).
-- **Polling** as an option (`refetchInterval`). With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 The two work together in one app. Use `resource` for the lists that follow a filter, and TanStack Query where you need one of the above. To move a `resource` to TanStack Query, the source becomes the `queryKey`, the fetcher becomes the `queryFn`, `staleTime` and `keepPrevious` (as `placeholderData`) carry over, and `set` and `invalidate` become `setQueryData` and `invalidateQueries`. To move the other way, do the same backwards.
 
@@ -4243,7 +4247,7 @@ TanStack Query and re-runes do different jobs. TanStack Query keeps data that li
 
 ## Which one
 
-For the common case, a fetch that follows state, with a cache, [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource.md) is enough and needs no setup: no client, no provider, no key, and the same in React, Vue and Angular. Use TanStack Query when you need what `resource` leaves out: infinite and paged queries, retries with backoff, mutations with their own state and rollback, Suspense, offline support, a persisted cache, or a cache that several queries share by key. [The list](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-tanstack-query-instead) is on the `resource` page, and both work in the same app. [The online shop, twice](https://pavlovt.github.io/projects/re-runes/docs/shop-comparison.md) builds one app with each, so that the code can be read side by side.
+For the common case, a fetch that follows state, with a cache, [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource.md) is enough and needs no setup: no client, no provider, no key, and the same in React, Vue and Angular. For retries with backoff, a persisted cache, writes with rollback or a cache that several queries share, [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files. Use TanStack Query when you need what neither has, such as infinite and paged queries, Suspense or devtools, or when the app already uses it. [The list](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-resource-is-not-enough) is on the `resource` page, and they work in the same app. [The online shop, twice](https://pavlovt.github.io/projects/re-runes/docs/shop-comparison.md) builds one app with each, so that the code can be read side by side.
 
 There are two ways to use TanStack Query with runes. TanStack Query's own hooks work beside runes as in any React app, and are where to start. `@re-runes/react/query` adds queries that are read like state, with no hook, for a query that is shared or lives in a rune file.
 
@@ -4831,7 +4835,7 @@ Both shops keep an answer for the same time (`staleTime`), and the tests do not 
 
 ## Which one
 
-For this shop, either works, and the tests of the two apps are the same. Pick `resource` when the server data is read by classes and by derived state, when the same code has to run in React, Vue and Angular, or when what you read is a handful of lists that follow state. Pick TanStack Query when the app has many writes that need a state of their own, needs the paging or the optimistic updates, or when a global cache that any component can reach is what you want. The two also work in one app, each for what it does well. [When to use TanStack Query instead](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-to-use-tanstack-query-instead) has the longer list, and [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) has the way to read a query as state.
+For this shop, either works, and the tests of the two apps are the same. Pick `resource` when the server data is read by classes and by derived state, when the same code has to run in React, Vue and Angular, or when what you read is a handful of lists that follow state. Pick TanStack Query when the app has many writes that need a state of their own, needs the paging or the optimistic updates, or when a global cache that any component can reach is what you want. The two also work in one app, each for what it does well. [When `resource` is not enough](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-resource-is-not-enough) has the longer list, and [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) has the way to read a query as state.
 
 ## Other frameworks
 
@@ -7627,7 +7631,7 @@ It is not a swap of one for the other. Redux also gives you a log of every actio
 | `redux-persist` | [`persisted`](https://pavlovt.github.io/projects/re-runes/docs/reactivity/#kept-in-the-browser-persisted) |
 | Redux DevTools | [`devtools`](https://pavlovt.github.io/projects/re-runes/docs/inspect/#redux-devtools) |
 | a store made for each request (Next.js) | [`createContextStore`](https://pavlovt.github.io/projects/re-runes/docs/server-components/#for-client-components-createcontextstore) |
-| RTK Query | no counterpart: see [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) |
+| RTK Query | no counterpart in re-runes: see [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) |
 
 ## A slice
 
@@ -7795,7 +7799,7 @@ In a port of Actual Budget this was how three of its nine slices moved (notifica
 - **Cancel.** In an `$effect` or `$derived.by`, [`getAbortSignal()`](https://pavlovt.github.io/projects/re-runes/docs/effect.md) gives a signal that aborts when it runs again.
 - **Errors as data.** `action.error` was a serialized error. A `catch` sees the real one.
 
-If the data comes from a server and you cache it, look at [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) before you write the state by hand: `status`, `error`, refetching and sharing between components are what it does.
+If the data comes from a server and you cache it, look at [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) before you write the state by hand: `status`, `error`, refetching and sharing between components are what it does.
 
 ## Reacting to changes
 
@@ -8255,7 +8259,7 @@ With every library, state kept in a module on the server is shared by every visi
 | Logging changes | `$inspect` | devtools | devtools | devtools | `spy`, `trace` | devtools | no |
 | Browser devtools | [yes, through Redux DevTools](https://pavlovt.github.io/projects/re-runes/docs/inspect/#redux-devtools) | yes, through Redux DevTools | yes | yes | yes | yes, through Redux DevTools | no |
 | Persistence | [`persisted`](https://pavlovt.github.io/projects/re-runes/docs/reactivity/#kept-in-the-browser-persisted) | `persist` middleware | `atomWithStorage` | separate libraries | separate libraries | by hand | by hand |
-| Async data and Suspense | [`resource()`](https://pavlovt.github.io/projects/re-runes/docs/resource.md), or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) beside it | by hand | async atoms | RTK Query | by hand | promises in state | by hand |
+| Async data and Suspense | [`resource()`](https://pavlovt.github.io/projects/re-runes/docs/resource.md), or [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) beside it | by hand | async atoms | RTK Query | by hand | promises in state | by hand |
 | Usable without React | no | yes | yes | yes | yes | yes | yes |
 
 ## Size
@@ -8264,14 +8268,14 @@ The re-runes runtime is about 4 kB gzipped for a component with state and about 
 
 ## Server data
 
-re-runes has `resource()` for the common case: a fetch that follows state, with a cache, and server data that the browser gets without a second request. It does not retry, page, poll or send writes. For those, and for mutations with their own lifecycle, use [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) beside it. [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource.md) lists the two side by side.
+re-runes has `resource()` for the common case: a fetch that follows state, with a cache, and server data that the browser gets without a second request. It does not retry, page, poll or send writes. For retries, polling and writes, use [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/); for pages, use [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md). [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource/#when-resource-is-not-enough) says which has what.
 
 ## When to choose something else
 
 re-runes is young: version 0.1, with one maintainer and no ecosystem around it. Choose another library when you need:
 
 - **Browser devtools, time travel or a log of every action**: Redux Toolkit. Zustand and Valtio connect to the same devtools.
-- **Data fetching and caching built in**: RTK Query, or Jotai's async atoms with Suspense. With re-runes, use [`resource()`](https://pavlovt.github.io/projects/re-runes/docs/resource.md), or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) beside it for what `resource()` leaves out.
+- **Data fetching and caching built in**: RTK Query, or Jotai's async atoms with Suspense. With re-runes, use [`resource()`](https://pavlovt.github.io/projects/re-runes/docs/resource.md), or [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) beside it for what `resource()` leaves out.
 - **No build step**, or state in a package that others install: any of the others. re-runes does not process `node_modules`.
 - **React 18 or earlier**, or class components: re-runes needs React 19.
 - **The same state outside React**, for example in a Vue app or a Node script: Zustand, Jotai, MobX, Valtio or Preact Signals all have a core without React.

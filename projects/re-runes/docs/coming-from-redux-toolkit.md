@@ -20,7 +20,7 @@ It is not a swap of one for the other. Redux also gives you a log of every actio
 | `redux-persist` | [`persisted`](reactivity.md#kept-in-the-browser-persisted) |
 | Redux DevTools | [`devtools`](inspect.md#redux-devtools) |
 | a store made for each request (Next.js) | [`createContextStore`](server-components.md#for-client-components-createcontextstore) |
-| RTK Query | no counterpart: see [TanStack Query](tanstack-query.md) |
+| RTK Query | no counterpart in re-runes: see [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](tanstack-query.md) |
 
 ## A slice
 
@@ -188,7 +188,7 @@ In a port of Actual Budget this was how three of its nine slices moved (notifica
 - **Cancel.** In an `$effect` or `$derived.by`, [`getAbortSignal()`](effect.md) gives a signal that aborts when it runs again.
 - **Errors as data.** `action.error` was a serialized error. A `catch` sees the real one.
 
-If the data comes from a server and you cache it, look at [TanStack Query](tanstack-query.md) before you write the state by hand: `status`, `error`, refetching and sharing between components are what it does.
+If the data comes from a server and you cache it, look at [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](tanstack-query.md) before you write the state by hand: `status`, `error`, refetching and sharing between components are what it does.
 
 ## Reacting to changes
 

@@ -15,7 +15,7 @@
 - [Server rendering](#server-rendering)
 - [Lifetime and the frameworks](#lifetime-and-the-frameworks)
 - [When to use `resource`](#when-to-use-resource)
-- [When to use TanStack Query instead](#when-to-use-tanstack-query-instead)
+- [When `resource` is not enough](#when-resource-is-not-enough)
 - [`resource` and TanStack Query compared](#resource-and-tanstack-query-compared)
 
 The quick start is the demo of the Vite example app, which is tested in the browser with React Compiler on. The Vue and Angular example apps have the same demo, with a source that reads Vue's and Angular's state. The other samples are type-checked with the docs, not run in a browser.
@@ -24,7 +24,7 @@ The quick start is the demo of the Vite example app, which is tested in the brow
 
 `resource()` is a plain function that gives back an object, as [`persisted`](reactivity.md#kept-in-the-browser-persisted) and `createSubscriber` do. There is no `$resource`, because it needs nothing from the transform. It is in `@re-runes/react/reactivity`, `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, and works the same in the three.
 
-It is a fetch that follows state, with a cache. There is no client, no provider and no key to write: the value that your first function gives is the key. It is small on purpose. It does not retry, page, poll or send writes. [When to use TanStack Query instead](#when-to-use-tanstack-query-instead) lists what it leaves to that library, which works beside it.
+It is a fetch that follows state, with a cache. There is no client, no provider and no key to write: the value that your first function gives is the key. It is small on purpose. It does not retry, page, poll or send writes. [When `resource` is not enough](#when-resource-is-not-enough) lists what it leaves to that library, which works beside it.
 
 ## Quick start
 
@@ -289,7 +289,7 @@ export const page = resource(
 );
 ```
 
-To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](#when-to-use-tanstack-query-instead).
+To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](tanstack-query.md).
 
 ## Errors and retries
 
@@ -414,19 +414,23 @@ Use it when:
 - loading, error, a cache for what was seen and a refetch after a write are all you need;
 - you want the same code in React, Vue and Angular.
 
-## When to use TanStack Query instead
+## When `resource` is not enough
 
-[TanStack Query](tanstack-query.md) works beside runes, and is the one to use when you need:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache (experimental). Use it when you need:
+
+- **Retries with backoff** as an option. With `resource` it is a function that you write, as above.
+- **A persisted cache** that survives a reload, with drops that reach the other tabs.
+- **A cache that queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
+- **Writes with rollback**, and the `pending` and `error` of a write.
+- **Polling** as an option. With `resource` it is a timer in an `$effect` that calls `refetch()`.
+
+[TanStack Query](tanstack-query.md) works beside runes too, and is the one for what neither has:
 
 - **Infinite and paged queries** that load one page after another and keep them together (`useInfiniteQuery`).
-- **Retries with backoff** as an option, with a default of three retries (four attempts), backing off exponentially up to 30 seconds. With `resource` it is a function that you write, as above.
-- **Offline support and a persisted cache** that survives a reload.
 - **Suspense and transitions**, with `useSuspenseQuery`.
-- **A cache that several components share by key**, with `setQueryData` and `invalidateQueries` from anywhere. A resource shares by being the same object.
+- **Offline support**, with writes that wait for the network.
 - **Prefetching on the server with a cache for each request** for modules that are shared, with `dehydrate` and `HydrationBoundary`. A resource is made for the request instead.
 - **Devtools** of its own.
-- **Mutations with a lifecycle** and helpers for rollback (`useMutation`, with `onMutate`, `onError` and `onSettled`).
-- **Polling** as an option (`refetchInterval`). With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 The two work together in one app. Use `resource` for the lists that follow a filter, and TanStack Query where you need one of the above. To move a `resource` to TanStack Query, the source becomes the `queryKey`, the fetcher becomes the `queryFn`, `staleTime` and `keepPrevious` (as `placeholderData`) carry over, and `set` and `invalidate` become `setQueryData` and `invalidateQueries`. To move the other way, do the same backwards.
 

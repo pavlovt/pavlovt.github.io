@@ -191,7 +191,7 @@ Both shops keep an answer for the same time (`staleTime`), and the tests do not 
 
 ## Which one
 
-For this shop, either works, and the tests of the two apps are the same. Pick `resource` when the server data is read by classes and by derived state, when the same code has to run in React, Vue and Angular, or when what you read is a handful of lists that follow state. Pick TanStack Query when the app has many writes that need a state of their own, needs the paging or the optimistic updates, or when a global cache that any component can reach is what you want. The two also work in one app, each for what it does well. [When to use TanStack Query instead](resource.md#when-to-use-tanstack-query-instead) has the longer list, and [TanStack Query](tanstack-query.md) has the way to read a query as state.
+For this shop, either works, and the tests of the two apps are the same. Pick `resource` when the server data is read by classes and by derived state, when the same code has to run in React, Vue and Angular, or when what you read is a handful of lists that follow state. Pick TanStack Query when the app has many writes that need a state of their own, needs the paging or the optimistic updates, or when a global cache that any component can reach is what you want. The two also work in one app, each for what it does well. [When `resource` is not enough](resource.md#when-resource-is-not-enough) has the longer list, and [TanStack Query](tanstack-query.md) has the way to read a query as state.
 
 ## Other frameworks
 
