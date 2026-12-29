@@ -104,6 +104,7 @@
 <li><a href="../nextjs/">Next.js</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
+<li><a href="../angular/">Angular</a></li>
 </ul>
 </details>
 <details class="docs-group">
@@ -226,6 +227,7 @@
 <li><a href="../nextjs/">Next.js</a></li>
 <li><a href="../sveltekit/">SvelteKit</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
+<li><a href="../angular/">Angular</a></li>
 </ul>
 </details>
 <details class="docs-group">
@@ -1835,7 +1837,8 @@ costs too much. Its folder <a href="https://github.com/pavlovt/hino/blob/main/ex
 <code>NODE_ENV=development</code>, it has the GraphiQL page.</p>
 <h3 id="a-larger-example-the-store">A larger example: the store</h3>
 <p>The <a href="https://github.com/pavlovt/hino/tree/main/integrations/store-api">store</a> is a shop on this page&#39;s features, with a
-<a href="https://github.com/pavlovt/hino/tree/main/integrations/store">front end</a> in SvelteKit. It is not part of the npm package. It shows:</p>
+<a href="https://github.com/pavlovt/hino/tree/main/integrations/store">front end</a> in SvelteKit, and <a href="#the-store-in-react-vue-and-angular">three more</a>.
+It is not part of the npm package. It shows:</p>
 <ul>
 <li><a href="https://github.com/pavlovt/hino/tree/main/integrations/store-api/src/resolvers">resolver classes</a> over services, and
 <a href="https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/rows.ts">loaders</a>, also for a field with arguments;</li>
@@ -1847,6 +1850,64 @@ costs too much. Its folder <a href="https://github.com/pavlovt/hino/blob/main/ex
 </ul>
 <p>It is an example and not a product: its database is PGlite in a folder unless you give <code>DATABASE_URL</code>, and its payment
 provider is a fake.</p>
+<h3 id="the-store-in-react-vue-and-angular">The store in React, Vue and Angular</h3>
+<p>The same shop has a front end in <a href="https://github.com/pavlovt/hino/tree/main/integrations/store-react">React</a>,
+<a href="https://github.com/pavlovt/hino/tree/main/integrations/store-vue">Vue</a> and
+<a href="https://github.com/pavlovt/hino/tree/main/integrations/store-angular">Angular</a>, on the same <code>store-api</code>, with
+<a href="https://pavlovt.github.io/projects/re-runes/">re-runes</a> (0.15.0). The documents of the queries are one package,
+<a href="https://github.com/pavlovt/hino/tree/main/integrations/store-documents"><code>store-documents</code></a>, with gql.tada. These front
+ends fetch in the browser, and one process serves the built app and the API. The SvelteKit one does its calls on the
+server, so it also works without JavaScript, which these do not.</p>
+<p>There is no cache by object, as urql and Apollo have, and nothing else caches: each resource keeps its own answers, by its
+variables. The code of the examples below is from <code>store-react</code>.</p>
+<p><strong>A query is a resource.</strong> <code>gql.send</code> takes the document, the variables and the signal. A source says when to ask, and with
+which variables; <code>undefined</code> is &quot;not now&quot;:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">details </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $state.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">raw</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">  resource</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">      const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> slug</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> this</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">.router.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">match</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/products/'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">      return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> slug </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">===</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> undefined</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> ?</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> undefined</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> :</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { slug }</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    (</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">variables</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { </span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">signal</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> gql.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">send</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(ProductDetails, variables, { signal }),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    { staleTime: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">30_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, name: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'product'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, groups: [products, visitor] },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  ),</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<p><strong>A mutation is a function that says what it changed.</strong> It writes its answer with <code>set()</code> where a query asks for the same
+fields, and calls <code>invalidate()</code> (ask again) or <code>clear()</code> (forget) for the rest. The cart is in three answers: the
+cart&#39;s page, the header and the checkout, whose fields are others:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">function</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> cartIs</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#E36209, #FFAB70);--shiki-light:#E36209;--shiki-dark:#FFAB70">cart</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> CartAnswer</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> |</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> null</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  shop.cart.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">set</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ cart })</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  session.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">change</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ cart }) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// the header's answer, written with set()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  shop.checkout.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">clear</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>The store&#39;s schema helps: its mutations of the cart answer with the whole <code>Cart</code>. Nothing checks that every resource was
+named, so a forgotten one shows an old answer and no error. Resources that become old together are a group, which each
+names where it is made:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { resourceGroup } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@re-runes/react/reactivity'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> products</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> resourceGroup</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'products'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// changed by orders, reviews and the admin</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> visitor</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> resourceGroup</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'visitor'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// belongs to who is signed in</span></span></code></pre>
+<p><a href="https://github.com/pavlovt/hino/blob/main/integrations/store-react/README.md"><code>store-react/README.md</code></a> has a table of
+what each mutation sets, invalidates and clears.</p>
+<p><strong>A subscription writes into a resource.</strong> <code>gql.listen</code> gives the events. The store keeps the newest, and writes it into
+the product with <code>update()</code>. Stopping it by its signal <a href="#subscriptions-in-the-front-end">throws</a>, so the loop catches.</p>
+<p><strong>Data that belongs to a user needs care</strong>, since no key of a resource has the user in it: the session is a cookie that the
+page cannot read.</p>
+<ul>
+<li>At a sign-in and a sign-out, <code>visitor.clear()</code> forgets all that belonged to the one who left. A change of role counts as
+another visitor.</li>
+<li>A mutation that was sent before the change may answer after it, and <code>clear()</code> does not stop it. Ask before writing its
+answer whether the same visitor is still there.</li>
+<li>A sign-in in another tab is not heard of. A query of a visitor also asks who the viewer is, and clears when it is
+another one.</li>
+<li>An answer to an older change of the cart can come after a newer one. The store writes only the answer of the newest and
+asks again otherwise.</li>
+<li>Back can show a page that the browser kept, without a request: on <code>pageshow</code> with <code>persisted</code>, clear what belongs to a
+visitor, and the header, which names them. <code>invalidate()</code> would show the name until the answer is there.</li>
+</ul>
+<p><strong>The three differ in small ways.</strong> Each imports its own package (<code>@re-runes/react</code>, <code>@re-runes/vue</code>,
+<code>@re-runes/angular</code>), so the rune files are not shared. In <code>store-vue</code> a resource of a module is never stopped, so each
+has a source that is there only on its page, and <code>set()</code> names the key with <code>{ for }</code>.</p>
 <p>All the examples are described in <a href="../examples/">Examples</a>.</p>
 <nav class="turns"><a href="../client/">← Typed client</a><a href="../mcp/">Next: MCP</a></nav>
 </main>

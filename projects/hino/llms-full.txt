@@ -173,7 +173,7 @@ example to write.
 This page says what each example shows. To find one by what you want to do ("return a
 `201`", "check roles"), use the [index by task](../examples/README.md).
 
-For Hino inside Next.js, SvelteKit or Nuxt there is a larger app, in a folder of its own that is not part
+For Hino inside Next.js, SvelteKit, Nuxt or Angular there is a larger app, in a folder of its own that is not part
 of the npm package: see [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md).
 
 ## What is in an example
@@ -227,7 +227,7 @@ GraphQL, and its front end is SvelteKit with pages in BraceML.
 
 | Project | What it shows | To start it |
 | --- | --- | --- |
-| [store-api](https://github.com/pavlovt/hino/tree/main/integrations/store-api) and [store](https://github.com/pavlovt/hino/tree/main/integrations/store) | A shop: catalogue, cart, checkout with a fake payment, accounts and an admin. Resolver classes, loaders, guards on fields, limits, a subscription, sign-in with better-auth, photo uploads, and typed operations as objects or with gql.tada. Tests of the back end, and of the pages in a browser. | In `integrations`: `pnpm install`, then `pnpm --filter store dev`. PGlite keeps the database in a folder. See [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql/#a-larger-example-the-store) and [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit/#a-larger-example-the-store). |
+| [store-api](https://github.com/pavlovt/hino/tree/main/integrations/store-api) and [store](https://github.com/pavlovt/hino/tree/main/integrations/store) | A shop: catalogue, cart, checkout with a fake payment, accounts and an admin. Resolver classes, loaders, guards on fields, limits, a subscription, sign-in with better-auth, photo uploads, and typed operations as objects or with gql.tada. Tests of the back end, and of the pages in a browser. | In `integrations`: `pnpm install`, then `pnpm --filter store dev`. PGlite keeps the database in a folder. The same shop has front ends in [React, Vue and Angular](https://pavlovt.github.io/projects/hino/docs/graphql/#the-store-in-react-vue-and-angular). See [GraphQL](https://pavlovt.github.io/projects/hino/docs/graphql/#a-larger-example-the-store) and [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit/#a-larger-example-the-store). |
 
 ## Routes and requests
 
@@ -641,6 +641,7 @@ Where to go for common tasks:
 | What to switch on before production | [security](https://pavlovt.github.io/projects/hino/docs/security.md) | `examples/deployment` |
 | A whole API project | [getting-started](https://pavlovt.github.io/projects/hino/docs/getting-started.md) | `examples/shop` |
 | A whole project with pages | [views](https://pavlovt.github.io/projects/hino/docs/views.md) | `examples/helpdesk` |
+| Pages with Next.js, SvelteKit, Nuxt or Angular | [web-frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md), then [nextjs](https://pavlovt.github.io/projects/hino/docs/nextjs.md), [sveltekit](https://pavlovt.github.io/projects/hino/docs/sveltekit.md), [nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt.md) or [angular](https://pavlovt.github.io/projects/hino/docs/angular.md) | `integrations/`, in the repository only |
 
 ## Import paths
 
@@ -6198,7 +6199,8 @@ costs too much. Its folder [`web`](https://github.com/pavlovt/hino/blob/main/exa
 ### A larger example: the store
 
 The [store](https://github.com/pavlovt/hino/tree/main/integrations/store-api) is a shop on this page's features, with a
-[front end](https://github.com/pavlovt/hino/tree/main/integrations/store) in SvelteKit. It is not part of the npm package. It shows:
+[front end](https://github.com/pavlovt/hino/tree/main/integrations/store) in SvelteKit, and [three more](https://pavlovt.github.io/projects/hino/docs/graphql/#the-store-in-react-vue-and-angular).
+It is not part of the npm package. It shows:
 
 - [resolver classes](https://github.com/pavlovt/hino/tree/main/integrations/store-api/src/resolvers) over services, and
   [loaders](https://github.com/pavlovt/hino/blob/main/integrations/store-api/src/rows.ts), also for a field with arguments;
@@ -6210,6 +6212,82 @@ The [store](https://github.com/pavlovt/hino/tree/main/integrations/store-api) is
 
 It is an example and not a product: its database is PGlite in a folder unless you give `DATABASE_URL`, and its payment
 provider is a fake.
+
+### The store in React, Vue and Angular
+
+The same shop has a front end in [React](https://github.com/pavlovt/hino/tree/main/integrations/store-react),
+[Vue](https://github.com/pavlovt/hino/tree/main/integrations/store-vue) and
+[Angular](https://github.com/pavlovt/hino/tree/main/integrations/store-angular), on the same `store-api`, with
+[re-runes](https://pavlovt.github.io/projects/re-runes/) (0.15.0). The documents of the queries are one package,
+[`store-documents`](https://github.com/pavlovt/hino/tree/main/integrations/store-documents), with gql.tada. These front
+ends fetch in the browser, and one process serves the built app and the API. The SvelteKit one does its calls on the
+server, so it also works without JavaScript, which these do not.
+
+There is no cache by object, as urql and Apollo have, and nothing else caches: each resource keeps its own answers, by its
+variables. The code of the examples below is from `store-react`.
+
+**A query is a resource.** `gql.send` takes the document, the variables and the signal. A source says when to ask, and with
+which variables; `undefined` is "not now":
+
+```ts no-check
+details = $state.raw(
+  resource(
+    () => {
+      const slug = this.router.match('/products/')
+      return slug === undefined ? undefined : { slug }
+    },
+    (variables, { signal }) => gql.send(ProductDetails, variables, { signal }),
+    { staleTime: 30_000, name: 'product', groups: [products, visitor] },
+  ),
+)
+```
+
+**A mutation is a function that says what it changed.** It writes its answer with `set()` where a query asks for the same
+fields, and calls `invalidate()` (ask again) or `clear()` (forget) for the rest. The cart is in three answers: the
+cart's page, the header and the checkout, whose fields are others:
+
+```ts no-check
+function cartIs(cart: CartAnswer | null) {
+  shop.cart.set({ cart })
+  session.change({ cart }) // the header's answer, written with set()
+  shop.checkout.clear()
+}
+```
+
+The store's schema helps: its mutations of the cart answer with the whole `Cart`. Nothing checks that every resource was
+named, so a forgotten one shows an old answer and no error. Resources that become old together are a group, which each
+names where it is made:
+
+```ts no-check
+import { resourceGroup } from '@re-runes/react/reactivity'
+
+export const products = resourceGroup('products') // changed by orders, reviews and the admin
+export const visitor = resourceGroup('visitor') // belongs to who is signed in
+```
+
+[`store-react/README.md`](https://github.com/pavlovt/hino/blob/main/integrations/store-react/README.md) has a table of
+what each mutation sets, invalidates and clears.
+
+**A subscription writes into a resource.** `gql.listen` gives the events. The store keeps the newest, and writes it into
+the product with `update()`. Stopping it by its signal [throws](https://pavlovt.github.io/projects/hino/docs/graphql/#subscriptions-in-the-front-end), so the loop catches.
+
+**Data that belongs to a user needs care**, since no key of a resource has the user in it: the session is a cookie that the
+page cannot read.
+
+- At a sign-in and a sign-out, `visitor.clear()` forgets all that belonged to the one who left. A change of role counts as
+  another visitor.
+- A mutation that was sent before the change may answer after it, and `clear()` does not stop it. Ask before writing its
+  answer whether the same visitor is still there.
+- A sign-in in another tab is not heard of. A query of a visitor also asks who the viewer is, and clears when it is
+  another one.
+- An answer to an older change of the cart can come after a newer one. The store writes only the answer of the newest and
+  asks again otherwise.
+- Back can show a page that the browser kept, without a request: on `pageshow` with `persisted`, clear what belongs to a
+  visitor, and the header, which names them. `invalidate()` would show the name until the answer is there.
+
+**The three differ in small ways.** Each imports its own package (`@re-runes/react`, `@re-runes/vue`,
+`@re-runes/angular`), so the rune files are not shared. In `store-vue` a resource of a module is never stopped, so each
+has a source that is there only on its page, and `set()` names the key with `{ for }`.
 
 All the examples are described in [Examples](https://pavlovt.github.io/projects/hino/docs/examples.md).
 
@@ -9081,17 +9159,17 @@ See [examples/mail](https://pavlovt.github.io/projects/hino/examples/mail.md).
 
 URL: https://pavlovt.github.io/projects/hino/docs/web-frameworks.md
 
-Next.js, SvelteKit and Nuxt render pages, and each can answer API requests too. Hino can take over that
+Next.js, SvelteKit, Nuxt and Angular render pages, and each can answer API requests too. Hino can take over that
 second part: controllers, guards, validation, the database, jobs and live updates. The framework keeps
 the pages.
 
-This page explains what is the same for all three. Then read the guide of yours:
-[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs.md), [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit.md) or [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt.md).
+This page explains what is the same for all four. Then read the guide of yours:
+[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs.md), [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit.md), [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt.md) or [Angular](https://pavlovt.github.io/projects/hino/docs/angular.md).
 
-The code in these guides comes from one example, built three times: a task tracker with sign-in,
+The code in these guides comes from one example, built four times: a task tracker with sign-in,
 projects, members, a board, comments, files and live updates. It is in
 [`integrations`](https://github.com/pavlovt/hino/tree/main/integrations), and one browser test runs
-against all three.
+against all four.
 
 ## One app or two
 
@@ -9116,7 +9194,7 @@ process that stays.
 api/          the Hino app, a package of its own, compiled by tsc
   dist/index.js     tracker(): the running app, for the server
   dist/client.js    trackerClient(): the typed client, for the server and the browser
-web/          the Next.js, SvelteKit or Nuxt app
+web/          the Next.js, SvelteKit, Nuxt or Angular app
   one route         /api/* goes to tracker()
   pages             call the API with trackerClient()
 ```
@@ -9161,8 +9239,8 @@ does not open the database.
 
 ### The route
 
-Hino's `app.fetch` takes a standard `Request` and returns a standard `Response`. The three frameworks work with
-these too, so one catch-all route is the whole connection. The routes of Hino have the prefix `/api`, and
+Hino's `app.fetch` takes a standard `Request` and returns a standard `Response`. The four frameworks work with
+these too, so one catch-all route is the whole connection. In Angular, the route is in the server of the app, a Hono app. The routes of Hino have the prefix `/api`, and
 those of better-auth are under `/api/auth`.
 
 ### The client
@@ -9180,6 +9258,19 @@ export const trackerClient = (options?: ClientOptions) => createClient<Api>(mani
 
 In a browser, `trackerClient()` sends requests to `/api` of the same site. On the server it gets a `fetch` that
 calls the app directly. Each guide shows how.
+
+### torioki
+
+The trackers with React, Vue and Angular send their calls through [torioki](https://pavlovt.github.io/projects/torioki/),
+an HTTP client with a cache: an answer that is kept is shown at once, a write drops what it changed, and what the server
+asked goes to the browser with the page, so it does not ask again. The typed client takes `api.fetch` of torioki as its
+`fetch`, and its `request()` gives a call that torioki's `query` takes as it is (Hino 0.62.0 or newer). The tracker with
+SvelteKit uses SvelteKit's own `fetch`.
+
+Two rules keep one user's answer away from another. On the server, use only the client of the present request, which
+`requestClient` of `torioki/next`, the module `torioki/nuxt` and `provideTorioki` of `torioki/angular` make. A client that
+a module exports serves every visitor, so give it no cookie there. And drop the kept answers when somebody signs in or out.
+Each guide says how.
 
 ## Things to know
 
@@ -9213,7 +9304,8 @@ createApp({ ...options, trustProxy: 1 })
 
 What a visitor wrote in that header must not count, so the route replaces it or adds the real address at its end. How, and which
 number is right behind a proxy, is different in each: [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit/#the-address-of-the-visitor),
-[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs/#the-address-of-the-visitor), [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt/#the-address-of-the-visitor). Calls from a page on the server need
+[Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs/#the-address-of-the-visitor), [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt/#the-address-of-the-visitor),
+[Angular](https://pavlovt.github.io/projects/hino/docs/angular/#the-address-of-the-visitor). Calls from a page on the server need
 the header too, or all pages share one count.
 
 ### Two body limits
@@ -9230,7 +9322,7 @@ example the folder of the migrations.
 
 ### Live updates
 
-A [server-sent events](https://pavlovt.github.io/projects/hino/docs/streaming.md) route works through all three. In the example, an event says that something changed, and
+A [server-sent events](https://pavlovt.github.io/projects/hino/docs/streaming.md) route works through all four. In the example, an event says that something changed, and
 carries no data. The page then loads its data again, through the same routes and checks:
 
 ```ts no-check
@@ -9247,7 +9339,8 @@ framework. Use server-sent events, or run [two apps](https://pavlovt.github.io/p
 ### The end of the process
 
 The app should close when the server stops: it ends open streams and closes the database. SvelteKit and Nuxt
-tell you when that is, and Next.js does not: its [guide](https://pavlovt.github.io/projects/hino/docs/nextjs/#deploy) says what that means.
+tell you when that is, and Next.js does not: its [guide](https://pavlovt.github.io/projects/hino/docs/nextjs/#deploy) says what that means. With Angular the server
+is yours, and closes Hino with `gracefulShutdown`.
 
 ## Two apps
 
@@ -9286,11 +9379,12 @@ URL: https://pavlovt.github.io/projects/hino/docs/nextjs.md
 
 Hino runs inside the Next.js server and answers everything under `/api`. Server components and server
 actions call it in the same process, and client components call it over HTTP, all with one typed client.
+[torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a cache, sends the calls.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/nextjs), which was made with Next.js 16
-and the App Router. Its `README` one folder up says how to start it.
+and the App Router and torioki 0.24.1. Its `README` one folder up says how to start it.
 
 ## Set up
 
@@ -9301,9 +9395,10 @@ Add the package with the API to the web app:
   "dependencies": {
     "tracker-api": "workspace:*",
     "next": "^16.5.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "server-only": "^0.0.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "torioki": "^0.24.1"
   }
 }
 ```
@@ -9355,76 +9450,167 @@ request has no such header. So the number for [`trustProxy`](https://pavlovt.git
 **Without a proxy** `trustProxy: 1` works too, but a visitor who sends the header chooses an address, and gets around a
 [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md). Put a proxy in front, and let nobody reach Next.js past it.
 
-The client for the server, below, starts a request of its own. Give it the header:
+The client for the server, below, starts a request of its own. Give it the header, in the `fetch` of `requestClient`:
 
 ```ts no-check
-import { cookies, headers } from 'next/headers'
+import { headers } from 'next/headers'
 
-const from = (await headers()).get('x-forwarded-for')
-// in trackerClient():
-//   headers: { cookie, ...(from && { 'x-forwarded-for': from }) }
+// in lib/api.ts:
+fetch: async (request) => {
+  const from = (await headers()).get('x-forwarded-for')
+  if (from) request.headers.set('x-forwarded-for', from)
+  return (await tracker()).fetch(request)
+},
 ```
 
 ## Load data in a page
 
-A server component gets the client from one function. It gives the client the cookie of the visitor, and a `fetch` that
-calls Hino directly:
+torioki gives each request a client of its own with `requestClient`. It sends the visitor's cookie, and its `fetch` calls
+Hino directly:
 
 ```ts no-check
 // lib/api.ts
 import 'server-only'
-import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
-import { cache } from 'react'
+import { ToriokiError } from 'torioki'
+import { requestClient } from 'torioki/next'
 import { tracker } from 'tracker-api'
 import { ClientError, trackerClient } from 'tracker-api/client'
 
-export async function serverApi() {
-  // First: it tells Next to render at request time, so a build does not start the API and its database.
-  const cookie = (await cookies()).toString()
-  const app = await tracker()
-  return trackerClient({
-    // Never contacted. Hino reads only the path.
-    baseUrl: 'http://tracker.internal',
-    headers: { cookie },
-    fetch: async (url, init) => app.fetch(new Request(url, init)),
-  })
-}
+const requestApi = requestClient({
+  // Never contacted. Hino reads only the path.
+  origin: 'http://tracker.internal',
+  cache: { staleTime: 60_000 },
+  fetch: async (request) => (await tracker()).fetch(request),
+})
+
+/** The typed client, for what stays on the server: pages that it draws, and writes. */
+export const serverApi = () => trackerClient({ fetch: requestApi().fetch })
 ```
 
-What the API refuses should become what Next.js has for it: a redirect, or the "not found" page.
+What the client keeps is this request's alone. So two parts of a page that ask the same make one call, and no visitor
+gets what was fetched for another. It needs no `scope`. **On the server, never use a client that a module exports**,
+such as the one for the browser [below](https://pavlovt.github.io/projects/hino/docs/nextjs/#the-board-in-the-browser): all visitors would share it. Asking for the client
+reads the headers of the request, which also tells Next.js to render the page for each request.
+
+What the API refuses should become what Next.js has for it: a redirect, or the "not found" page. The typed client
+throws a `ClientError`, and torioki itself a `ToriokiError`:
 
 ```ts no-check
-export async function load<T>(read: (api: Awaited<ReturnType<typeof serverApi>>) => Promise<T>): Promise<T> {
+export async function load<T>(read: (api: ReturnType<typeof serverApi>) => Promise<T>): Promise<T> {
   try {
-    return await read(await serverApi())
+    return await read(serverApi())
   } catch (error) {
-    if (error instanceof ClientError && error.status === 401) redirect('/sign-in')
+    if (!(error instanceof ClientError || error instanceof ToriokiError)) throw error
+    if (error.status === 401) redirect('/sign-in')
     // 400 is an id in the URL that is none.
-    if (error instanceof ClientError && [400, 404].includes(error.status)) notFound()
+    if (error.status === 400 || error.status === 404) notFound()
     throw error
   }
 }
 
-/** Who is signed in. `cache()`: the layout and the page both ask, and the session is read once. */
-export const currentUser = cache(async () => (await (await serverApi()).account.me()).user)
+/** Who is signed in. The layout and the page both ask, and the session is read once. */
+export const currentUser = async () => (await serverApi().account.me()).user
 ```
 
 A page then says only what it needs:
 
 ```tsx no-check
-// app/projects/[id]/page.tsx
-export default async function ProjectPage({ params }: PageProps<'/projects/[id]'>) {
+// app/tasks/[id]/page.tsx
+export default async function TaskPage({ params }: PageProps<'/tasks/[id]'>) {
   const { id } = await params
-  const [project, tasks] = await load((api) =>
-    Promise.all([
-      api.projects.get({ params: { id } }),
-      api.projectTasks.list({ params: { projectId: id }, query: {} }),
-    ]),
-  )
-  return <h1>{project.name}</h1>
+  const task = await load((api) => api.tasks.get({ params: { id } }))
+  return <h1>{task.title}</h1>
 }
 ```
+
+## The board in the browser
+
+A page that only the server draws gains little from torioki: its answers last one request. In the example, one page shows
+the same data again and again, a filter at a time: the board of a project. The server draws its first view, and hands its
+answers to the browser, which then asks by itself.
+
+The browser has a client of its own, and Hino's typed client says what a call would send, with `request()` (Hino 0.62.0
+or newer):
+
+```ts no-check
+// lib/torioki.ts
+import { createClient } from 'torioki'
+import { trackerClient } from 'tracker-api/client'
+
+/** What a change in a project makes old. */
+export const CHANGING = ['/api/projects', '/api/tasks']
+
+/** An answer is kept for as long as this because the page follows the project: see follow.ts. */
+export const api = createClient({ cache: { staleTime: 60_000 } })
+
+/** For `request()`, which says what a call would send. torioki sends it. */
+const calls = trackerClient()
+
+/** What the board asks for. The server and the browser take it from here: an answer is known by its call. */
+export const projectCall = (id: string) => calls.projects.get.request({ params: { id } })
+```
+
+On the server, the page makes the same calls with the client of the request. Only these answers reach the browser:
+calls through `api.fetch`, such as those of the typed client, are kept on the server and never handed over.
+
+```ts no-check
+// lib/api.ts, continued
+type Asked<T> = { url: string; method: string; headers: Record<string, string>; '~data'?: T }
+
+/** Makes a call whose answer the browser gets too: `answers()` has it. */
+export function ask<T>({ url, ...call }: Asked<T>): Promise<T> {
+  return requestApi()<T>(url, call)
+}
+
+/** For `<Hydrate>`: the answers of `ask`, so that the browser does not ask again. */
+export const answers = () => requestApi().dehydrate()
+```
+
+```tsx no-check
+// app/projects/[id]/page.tsx
+import { Hydrate } from 'torioki/react'
+
+export default async function BoardPage({ params, searchParams }: PageProps<'/projects/[id]'>) {
+  const { id } = await params
+  // ... `filter` from searchParams
+  await load(() => Promise.all([ask(projectCall(id)), ask(tasksCall(id, filter))]))
+  return (
+    <Hydrate data={answers()}>
+      <Board id={id} />
+    </Hydrate>
+  )
+}
+```
+
+`<ToriokiProvider>`, in a `'use client'` file that the layout renders, gives each render on the server a client of its
+own in place of `api`:
+
+```tsx no-check
+// components/providers.tsx
+'use client'
+
+import type { ReactNode } from 'react'
+import { ToriokiProvider } from 'torioki/react'
+import { api } from '@/lib/torioki'
+
+export function Providers({ children }: { children: ReactNode }) {
+  return <ToriokiProvider client={api}>{children}</ToriokiProvider>
+}
+```
+
+The board is a client component with `useQuery`. A filter that was shown before is there at once:
+
+```tsx no-check
+const { current: project, error: noProject } = useQuery(api, projectCall(id))
+const { current: tasks = [], error: noTasks } = useQuery(api, tasksCall(id, { search, assignee }), {
+  keepPrevious: true,
+})
+```
+
+A `useQuery` that is refused gives its error, not the "not found" page by itself. The
+[board](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/board.tsx) turns a `ToriokiError`
+with `401` into a redirect and `400` or `404` into `notFound()`: the project was deleted, or this person was removed.
 
 ## Change data
 
@@ -9442,9 +9628,9 @@ import { serverApi } from './api'
 
 export type FormState = { error?: string; done?: number }
 
-async function change(work: (api: Awaited<ReturnType<typeof serverApi>>) => Promise<unknown>): Promise<FormState> {
+async function change(work: (api: ReturnType<typeof serverApi>) => Promise<unknown>): Promise<FormState> {
   try {
-    await work(await serverApi())
+    await work(serverApi())
   } catch (error) {
     return { error: messageOf(error) }
   }
@@ -9465,10 +9651,14 @@ The form is a client component with `useActionState`. It also works before the J
 ```tsx no-check
 'use client'
 
-export function ActionForm({ action, submit, children }) {
+export function ActionForm({ action, submit, resets = false, children }) {
   const [state, run, pending] = useActionState(action, {})
+  // The action wrote on the server, so the browser has to be told that its kept answers are old.
+  useEffect(() => {
+    if (pending) return () => void api.invalidate(CHANGING)
+  }, [pending])
   return (
-    <form action={run} onReset={(event) => state.error && event.preventDefault()}>
+    <form action={run} onReset={(event) => (!state.done || !resets) && event.preventDefault()}>
       {children}
       {state.error && <p role="alert">{state.error}</p>}
       <button type="submit" disabled={pending}>{submit}</button>
@@ -9477,9 +9667,14 @@ export function ActionForm({ action, submit, children }) {
 }
 ```
 
-React empties a form after its action, also when the action refused the values. The `onReset` line keeps what the person typed.
-The [whole component](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/action-form.tsx)
-also handles forms that should be empty after a success.
+**A server action writes on the server, so the client of the browser does not know.** The `useEffect` above drops what
+it kept when the action has ended, also when the action led to another page. The live stream would tell it too, but not
+when it is down.
+
+React empties a form after its action, also when the action refused the values. The `onReset` line keeps what the person
+typed, and empties a form that adds something after a success. The
+[whole component](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/action-form.tsx)
+also resets the fields.
 
 ## Sign-in
 
@@ -9492,13 +9687,19 @@ import { createAuthClient } from 'better-auth/react'
 const authClient = createAuthClient()
 
 const result = await authClient.signIn.email({ email, password })
-if (!result.error) {
-  router.push('/projects')
-  router.refresh()
-}
+if (!result.error) window.location.assign('/projects')
 ```
 
-`router.refresh()` is needed because the layout was rendered for somebody who was not signed in.
+The page is loaded anew, for two reasons: the layout was rendered for somebody who was not signed in, and nothing that
+was fetched for somebody else may stay in the memory of the page. Sign out the same way, and only when it worked:
+
+```ts no-check
+const { error } = await authClient.signOut().catch((error: unknown) => ({ error }))
+if (error) setFailed(true) // Say so: the visitor may still be signed in.
+else window.location.assign('/sign-in')
+```
+
+better-auth's client gives a refusal as `error` and does not throw, and throws only when there was no answer at all.
 
 ## Files
 
@@ -9518,14 +9719,16 @@ For a download, link to the route of the API with a normal `<a href>`. A `<Link>
 
 export function Live({ projectId }: { projectId: string }) {
   const router = useRouter()
-  useEffect(() => watchProject(projectId, () => router.refresh()), [projectId, router])
+  useEffect(() => followProject(projectId, () => router.refresh()), [projectId, router])
   return null
 }
 ```
 
-`watchProject` is a function of the example's client around `EventSource`. `router.refresh()` renders the server components again and
-leaves the client components as they are, so a half-written comment stays. Give a form with values from the server a
-`key` that changes with the record, such as its version, to start it again after a change by somebody else.
+[`followProject`](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/lib/follow.ts) is a function of the
+example around `EventSource`. It drops the kept answers of the board when somebody changes the project, and calls the
+function that it is given. The pages of a project share one stream. `router.refresh()` renders the server components
+again and leaves the client components as they are, so a half-written comment stays. Give a form with values from the
+server a `key` that changes with the record, such as its version, to start it again after a change by somebody else.
 
 ## Deploy
 
@@ -9549,7 +9752,9 @@ pnpm --filter tracker-nextjs start
 | `Can't resolve '../migrations'` in the build | A path from `import.meta.url` in your package. Make it a setting. |
 | `Module not found` for a package you never installed | `hinojs` or another library is missing in `serverExternalPackages`. |
 | Every page says "not signed in", and the API works in the browser | The client on the server has no `cookie` header. |
-| The database opens during `next build` | The API is started before `cookies()` is read, so Next.js renders the page during the build. |
+| The database opens during `next build` | The API is started outside the `fetch` of a request's client, for example at the top of a module. |
+| The board does not show your own change | The server action wrote, and nobody dropped the answers of the browser. |
+| The browser asks again for what the server rendered | The server's call differs from the query's, or went through `api.fetch`. |
 | `Cannot find module 'tracker-api'` | The API has not been built yet. |
 
 ---
@@ -9833,20 +10038,24 @@ URL: https://pavlovt.github.io/projects/hino/docs/nuxt.md
 
 Hino runs inside the Nuxt server and answers everything under `/api`. While Nuxt renders a page on the server, the page calls Hino in the
 same process. In the browser, the same typed client sends requests over HTTP.
+[torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a cache, sends them in both places.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
-[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4. The `README` one
-folder up says how to start it.
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and torioki 0.24.1.
+The `README` one folder up says how to start it.
 
 ## Set up
 
-Add the package with the API as `"tracker-api": "workspace:*"`. The configuration needs nothing for Hino:
+Add the package with the API as `"tracker-api": "workspace:*"`, and `"torioki": "^0.24.1"`. The configuration needs
+nothing for Hino, and the module of torioki:
 
 ```ts no-check
 // nuxt.config.ts
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
+  // Takes the client from app/torioki.ts.
+  modules: ['torioki/nuxt'],
   // Gives `useRoute('projects-id')` its parameters.
   experimental: { typedPages: true },
 })
@@ -9871,7 +10080,8 @@ This needs Hino 0.53.2 or newer. For a request with a body, `event.req` is a sta
 
 ### The address of the visitor
 
-For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) or `clientAddress(c)`, add the address of the connection to `X-Forwarded-For`, as a proxy does:
+For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) or `clientAddress(c)`, add the address of the connection to `X-Forwarded-For`, as a
+proxy does. It takes two places. For the API it is the route, on the very request that Hino reads:
 
 ```ts no-check
 // server/api/[...path].ts
@@ -9879,84 +10089,111 @@ import { defineHandler, getRequestIP } from 'nuxt/server'
 import { tracker } from 'tracker-api'
 
 export default defineHandler(async (event) => {
+  // None for a call that a page makes in this process: the middleware below has seen to it.
+  const ip = getRequestIP(event)
   const { headers } = event.req
-  const from = [headers.get('x-forwarded-for'), getRequestIP(event)].filter(Boolean).join(', ')
-  headers.set('x-forwarded-for', from)
+  if (ip) headers.set('x-forwarded-for', [headers.get('x-forwarded-for'), ip].filter(Boolean).join(', '))
   return (await tracker()).fetch(event.req)
 })
 ```
 
-The API has `trustProxy: 1`, and one more for each proxy in front of Nuxt: the last address is the one that Nuxt saw, and what a
-visitor wrote stands before it and is not read. Do the same in the middleware of the next part, with
-`request.headers.set('x-forwarded-for', from)`, or all pages share one count. Leave out `xForwardedFor: true` of
-`getRequestIP()`: it takes the first address, which a visitor can write.
+For the calls that a page makes while it is rendered, a server middleware adds it to the page's request, whose headers
+those calls take with them:
+
+```ts no-check
+// server/middleware/address.ts
+export default defineEventHandler((event) => {
+  const ip = getRequestIP(event)
+  if (!ip || event.path.startsWith('/api/')) return
+  const { headers } = event.node.req
+  headers['x-forwarded-for'] = [headers['x-forwarded-for'], ip].flat().filter(Boolean).join(', ')
+})
+```
+
+Do not move the first into the middleware. A middleware that runs earlier and reads a header leaves a copy of the headers
+behind, which a later change of the node request does not reach, and Hino would believe what the visitor wrote.
+
+The API has `trustProxy: 1`, and one more for each proxy in front of Nuxt: the last address is the one that Nuxt saw, and
+what a visitor wrote stands before it and is not read. Leave out `xForwardedFor: true` of `getRequestIP()`: it takes the
+first address, which a visitor can write. The example has no rate limit, and does neither.
 
 ## The client
 
-The Vue part of the app must not import server code, or the database would end up in the browser's bundle. So a server middleware puts a `fetch`
-for Hino on the event:
+The Vue part of the app must not import server code, or the database would end up in the browser's bundle. It does not
+have to: the module of torioki gives each request on the server a client of its own, which sends the visitor's cookie and
+answers a call of `/api` with `event.fetch` of Nuxt, in the same process. It takes the client of the app from
+`app/torioki.ts`:
 
 ```ts no-check
-// server/middleware/api-fetch.ts
-import { defineHandler } from 'nuxt/server'
-import { tracker } from 'tracker-api'
+// app/torioki.ts
+import { type Client, createClient, type Invalidation } from 'torioki'
+import { trackerClient } from 'tracker-api/client'
 
-export default defineHandler((event) => {
-  const cookie = event.req.headers.get('cookie')
-  event.context.apiFetch = async (url: string, init?: RequestInit) => {
-    // The host is never contacted. Hino reads only the path.
-    const request = new Request(new URL(url, 'http://tracker.internal'), init)
-    if (cookie) request.headers.set('cookie', cookie)
-    return (await tracker()).fetch(request)
-  }
-})
+/** What a change in a project makes old. */
+export const CHANGING = ['/api/projects', '/api/tasks']
+
+/** An answer is kept for as long as this because the pages of a project follow its changes. */
+const api = createClient({ cache: { staleTime: 60_000 }, invalidates: CHANGING })
+export default api
+
+/** For `request()`, which says what a call would send. torioki sends it. */
+export const calls = trackerClient()
+
+/** The typed client over a client of torioki, for writes. `invalidates`: what they drop instead of CHANGING. */
+export const typed = (client: Client, invalidates: Invalidation[] = CHANGING) =>
+  trackerClient({ fetch: (url, init) => client.fetch(url, { ...init, invalidates }) })
 ```
 
-A plugin makes the client. On the server it takes that `fetch`, and in the browser the normal one:
+A plugin makes the typed client of the request:
 
 ```ts no-check
 // app/plugins/api.ts
-import { trackerClient } from 'tracker-api/client'
+import api, { typed } from '~/torioki'
 
-type ApiFetch = (url: string, init?: RequestInit) => Promise<Response>
-
-export default defineNuxtPlugin(() => {
-  const apiFetch = useRequestEvent()?.context.apiFetch as ApiFetch | undefined
-  return { provide: { api: trackerClient(apiFetch ? { fetch: apiFetch } : {}) } }
-})
+export default defineNuxtPlugin(() => ({ provide: { api: typed(useClient(api)) } }))
 ```
 
-Every component now has it as `useNuxtApp().$api`, with the types of your controllers. Nuxt runs the plugin for each request, so no
-visitor gets the client of another.
+Every component now has it as `useNuxtApp().$api`, with the types of your controllers. **On the server, always go through
+`useClient(api)`** or `$api`: the client that the module exports would be shared by all visitors.
 
 ## Load data in a page
 
-Use the client inside `useAsyncData`. Nuxt then loads the data once, on the server, and sends it along with the page:
+`query` of torioki loads a call, and hands its answer to the browser with the page. `request()` of the typed client, from
+Hino 0.62.0, says what the call sends:
+
+```ts no-check
+const answer = query(api, () => calls.projects.get.request({ params: { id } }))
+```
+
+The source runs again when what it reads changes. A query says nothing of an error on the server, though, and the
+answers of `$api`, the typed client, are kept and never handed to the browser. So the example has
+[`useApi`](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/app/composables/useApi.ts), which makes the
+first call with `useClient(api)`, gives the error page the status of the API, and waits for the query. A page uses it
+like this:
 
 ```vue
 <script setup lang="ts">
-const { id } = useRoute('projects-id').params
-const { $api } = useNuxtApp()
+import { calls } from '~/torioki'
 
-const { data: project, error } = await useAsyncData(`project:${id}`, () => $api.projects.get({ params: { id } }))
-if (error.value) throw createError({ status: 404, message: 'Not found', fatal: true })
+const { id } = useRoute('projects-id').params
+const project = await useApi(() => calls.projects.get.request({ params: { id } }))
 </script>
 
 <template>
-  <h1>{{ project?.name }}</h1>
+  <h1>{{ project.name }}</h1>
 </template>
 ```
 
-The key has to name the record. With the key `project`, the second project would show the data of the first.
+An answer of a call with headers other than `accept`, such as one with a body, is not handed over, and the browser asks
+for it itself. Set `staleTime`, so that a guard and its page do not each ask.
 
-The example puts this into a composable,
-[`useApi`](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/app/composables/useApi.ts). It gives the error page the status of the
-API, and handles a record that disappears while its page is open. For that case, know that `useAsyncData` empties `data` when loading
-again fails, and a template that reads `project.name` breaks.
+A page is drawn for one person, so nothing on the way may keep it. The example's
+[server middleware](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/server/middleware/private.ts) sets
+`Cache-Control: private, no-store` on the pages. The API answers with `private, no-cache`.
 
 ## Change data
 
-Nuxt has no form actions. The browser calls the API, and then the page loads its data again:
+Nuxt has no form actions. The browser calls the API with `$api`, and the queries that the write made old ask again:
 
 ```vue
 <script setup lang="ts">
@@ -9971,7 +10208,6 @@ async function add() {
     await $api.projectTasks.create({ params: { projectId }, body: { title: title.value } })
     title.value = ''
     error.value = ''
-    await refreshNuxtData()
   } catch (cause) {
     error.value = messageOf(cause)
   }
@@ -9987,10 +10223,10 @@ async function add() {
 </template>
 ```
 
-`refreshNuxtData()` loads everything on the page again. Give it a key to load only one part.
+A write of `$api` drops `CHANGING`, what `invalidates` of the client names. For another list, give `typed()` what it drops.
 
-These forms need JavaScript. Keep `method="post"` on them: if somebody is faster than the JavaScript, the browser sends the form
-itself, and the values, perhaps a password, do not end up in the URL.
+These forms need JavaScript. Keep `method="post"` on them: if somebody is faster than the JavaScript, the browser sends
+the form itself, and the values, perhaps a password, do not end up in the URL.
 
 ## Sign-in
 
@@ -10017,7 +10253,27 @@ export default defineNuxtRouteMiddleware(async (to) => {
 })
 ```
 
-Call `clearNuxtData()` when somebody signs in or out, so that nothing stays that was loaded for another person.
+Drop the answers when somebody signs in or out, so that nothing stays that was loaded for another person:
+
+```ts no-check
+const client = useClient(api)
+
+// After signing in:
+await client.invalidate()
+await loadUser()
+
+// Signing out. The page is left first, or it would ask again.
+const { error } = await authClient.signOut().catch((error: unknown) => ({ error }))
+if (error) {
+  failed.value = true // Say so: the visitor may still be signed in.
+} else {
+  user.value = null
+  await navigateTo('/sign-in')
+  await client.invalidate()
+}
+```
+
+better-auth's client gives a refusal as `error` and does not throw, and throws only when there was no answer at all.
 
 ## Files
 
@@ -10030,24 +10286,24 @@ For a download, use a normal `<a href>`. A `<NuxtLink>` looks for a page at that
 
 ```ts no-check
 // app/composables/useLive.ts
-import { watchProject } from 'tracker-api/client'
-
 export function useLive(projectId: string) {
-  let stop = () => {}
+  let following: ReturnType<typeof followProject> | undefined
   onMounted(() => {
-    stop = watchProject(projectId, () => refreshNuxtData())
+    following = followProject(projectId)
   })
-  onUnmounted(() => stop())
-  return () => stop()
+  onUnmounted(() => following?.leave())
+  return () => following?.end()
 }
 ```
 
-`watchProject` is a function of the example's client around `EventSource`. Two things follow from loading data again at any moment:
+[`followProject`](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/app/utils/follow.ts) is a function of the
+example around `EventSource`. It drops `CHANGING` when somebody changes the project, and the queries on the screen ask
+again. Two things follow from loading data again at any moment:
 
-- **A form needs a copy of the values.** Fields bound to the loaded record lose what is typed and not saved. Copy the values into a
-  `reactive` object, and give the form component the version of the record as its `key`.
-- **A page that deletes its own record stops first.** Otherwise the event about the deletion makes it load a record that is gone. This is
-  why `useLive` gives back a function.
+- **A form needs a copy of the values.** Fields bound to the loaded record lose what is typed and not saved. Copy the
+  values into a `reactive` object, and give the form component the version of the record as its `key`.
+- **A page that deletes its own record stops first.** Otherwise the event about the deletion makes it load a record that
+  is gone. This is why `useLive` gives back a function.
 
 ## Deploy
 
@@ -10079,10 +10335,385 @@ pnpm --filter tracker-nuxt start
 | What you see | Why |
 | --- | --- |
 | `Failed to parse URL from [object Request]` | Hino is older than 0.53.2, or your own code calls `new Request(event.req)`. |
+| The browser asks again for what the server rendered | The call was made with `$api`, has headers other than `accept`, or has a `scope` or a `key` of its own. |
 | Server code or a database driver in the browser's bundle | Something in `app/` imports `tracker-api` and not `tracker-api/client`. |
-| Signed in in the browser, and signed out in the first answer of the server | The `fetch` of the server does not set the cookie. |
-| A page shows the record of the page before | The key of `useAsyncData` does not contain the id. |
+| Signed in in the browser, and signed out in the first answer of the server | A call on the server used the client of `app/torioki.ts`, and not `useClient(api)`. |
+| One user sees the data of another | A client shared by all requests adds the cookie. Use only the clients of the module. |
 | `ERR_PACKAGE_PATH_NOT_EXPORTED` from `nuxt typecheck` | TypeScript 7. Install version 6 in this package. |
+
+---
+
+# Angular
+
+URL: https://pavlovt.github.io/projects/hino/docs/angular.md
+
+Hino runs inside Angular's server and answers everything under `/api`. One process serves the pages, the files of
+the build and the API. While Angular renders a page on the server, the page calls Hino in the same process. In the
+browser, the same calls go over HTTP. [torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a
+cache, makes them in both places.
+
+Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
+The code here is from the
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/angular), which was made with Angular 22,
+`@angular/ssr` and torioki 0.24.1. The `README` one folder up says how to start it.
+
+## Set up
+
+Add the package with the API, torioki and Hono's server for Node to the web app:
+
+```json
+{
+  "dependencies": {
+    "tracker-api": "workspace:*",
+    "hinojs": "^0.62.0",
+    "hono": "^5.0.6",
+    "@hono/node-server": "^2.2.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@angular/ssr": "^22.3.2",
+    "torioki": "^0.24.1"
+  }
+}
+```
+
+The API is compiled by `tsc` before Angular sees it, since Hino uses the decorators of the standard and the tsconfig
+of an Angular app has `experimentalDecorators`. In `angular.json`, render on a server and leave PGlite out of the
+bundle. You need the second line only if you use PGlite:
+
+```ts no-check
+// angular.json, under "options" of the build
+"outputMode": "server",
+"ssr": { "entry": "src/server.ts" },
+"externalDependencies": ["@electric-sql/pglite"]
+```
+
+## The server
+
+`src/server.ts` is the process. It is a Hono app of its own: `/api` goes to Hino, a path with a file's ending to the
+files of the build, and everything else to Angular.
+
+```ts no-check
+// src/server.ts, shortened
+import { join, relative } from 'node:path'
+import { AngularAppEngine, createRequestHandler } from '@angular/ssr'
+import { isMainModule } from '@angular/ssr/node'
+import { serve } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
+import { gracefulShutdown } from 'hinojs/node'
+import { Hono } from 'hono'
+import { tracker } from 'tracker-api'
+
+const url = process.env['APP_URL']
+// Angular renders pages for these hosts only, and answers any other with a 400.
+const pages = new AngularAppEngine({ allowedHosts: url ? [new URL(url).hostname] : [] })
+const files = relative(process.cwd(), join(import.meta.dirname, '../browser'))
+
+const server = new Hono()
+server.all('/api/*', async (c) => (await tracker()).fetch(c.req.raw))
+server.get('/:file{.+\\.\\w+}', serveStatic({ root: files }))
+server.all('*', async (c) => (await pages.handle(c.req.raw)) ?? c.notFound())
+
+/** `ng serve` answers with this. */
+export const reqHandler = createRequestHandler((request) => server.fetch(request))
+
+// `ng build` loads this file too, to find the routes, and must not start anything.
+if (isMainModule(import.meta.url)) {
+  const app = await tracker()
+  const port = Number(process.env['PORT'] ?? 3000)
+  const listening = serve({ fetch: server.fetch, port }, () => console.log(`Listening on port ${port}`))
+  // On SIGTERM and SIGINT: requests in flight finish, open streams end, and the database closes.
+  gracefulShutdown(app, listening)
+}
+```
+
+- **Set `APP_URL` to the address that visitors use.** Without the host in `allowedHosts`, every page is a `400`.
+- The [whole file](https://github.com/pavlovt/hino/blob/main/integrations/angular/src/server.ts) also answers a path
+  that Angular cannot read with `400`, sends the files with a hash in their name as `immutable`, and logs its errors.
+
+### The address of the visitor
+
+For a [rate limit](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) or `clientAddress(c)`, Hino needs the address of the connection, which a
+`Request` does not have. The example has no rate limit, and passes none. To add one, set `trustProxy` in the API, `1`
+for Angular's server alone and one more for each proxy in front, and add the address to `X-Forwarded-For`, as a proxy
+does. The calls of a page on the server need it too, so keep it for the time of the render. `ng build` can put a
+module of its own into two bundles, one for `server.ts` and one for the app, so both find the store on `globalThis`:
+
+```ts no-check
+// src/visitor.ts
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const KEY = Symbol.for('visitor')
+const all = globalThis as { [KEY]?: AsyncLocalStorage<string> }
+
+/** The address of the visitor whose page is being rendered. */
+export const visitor = (all[KEY] ??= new AsyncLocalStorage<string>())
+```
+
+```ts no-check
+// src/server.ts, in place of the routes above
+import { getConnInfo } from '@hono/node-server/conninfo'
+import type { Context } from 'hono'
+import { visitor } from './visitor' // in app.config.server.ts it is '../visitor'
+
+const addressOf = (c: Context) =>
+  // `ng serve` calls the app with a `Request` alone, which has no connection to ask.
+  [c.req.header('x-forwarded-for'), c.env?.incoming && getConnInfo(c).remote.address].filter(Boolean).join(', ')
+
+server.all('/api/*', async (c) => {
+  const request = new Request(c.req.raw)
+  request.headers.set('x-forwarded-for', addressOf(c))
+  return (await tracker()).fetch(request)
+})
+server.all('*', async (c) => (await visitor.run(addressOf(c), () => pages.handle(c.req.raw))) ?? c.notFound())
+```
+
+```ts no-check
+// src/app/app.config.server.ts, the `fetch` of the server
+async (request: Request) => {
+  const from = visitor.getStore()
+  if (from) request.headers.set('x-forwarded-for', from)
+  return (await tracker()).fetch(request)
+}
+```
+
+Keep the check for `c.env?.incoming`: without it every page is a `500` under `ng serve`, where `reqHandler` passes the
+request on without a connection. There the address is only what the request says, so this is for development alone.
+
+## The client
+
+The app has one client of torioki, and Hino's [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) says what a call sends:
+
+```ts no-check
+// src/app/api.ts
+import type { ClientRequest } from 'hinojs/client'
+import { type Client, type ClientOptions, createClient, ToriokiError } from 'torioki'
+import { ClientError, trackerClient } from 'tracker-api/client'
+
+/** What the pages show. A write drops all of it, so what is on the screen is loaded again. */
+export const SHOWN = ['/api/projects', '/api/tasks']
+
+export const api = createClient({
+  // Long enough for a guard and its page to share one answer.
+  cache: { staleTime: 1000 },
+  invalidates: SHOWN,
+  // The errors of Hino's client, so that `messageOf` of tracker-api reads them.
+  mapError: (error) => {
+    if (!(error instanceof ToriokiError) || !error.response) return error
+    const problem = error.data as { message?: string } | undefined
+    return new ClientError(error.response.status, { detail: problem?.message, ...problem }, error.response)
+  },
+})
+
+/** Makes the calls, typed by the controllers, and sends nothing: `calls.tasks.get.request(…)`. */
+export const calls = trackerClient()
+
+/** Sends such a call through the client. A `query` takes the call as it is. */
+export const send = <T>(client: Client, { url, ...call }: ClientRequest<T>, options?: ClientOptions) =>
+  client<T>(url, { ...call, ...options })
+```
+
+`request()` needs Hino 0.62.0 or newer. It gives a call without sending it, with the type of the answer. Calls through
+`api.fetch`, such as `trackerClient({ fetch: api.fetch })`, are cached too, but are never handed from the server to the
+browser: use them for writes and for what only the server draws.
+
+The app gets the client in its providers, and the server gets one more line:
+
+```ts no-check
+// src/app/app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes, withComponentInputBinding()),
+    provideClientHydration(withEventReplay()),
+    provideTorioki({ client: api }),
+  ],
+}
+```
+
+```ts no-check
+// src/app/app.config.server.ts
+// Every page is rendered for the one who asks, so no cache on the way may keep it.
+const headers = { 'cache-control': 'private, no-store' }
+
+export const serverConfig: ApplicationConfig = mergeApplicationConfig(appConfig, {
+  providers: [
+    provideServerRendering(withRoutes([{ path: '**', renderMode: RenderMode.Server, headers }])),
+    // Each request has a client of its own, with the visitor's cookie. Its calls go straight to Hino in
+    // this process, without a network request.
+    provideTorioki({ client: api, server: { fetch: async (request) => (await tracker()).fetch(request) } }),
+  ],
+})
+```
+
+`provideTorioki` makes a client of its own for each request on the server, with that visitor's cookie, and hands the
+answers to the browser in Angular's `TransferState`. So the browser shows the page without asking again.
+
+## What a signed-in page needs
+
+- **Only the clients of one request.** Use `injectClient(api)`, `query(api, …)` and `action(api, …)` of
+  `torioki/angular`, never `api` itself on the server: it is one for all visitors. A client of a module whose `fetch`
+  adds the visitor's cookie gives one user the answers of another. No `scope` is needed with the clients of a request,
+  and an answer with one is not handed to the browser.
+- **Which answers reach the browser.** An answer of a call with headers other than `accept`, such as one with a body
+  or with headers of your own, is not handed over, and the browser asks for it itself.
+- **A `staleTime`.** Without one, a guard and its page each ask `/api/me`.
+- **`Cache-Control`.** Angular does not set it for a page that is rendered for one person: give `private, no-store`, as
+  above. The API answers with `private, no-cache`, set once for the whole app. Not `no-store`: torioki would then keep
+  nothing.
+- **Drop the answers when somebody signs in or out**, as [below](https://pavlovt.github.io/projects/hino/docs/angular/#sign-in).
+
+## Load data in a page
+
+A component declares queries, and reads them as signals in its template. The source runs again when the inputs it
+reads change:
+
+```ts no-check
+export class ProjectPage {
+  readonly id = input.required<string>()
+
+  protected readonly project = query(api, () => calls.projects.get.request({ params: { id: this.id() } }))
+  // Another filter shows the tasks of the last one until its own are there.
+  protected readonly tasks = query(api, () => tasksOf(this.id(), this.search(), this.assignee()), {
+    keepPrevious: true,
+  })
+}
+```
+
+`search` and `assignee` are inputs from the URL's query, which `withComponentInputBinding()` sets. A template reads
+`project.current`.
+
+A query says nothing of an error on the server, and a page whose call was refused would be left at "Loading" with the
+status `200`. So a resolver asks first, with the client of the request, and sets the status of the answer:
+
+```ts no-check
+export const failure = (
+  load: (ask: <T>(call: ClientRequest<T>) => Promise<T>, route: ActivatedRouteSnapshot) => Promise<unknown>,
+): ResolveFn<number | undefined> => {
+  return async (route) => {
+    const response = inject(RESPONSE_INIT, { optional: true })
+    const client = injectClient(api)
+    try {
+      await load((call) => send(client, call), route)
+      return undefined
+    } catch (error) {
+      const status = statusOf(error) ?? 500
+      if (response) response.status = status
+      return status
+    }
+  }
+}
+```
+
+The queries of the page then find the answers in the client. The
+[whole function](https://github.com/pavlovt/hino/blob/main/integrations/angular/src/app/loading.ts) also hands the
+status to the browser, and does not ask again when the browser takes over a page of the server. The page shows its own
+"Not found" for it.
+
+The same file guards the routes: a visitor who is not signed in is sent to `/sign-in`. That is for convenience. What
+somebody may see is decided by the guards of the API, for each request.
+
+## Change data
+
+A write is a call through the client of the request, and `action` gives a form its `pending` and `error`:
+
+```ts no-check
+private readonly client = injectClient(api)
+
+protected readonly add = (form: FormData) =>
+  send(
+    this.client,
+    calls.projectTasks.create.request({
+      params: { projectId: this.id() },
+      body: { title: String(form.get('title')) },
+    }),
+  )
+```
+
+A successful write drops what `invalidates` of the client names, here `SHOWN`, and the queries on the screen then
+ask again. Without that option it would drop the answers at and below its own path and those of its parent path. The example's forms use one
+[component](https://github.com/pavlovt/hino/blob/main/integrations/angular/src/app/action-form.ts) that shows the
+message of the API when it refuses.
+
+A page that is open does not leave it when one reload fails. Only an answer of `401`, `403` or `404` shows the failure:
+what is shown is gone, or is not this visitor's any more.
+
+## Sign-in
+
+better-auth runs in Hino, as [its guide](https://pavlovt.github.io/projects/hino/docs/better-auth.md) explains, and the server above already reaches it. The pages
+post to it with the client, so that the answer can set the cookie:
+
+```ts no-check
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly client = injectClient(api)
+  readonly me = query(api, () => calls.account.me.request())
+  readonly user = computed(() => this.me.current?.user)
+
+  /** better-auth sets the cookie in its answer. Nothing that was loaded for somebody else stays. */
+  async enter(kind: 'sign-in' | 'sign-up', values: Record<string, FormDataEntryValue>) {
+    await this.client.post(`/api/auth/${kind}/email`, values, { invalidates: ['/'] })
+  }
+
+  /** The page that is open loads nothing again: it has to be left, and then `forget()` drops its data. */
+  async leave() {
+    await this.client.post('/api/auth/sign-out', {}, { invalidates: ['/api/me'] })
+  }
+
+  forget() {
+    return this.client.invalidate()
+  }
+}
+```
+
+Sign out in this order: `leave()`, navigate to `/sign-in`, then `forget()`. `leave()` throws when the API refuses or
+cannot be reached, so the steps after it do not run. The example makes the three one `action`, and shows its `error` in
+the header.
+
+## Files
+
+The client sends a `File` from a form as it is, and the limit is the one of the [upload](https://pavlovt.github.io/projects/hino/docs/uploads.md) route in Hino.
+For a download, link to the route of the API with a normal `<a href>`. A `routerLink` would look for a page.
+
+## Live updates
+
+```ts no-check
+export function follow(projectId: () => string | undefined) {
+  if (!isPlatformBrowser(inject(PLATFORM_ID))) return
+  const client = injectClient(api)
+  // Computed, so that a task that is loaded again does not connect again.
+  const id = computed(projectId)
+  effect((onCleanup) => {
+    const project = id()
+    if (project) onCleanup(watchProject(project, () => void client.invalidate(SHOWN)))
+  })
+}
+```
+
+`watchProject` is a function of the example's client around `EventSource`. Dropping `SHOWN` makes the queries on the
+screen ask again. A form keeps what is typed if its fields take only their first value from the data
+(`[attr.value]`), and a new version of the record starts a new form.
+
+## Deploy
+
+```powershell
+pnpm --filter tracker-api build
+pnpm --filter tracker-angular build
+pnpm --filter tracker-angular start
+```
+
+- The server is `dist/tracker-angular/server/server.mjs`, and `start` runs it with `node --env-file-if-exists=.env`.
+- PGlite is not in the bundle, so its package has to be installed where the server runs.
+- Set `APP_URL` to the address that visitors use.
+- The server closes Hino itself when it is told to stop, with `gracefulShutdown`.
+
+## Mistakes and what they look like
+
+| What you see | Why |
+| --- | --- |
+| Every page is a `400` | The host is not in `allowedHosts` of `AngularAppEngine`. |
+| The build starts the server, or waits for a database | `serve` is not inside `if (isMainModule(import.meta.url))`. |
+| A page stays at "Loading", with the status `200` | The API refused a query on the server. Ask first with `injectClient`, and show a failure. |
+| The server asks itself over the network | `provideTorioki` has no `server.fetch` in the config of the server. |
+| The browser asks again for what the server rendered | The call has headers other than `accept`, a `scope` or no `staleTime`, or went through `api.fetch`. |
+| One user sees the data of another | A client shared by all requests adds the cookie. Use only `provideTorioki`'s clients. |
 
 ---
 
