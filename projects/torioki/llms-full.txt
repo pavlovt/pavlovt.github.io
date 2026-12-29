@@ -534,7 +534,7 @@ followChanges(api, '/changes', {
 `change` gives nothing for an event that drops nothing. When it throws, all of `drops` is dropped.
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
-- **Your own write usually loads twice.** The write drops what it changed, and the event that the server then sends for it drops that again. torioki cannot tell which events come from your own writes. Where an event names the page that wrote, for example by an id that the write sends in a header, let `change` give nothing for it, but only when the write has already dropped all that the event would. Do not leave events out by user: another tab of the same user would keep the old answers.
+- **Your own write loads twice, unless its event says whose it is.** The write drops what it changed, and the event that the server then sends for it drops that again. [A write of your own](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) has the way to one load. Do not leave events out by user in `change`: another tab of the same user would keep the old answers.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
@@ -549,7 +549,57 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) is such a page.
+
+## A write of your own
+
+A write drops what it changed, and so does the event that the server sends for it: every query that is shown loads twice. For one load, the client gives each write an id, the server puts the id into the event, and `followChanges` reads it there:
+
+```ts
+import { createClient } from 'torioki'
+import { followChanges } from 'torioki/browser'
+
+const api = createClient({ baseURL: '/api', writeId: true })
+
+followChanges(api, '/changes', {
+  drops: '/todos',
+  writeId: ({ data }) => JSON.parse(data).write,
+})
+```
+
+With `writeId: true` a write carries the header `x-torioki-write`, with an id of its own: 24 characters that nobody can guess, another for every write. `writeId: 'x-write'` names another header. The server copies the value into the event of that write, which is yours to write:
+
+```ts no-check
+app.post('/api/todos', async (c) => {
+  const todo = await save(await c.req.json())
+  changes.send({ changed: 'todos', write: c.req.header('x-torioki-write') })
+  return c.json(todo)
+})
+```
+
+An event with the id of a write of this client leaves out what that write has dropped itself. The rest of what the event speaks of is dropped as ever, so nothing stays old:
+
+- **Which requests carry the id.** A write: not a `GET` or a `HEAD`, not a `POST` that [asks for the cache](https://pavlovt.github.io/projects/torioki/docs/cache/#a-post-that-reads), and not one with `invalidates: false`, which drops nothing. And only to the origin of the client's `baseURL`, or of the page where it has none: a header of your own makes a browser ask another origin first whether it may send it, and a server that does not allow it refuses the write. An API on another origin is named as the `baseURL`, and allows the header with `Access-Control-Allow-Headers`. `writeId: false` in the options of a call sends none.
+- **A write through `api.fetch` has it too**, so one of a library that was given `api.fetch`, such as [Hino's typed client](https://pavlovt.github.io/projects/torioki/docs/hino.md).
+- **The order does not matter.** Whichever comes first, the answer of the write or its event, drops all of its own. The other one leaves out what the first has dropped.
+- **An event that speaks of more drops the rest.** A write to `/todos/7` drops that todo and the list, and its event may say that `/projects` changed too: the queries of the todo and of the list are not asked again, and those of the projects are. In the store all that the event names beyond the write's own paths is dropped, by path as ever. That may take an answer that the write's drop has just brought: it is asked for when a page next needs it, not now.
+- **In doubt, all is dropped.** An id that this client does not know, as in another tab of the same visitor or after a reload. A write that failed, ran out of time or was given up, also when the server did it. A write that was answered with `202`. A query whose load after the first of the two drops failed, also when it fails after the second. A second event with the id of one write, such as after a retry that the server took twice. An event that comes more than a minute after the answer of its write. A write that is not among the last 100.
+- **What the server has to keep to.** It answers the write, and sends the event, when the change can be read, not before: the page asks at once at whichever comes first, and not again at the other. A write that is answered with `202` is taken and not done yet, so its id is forgotten and its event drops all. And an event has the id of a write only when it speaks of that write alone, once. An event that joins several changes has none.
+- **A retry sends the same id**, and so does the call that is sent again after [a sign-in](https://pavlovt.github.io/projects/torioki/docs/errors/#signing-in-again).
+- **The id says nothing of the visitor**, and is not a secret: every page that follows the feed reads it in the event.
+
+A stream that you read yourself, such as a WebSocket or the typed stream of a library, gives the id to `invalidate`:
+
+```ts
+declare const socket: WebSocket
+
+socket.onmessage = (message) => {
+  const { project, write } = JSON.parse(message.data)
+  void api.invalidate(`/projects/${project}`, { writeId: write })
+}
+```
+
+`syncTabs` does not carry the ids: a tab that hears the drop of another tab and also the event of the server loads more than once.
 
 ---
 
@@ -778,31 +828,31 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.24.1/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.25.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/next) |
-| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/vue) |
-| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/nuxt) |
-| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/angular) |
-| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/re-runes) |
-| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/offline) |
-| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/live) |
-| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/sveltekit), [react](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/react), [next](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/next), [vue](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/vue), [nuxt](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/nuxt), [angular](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/angular) and [vanilla](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/vanilla) |
-| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/server) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/next) |
+| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vue) |
+| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/nuxt) |
+| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/angular) |
+| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/re-runes) |
+| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/offline) |
+| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) |
+| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/sveltekit), [react](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/react), [next](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/next), [vue](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vue), [nuxt](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/nuxt), [angular](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/angular) and [vanilla](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/vanilla) |
+| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/server) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/api) |
 
 ## Larger apps
 
@@ -995,6 +1045,8 @@ A string is a path, not a pattern: `'/users/*'` does not mean anything.
 
 If the store fails, `invalidate` rejects, because the old answer may still be there.
 
+A second argument is for a drop that an event of the server asks for: `api.invalidate('/todos', { writeId })` leaves out what a write of this client has dropped already, when `writeId` is the id of that write. See [a write of your own](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own).
+
 ## Tags
 
 A tag is a name for answers that have no path in common:
@@ -1036,6 +1088,8 @@ stop()
 ```
 
 Events are heard by a client and by those made from it with `create()`, in one process. They do not go to other tabs or servers.
+
+An `invalidate` event may have `except`: the names that [a write of the client](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) or its event has dropped just before, after the same change. What has one of them was asked for again then, and a query does not ask for it a second time, unless that load failed. `tags` has all that the second drop names, also what the first took from the store already. A listener that looks only at `tags` drops more than it has to, and never too little.
 
 ---
 
@@ -2244,7 +2298,8 @@ const answers = torioki.client.dehydrate()
 ```
 
 - **A query made in `setup` is waited for**, with `onServerPrefetch`, and its answer is in the HTML. Not one whose source reads the answer of another query: that one shows `initial` on the server.
-- **The HTML has only what is handed over.** A failure, an answer that is not cached, and one of a call with headers other than `accept`, a `scope` or a `key` of its own are [not in it](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html): such a query renders `initial` with `loading` true, as the browser has it before it has asked. So do not take the status of the page from the `error` of a query: make that call with `useClient()`.
+- **The HTML has only what is handed over.** An answer that is not cached, one of a call with headers other than `accept`, a `scope` or a `key` of its own, and a failure that may pass are [not in it](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html): such a query renders `initial` with `loading` true, as the browser has it before it has asked. A failure with a status that stays, such as a `404`, is [handed over as that status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status), and the query has `error`.
+- **`torioki.status` is the status for the answer of the page**, after `renderToString`: that of a query that was refused with a status that stays, `503` for any other failure but a `401`, and nothing when no query failed. Set it on your answer: `response.statusCode = torioki.status ?? 200`.
 - **`onServer` says where the app runs**, for a server that defines `window` and `document` (jsdom, domino), which would be taken for a browser: `createTorioki({ client: api, onServer: import.meta.env.SSR })` in Vite. Without it a server is where one of the two is missing. A render to a string that was taken for a browser throws, and says so.
 - `server` holds what the client of this request gets besides: the origin when the client's `baseURL` is a path, and a `fetch` that adds the visitor's cookie or calls the API in the same process. It is used on a server only. `headers` there would go with every call, also to another origin, so a cookie does not belong in them.
 - In the browser, give the answers to the client before the app is mounted. It then shows them at the first read and asks for nothing:
@@ -2315,7 +2370,8 @@ Nothing has to be written for it:
 - **Each request gets a client of its own**, with the options of yours. A path is resolved against the origin of the request, and the visitor's cookie goes to that origin and nowhere else.
 - **A query of a `setup` is waited for**, and its answer is in the HTML.
 - **The answers go to the browser in the payload** of Nuxt. The browser shows them at its first read and asks for nothing while it takes the page over.
-- **The HTML has only what is in the payload.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. The page above shows "Loading" for a todo that is not there, in the HTML and at first in the browser, which then asks and shows "Not found". For the status of the page, make the call with `useClient()`.
+- **The HTML has only what is in the payload.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. A failure with a status that stays, such as a `404`, is [handed over as that status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status): the page above shows "Not found" for a todo that is not there, in the HTML and in the browser, which does not ask again.
+- **`status: true` gives the page the status of a query that was refused.** In `nuxt.config`: `torioki: { status: true }`. A status that is handed over, such as `404`, is that of the page, a `401` leaves it alone, and any other failure makes it `503`. Without it the page answers `200`. The page is still yours: for Nuxt's error page, throw `createError` yourself.
 - **Where it runs is what Nuxt says**, not whether there is a `window`: a server that defines one is still a server.
 
 A call to the app's own origin goes through `event.fetch` of Nuxt, so a server route answers it in the same process. For an API that the app holds in another way, such as a Hino app that is not a route, export `serverFetch` beside the client. It gets the request with the cookie, on the server only:
@@ -2538,7 +2594,8 @@ With `@angular/ssr` this is all there is to do: the client of a request takes it
 
 - **A query is waited for**, with `PendingTasks`, and its answer is in the HTML. Also one whose source reads the answer of another, or an input.
 - **The answers go to the browser** in `TransferState`. The query of the browser shows them at its first read and asks for nothing.
-- **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html) (not cached, or of a call with headers other than `accept`, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. For the status of the page, make the call with `injectClient()`.
+- **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-not-in-the-html) (not cached, or of a call with headers other than `accept`, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. A failure with a status that stays, such as a `404`, is [handed over as that status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status): the query has `error` in the HTML and at the first read in the browser, which does not ask again.
+- **`status: true` gives the page the status of a query that was refused:** `provideTorioki({ client: api, status: true })`. A status that is handed over, such as `404`, is that of the page, a `401` leaves it alone, and any other failure makes it `503`. It writes to Angular's `RESPONSE_INIT`, which `@angular/ssr` provides. Without it the page answers `200`.
 - **Where it runs is what Angular says**, its `PLATFORM_ID`, not whether there is a `window`: a server that defines one, as with domino, is still a server.
 - **The cookie goes to the site's own origin and nowhere else**, and never over a `cookie` that a call has set.
 
@@ -2660,7 +2717,7 @@ In SvelteKit, [`torioki/sveltekit`](https://pavlovt.github.io/projects/torioki/d
 
 A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no `initial` in between, also when another query or a plain `api()` call fetched it. `dehydrate()` gives what is remembered as plain data, and `hydrate()` takes it.
 
-- **Only an answer that is cached is remembered.** A call with `cache: false`, a failure, a stream and a file are not, so they are never carried.
+- **Only an answer that is cached is remembered.** A call with `cache: false`, a stream and a file are not, so they are never carried. Of a failure only [the status](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status) is, where it is one that stays.
 - **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store, and an answer is remembered [for as long as the store keeps it](https://pavlovt.github.io/projects/torioki/docs/cache/#fresh-and-stale): its `gcTime`, five minutes by default. One that `hydrate()` brought counts from the hand-over.
 - **A call is known by how it is written:** its method, its URL with the query, its body, and any option that may say whose the answer is, such as a header or a `scope`. `'/todos?status=open'` and `{ url: '/todos', query: { status: 'open' } }` are the same call. Write the call on the server as the query has it.
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
@@ -2668,7 +2725,7 @@ A client remembers the parsed answers of its calls, 500 at most. A query shows s
 
 ## What is handed over, and what is not
 
-`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it.
+`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it. A call that was refused is under `failures`, with its `status` in place of the data.
 
 - **The name is the call as it is written:** the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.
 - **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself. One header does not count, `accept`: it names a format, and the typed client of [Hino](https://pavlovt.github.io/projects/torioki/docs/hino.md) adds it to every call.
@@ -2689,21 +2746,45 @@ export function clientOf(request: Request) {
 
 - **Render the page from what was handed over.** The entries of the frameworks do, so the HTML shows what the browser can show. In SvelteKit, React and Next.js the client that renders is filled with `hydrate()`. In Vue, Nuxt and Angular the client of the request renders, and a query shows there only what `dehydrate()` gives. If you render by hand with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
 
+## A failure is handed over as its status
+
+A call that the server was refused, such as one for a todo that is not there, is handed over too: its status, and nothing else. The body and the headers of the failure stay on the server.
+
+- **The query has `error` at its first read**, on the server and in the browser: a `ToriokiError` of kind `'http'` with that `status`, no `data`, and a `response` that is empty. The [`mapError`](https://pavlovt.github.io/projects/torioki/docs/errors/#an-error-of-your-own) of the call or of the client gets it, as it gets the failure of a call. `current` is `initial`, and `loading` is false.
+- **The browser does not ask again**, for as long as it would not for an answer: five seconds, when the server asked in the last minute. After that a drop asks, and so does `refetch()`. The failure of a page that was built long ago is shown, and asked for.
+- **Only a status that says the same when it is asked again:** `400`, `403`, `404`, `405`, `406`, `410`, `414`, `422` and `451`. Not `401`: the browser asks, so that [`onUnauthorized`](https://pavlovt.github.io/projects/torioki/docs/errors/#signing-in-again) can sign in again. Not `408`, `429`, or `500` and above, not a failure of the network and not a time limit: those may pass, so the browser asks, and nothing is stuck on the page.
+- **Under the rules of an answer.** The call has to be one that is cached, without headers other than `accept`, a `cache.scope` or a `cache.key` of its own, and the failure must not say `Cache-Control: no-store`. That is read from the answer of the server, before an `onResponse` hook can give another. Otherwise nothing is handed over, and the browser asks.
+- **`hydrate()` takes no other status**, whatever the page says.
+
+```ts
+import type { ToriokiError } from 'torioki'
+
+const todo = query<Todo>(api, () => '/api/todos/999')
+// In the HTML, and at the first read in the browser:
+const missing = (todo.error as ToriokiError | undefined)?.status === 404
+```
+
+**The status of the page** is another thing: the HTML above says "not found" under a `200`, unless the answer of the server is told. Where the framework has a way of its own, use it: `error(404)` in a `load` of SvelteKit, `notFound()` in a Server Component of Next.js, both after the call with the client of the request has failed. In [Nuxt](https://pavlovt.github.io/projects/torioki/docs/nuxt/#what-happens-on-a-server) and [Angular](https://pavlovt.github.io/projects/torioki/docs/angular/#on-a-server) `status: true` does it, and in [Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#on-a-server) `torioki.status` has the number, by one rule:
+
+- A status that is handed over is the status of the page. Also when the failure itself is not handed over, as of a call with headers of its own: the answer of the page goes to the visitor alone.
+- A `401` leaves the page as it is, a `200`: the browser may sign in again and show it.
+- Any other failure of a query that was waited for makes it `503`: the page is not whole, and the browser asks again. A status that is handed over counts before it.
+
 ## What is not in the HTML
 
 A query that a server waited for can end with something that is not handed over:
 
-- a failure, such as a `404`;
+- a failure whose status is not one of those above, such as a `401` or a `500`, or that had no answer;
 - an answer that is not cached: a call with `cache: false`, or an answer with `Cache-Control: no-store`;
 - an answer of a call with headers other than `accept`, a `cache.scope` or a `cache.key` of its own.
 
 In Vue, Nuxt and Angular such a query renders on the server as the browser has it before it has asked: `current` is `initial`, `error` is nothing, and `loading` is true. The browser takes the page over as it is, and then asks. Nothing of these is put into the page to make them match: what was kept out of the cache, and a call that says whose it is, stay out of the HTML and out of the hand-over alike.
 
-So on a server, do not read the status of a page from the `error` of a query. Make that call yourself, with the client of the request (`useClient()` in Vue and Nuxt, `injectClient()` in Angular), and set the status from what it gives.
+So on a server the `error` of a query has only [a status that stays](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status). For any other failure it is nothing there, and the browser asks.
 
 ## An answer of the server is fresh for a moment
 
-An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. The five seconds count from the hand-over, also for a query that read the answer where nothing followed it: when it is first followed later than that, it asks. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
 
 `hydrate()` does not take every answer, and does not count every one as fresh:
 
@@ -2779,6 +2860,8 @@ const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
 ```
 
 Errors stay those of Hino's client. Streams and sockets pass through.
+
+A write of the typed client drops what it made old, as a write of `api` does, and with `writeId: true` of the client it carries [the id of the write](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) too. A controller reads it with `c.req.header('x-torioki-write')` and puts it into the event that it adds to its feed. The page then gives it to `followChanges`, or to `api.invalidate(target, { writeId })` where it reads the feed with the typed client.
 
 Hino's typed client takes its types from the server's code, so it is for a front end in the same repository. A front end elsewhere gets them from the document that Hino serves: see [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi.md).
 
@@ -3095,7 +3178,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/re-runes) has all three.
 
 ### An answer that comes in parts
 
@@ -3476,7 +3559,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
-| `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
+| `api.invalidate(target?, { writeId }?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. With the `writeId` of an event, less what [that write of the client](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) dropped itself. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
 | `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
@@ -3489,7 +3572,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
-`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its `gcTime`): `{ data, key, tags, scope, hydrated, fresh, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its `gcTime`): `{ data, key, tags, scope, hydrated, fresh, freshUntil, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -3513,6 +3596,7 @@ Of a client and of a call.
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](https://pavlovt.github.io/projects/torioki/docs/cache/#the-options), or one of `fetch`'s own strings. |
 | `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
+| `writeId` | `false` | `true` gives each write to the client's own origin an id in the header `x-torioki-write`, and a string names another header. See [a write of your own](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own). |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](https://pavlovt.github.io/projects/torioki/docs/hooks.md): a function or a list. |
 
 Every other option goes to `fetch`.
@@ -3606,7 +3690,7 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](https://pavlovt.github.io/projects/torioki/docs/stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
-| `followChanges(api, url, { drops, change, request })` | Drops what an event stream says has changed, and opens it again when it is lost. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes). |
+| `followChanges(api, url, { drops, change, writeId, request })` | Drops what an event stream says has changed, and opens it again when it is lost. `writeId` reads the id of a write from an event, so that [a write of the page](https://pavlovt.github.io/projects/torioki/docs/streams/#a-write-of-your-own) loads once. See [Streams](https://pavlovt.github.io/projects/torioki/docs/streams/#follow-changes). |
 
 See [In the browser](https://pavlovt.github.io/projects/torioki/docs/browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 
@@ -3714,7 +3798,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - A query that is read keeps what it shows, however old: the `gcTime` ends what is kept and remembered, not what is on a page that is open.
 - The body is read as its content type says, not as the call expects. The HTML of a sign-in page that a redirect led to, with the status 200, is given as a string. A client whose answers are all JSON says [`responseType: 'json'`](https://pavlovt.github.io/projects/torioki/docs/calls/#the-answer), and it is a failure.
 - In React, a component that makes a new `AbortSignal`, `Blob` or instance of a class for the source of `useQuery` at each render turns the query off, with an error. Make it once.
-- An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers other than `accept`, a `cache.scope` or a `cache.key` of its own is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not).
+- An answer of a server is found in the browser only when the call is written there as it was on the server: the same method, URL, query and body. An answer of a call with headers other than `accept`, a `cache.scope` or a `cache.key` of its own is [not handed over](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#what-is-handed-over-and-what-is-not). Of a failure only [a status that stays](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#a-failure-is-handed-over-as-its-status) is, such as a `404`: after a `401`, a `500` or a failure of the network on the server, the browser asks again.
 - `hydrate()` tells an old page from a new one by the clocks of the server and the browser. A browser whose clock is far behind can take an answer from before a drop for one from after it, so after a change of visitor load the page anew where you can.
 - A failed `change` of a query that another drop of the client crossed may leave the query at `initial` until the server answers.
 - Where there is no SHA-256, on a page that is not served securely, a `POST` is not cached.
@@ -3747,7 +3831,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.24.0" } }
+{ "dependencies": { "torioki": "~0.25.0" } }
 ```
 
 A fix is made for the last version only.
@@ -3780,6 +3864,8 @@ format number, `v: 1`, and an entry with another number is not used: the call as
 new one. The data of `dehydrate()` has the same number, and `hydrate()` takes nothing of another. So a later
 format is safe to deploy while old entries or old pages are around.
 
+The data of `dehydrate()` may get a field without a new number too. `failures`, since 0.25.0, has the calls that the server was refused. A browser with an older torioki does not read it, and asks for those calls, as before. A newer one takes a page without it.
+
 A newer version may add a field to an entry without a new number. One such field is `byHand`, since 0.16.0:
 an answer written with `set` is marked, and no `onResponse` hook runs on it. An older torioki that reads the
 same store does not know the mark, and runs the hooks. While two versions share a store, give them a
@@ -3790,6 +3876,22 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.25.0 (2026-12-29)
+
+Two things that the audit of Hino's trackers asked for.
+
+- `writeId` of a client, and `writeId` of `followChanges`: a write of the page loads once, not a second time at its own event. With `createClient({ writeId: true })` each write to the client's own origin has an id in the header `x-torioki-write`, the server puts it into the event of that write, and `followChanges(api, url, { drops, writeId: ({ data }) => JSON.parse(data).write })` leaves out what the write has dropped itself. What the event speaks of beyond that is dropped as before, and so is all of it in doubt: an id that is not known, a write that failed, a second event of one write.
+- `api.invalidate(target, { writeId })` does the same for a stream that the app reads itself.
+- An `invalidate` event of `api.subscribe` may have `except`, the names that the other drop of the same change has dropped.
+- A write that is answered with `202` is not done yet, so its event drops all. A query whose load after the first of the two drops failed loads at the second. And with a store that takes time, neither the write nor `invalidate` ends before the paths of the other are dropped.
+- **Changed:** a call that a server was refused with a status that stays is handed to the browser: the status, and nothing else of the answer. A query of it has `error` with that status in the HTML and at the first read in the browser, a `ToriokiError` without `data` that `mapError` gets, and the browser does not ask again, as for an answer of the server. Before, such a query rendered `loading` on a server in Vue, Nuxt and Angular, and the browser asked a second time. The statuses are `400`, `403`, `404`, `405`, `406`, `410`, `414`, `422` and `451`. A `401`, a `408`, a `429`, a `500` or above, a failure of the network and a time limit are not handed over, and neither is the failure of a call that is not cached, that has headers other than `accept`, a `scope` or a `key` of its own, or whose answer says `no-store`: the browser asks, as before.
+- `dehydrate()` gives those calls under `failures`, left out when there are none. The format stays `v: 1`: an older torioki in the browser does not read the field and asks, and a page without it is taken as before.
+- **Changed:** after such a refusal the client no longer gives the answer that it remembered of that call from before (`api.known`), so a query that is made then does not show it at its first read.
+- `status: true` of `provideTorioki` in `torioki/angular` and of the module of `torioki/nuxt`: the answer of a page that the server renders has the status of a query that was refused. A status that is handed over is the page's, a `401` leaves it alone, and any other failure makes it `503`. `createTorioki` of `torioki/vue` has the same number as `torioki.status`.
+- Fixed: an answer of a server that a query read where nothing followed it, as in an event handler, counted as just fetched for as long as the query lived, so a query that was followed minutes later asked for nothing. It is fresh for five seconds from the hand-over, as the documentation says. `api.known()` gives that time as `freshUntil`.
+- `cacheInfo(response).unkept`: where an answer would be kept, for a call that is cached whose answer was not stored.
+- Examples: every app that follows changes names its writes, and the API puts the id into its events. A browser test counts the requests of one write. The Nuxt and the Angular app answer `404` for the page of a todo that is not there.
 
 ## 0.24.1 (2026-12-29)
 

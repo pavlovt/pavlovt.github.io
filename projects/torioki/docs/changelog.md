@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.0 (2026-12-29)
+
+Two things that the audit of Hino's trackers asked for.
+
+- `writeId` of a client, and `writeId` of `followChanges`: a write of the page loads once, not a second time at its own event. With `createClient({ writeId: true })` each write to the client's own origin has an id in the header `x-torioki-write`, the server puts it into the event of that write, and `followChanges(api, url, { drops, writeId: ({ data }) => JSON.parse(data).write })` leaves out what the write has dropped itself. What the event speaks of beyond that is dropped as before, and so is all of it in doubt: an id that is not known, a write that failed, a second event of one write.
+- `api.invalidate(target, { writeId })` does the same for a stream that the app reads itself.
+- An `invalidate` event of `api.subscribe` may have `except`, the names that the other drop of the same change has dropped.
+- A write that is answered with `202` is not done yet, so its event drops all. A query whose load after the first of the two drops failed loads at the second. And with a store that takes time, neither the write nor `invalidate` ends before the paths of the other are dropped.
+- **Changed:** a call that a server was refused with a status that stays is handed to the browser: the status, and nothing else of the answer. A query of it has `error` with that status in the HTML and at the first read in the browser, a `ToriokiError` without `data` that `mapError` gets, and the browser does not ask again, as for an answer of the server. Before, such a query rendered `loading` on a server in Vue, Nuxt and Angular, and the browser asked a second time. The statuses are `400`, `403`, `404`, `405`, `406`, `410`, `414`, `422` and `451`. A `401`, a `408`, a `429`, a `500` or above, a failure of the network and a time limit are not handed over, and neither is the failure of a call that is not cached, that has headers other than `accept`, a `scope` or a `key` of its own, or whose answer says `no-store`: the browser asks, as before.
+- `dehydrate()` gives those calls under `failures`, left out when there are none. The format stays `v: 1`: an older torioki in the browser does not read the field and asks, and a page without it is taken as before.
+- **Changed:** after such a refusal the client no longer gives the answer that it remembered of that call from before (`api.known`), so a query that is made then does not show it at its first read.
+- `status: true` of `provideTorioki` in `torioki/angular` and of the module of `torioki/nuxt`: the answer of a page that the server renders has the status of a query that was refused. A status that is handed over is the page's, a `401` leaves it alone, and any other failure makes it `503`. `createTorioki` of `torioki/vue` has the same number as `torioki.status`.
+- Fixed: an answer of a server that a query read where nothing followed it, as in an event handler, counted as just fetched for as long as the query lived, so a query that was followed minutes later asked for nothing. It is fresh for five seconds from the hand-over, as the documentation says. `api.known()` gives that time as `freshUntil`.
+- `cacheInfo(response).unkept`: where an answer would be kept, for a call that is cached whose answer was not stored.
+- Examples: every app that follows changes names its writes, and the API puts the id into its events. A browser test counts the requests of one write. The Nuxt and the Angular app answer `404` for the page of a todo that is not there.
+
 ## 0.24.1 (2026-12-29)
 
 - Fixed: an answer of a call whose only header is `accept` is handed from a server to a browser. Hino's typed client adds that header to every call, so no query of its `request()` was handed over before. One that has no other header is now in the HTML of a page that a server rendered, and the browser does not ask for it again.

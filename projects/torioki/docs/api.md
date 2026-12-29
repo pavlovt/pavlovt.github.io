@@ -23,7 +23,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 | `api.post`, `api.put`, `api.patch` | `(url, body?, options?)` |
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
-| `api.invalidate(target?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. |
+| `api.invalidate(target?, { writeId }?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. With the `writeId` of an event, less what [that write of the client](streams.md#a-write-of-your-own) dropped itself. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
 | `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
@@ -36,7 +36,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `Kept`, `Kno
 
 `api.keyOf`, `api.where`, `api.drops`, `api.read`, `api.known`, `api.forget` and `api.onHydrate` are for code that builds a reactive layer on the client. You do not need them otherwise.
 
-`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its `gcTime`): `{ data, key, tags, scope, hydrated, fresh, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
+`api.known(url, options?)` gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its `gcTime`): `{ data, key, tags, scope, hydrated, fresh, freshUntil, storedAt }` or `undefined`. `api.forget(url, options?)` makes it forget that. `api.onHydrate(listener)` runs the listener after each `hydrate()` that brought something.
 
 ## Options
 
@@ -60,6 +60,7 @@ Of a client and of a call.
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](cache.md#the-options), or one of `fetch`'s own strings. |
 | `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
+| `writeId` | `false` | `true` gives each write to the client's own origin an id in the header `x-torioki-write`, and a string names another header. See [a write of your own](streams.md#a-write-of-your-own). |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](hooks.md): a function or a list. |
 
 Every other option goes to `fetch`.
@@ -153,7 +154,7 @@ The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `Creat
 |---|---|
 | `indexedDBStore({ name, max })` | A [store](stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
 | `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
-| `followChanges(api, url, { drops, change, request })` | Drops what an event stream says has changed, and opens it again when it is lost. See [Streams](streams.md#follow-changes). |
+| `followChanges(api, url, { drops, change, writeId, request })` | Drops what an event stream says has changed, and opens it again when it is lost. `writeId` reads the id of a write from an event, so that [a write of the page](streams.md#a-write-of-your-own) loads once. See [Streams](streams.md#follow-changes). |
 
 See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore`, `SyncTabsOptions` and `FollowOptions`.
 

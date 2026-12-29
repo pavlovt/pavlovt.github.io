@@ -14,6 +14,8 @@ const client = createTypedClient<Api>(manifest, { fetch: api.fetch })
 
 Errors stay those of Hino's client. Streams and sockets pass through.
 
+A write of the typed client drops what it made old, as a write of `api` does, and with `writeId: true` of the client it carries [the id of the write](streams.md#a-write-of-your-own) too. A controller reads it with `c.req.header('x-torioki-write')` and puts it into the event that it adds to its feed. The page then gives it to `followChanges`, or to `api.invalidate(target, { writeId })` where it reads the feed with the typed client.
+
 Hino's typed client takes its types from the server's code, so it is for a front end in the same repository. A front end elsewhere gets them from the document that Hino serves: see [OpenAPI](openapi.md).
 
 ## Typed calls in a query

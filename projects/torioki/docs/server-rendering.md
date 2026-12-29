@@ -31,7 +31,7 @@ In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps t
 
 A client remembers the parsed answers of its calls, 500 at most. A query shows such an answer at its first read, with no `initial` in between, also when another query or a plain `api()` call fetched it. `dehydrate()` gives what is remembered as plain data, and `hydrate()` takes it.
 
-- **Only an answer that is cached is remembered.** A call with `cache: false`, a failure, a stream and a file are not, so they are never carried.
+- **Only an answer that is cached is remembered.** A call with `cache: false`, a stream and a file are not, so they are never carried. Of a failure only [the status](#a-failure-is-handed-over-as-its-status) is, where it is one that stays.
 - **It follows the cache.** A write, `api.invalidate` and `api.set` reach what is remembered as they reach the store, and an answer is remembered [for as long as the store keeps it](cache.md#fresh-and-stale): its `gcTime`, five minutes by default. One that `hydrate()` brought counts from the hand-over.
 - **A call is known by how it is written:** its method, its URL with the query, its body, and any option that may say whose the answer is, such as a header or a `scope`. `'/todos?status=open'` and `{ url: '/todos', query: { status: 'open' } }` are the same call. Write the call on the server as the query has it.
 - **A URL of the client's own origin is carried as a path**, so the origin of the server may differ from the one the browser sees.
@@ -39,7 +39,7 @@ A client remembers the parsed answers of its calls, 500 at most. A query shows s
 
 ## What is handed over, and what is not
 
-`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it.
+`dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it. A call that was refused is under `failures`, with its `status` in place of the data.
 
 - **The name is the call as it is written:** the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.
 - **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself. One header does not count, `accept`: it names a format, and the typed client of [Hino](hino.md) adds it to every call.
@@ -60,21 +60,45 @@ export function clientOf(request: Request) {
 
 - **Render the page from what was handed over.** The entries of the frameworks do, so the HTML shows what the browser can show. In SvelteKit, React and Next.js the client that renders is filled with `hydrate()`. In Vue, Nuxt and Angular the client of the request renders, and a query shows there only what `dehydrate()` gives. If you render by hand with the client of the request itself, a query of a call with headers of its own shows its answer in the HTML, and the browser, which did not get it, shows nothing until it has asked.
 
+## A failure is handed over as its status
+
+A call that the server was refused, such as one for a todo that is not there, is handed over too: its status, and nothing else. The body and the headers of the failure stay on the server.
+
+- **The query has `error` at its first read**, on the server and in the browser: a `ToriokiError` of kind `'http'` with that `status`, no `data`, and a `response` that is empty. The [`mapError`](errors.md#an-error-of-your-own) of the call or of the client gets it, as it gets the failure of a call. `current` is `initial`, and `loading` is false.
+- **The browser does not ask again**, for as long as it would not for an answer: five seconds, when the server asked in the last minute. After that a drop asks, and so does `refetch()`. The failure of a page that was built long ago is shown, and asked for.
+- **Only a status that says the same when it is asked again:** `400`, `403`, `404`, `405`, `406`, `410`, `414`, `422` and `451`. Not `401`: the browser asks, so that [`onUnauthorized`](errors.md#signing-in-again) can sign in again. Not `408`, `429`, or `500` and above, not a failure of the network and not a time limit: those may pass, so the browser asks, and nothing is stuck on the page.
+- **Under the rules of an answer.** The call has to be one that is cached, without headers other than `accept`, a `cache.scope` or a `cache.key` of its own, and the failure must not say `Cache-Control: no-store`. That is read from the answer of the server, before an `onResponse` hook can give another. Otherwise nothing is handed over, and the browser asks.
+- **`hydrate()` takes no other status**, whatever the page says.
+
+```ts
+import type { ToriokiError } from 'torioki'
+
+const todo = query<Todo>(api, () => '/api/todos/999')
+// In the HTML, and at the first read in the browser:
+const missing = (todo.error as ToriokiError | undefined)?.status === 404
+```
+
+**The status of the page** is another thing: the HTML above says "not found" under a `200`, unless the answer of the server is told. Where the framework has a way of its own, use it: `error(404)` in a `load` of SvelteKit, `notFound()` in a Server Component of Next.js, both after the call with the client of the request has failed. In [Nuxt](nuxt.md#what-happens-on-a-server) and [Angular](angular.md#on-a-server) `status: true` does it, and in [Vue](vue.md#on-a-server) `torioki.status` has the number, by one rule:
+
+- A status that is handed over is the status of the page. Also when the failure itself is not handed over, as of a call with headers of its own: the answer of the page goes to the visitor alone.
+- A `401` leaves the page as it is, a `200`: the browser may sign in again and show it.
+- Any other failure of a query that was waited for makes it `503`: the page is not whole, and the browser asks again. A status that is handed over counts before it.
+
 ## What is not in the HTML
 
 A query that a server waited for can end with something that is not handed over:
 
-- a failure, such as a `404`;
+- a failure whose status is not one of those above, such as a `401` or a `500`, or that had no answer;
 - an answer that is not cached: a call with `cache: false`, or an answer with `Cache-Control: no-store`;
 - an answer of a call with headers other than `accept`, a `cache.scope` or a `cache.key` of its own.
 
 In Vue, Nuxt and Angular such a query renders on the server as the browser has it before it has asked: `current` is `initial`, `error` is nothing, and `loading` is true. The browser takes the page over as it is, and then asks. Nothing of these is put into the page to make them match: what was kept out of the cache, and a call that says whose it is, stay out of the HTML and out of the hand-over alike.
 
-So on a server, do not read the status of a page from the `error` of a query. Make that call yourself, with the client of the request (`useClient()` in Vue and Nuxt, `injectClient()` in Angular), and set the status from what it gives.
+So on a server the `error` of a query has only [a status that stays](#a-failure-is-handed-over-as-its-status). For any other failure it is nothing there, and the browser asks.
 
 ## An answer of the server is fresh for a moment
 
-An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
+An answer that `hydrate()` brought counts as fresh for five seconds, whatever the `staleTime`, when the server fetched it in the last minute. A query that reads it in that time shows it, is not `loading`, and makes no request. The five seconds count from the hand-over, also for a query that read the answer where nothing followed it: when it is first followed later than that, it asks. After that the usual rules hold: a drop fetches it again, and so does `refetch()`.
 
 `hydrate()` does not take every answer, and does not count every one as fresh:
 

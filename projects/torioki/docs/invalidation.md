@@ -47,6 +47,8 @@ A string is a path, not a pattern: `'/users/*'` does not mean anything.
 
 If the store fails, `invalidate` rejects, because the old answer may still be there.
 
+A second argument is for a drop that an event of the server asks for: `api.invalidate('/todos', { writeId })` leaves out what a write of this client has dropped already, when `writeId` is the id of that write. See [a write of your own](streams.md#a-write-of-your-own).
+
 ## Tags
 
 A tag is a name for answers that have no path in common:
@@ -88,3 +90,5 @@ stop()
 ```
 
 Events are heard by a client and by those made from it with `create()`, in one process. They do not go to other tabs or servers.
+
+An `invalidate` event may have `except`: the names that [a write of the client](streams.md#a-write-of-your-own) or its event has dropped just before, after the same change. What has one of them was asked for again then, and a query does not ask for it a second time, unless that load failed. `tags` has all that the second drop names, also what the first took from the store already. A listener that looks only at `tags` drops more than it has to, and never too little.

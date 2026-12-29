@@ -216,8 +216,8 @@
 <td>A <code>Response</code>, as <code>fetch</code> gives.</td>
 </tr>
 <tr>
-<td><code>api.invalidate(target?)</code></td>
-<td>Drops a path, <code>{ exact }</code>, <code>{ tags }</code>, a list of them, or everything.</td>
+<td><code>api.invalidate(target?, { writeId }?)</code></td>
+<td>Drops a path, <code>{ exact }</code>, <code>{ tags }</code>, a list of them, or everything. With the <code>writeId</code> of an event, less what <a href="../streams/#a-write-of-your-own">that write of the client</a> dropped itself.</td>
 </tr>
 <tr>
 <td><code>api.peek(url, options?)</code></td>
@@ -250,7 +250,7 @@
 </tbody></table></div>
 <p><code>url</code> is a string, a <code>URL</code> or a <code>Request</code>.</p>
 <p><code>api.keyOf</code>, <code>api.where</code>, <code>api.drops</code>, <code>api.read</code>, <code>api.known</code>, <code>api.forget</code> and <code>api.onHydrate</code> are for code that builds a reactive layer on the client. You do not need them otherwise.</p>
-<p><code>api.known(url, options?)</code> gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its <code>gcTime</code>): <code>{ data, key, tags, scope, hydrated, fresh, storedAt }</code> or <code>undefined</code>. <code>api.forget(url, options?)</code> makes it forget that. <code>api.onHydrate(listener)</code> runs the listener after each <code>hydrate()</code> that brought something.</p>
+<p><code>api.known(url, options?)</code> gives what the client knows of a call at once, without a read of the store, and nothing once the answer is older than the call keeps one (its <code>gcTime</code>): <code>{ data, key, tags, scope, hydrated, fresh, freshUntil, storedAt }</code> or <code>undefined</code>. <code>api.forget(url, options?)</code> makes it forget that. <code>api.onHydrate(listener)</code> runs the listener after each <code>hydrate()</code> that brought something.</p>
 <h2 id="options">Options</h2>
 <p>Of a client and of a call.</p>
 <div class="table-scroll"><table>
@@ -340,6 +340,11 @@
 <td><code>invalidates</code></td>
 <td><code>&#39;auto&#39;</code>; <code>false</code> for a <code>POST</code> that asks for the cache</td>
 <td>What a write drops: <code>&#39;auto&#39;</code>, <code>false</code>, or a list.</td>
+</tr>
+<tr>
+<td><code>writeId</code></td>
+<td><code>false</code></td>
+<td><code>true</code> gives each write to the client&#39;s own origin an id in the header <code>x-torioki-write</code>, and a string names another header. See <a href="../streams/#a-write-of-your-own">a write of your own</a>.</td>
 </tr>
 <tr>
 <td><code>onRequest</code>, <code>onResponse</code>, <code>onError</code></td>
@@ -553,8 +558,8 @@
 <td>Brings the drops of one tab to the others. Gives the function that stops it.</td>
 </tr>
 <tr>
-<td><code>followChanges(api, url, { drops, change, request })</code></td>
-<td>Drops what an event stream says has changed, and opens it again when it is lost. See <a href="../streams/#follow-changes">Streams</a>.</td>
+<td><code>followChanges(api, url, { drops, change, writeId, request })</code></td>
+<td>Drops what an event stream says has changed, and opens it again when it is lost. <code>writeId</code> reads the id of a write from an event, so that <a href="../streams/#a-write-of-your-own">a write of the page</a> loads once. See <a href="../streams/#follow-changes">Streams</a>.</td>
 </tr>
 </tbody></table></div>
 <p>See <a href="../browser/">In the browser</a>. The types are <code>IndexedDBStoreOptions</code>, <code>BrowserStore</code>, <code>SyncTabsOptions</code> and <code>FollowOptions</code>.</p>

@@ -75,7 +75,7 @@ followChanges(api, '/changes', {
 `change` gives nothing for an event that drops nothing. When it throws, all of `drops` is dropped.
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
-- **Your own write usually loads twice.** The write drops what it changed, and the event that the server then sends for it drops that again. torioki cannot tell which events come from your own writes. Where an event names the page that wrote, for example by an id that the write sends in a header, let `change` give nothing for it, but only when the write has already dropped all that the event would. Do not leave events out by user: another tab of the same user would keep the old answers.
+- **Your own write loads twice, unless its event says whose it is.** The write drops what it changed, and the event that the server then sends for it drops that again. [A write of your own](#a-write-of-your-own) has the way to one load. Do not leave events out by user in `change`: another tab of the same user would keep the old answers.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
@@ -90,4 +90,54 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.25.0/examples/live) is such a page.
+
+## A write of your own
+
+A write drops what it changed, and so does the event that the server sends for it: every query that is shown loads twice. For one load, the client gives each write an id, the server puts the id into the event, and `followChanges` reads it there:
+
+```ts
+import { createClient } from 'torioki'
+import { followChanges } from 'torioki/browser'
+
+const api = createClient({ baseURL: '/api', writeId: true })
+
+followChanges(api, '/changes', {
+  drops: '/todos',
+  writeId: ({ data }) => JSON.parse(data).write,
+})
+```
+
+With `writeId: true` a write carries the header `x-torioki-write`, with an id of its own: 24 characters that nobody can guess, another for every write. `writeId: 'x-write'` names another header. The server copies the value into the event of that write, which is yours to write:
+
+```ts no-check
+app.post('/api/todos', async (c) => {
+  const todo = await save(await c.req.json())
+  changes.send({ changed: 'todos', write: c.req.header('x-torioki-write') })
+  return c.json(todo)
+})
+```
+
+An event with the id of a write of this client leaves out what that write has dropped itself. The rest of what the event speaks of is dropped as ever, so nothing stays old:
+
+- **Which requests carry the id.** A write: not a `GET` or a `HEAD`, not a `POST` that [asks for the cache](cache.md#a-post-that-reads), and not one with `invalidates: false`, which drops nothing. And only to the origin of the client's `baseURL`, or of the page where it has none: a header of your own makes a browser ask another origin first whether it may send it, and a server that does not allow it refuses the write. An API on another origin is named as the `baseURL`, and allows the header with `Access-Control-Allow-Headers`. `writeId: false` in the options of a call sends none.
+- **A write through `api.fetch` has it too**, so one of a library that was given `api.fetch`, such as [Hino's typed client](hino.md).
+- **The order does not matter.** Whichever comes first, the answer of the write or its event, drops all of its own. The other one leaves out what the first has dropped.
+- **An event that speaks of more drops the rest.** A write to `/todos/7` drops that todo and the list, and its event may say that `/projects` changed too: the queries of the todo and of the list are not asked again, and those of the projects are. In the store all that the event names beyond the write's own paths is dropped, by path as ever. That may take an answer that the write's drop has just brought: it is asked for when a page next needs it, not now.
+- **In doubt, all is dropped.** An id that this client does not know, as in another tab of the same visitor or after a reload. A write that failed, ran out of time or was given up, also when the server did it. A write that was answered with `202`. A query whose load after the first of the two drops failed, also when it fails after the second. A second event with the id of one write, such as after a retry that the server took twice. An event that comes more than a minute after the answer of its write. A write that is not among the last 100.
+- **What the server has to keep to.** It answers the write, and sends the event, when the change can be read, not before: the page asks at once at whichever comes first, and not again at the other. A write that is answered with `202` is taken and not done yet, so its id is forgotten and its event drops all. And an event has the id of a write only when it speaks of that write alone, once. An event that joins several changes has none.
+- **A retry sends the same id**, and so does the call that is sent again after [a sign-in](errors.md#signing-in-again).
+- **The id says nothing of the visitor**, and is not a secret: every page that follows the feed reads it in the event.
+
+A stream that you read yourself, such as a WebSocket or the typed stream of a library, gives the id to `invalidate`:
+
+```ts
+declare const socket: WebSocket
+
+socket.onmessage = (message) => {
+  const { project, write } = JSON.parse(message.data)
+  void api.invalidate(`/projects/${project}`, { writeId: write })
+}
+```
+
+`syncTabs` does not carry the ids: a tab that hears the drop of another tab and also the event of the server loads more than once.

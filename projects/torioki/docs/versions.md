@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.24.0" } }
+{ "dependencies": { "torioki": "~0.25.0" } }
 ```
 
 A fix is made for the last version only.
@@ -40,6 +40,8 @@ A store such as Redis outlives a release, so it can hold entries that an older v
 format number, `v: 1`, and an entry with another number is not used: the call asks the server, and writes a
 new one. The data of `dehydrate()` has the same number, and `hydrate()` takes nothing of another. So a later
 format is safe to deploy while old entries or old pages are around.
+
+The data of `dehydrate()` may get a field without a new number too. `failures`, since 0.25.0, has the calls that the server was refused. A browser with an older torioki does not read it, and asks for those calls, as before. A newer one takes a page without it.
 
 A newer version may add a field to an entry without a new number. One such field is `byHand`, since 0.16.0:
 an answer written with `set` is marked, and no `onResponse` hook runs on it. An older torioki that reads the
