@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0
+
+- `resource` of `bind(api)`, in `torioki/re-runes/react`, `torioki/re-runes/vue` and `torioki/re-runes/angular`: the `resource` of re-runes with torioki under it. The source gives the call and there is no fetcher: `resource<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }))`. A write through the client that drops the call has it asked for again, with no `refetch()`; an answer that `api.set`, a query or another call stores for it is shown; and a drop that came while nothing read the resource is seen by the next reader. On a server, with a client that visitors share, such a resource keeps nothing: `load()` gives the answer to the one who asked. [re-runes](re-runes.md#resource-bound-to-the-client)
+- **Changed:** the three entries of re-runes need `@re-runes/react`, `@re-runes/vue` or `@re-runes/angular` 0.17.0 or later, which has `bindResource`. 0.14 to 0.16 no longer do. **What to do:** update the re-runes package with torioki.
+
 ## 0.27.0
 
 - `bind(api)` in `torioki/re-runes/react`, `torioki/re-runes/vue` and `torioki/re-runes/angular`: the `query`, `action` and `stream` of one client, called without it. An app names its client once (`export const { query, action, stream } = bind(api)`), and a rune file writes `query(() => '/todos')`. `query(api, …)` works as before. [re-runes](re-runes.md#query-action-and-stream)

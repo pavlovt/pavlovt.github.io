@@ -25,7 +25,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 
 ## What is not there
 
-- A server part for `query()` in the rune files of React, Vue and Angular: [`torioki/re-runes/*`](re-runes.md) is for the browser. Without re-runes React has [`useQuery()`](react.md), Vue [`query()`](vue.md) and Angular [`query()`](angular.md).
+- A server part for `query()` in the rune files of React, Vue and Angular: [`torioki/re-runes/*`](re-runes.md) is for the browser. Its bound [`resource`](re-runes.md#a-resource-on-a-server) has `load()` and `dehydrate()`, with a client of one visitor. Without re-runes React has [`useQuery()`](react.md), Vue [`query()`](vue.md) and Angular [`query()`](angular.md).
 - Suspense and `use()` in React, and answers that are streamed from the server.
 - Events between servers. Between tabs there is [`syncTabs`](browser.md#between-tabs).
 - Infinite queries and devtools.

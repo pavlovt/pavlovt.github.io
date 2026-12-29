@@ -81,7 +81,8 @@ Every other option goes to `fetch`.
 | `query(api, source, options?)` | The query of `torioki/svelte` for the rune files of that framework. See [re-runes](re-runes.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
 | `stream(api, open, options?)` | An answer that comes in parts. See [re-runes](re-runes.md#an-answer-that-comes-in-parts). |
-| `bind(api)` | `query`, `action` and `stream` of one client, called without it: `export const { query, action, stream } = bind(api)`. See [re-runes](re-runes.md#query-action-and-stream). |
+| `bind(api)` | `query`, `action` and `stream` of one client, called without it: `export const { query, action, stream, resource } = bind(api)`. See [re-runes](re-runes.md#query-action-and-stream). |
+| `resource(source, options?)` of `bind(api)` | The `resource` of re-runes with no fetcher: the source gives the call, and a write through the client is shown. See [re-runes](re-runes.md#resource-bound-to-the-client). |
 
 ## torioki/react
 

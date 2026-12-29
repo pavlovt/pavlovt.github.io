@@ -1,16 +1,16 @@
 # re-runes
 
-[re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki has `query`, `action` and `stream` for its rune files, with an entry for each framework, and it also works as the fetcher of `resource`.
+[re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki has `query`, `action` and `stream` for its rune files, with an entry for each framework, and it is what sends the calls of a [`resource`](#resource-bound-to-the-client) and tells it when an answer is old.
 
 ## query, action and stream
 
 | Framework | Import from | With |
 |---|---|---|
-| React 19 | `torioki/re-runes/react` | `@re-runes/react` 0.14 or later |
-| Vue | `torioki/re-runes/vue` | `@re-runes/vue` 0.14 or later |
-| Angular | `torioki/re-runes/angular` | `@re-runes/angular` 0.14 or later |
+| React 19 | `torioki/re-runes/react` | `@re-runes/react` 0.17 or later |
+| Vue | `torioki/re-runes/vue` | `@re-runes/vue` 0.17 or later |
+| Angular | `torioki/re-runes/angular` | `@re-runes/angular` 0.17 or later |
 
-They are the `query`, `action` and `stream` of [`torioki/svelte`](svelte.md). Name the client once, in a file of the app: `bind(api)` gives the three for that client.
+They are the `query`, `action` and `stream` of [`torioki/svelte`](svelte.md). Name the client once, in a file of the app: `bind(api)` gives the three for that client, and a [`resource`](#resource-bound-to-the-client).
 
 ```ts file=api.ts
 import { createClient } from 'torioki'
@@ -52,7 +52,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.27.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.28.0/examples/re-runes) has all three.
 
 ### With the client in each call
 
@@ -125,9 +125,69 @@ A query keeps nothing there, whatever is called on it. `load()` and `refetch()` 
 
 For answers in the HTML of the server use the framework's own entry: [`torioki/react`](react.md) and [`torioki/next`](next.md), [`torioki/vue`](vue.md) and [`torioki/nuxt`](nuxt.md), or [`torioki/angular`](angular.md).
 
-## With resource
+## resource, bound to the client
 
-torioki also works as the fetcher of `resource`:
+`bind(api)` also gives `resource`: the [`resource` of re-runes](https://pavlovt.github.io/projects/re-runes/docs/resource/), with torioki under it. The source gives the call, and there is no fetcher.
+
+```ts no-check
+// api.ts
+export const { query, action, stream, resource } = bind(api)
+```
+
+```ts no-check
+// todos.rune.ts
+import { $state } from '@re-runes/react'
+import { action, api, resource } from './api.ts'
+
+export const filter = $state({ done: false })
+
+export const todos = resource<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }), { initial: [] })
+
+// The POST drops `/todos`, and `todos` hears it: no `refetch()` and no `invalidate()` here.
+export const add = action(async (title: string) => {
+  await api.post('/todos', { title })
+})
+```
+
+It is a resource in every way: `current`, `loading`, `error`, `set()`, `update()`, `begin()`, `for`, `when`, `keepPrevious`, groups, and `load()` with `dehydrate()`. What torioki adds:
+
+- **A write through the client is shown.** `api.post('/todos', …)` drops `/todos` and what is below it, as [for every call](invalidation.md), and a resource that keeps an answer with one of those tags asks again. So does `api.invalidate()`, and a drop that came from another tab.
+- **An answer that is stored is shown.** What `api.set('/todos', next)`, a query or another call stores for the call that a resource shows, the resource shows too, with no request.
+- **A drop that nobody heard is not lost.** A resource listens while something reads it. The next reader finds that a drop was missed, and the answers are asked for again.
+- **One store says what is fresh.** Give `staleTime` to the call, where torioki reads it: `{ url: '/todos', cache: { staleTime: 60_000 } }`. A source value that comes back is then answered from torioki's cache, with no request. Leave the `staleTime` of the resource itself at `0`.
+- **The rest of the client**: parsing, errors with a `status`, retries, time limits, requests that are shared, and a cache that survives a reload when the client has one.
+
+The options are in two places. What belongs to the call is in the call, as a query takes it: `query`, `headers`, `cache`, `retry`, `timeout`. What belongs to the resource is its second argument: `initial`, `keepPrevious`, `when`, `groups`, `max`, `refetchOnFocus`, `name`, `hydrate`.
+
+### resource or query
+
+| | `resource` | `query` |
+|---|---|---|
+| Its answers are kept | by the call, in the resource, and in torioki's cache | in torioki's cache only |
+| A write of your own | `set()`, `update()`, `begin()` with `for`, groups | `set()`, and `change()` with a rollback |
+| Only on its page | `when` | `stop()` and `start()` |
+| On a server | `load()`, `dehydrate()` and `hydrate` | the framework's own entry |
+| Also has | `keepPrevious`, `max`, `refetchOnFocus` | `stale`, `storedAt`, `select`, `refetchInterval` |
+| A client that knows its API | the type is named, or carried by the call | typed by the path |
+| Two accounts in one tab | kept apart by you: `clear()` at sign-out | kept apart by the key of the cache |
+
+Both hear a write. Take `resource` when you know re-runes' and want its writes and its server rendering, and `query` for the rest of the table.
+
+- **A call is plain data.** It is the key of its answer in the resource: a string for the URL, and objects, lists, strings, numbers and booleans beside it. A `URL` object, a `Headers` object, a function or a `signal` in a call throws where the source gives it, with a message that names the resource. Write `String(url)`, and headers as an object.
+- **The type of an answer** is the one you name, `resource<Todo[]>(…)`, or the one that the call carries: a call of [Hino's client](hino.md), `resource(() => client.todos.list.request())`, is typed by its controller. A client that knows its API from [OpenAPI](openapi.md) does not give a resource the type by its path: name it, or use `query`.
+- **A resource does not know who asked.** It keeps an answer by the call alone. When the user changes in a tab that stays open, call `clear()` on the resources of the old one, or put them in a `resourceGroup` and clear that: see [Data that belongs to a user](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user). A query needs none of it.
+- **In React**, a component follows a bound resource wherever the file that made it is, from `@re-runes/react` 0.17: its plugin takes a file that imports `torioki/re-runes/react` for a rune file. A `*.rune.ts` file is still where state belongs.
+- **In Vue and Angular** a resource of a module is followed for ever from its first read, as a query is. It goes on listening, and asks again after a drop while no component shows it.
+
+### A resource on a server
+
+With the client of a module, which visitors share, a bound resource keeps nothing on a server: `load()` gives the answer to the one who asked, `current` stays `initial`, there is no `error`, and `dehydrate()` gives nothing, whatever is called on it: `set()`, `update()` and `refetch()` change nothing that is shown. A resource of a module would otherwise keep one visitor's answer for the next. A credential of the visitor belongs in the call, in its `headers`, as [on every server](server.md).
+
+With a client of one visitor (`cache: { shared: false }`), made for the request with its resource, it is the resource of re-runes: `load()` keeps the answer, `dehydrate()` gives it to the page, and `hydrate` takes it in the browser.
+
+### With a fetcher of your own
+
+`resource` of re-runes, not bound, takes torioki as its fetcher too:
 
 ```ts no-check
 export const todos = resource(
@@ -136,6 +196,4 @@ export const todos = resource(
 )
 ```
 
-`resource` gives `current`, `loading` and `error`, and torioki gives the parsing, the cache and the shared requests under it. [Its guide](https://pavlovt.github.io/projects/re-runes/docs/resource/) has the details.
-
-A write drops the answers that torioki keeps, but `resource` does not hear of it. Call its `refetch()` after a write. A query of torioki does hear of it.
+torioki gives the parsing, the cache and the shared requests under it. This one does not hear a write: call its `refetch()` after one, or use the bound one above.
