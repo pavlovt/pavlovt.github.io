@@ -25,3 +25,13 @@ Apps and scripts in the repository, each with what it shows. They run without an
 | the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/sdk) |
 | the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/tools) |
 | the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/api) |
+
+## Larger apps
+
+One task tracker with sign-in, projects, a board and live changes, in the repository of [Hino](https://pavlovt.github.io/projects/hino/). Its API runs inside the server of each framework, and the pages call it through torioki. [How to run them](https://github.com/pavlovt/hino/tree/53ea7ab/integrations).
+
+| To see | App |
+|---|---|
+| Next.js with Server Components, Server Actions and `useQuery` | [nextjs](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nextjs) |
+| Nuxt with the `torioki/nuxt` module and Hino's typed calls in `query` | [nuxt](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nuxt) |
+| Angular with server rendering and sign-in by a cookie | [angular](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/angular) |

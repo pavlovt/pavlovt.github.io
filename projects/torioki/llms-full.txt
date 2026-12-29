@@ -534,6 +534,7 @@ followChanges(api, '/changes', {
 `change` gives nothing for an event that drops nothing. When it throws, all of `drops` is dropped.
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
+- **Your own write usually loads twice.** The write drops what it changed, and the event that the server then sends for it drops that again. torioki cannot tell which events come from your own writes. Where an event names the page that wrote, for example by an id that the write sends in a header, let `change` give nothing for it, but only when the write has already dropped all that the event would. Do not leave events out by user: another tab of the same user would keep the old answers.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
@@ -802,6 +803,16 @@ Apps and scripts in the repository, each with what it shows. They run without an
 | the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/sdk) |
 | the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/ai/tools) |
 | the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.24.1/examples/api) |
+
+## Larger apps
+
+One task tracker with sign-in, projects, a board and live changes, in the repository of [Hino](https://pavlovt.github.io/projects/hino/). Its API runs inside the server of each framework, and the pages call it through torioki. [How to run them](https://github.com/pavlovt/hino/tree/53ea7ab/integrations).
+
+| To see | App |
+|---|---|
+| Next.js with Server Components, Server Actions and `useQuery` | [nextjs](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nextjs) |
+| Nuxt with the `torioki/nuxt` module and Hino's typed calls in `query` | [nuxt](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nuxt) |
+| Angular with server rendering and sign-in by a cookie | [angular](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/angular) |
 
 ---
 
@@ -1294,7 +1305,7 @@ list.current.length
 
 ## Ask again and again
 
-`refetchInterval` asks again this long after the last answer or failure, so a slow server is not asked twice at once. It asks only while the query is read and the page is shown, and catches up when the page is shown again. A function gets the data and can stop it:
+`refetchInterval` asks again this long after the last answer or failure, so a slow server is not asked twice at once. It asks only while the query is read and the page is shown, and catches up when the page is shown again. A function gets the data and can stop it. One that reads a value made from this same query, in place of its argument, needs a return type, `(): number | false => …`, or TypeScript cannot infer the types:
 
 ```ts
 const job = query<Job>(api, () => `/jobs/${id}`, {
@@ -1919,10 +1930,14 @@ Next.js replaces `fetch` on the server. Read in Next.js 16.5.3:
 
 As in [React](https://pavlovt.github.io/projects/torioki/docs/react/#signing-out): after the visitor has signed in or out, `api.invalidate()` in the browser drops everything, and the queries that are shown ask again.
 
+## Server Actions
+
+A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. When the action has returned, drop what it changed in the browser, with [`api.invalidate()`](https://pavlovt.github.io/projects/torioki/docs/invalidation.md). `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+
 ## Not tried
 
 - `<Suspense>` and streaming, and `cacheComponents`.
-- Server Actions and Route Handlers. Where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
+- Route Handlers. In them, and in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
 - The Pages Router, which has no Server Components: carry [`dehydrate()` and `hydrate()`](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) in the props of `getServerSideProps`.
 
 ---

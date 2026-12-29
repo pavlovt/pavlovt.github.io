@@ -75,6 +75,7 @@ followChanges(api, '/changes', {
 `change` gives nothing for an event that drops nothing. When it throws, all of `drops` is dropped.
 
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
+- **Your own write usually loads twice.** The write drops what it changed, and the event that the server then sends for it drops that again. torioki cannot tell which events come from your own writes. Where an event names the page that wrote, for example by an id that the write sends in a header, let `change` give nothing for it, but only when the write has already dropped all that the event would. Do not leave events out by user: another tab of the same user would keep the old answers.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.

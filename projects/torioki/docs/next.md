@@ -120,8 +120,12 @@ Next.js replaces `fetch` on the server. Read in Next.js 16.5.3:
 
 As in [React](react.md#signing-out): after the visitor has signed in or out, `api.invalidate()` in the browser drops everything, and the queries that are shown ask again.
 
+## Server Actions
+
+A write that a Server Action makes happens on the server, so the client in the browser does not know of it and drops nothing. A `useQuery` can then go on with the answer from before the write. When the action has returned, drop what it changed in the browser, with [`api.invalidate()`](invalidation.md). `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+
 ## Not tried
 
 - `<Suspense>` and streaming, and `cacheComponents`.
-- Server Actions and Route Handlers. Where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
+- Route Handlers. In them, and in Server Actions, where React's `cache()` keeps nothing, each call of the function gives a new client, so nothing is shared, and nothing is joined either.
 - The Pages Router, which has no Server Components: carry [`dehydrate()` and `hydrate()`](server-rendering.md) in the props of `getServerSideProps`.
