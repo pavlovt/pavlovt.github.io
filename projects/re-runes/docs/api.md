@@ -72,7 +72,7 @@ The `react-server` form of this entry has the same names.
 
 ### `@re-runes/react/reactivity`, `@re-runes/vue/reactivity`, `@re-runes/angular/reactivity`
 
-See [reactivity](reactivity.md) and [`resource`](resource.md). `Persisted`, `Resource`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
+See [reactivity](reactivity.md) and [`resource`](resource.md). `bindResource`, `fetchClient` and `HttpError` are in [With an HTTP client](resource.md#with-an-http-client). `Persisted`, `Resource`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
 
 - `ReactiveMap`
 - `ReactiveSet`
@@ -87,11 +87,18 @@ See [reactivity](reactivity.md) and [`resource`](resource.md). `Persisted`, `Res
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `bindResource`
+- `fetchClient`
+- `HttpError`
 - `searchParam`
 - `entryState`
 - `createSubscriber`
 - type `PersistedOptions`
 - type `ResourceOptions`
+- type `ResourceClient`
+- type `BoundResource`
+- type `FetchCall`
+- type `FetchClientOptions`
 - type `ResourceContext`
 - type `ResourceDehydrated`
 - type `ResourceGroupOptions`
@@ -159,9 +166,15 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `bindResource`
+- `fetchClient`
+- `HttpError`
 - `searchParam`
 - `entryState`
 - `createSubscriber`
+- type `BoundResource`
+- type `FetchCall`
+- type `FetchClientOptions`
 - type `Persisted`
 - type `PersistedOptions`
 - type `Resource`
@@ -169,6 +182,7 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - type `ResourceDehydrated`
 - type `ResourceGroup`
 - type `ResourceGroupOptions`
+- type `ResourceClient`
 - type `ResourceGroupWrite`
 - type `ResourceIdle`
 - type `ResourceOptions`

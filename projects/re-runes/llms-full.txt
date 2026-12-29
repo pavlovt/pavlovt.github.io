@@ -49,7 +49,7 @@ In Next.js, wrap the config: `export default withReRunes(nextConfig)`, with `wit
 13. **Effects have no dependency array.** Only what is read before the first `await` is followed (silent otherwise). At module level an effect goes in `$effect.root`, and in a component `$effect.root` is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with `$derived`, or read it in `untrack`. `untrack` does not cover props: a callback prop that is a new function on every render runs the effect again, so [keep it in a ref](https://pavlovt.github.io/projects/re-runes/docs/effect/#a-callback-prop). [More](https://pavlovt.github.io/projects/re-runes/docs/effect/#writing-state-in-an-effect)
 14. **Compute with `$derived`, not `useMemo` or `useCallback`.** `useMemo(() => getTotal(), [])` stays stale (silent). Put ids in the deps of `useEffect`, not values from render. [More](https://pavlovt.github.io/projects/re-runes/docs/limits/#effects)
 15. **Never write shared state while a component renders.** In the browser that throws in development. On the server it throws always, because module state is shared by every request. Keep one user's data in props, in a component's state or in `createContextStore`. [More](https://pavlovt.github.io/projects/re-runes/docs/server-components/#module-state-is-shared-by-every-request)
-16. **Fetch with `resource(source, fetcher)`, not with `$effect` and `fetch`.** After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource without a source that belongs to one page takes `{ when: () => router.path === '/cart' }`, and asks only then. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. In a class hold a resource in a rune field, `$state.raw(resource(…))`: one in a plain field never starts. One in a `#private` rune field starts only when a component reads it through a getter while rendering. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+16. **Fetch with `resource(source, fetcher)`, not with `$effect` and `fetch`.** After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource without a source that belongs to one page takes `{ when: () => router.path === '/cart' }`, and asks only then. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. In a class hold a resource in a rune field, `$state.raw(resource(…))`: one in a plain field never starts. One in a `#private` rune field starts only when a component reads it through a getter while rendering. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data) With one server for most of them, bind the client once (`export const resource = bindResource(fetchClient({ baseURL: '/api' }))` in a file of the app) and write `resource<Todo[]>(() => ({ url: '/todos', query: { done } }))`: the source gives the call, which must be plain data.
 
 ## Samples
 
@@ -206,7 +206,7 @@ Import the runes by name from `@re-runes/vue`, and the reactive built-ins from `
 11. **`$effect` is not `watch`.** It runs once at the start, then after every change, with no previous value. Use `watch(() => x, (now, before) => …)` for the old value. At module level put an effect in `$effect.root`: a bare one never stops, and development warns. [More](https://pavlovt.github.io/projects/re-runes/docs/vue-derived-and-effect/#effect)
 12. **Effects do not run on the server.** Do server work in setup (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering.md)
 13. **State in a module is shared by every request on the server.** Keep one user's state in `createContextStore`. A write to module state while a request renders throws. [More](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#a-store-per-request)
-14. **Fetch with `resource(source, fetcher)` from `@re-runes/vue/reactivity`, not with `$effect` and `fetch`.** The source is a getter. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+14. **Fetch with `resource(source, fetcher)` from `@re-runes/vue/reactivity`, not with `$effect` and `fetch`.** The source is a getter. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data) With one server for most of them, bind the client once (`export const resource = bindResource(fetchClient({ baseURL: '/api' }))` in a file of the app) and write `resource<Todo[]>(() => ({ url: '/todos', query: { done } }))`: the source gives the call, which must be plain data.
 
 ## Samples
 
@@ -339,7 +339,7 @@ It installs the package and maps the builders in `angular.json`, the test builde
 12. **A `$derived` follows runes and signals only.** `control.value` of a `FormControl` is not followed (silent): use `toSignal(control.valueChanges)`. `input()` and other signals are called with `()` inside a `$derived`. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
 13. **Use `$state.snapshot(x)` for plain data.** `JSON.stringify(instance)` drops rune fields, because they are accessors on the prototype. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
 14. **Take `ReactiveMap`, `ReactiveSet` and `resource` from `@re-runes/angular/reactivity`.** Replace a `$state.raw` value instead of changing it inside. A built-in `Map` in `$state` is not followed (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
-15. **`resource` of `@re-runes/angular/reactivity` is not Angular's `resource`.** It is `resource(source, fetcher)`, and its data is `current`, with no `()`. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
+15. **`resource` of `@re-runes/angular/reactivity` is not Angular's `resource`.** It is `resource(source, fetcher)`, and its data is `current`, with no `()`. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). When two writes can overlap, or the user can sign out meanwhile, call `const write = data.begin()` before the request and `write.set(answer)` after it, and `invalidate()` if that gives `false`. Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. A resource made at module level is followed for ever once read, and then asks after each `invalidate()` or `clear()`: give it `{ when: () => … }`, the page or the state for which it may ask. For the data of a user give the group `{ clearOnRestore: true, tabs: 'my-app/visitor' }`, so that a page from the back/forward cache and other tabs are cleared too. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data) With one server for most of them, bind the client once (`export const resource = bindResource(fetchClient({ baseURL: '/api' }))` in a file of the app) and write `resource<Todo[]>(() => ({ url: '/todos', query: { done } }))`: the source gives the call, which must be plain data.
 
 ## Samples
 
@@ -478,7 +478,7 @@ re-runes has one package for each framework. They share the runes, the compiler 
 - `$state`, `$derived`, `$effect`, `$state.raw`, `$state.snapshot`, `$derived.by`, `$effect.pre`, `$effect.root` and `$inspect`, with the same meaning as in Svelte 5.
 - State in a `*.rune.ts` file is shared by every component that imports it, with no provider.
 - Classes with rune fields.
-- The reactive built-ins of [`reactivity`](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md): `ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `MediaQuery`, `persisted`, `resource`, `searchParam`, `createSubscriber` and the window values. Import them from `@re-runes/vue/reactivity` or `@re-runes/angular/reactivity` instead of `@re-runes/react/reactivity`.
+- The reactive built-ins of [`reactivity`](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md): `ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `MediaQuery`, `persisted`, `resource`, `bindResource`, `fetchClient`, `searchParam`, `createSubscriber` and the window values. Import them from `@re-runes/vue/reactivity` or `@re-runes/angular/reactivity` instead of `@re-runes/react/reactivity`.
 - `untrack`, `batch` and `getAbortSignal`.
 - A rune is a function that the compiler removes. If a file reaches the browser without being compiled, calling a rune throws an error that says how to set up the plugin.
 
@@ -2144,6 +2144,8 @@ export function Size() {
   return <p>{cart.items.length}</p>;
 }
 ```
+
+A plain file that calls `bindResource`, or that imports the entry another package has for re-runes (as `torioki/re-runes/react`), counts as a rune file here: what it exports can make shared state anywhere. So a component follows a [bound resource](https://pavlovt.github.io/projects/re-runes/docs/resource/#with-an-http-client) whichever file made it.
 
 It does **not** follow `.tsx` or `.jsx` files, packages in `node_modules`, `import()` or `require()`. State reached only that way shows its first value and never updates. (A `.tsx` file that re-exports from a rune file is a compile error, to catch the most likely mistake.) When you must reach state some other way, mark the file by hand:
 
@@ -3989,6 +3991,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
 | `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](https://pavlovt.github.io/projects/re-runes/docs/resource/#several-resources-at-once). |
+| `follow` | | A function that runs while the resource is read, to hear what makes its answers old: see [Hearing a change from outside](https://pavlovt.github.io/projects/re-runes/docs/resource/#hearing-a-change-from-outside-follow). |
 
 ## Caching in practice
 
@@ -4478,6 +4481,192 @@ The server rendered the list, the browser shows the same list while it hydrates,
 - **How to carry it** depends on the framework: a prop, as above, in Next.js; the payload of `useAsyncData` in Nuxt; `TransferState` in Angular; or JSON in a script tag, with `<` written as `\u003c` so that the data cannot close the tag (or use the serializer of the framework).
 - **Vue and Angular** have the same three members. Make the resource in `setup` or in a resolver for the request, call `load()`, put `dehydrate()` in the payload or the transfer state, and pass it back as `hydrate` in the browser.
 
+## With an HTTP client
+
+Most resources of an app ask the same server in the same way. `bindResource(client)` gives a `resource` for one client: the source gives the call, and there is no fetcher. Name the client once, in a file of the app:
+
+```ts file=http.ts
+import { bindResource, fetchClient } from '@re-runes/react/reactivity';
+
+export const resource = bindResource(fetchClient({ baseURL: '/api' }));
+```
+
+A rune file imports that `resource`. (In React the compiler finds a bound resource by the import of `http.ts`, which must be a `.ts` or `.js` file of the app, not a `.tsx` file and not a package: see [Shared modules](https://pavlovt.github.io/projects/re-runes/docs/shared-modules.md).)
+
+```ts file=tasks.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from './http';
+
+export interface Task {
+  id: number;
+  title: string;
+  done: boolean;
+}
+
+export const shown = $state({ done: false, picked: undefined as number | undefined });
+
+// GET /api/tasks?done=false, and again when `shown.done` changes.
+export const tasks = resource<Task[]>(() => ({ url: '/tasks', query: { done: shown.done } }), { initial: [] });
+
+// A URL alone is a call too. `undefined`, `null` and `false` still mean "do not fetch yet".
+export const task = resource<Task>(() => shown.picked !== undefined && `/tasks/${shown.picked}`);
+```
+
+What it gives is a resource like any other: every option and every member on this page is there, and `for` takes a call (`tasks.set(list, { for: { url: '/tasks', query: { done: true } } })`). The call is the source value, so it is the key of its answer and must be plain data: a URL, or an object of strings, numbers, booleans, lists and plain objects.
+
+### `fetchClient`
+
+`fetchClient(options)` is the client for plain `fetch`. It does what every app writes around `fetch`, and no more.
+
+| Option | What it does |
+|---|---|
+| `baseURL` | Goes before every URL that has no scheme: `/api`, or `https://api.example.com/v1`. |
+| `headers` | Sent with every call. An object, or a function that is asked at each call (it may be `async`), for a token that changes. |
+| `credentials` | The `credentials` of `fetch`: `'include'` sends cookies to another origin. |
+| `fetch` | The `fetch` to use: one of a test, or the one of the request on a server. |
+
+A call is a URL, or an object:
+
+| Part of a call | What it is |
+|---|---|
+| `url` | Where it goes, after `baseURL`. |
+| `query` | The query as an object. `undefined` and `null` are left out, and a list is repeated: `{ tag: ['a', 'b'] }` is `tag=a&tag=b`. |
+| `method` | `GET`, or `POST` when there is a `body`. |
+| `headers` | Over those of the client. |
+| `body` | Sent as JSON. A string is sent as it is. For a read that is a `POST`, such as a search. |
+
+The answer is parsed by its `content-type`: JSON, or text; an empty answer is `undefined`. An answer that is not ok (not 2xx) throws an `HttpError`, which is then the `error` of the resource, with its `status`, `statusText`, `url` and the parsed `body`:
+
+```tsx file=task-list.tsx
+import { HttpError } from '@re-runes/react/reactivity';
+import { tasks } from './tasks.rune';
+
+export function TaskList() {
+  const error = tasks.error;
+  if (error instanceof HttpError && error.status === 401) return <p>Sign in to see your tasks.</p>;
+  if (error) return <p>Could not load the tasks.</p>;
+  return (
+    <ul>
+      {tasks.current.map((task) => (
+        <li key={task.id}>{task.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+- **It keeps nothing and tries once.** The cache is the resource's. For retries see [Errors and retries](https://pavlovt.github.io/projects/re-runes/docs/resource/#errors-and-retries); for a cache that several resources share and that hears its writes, see [torioki](https://pavlovt.github.io/projects/re-runes/docs/resource/#torioki) below.
+- **It has no writes.** A write is a plain function with `fetch`, as in [Writing data](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data), which then calls `invalidate()`, `set()` or a [group](https://pavlovt.github.io/projects/re-runes/docs/resource/#several-resources-at-once).
+- **On a server, make the client for the request**, with the `fetch` and the headers of that request, as the resource is made for it. A client of a module has no cookie of the visitor, and with a function for `headers` that reads one it could have another visitor's.
+- **In a class a bound resource is in a rune field**, as `resource` is: `tasks = $state.raw(resource<Task[]>(() => '/tasks'))`.
+
+### Another client
+
+A client is an object with `send(call, { signal })`, which gives the parsed answer. Any library fits in a few lines, and the call is whatever that library takes, as long as it is plain data:
+
+```ts file=ky-http.ts
+import { bindResource } from '@re-runes/react/reactivity';
+import ky from 'ky';
+
+type Call = string | { url: string; searchParams?: Record<string, string | number | boolean> };
+
+export const resource = bindResource({
+  send(call: Call, { signal }) {
+    const { url, ...options } = typeof call === 'string' ? { url: call } : call;
+    return ky(url, { ...options, prefixUrl: '/api', signal }).json();
+  },
+});
+```
+
+```ts file=axios-http.ts
+import { bindResource } from '@re-runes/react/reactivity';
+import axios from 'axios';
+
+const http = axios.create({ baseURL: '/api' });
+
+export const resource = bindResource({
+  send: async (call: { url: string; params?: Record<string, string | number | boolean> }, { signal }) =>
+    (await http.request({ ...call, signal })).data,
+});
+```
+
+The type of an answer is the one you name, `resource<Task[]>(…)`. A call that carries its type needs no name: a typed client marks a call that is not sent yet with a `'~data'` property that exists only for the compiler, as the `request()` of [Hino](https://github.com/pavlovt/hino)'s client does, and the resource reads it there.
+
+```ts file=typed-call.ts
+import { resource } from './http';
+import type { Task } from './tasks.rune';
+
+/** What a typed client gives for a call that is not sent yet. */
+interface Call<T> {
+  url: string;
+  method: string;
+  '~data'?: T;
+}
+declare const listTasks: (query: { done: boolean }) => Call<Task[]>;
+
+// A resource of `Task[]`, with no type written here.
+export const open = resource(() => listTasks({ done: false }));
+```
+
+### torioki
+
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource`, beside its own `query`, `action` and `stream`:
+
+```ts file=torioki-http.ts
+import { createClient } from 'torioki';
+import { bind } from 'torioki/re-runes/react';
+
+export const api = createClient({ baseURL: '/api' });
+export const { resource, action } = bind(api);
+```
+
+```ts file=notes.rune.ts
+import { action, api, resource } from './torioki-http';
+
+export const notes = resource<string[]>(() => '/notes', { initial: [] });
+
+// The POST drops `/notes` in torioki, and `notes` hears it: no `refetch()` and no `invalidate()` here.
+export const add = action(async (text: string) => {
+  await api.post('/notes', { text });
+});
+```
+
+With torioki a resource hears a write, because torioki knows which answers a write made old and tells the resources that show them. Its answers can also survive a reload and reach other tabs, and a failed call can be tried again. With `fetchClient` a write says itself what it made old.
+
+### Hearing a change from outside: `follow`
+
+`follow` is the option that torioki uses for that, and it is there for any resource. It is a function that runs while something reads the resource. It is given the resource, and returns what ends it. Use it to listen to whatever says that the answer is old, or carries a new one: a WebSocket, an event stream, a `BroadcastChannel`.
+
+```ts file=prices.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+
+interface Price {
+  id: string;
+  amount: number;
+}
+
+export const prices = resource(({ signal }) => fetch('/api/prices', { signal }).then((r) => r.json() as Promise<Price[]>), {
+  initial: [],
+  follow(prices) {
+    const feed = new EventSource('/api/prices/feed');
+    // A message has one price: change that part, and leave the answer as old as it was.
+    feed.addEventListener('price', (event) => {
+      const next = JSON.parse(event.data) as Price;
+      prices.update((list) => list.map((price) => (price.id === next.id ? next : price)));
+    });
+    // The feed was away, and may have missed something: ask again.
+    feed.addEventListener('open', () => void prices.invalidate());
+    return () => feed.close();
+  },
+});
+```
+
+- **It starts with the first reader and ends just after the last**, as the request does. In React's `StrictMode`, and when one component replaces another that shows the same resource, it runs once. In Vue and Angular a resource made at module level is followed for ever from its first read, and so is this.
+- **It runs while [`when`](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when) gives `false` too.** What it marks old then is asked for when `when` holds again.
+- **It never runs on a server.**
+- **What it throws is written to the console**, and the resource goes on with what it has.
+- A client of `bindResource` may have a `follow(old, shown)` of its own: `old()` marks the answers of a resource old, and `shown()` gives the call that it shows now. That is all a client with a cache needs to implement.
+
 ## Lifetime and the frameworks
 
 It is lazy. Nothing is fetched until something reads it: a component, a `$derived`, an `$effect`. When the last reader goes, the request that runs is aborted and the answers are kept. `loading` stays `true` if the last reader left while a request ran, until a reader starts it again.
@@ -4519,13 +4708,13 @@ Use it when:
 
 ## When `resource` is not enough
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache. Use it when you need:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](https://pavlovt.github.io/projects/re-runes/docs/resource/#torioki), and it then has what the first three points name. torioki also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
 
-- **Retries with backoff** as an option. With `resource` it is a function that you write, as above.
+- **Retries with backoff** as an option. With `resource` and `fetch` it is a function that you write, as above.
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
-- **A cache that queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
-- **Writes with rollback**, and the `pending` and `error` of a write.
-- **Polling** as an option. With `resource` it is a timer in an `$effect` that calls `refetch()`.
+- **A cache that resources and queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
+- **Writes with rollback**, and the `pending` and `error` of a write: its `query` has `change()`, and its `action` has the two.
+- **Polling** as an option of its `query`. With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) works beside runes too, and is the one for what neither has:
 
@@ -7054,6 +7243,7 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
 - **A component with both `<script>` and `<script setup>`** has only `<script setup>` compiled. Runes in the plain `<script>` are a compile error: move them into `<script setup>` or a `*.rune.ts` file.
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **A call of a bound resource is plain data.** With `bindResource`, the call that the source gives is the key of its answer, so a `URL`, a `Headers` object, a `FormData` or a `URLSearchParams` in it throws, naming the resource. Give the URL as a string and the query as an object. `fetchClient` sends a body as JSON or as a string, so it uploads no file: a write is a plain function with `fetch`. It has no retries, no time limit and no cache of its own; [torioki](https://pavlovt.github.io/projects/re-runes/docs/resource/#torioki) has them.
 - **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component keeps its listeners and its timers for the life of the page. One that a component makes stops with that component.
 - **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a render function that gives out an array's items with `renderList`, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#what-the-guard-cannot-reach).
 - **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
@@ -7987,6 +8177,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **`list.map(x => x)` follows the list, and follows every item only when the callback reads their fields.** Mapping over a list of 10,000 items that reads fields in a hot path follows every item (about 1 µs each). Use `$state.snapshot(list)` or `$state.raw` there.
 - **`structuredClone` of deep state throws**, as it does for any proxy. Use `structuredClone($state.snapshot(x))` instead of `structuredClone(x)`.
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **A call of a bound resource is plain data.** With `bindResource`, the call that the source gives is the key of its answer, so a `URL`, a `Headers` object, a `FormData` or a `URLSearchParams` in it throws, naming the resource. Give the URL as a string and the query as an object. `fetchClient` sends a body as JSON or as a string, so it uploads no file: a write is a plain function with `fetch`. It has no retries, no time limit and no cache of its own; [torioki](https://pavlovt.github.io/projects/re-runes/docs/resource/#torioki) has them.
 - **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component or a service keeps its listeners and its timers for the life of the page. One that a component or a service makes stops with it.
 - **The request guard covers a module that uses a rune or `@re-runes/angular/reactivity`.** A module that makes state only through functions of another file, and imports neither a rune nor `/reactivity`, is not marked as module code. If it is first loaded while a request renders, what it makes is taken for the state of that request and is not guarded. Make the state in a file that imports a rune (a `.rune.ts` file), or load such a module at start-up. State that is made after an `await` inside an async helper that the body calls is not guarded either (the waiting time is not module time): make it in the body.
 - **An `$effect` cannot be made inside another `$effect`**, also under `$effect.root`: Angular refuses it (NG0602). Make both side by side, or use one effect.
@@ -8927,7 +9118,7 @@ The `react-server` form of this entry has the same names.
 
 ### `@re-runes/react/reactivity`, `@re-runes/vue/reactivity`, `@re-runes/angular/reactivity`
 
-See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md) and [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource.md). `Persisted`, `Resource`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
+See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md) and [`resource`](https://pavlovt.github.io/projects/re-runes/docs/resource.md). `bindResource`, `fetchClient` and `HttpError` are in [With an HTTP client](https://pavlovt.github.io/projects/re-runes/docs/resource/#with-an-http-client). `Persisted`, `Resource`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
 
 - `ReactiveMap`
 - `ReactiveSet`
@@ -8942,11 +9133,18 @@ See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `bindResource`
+- `fetchClient`
+- `HttpError`
 - `searchParam`
 - `entryState`
 - `createSubscriber`
 - type `PersistedOptions`
 - type `ResourceOptions`
+- type `ResourceClient`
+- type `BoundResource`
+- type `FetchCall`
+- type `FetchClientOptions`
 - type `ResourceContext`
 - type `ResourceDehydrated`
 - type `ResourceGroupOptions`
@@ -9014,9 +9212,15 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `bindResource`
+- `fetchClient`
+- `HttpError`
 - `searchParam`
 - `entryState`
 - `createSubscriber`
+- type `BoundResource`
+- type `FetchCall`
+- type `FetchClientOptions`
 - type `Persisted`
 - type `PersistedOptions`
 - type `Resource`
@@ -9024,6 +9228,7 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - type `ResourceDehydrated`
 - type `ResourceGroup`
 - type `ResourceGroupOptions`
+- type `ResourceClient`
 - type `ResourceGroupWrite`
 - type `ResourceIdle`
 - type `ResourceOptions`
@@ -9574,6 +9779,7 @@ In development, re-runes warns once for each state and key when a component read
 ## Server
 
 - **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. A test must define `document` before it imports re-runes.
+- **A call of a bound resource is plain data.** With `bindResource`, the call that the source gives is the key of its answer, so a `URL`, a `Headers` object, a `FormData` or a `URLSearchParams` in it throws, naming the resource. Give the URL as a string and the query as an object. `fetchClient` sends a body as JSON or as a string, so it uploads no file: a write is a plain function with `fetch`. It has no retries, no time limit and no cache of its own; [torioki](https://pavlovt.github.io/projects/re-runes/docs/resource/#torioki) has them.
 - See [Server Components](https://pavlovt.github.io/projects/re-runes/docs/server-components/#module-state-is-shared-by-every-request) for the writes that are not caught.
 
 ## Browser values
@@ -9603,6 +9809,11 @@ In development, re-runes warns once for each state and key when a component read
 URL: https://pavlovt.github.io/projects/re-runes/docs/changelog.md
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
+
+## 0.17.0
+
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`**: A resource bound to an HTTP client. `bindResource(client)` gives a `resource` whose source gives the call and that has no fetcher: `export const resource = bindResource(fetchClient({ baseURL: '/api' }))`, and then `resource<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }))`. `fetchClient(options)` is the client for plain `fetch`, with an `HttpError` for an answer that is not ok. A client is an object with `send(call, { signal })`, so axios, ky and others fit in a few lines, and [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) builds its `bind(api)` on it. `follow`, a new option of `resource`: a function that runs while something reads the resource, to hear what makes its answers old (the cache of a client, a WebSocket, a `BroadcastChannel`) and call `invalidate()`, `set()` or `update()`. React: the plugin compiles a component that reads a bound resource wherever the resource was made. A plain file that calls `bindResource`, or that imports another package's entry for re-runes (as `torioki/re-runes/react`), is followed like a barrel to a rune file. ### Patch Changes
+- **`@re-runes/core`**: A resource bound to an HTTP client. `bindResource(client)` gives a `resource` whose source gives the call and that has no fetcher: `export const resource = bindResource(fetchClient({ baseURL: '/api' }))`, and then `resource<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }))`. `fetchClient(options)` is the client for plain `fetch`, with an `HttpError` for an answer that is not ok. A client is an object with `send(call, { signal })`, so axios, ky and others fit in a few lines, and [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) builds its `bind(api)` on it. `follow`, a new option of `resource`: a function that runs while something reads the resource, to hear what makes its answers old (the cache of a client, a WebSocket, a `BroadcastChannel`) and call `invalidate()`, `set()` or `update()`. React: the plugin compiles a component that reads a bound resource wherever the resource was made. A plain file that calls `bindResource`, or that imports another package's entry for re-runes (as `torioki/re-runes/react`), is followed like a barrel to a rune file.
 
 ## 0.16.0
 

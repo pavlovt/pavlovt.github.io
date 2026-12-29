@@ -155,6 +155,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
 | `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](#several-resources-at-once). |
+| `follow` | | A function that runs while the resource is read, to hear what makes its answers old: see [Hearing a change from outside](#hearing-a-change-from-outside-follow). |
 
 ## Caching in practice
 
@@ -644,6 +645,192 @@ The server rendered the list, the browser shows the same list while it hydrates,
 - **How to carry it** depends on the framework: a prop, as above, in Next.js; the payload of `useAsyncData` in Nuxt; `TransferState` in Angular; or JSON in a script tag, with `<` written as `\u003c` so that the data cannot close the tag (or use the serializer of the framework).
 - **Vue and Angular** have the same three members. Make the resource in `setup` or in a resolver for the request, call `load()`, put `dehydrate()` in the payload or the transfer state, and pass it back as `hydrate` in the browser.
 
+## With an HTTP client
+
+Most resources of an app ask the same server in the same way. `bindResource(client)` gives a `resource` for one client: the source gives the call, and there is no fetcher. Name the client once, in a file of the app:
+
+```ts file=http.ts
+import { bindResource, fetchClient } from '@re-runes/react/reactivity';
+
+export const resource = bindResource(fetchClient({ baseURL: '/api' }));
+```
+
+A rune file imports that `resource`. (In React the compiler finds a bound resource by the import of `http.ts`, which must be a `.ts` or `.js` file of the app, not a `.tsx` file and not a package: see [Shared modules](shared-modules.md).)
+
+```ts file=tasks.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from './http';
+
+export interface Task {
+  id: number;
+  title: string;
+  done: boolean;
+}
+
+export const shown = $state({ done: false, picked: undefined as number | undefined });
+
+// GET /api/tasks?done=false, and again when `shown.done` changes.
+export const tasks = resource<Task[]>(() => ({ url: '/tasks', query: { done: shown.done } }), { initial: [] });
+
+// A URL alone is a call too. `undefined`, `null` and `false` still mean "do not fetch yet".
+export const task = resource<Task>(() => shown.picked !== undefined && `/tasks/${shown.picked}`);
+```
+
+What it gives is a resource like any other: every option and every member on this page is there, and `for` takes a call (`tasks.set(list, { for: { url: '/tasks', query: { done: true } } })`). The call is the source value, so it is the key of its answer and must be plain data: a URL, or an object of strings, numbers, booleans, lists and plain objects.
+
+### `fetchClient`
+
+`fetchClient(options)` is the client for plain `fetch`. It does what every app writes around `fetch`, and no more.
+
+| Option | What it does |
+|---|---|
+| `baseURL` | Goes before every URL that has no scheme: `/api`, or `https://api.example.com/v1`. |
+| `headers` | Sent with every call. An object, or a function that is asked at each call (it may be `async`), for a token that changes. |
+| `credentials` | The `credentials` of `fetch`: `'include'` sends cookies to another origin. |
+| `fetch` | The `fetch` to use: one of a test, or the one of the request on a server. |
+
+A call is a URL, or an object:
+
+| Part of a call | What it is |
+|---|---|
+| `url` | Where it goes, after `baseURL`. |
+| `query` | The query as an object. `undefined` and `null` are left out, and a list is repeated: `{ tag: ['a', 'b'] }` is `tag=a&tag=b`. |
+| `method` | `GET`, or `POST` when there is a `body`. |
+| `headers` | Over those of the client. |
+| `body` | Sent as JSON. A string is sent as it is. For a read that is a `POST`, such as a search. |
+
+The answer is parsed by its `content-type`: JSON, or text; an empty answer is `undefined`. An answer that is not ok (not 2xx) throws an `HttpError`, which is then the `error` of the resource, with its `status`, `statusText`, `url` and the parsed `body`:
+
+```tsx file=task-list.tsx
+import { HttpError } from '@re-runes/react/reactivity';
+import { tasks } from './tasks.rune';
+
+export function TaskList() {
+  const error = tasks.error;
+  if (error instanceof HttpError && error.status === 401) return <p>Sign in to see your tasks.</p>;
+  if (error) return <p>Could not load the tasks.</p>;
+  return (
+    <ul>
+      {tasks.current.map((task) => (
+        <li key={task.id}>{task.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+- **It keeps nothing and tries once.** The cache is the resource's. For retries see [Errors and retries](#errors-and-retries); for a cache that several resources share and that hears its writes, see [torioki](#torioki) below.
+- **It has no writes.** A write is a plain function with `fetch`, as in [Writing data](#writing-data), which then calls `invalidate()`, `set()` or a [group](#several-resources-at-once).
+- **On a server, make the client for the request**, with the `fetch` and the headers of that request, as the resource is made for it. A client of a module has no cookie of the visitor, and with a function for `headers` that reads one it could have another visitor's.
+- **In a class a bound resource is in a rune field**, as `resource` is: `tasks = $state.raw(resource<Task[]>(() => '/tasks'))`.
+
+### Another client
+
+A client is an object with `send(call, { signal })`, which gives the parsed answer. Any library fits in a few lines, and the call is whatever that library takes, as long as it is plain data:
+
+```ts file=ky-http.ts
+import { bindResource } from '@re-runes/react/reactivity';
+import ky from 'ky';
+
+type Call = string | { url: string; searchParams?: Record<string, string | number | boolean> };
+
+export const resource = bindResource({
+  send(call: Call, { signal }) {
+    const { url, ...options } = typeof call === 'string' ? { url: call } : call;
+    return ky(url, { ...options, prefixUrl: '/api', signal }).json();
+  },
+});
+```
+
+```ts file=axios-http.ts
+import { bindResource } from '@re-runes/react/reactivity';
+import axios from 'axios';
+
+const http = axios.create({ baseURL: '/api' });
+
+export const resource = bindResource({
+  send: async (call: { url: string; params?: Record<string, string | number | boolean> }, { signal }) =>
+    (await http.request({ ...call, signal })).data,
+});
+```
+
+The type of an answer is the one you name, `resource<Task[]>(…)`. A call that carries its type needs no name: a typed client marks a call that is not sent yet with a `'~data'` property that exists only for the compiler, as the `request()` of [Hino](https://github.com/pavlovt/hino)'s client does, and the resource reads it there.
+
+```ts file=typed-call.ts
+import { resource } from './http';
+import type { Task } from './tasks.rune';
+
+/** What a typed client gives for a call that is not sent yet. */
+interface Call<T> {
+  url: string;
+  method: string;
+  '~data'?: T;
+}
+declare const listTasks: (query: { done: boolean }) => Call<Task[]>;
+
+// A resource of `Task[]`, with no type written here.
+export const open = resource(() => listTasks({ done: false }));
+```
+
+### torioki
+
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource`, beside its own `query`, `action` and `stream`:
+
+```ts file=torioki-http.ts
+import { createClient } from 'torioki';
+import { bind } from 'torioki/re-runes/react';
+
+export const api = createClient({ baseURL: '/api' });
+export const { resource, action } = bind(api);
+```
+
+```ts file=notes.rune.ts
+import { action, api, resource } from './torioki-http';
+
+export const notes = resource<string[]>(() => '/notes', { initial: [] });
+
+// The POST drops `/notes` in torioki, and `notes` hears it: no `refetch()` and no `invalidate()` here.
+export const add = action(async (text: string) => {
+  await api.post('/notes', { text });
+});
+```
+
+With torioki a resource hears a write, because torioki knows which answers a write made old and tells the resources that show them. Its answers can also survive a reload and reach other tabs, and a failed call can be tried again. With `fetchClient` a write says itself what it made old.
+
+### Hearing a change from outside: `follow`
+
+`follow` is the option that torioki uses for that, and it is there for any resource. It is a function that runs while something reads the resource. It is given the resource, and returns what ends it. Use it to listen to whatever says that the answer is old, or carries a new one: a WebSocket, an event stream, a `BroadcastChannel`.
+
+```ts file=prices.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+
+interface Price {
+  id: string;
+  amount: number;
+}
+
+export const prices = resource(({ signal }) => fetch('/api/prices', { signal }).then((r) => r.json() as Promise<Price[]>), {
+  initial: [],
+  follow(prices) {
+    const feed = new EventSource('/api/prices/feed');
+    // A message has one price: change that part, and leave the answer as old as it was.
+    feed.addEventListener('price', (event) => {
+      const next = JSON.parse(event.data) as Price;
+      prices.update((list) => list.map((price) => (price.id === next.id ? next : price)));
+    });
+    // The feed was away, and may have missed something: ask again.
+    feed.addEventListener('open', () => void prices.invalidate());
+    return () => feed.close();
+  },
+});
+```
+
+- **It starts with the first reader and ends just after the last**, as the request does. In React's `StrictMode`, and when one component replaces another that shows the same resource, it runs once. In Vue and Angular a resource made at module level is followed for ever from its first read, and so is this.
+- **It runs while [`when`](#only-on-its-page-when) gives `false` too.** What it marks old then is asked for when `when` holds again.
+- **It never runs on a server.**
+- **What it throws is written to the console**, and the resource goes on with what it has.
+- A client of `bindResource` may have a `follow(old, shown)` of its own: `old()` marks the answers of a resource old, and `shown()` gives the call that it shows now. That is all a client with a cache needs to implement.
+
 ## Lifetime and the frameworks
 
 It is lazy. Nothing is fetched until something reads it: a component, a `$derived`, an `$effect`. When the last reader goes, the request that runs is aborted and the answers are kept. `loading` stays `true` if the last reader left while a request ran, until a reader starts it again.
@@ -685,13 +872,13 @@ Use it when:
 
 ## When `resource` is not enough
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `query` and `action` for rune files in React, Vue and Angular, on an HTTP client with a cache. Use it when you need:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](#torioki), and it then has what the first three points name. torioki also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
 
-- **Retries with backoff** as an option. With `resource` it is a function that you write, as above.
+- **Retries with backoff** as an option. With `resource` and `fetch` it is a function that you write, as above.
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
-- **A cache that queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
-- **Writes with rollback**, and the `pending` and `error` of a write.
-- **Polling** as an option. With `resource` it is a timer in an `$effect` that calls `refetch()`.
+- **A cache that resources and queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
+- **Writes with rollback**, and the `pending` and `error` of a write: its `query` has `change()`, and its `action` has the two.
+- **Polling** as an option of its `query`. With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 [TanStack Query](tanstack-query.md) works beside runes too, and is the one for what neither has:
 

@@ -19,7 +19,7 @@ re-runes has one package for each framework. They share the runes, the compiler 
 - `$state`, `$derived`, `$effect`, `$state.raw`, `$state.snapshot`, `$derived.by`, `$effect.pre`, `$effect.root` and `$inspect`, with the same meaning as in Svelte 5.
 - State in a `*.rune.ts` file is shared by every component that imports it, with no provider.
 - Classes with rune fields.
-- The reactive built-ins of [`reactivity`](reactivity.md): `ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `MediaQuery`, `persisted`, `resource`, `searchParam`, `createSubscriber` and the window values. Import them from `@re-runes/vue/reactivity` or `@re-runes/angular/reactivity` instead of `@re-runes/react/reactivity`.
+- The reactive built-ins of [`reactivity`](reactivity.md): `ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `MediaQuery`, `persisted`, `resource`, `bindResource`, `fetchClient`, `searchParam`, `createSubscriber` and the window values. Import them from `@re-runes/vue/reactivity` or `@re-runes/angular/reactivity` instead of `@re-runes/react/reactivity`.
 - `untrack`, `batch` and `getAbortSignal`.
 - A rune is a function that the compiler removes. If a file reaches the browser without being compiled, calling a rune throws an error that says how to set up the plugin.
 
