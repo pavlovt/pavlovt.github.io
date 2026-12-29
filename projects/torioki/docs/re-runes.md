@@ -10,17 +10,27 @@
 | Vue | `torioki/re-runes/vue` | `@re-runes/vue` 0.14 or later |
 | Angular | `torioki/re-runes/angular` | `@re-runes/angular` 0.14 or later |
 
-They are the `query`, `action` and `stream` of [`torioki/svelte`](svelte.md). The source is a function, and it may read `$state`:
+They are the `query`, `action` and `stream` of [`torioki/svelte`](svelte.md). Name the client once, in a file of the app: `bind(api)` gives the three for that client.
+
+```ts file=api.ts
+import { createClient } from 'torioki'
+import { bind } from 'torioki/re-runes/react'
+
+export const api = createClient({ baseURL: '/api' })
+export const { query, action, stream } = bind(api)
+```
+
+A rune file calls them without the client. The source is a function, and it may read `$state`:
 
 ```ts file=todos.rune.ts
 import { $state } from '@re-runes/react'
-import { action, query } from 'torioki/re-runes/react'
+import { action, api, query } from './api.ts'
 
 export const filter = $state({ done: false })
 
-export const todos = query<Todo[]>(api, () => ({ url: '/todos', query: { done: filter.done } }))
+export const todos = query<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }))
 
-export const add = action(api, async (title: string) => {
+export const add = action(async (title: string) => {
   await api.post('/todos', { title })
 })
 ```
@@ -42,7 +52,21 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.26.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.27.0/examples/re-runes) has all three.
+
+### With the client in each call
+
+Each of the three also takes the client as its first argument, which is what `bind` does for you. Use it for a client that is made later than the file, such as one of a test, or where two clients meet in one file:
+
+```ts
+import { query } from 'torioki/re-runes/react'
+
+export const todos = query<Todo[]>(api, () => '/todos')
+```
+
+- A client that knows its API ([OpenAPI](openapi.md)) gives the type of an answer by its path in both forms. With `bind`, a type that is named (`query<Todo[]>(…)`) is refused for such a client, as it is with the client in the call.
+- An app with two clients binds each, and names what it takes: `const { query: adminQuery } = bind(admin)`.
+- The write of an `action` gets the client as its second argument: `action((title: string, api) => api.post('/todos', { title }))`.
 
 ### An answer that comes in parts
 

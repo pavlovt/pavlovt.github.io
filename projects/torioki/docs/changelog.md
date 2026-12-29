@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+
+- `bind(api)` in `torioki/re-runes/react`, `torioki/re-runes/vue` and `torioki/re-runes/angular`: the `query`, `action` and `stream` of one client, called without it. An app names its client once (`export const { query, action, stream } = bind(api)`), and a rune file writes `query(() => '/todos')`. `query(api, …)` works as before. [re-runes](re-runes.md#query-action-and-stream)
+
 ## 0.26.0
 
 What an audit of the apps that use torioki asked for, and a leak between two accounts that is fixed.
