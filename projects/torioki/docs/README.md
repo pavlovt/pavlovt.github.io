@@ -30,10 +30,11 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [Vue](vue.md): `query()` and `action()`, and a plugin for a page that a server renders. Experimental.
 - [Nuxt](nuxt.md): the module `torioki/nuxt`, with server rendering. Experimental.
 - [Angular](angular.md): `query()` and `action()` on signals, with server rendering. Experimental.
+- [In the browser](browser.md): a store that survives a reload, and drops that reach the other tabs.
 - [Server rendering](server-rendering.md): `dehydrate()` and `hydrate()`, and what a query does on a server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
 - [OpenAPI](openapi.md): a client that knows its API from an OpenAPI document, and its paths in one place.
-- [re-runes](re-runes.md): torioki as the fetcher of `resource`.
+- [re-runes](re-runes.md): `query` and `action` for rune files in React, Vue and Angular, and torioki as the fetcher of `resource`.
 - [Another framework](reactive.md): `createQuery` of `torioki/reactive`.
 
 ## With language models

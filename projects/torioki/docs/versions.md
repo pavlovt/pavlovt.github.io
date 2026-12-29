@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.21.0" } }
+{ "dependencies": { "torioki": "~0.22.0" } }
 ```
 
 A fix is made for the last version only.
@@ -30,7 +30,7 @@ A rule that shows one user another's answer is fixed at once, in whatever versio
 
 ## Experimental entries
 
-`torioki/vue`, `torioki/nuxt` and `torioki/angular` are experimental: they are not part of what 1.0 promises, and they may
+`torioki/vue`, `torioki/nuxt`, `torioki/angular` and the three `torioki/re-runes/` entries are experimental: they are not part of what 1.0 promises, and they may
 change in a minor version, with a **Breaking:** line in the changelog. Each comes into the promise in a minor
 version, after it has been used in real apps. Its page and its types say so.
 

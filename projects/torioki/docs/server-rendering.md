@@ -91,6 +91,7 @@ The times are the server's `at` and the browser's clock. A server whose clock is
 - **A read never starts a request there.** `current` is what the client of the request knows, or `initial`.
 - **In Vue, Nuxt and Angular `loading` is true there** for a query that has a source and no answer to show, also one that the server does not wait for: the browser has to ask for it, and says so at its first read.
 - **`load()` of a query fetches there too.** It gives the data and never rejects. Use it where the framework waits for a promise before it renders.
+- **A query or an action of a module keeps nothing there.** See [One visitor's data](#one-visitors-data).
 
 ```ts
 const todos = query<Todo[]>(api, () => '/api/todos')
@@ -104,6 +105,22 @@ The client that renders a page on a server must be the request's own, made with 
 torioki holds to this by itself: a client whose cache is [shared between visitors](server.md) remembers nothing. Outside a browser that is every client without `shared: false`. On such a client a query shows no answer before it has loaded it, `known()` gives nothing, and `dehydrate()` and `hydrate()` throw.
 
 A client made with `api.create()` has a memory of its own.
+
+### A query of a module
+
+A query that a module makes with the client of the module lives as long as the server does, and so does an action. On a server nothing follows them, so nothing says whose a read is: the next one may be another visitor's. While nobody follows it, a query of a client that is shared between visitors therefore keeps nothing:
+
+- **`load()` gives the answer to the one who asked**, or `initial` for a failure. Visitors who call it at the same time each get an answer of their own. The cache of the client still answers where its own rule lets all visitors have an answer.
+- **`current`, `error`, `stale` and `storedAt` stay as they were** after `load()`, `refetch()`, `set()` and `change()`. `set()` and `change()` still write the cache.
+- **An action keeps no `error`, and is not `pending`.** `run()` still gives `undefined` for a failure, so on a server make a write whose failure matters with the client itself, and catch it.
+
+```ts
+const todos = query<Todo[]>(api, () => '/api/todos')
+// On a server, with the client of a module: use what `load()` gives, not `todos.current`.
+const list = (await todos.load()) ?? []
+```
+
+A query that is followed, as in a browser or in a test that reads it in an effect, is one sitting, and keeps what it shows as before. So does a query of a client made with `cache: { shared: false }`, which is one visitor's by what you said: a script or a test in Node that reads `current` after `load()` makes its client that way.
 
 ### A server that looks like a browser
 

@@ -54,7 +54,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `invalidate()` | drops this path with any query, so every page and filter of the list |
 | `set(value)` | writes the cache, and every query of this URL shows it |
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](#show-a-write-before-it-is-done) |
-| `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server. It never rejects |
+| `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server, where a query of a module [keeps nothing](server-rendering.md#one-visitors-data) of it. It never rejects |
 
 ## When it fetches
 

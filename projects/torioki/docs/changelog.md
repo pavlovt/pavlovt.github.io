@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.22.0 (2026-12-29)
+
+re-runes, the server's `max-age`, and the browser's memory (steps 25 and 27 of the plan), and a leak between visitors on a server that is fixed.
+
+- Fixed: on a server, a query or an action that a module made with the client of the module kept one visitor's answer, written value or failure, and the next visitor read it. `torioki/svelte`, `torioki/reactive` and `torioki/vue` were affected, in every version before this one. While nobody follows it, a query of a client that is shared between visitors now keeps nothing: `load()` gives the answer to the one who asked, and two visitors who load at once each get their own.
+- **Breaking:** there, `current`, `error`, `stale` and `storedAt` stay as they were after `load()`, `refetch()`, `set()` and `change()`, and an action has no `error` and is not `pending`. A script or a test in Node that reads `current` after `load()` with nobody following makes its client with `cache: { shared: false }`.
+- Fixed: in Vue, Nuxt and Angular a value written with `set()` or `change()` on a server is in the HTML only when it is handed to the browser.
+- `torioki/re-runes/react`, `torioki/re-runes/vue` and `torioki/re-runes/angular`, experimental: `query` and `action` for rune files, with re-runes 0.14 or later. State that a source reads while a component renders is followed in all three.
+- `cache.followMaxAge`: the server's `max-age`, less its `Age`, says for how long an answer is fresh, and `s-maxage` first where the cache is shared. `staleTime` counts where the answer says nothing.
+- A `304` writes its headers over those of what is kept, so the new `ETag` and `Cache-Control` count.
+- `torioki/browser`: `indexedDBStore()`, a store that survives a reload, and `syncTabs(api)`, which brings the drops of one tab to the others.
+- `examples/re-runes`, a rune file in each framework, and `examples/offline`, the browser store and the tabs in a browser.
+
 ## 0.21.0 (2026-12-29)
 
 What the review of the entries for Vue, Nuxt and Angular left to decide (step 26 of the plan). All three are experimental.

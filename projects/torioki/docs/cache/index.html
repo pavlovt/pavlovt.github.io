@@ -72,6 +72,7 @@
 <li><a href="../vue/">Vue</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
 <li><a href="../angular/">Angular</a></li>
+<li><a href="../browser/">In the browser</a></li>
 <li><a href="../server-rendering/">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -120,6 +121,7 @@
 <li><a href="../vue/">Vue</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
 <li><a href="../angular/">Angular</a></li>
+<li><a href="../browser/">In the browser</a></li>
 <li><a href="../server-rendering/">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -179,6 +181,11 @@
 <td><code>staleTime</code></td>
 <td><code>0</code></td>
 <td>For how long, in milliseconds, an answer is given without a request.</td>
+</tr>
+<tr>
+<td><code>followMaxAge</code></td>
+<td><code>false</code></td>
+<td>The server&#39;s <code>max-age</code> says for how long, in place of <code>staleTime</code>. See <a href="#let-the-server-say-for-how-long">below</a>.</td>
 </tr>
 <tr>
 <td><code>gcTime</code></td>
@@ -265,8 +272,19 @@
 <li>the server did not say <code>Cache-Control: no-store</code>;</li>
 <li>where the store is shared, the answer has no <code>Set-Cookie</code> and no <code>Cache-Control: private</code>.</li>
 </ul>
-<p>The last two are also read from a <code>304 Not Modified</code>. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a <code>304</code> are not read.</p>
-<p>The rest of the server&#39;s <code>Cache-Control</code>, such as <code>max-age</code>, is not read: <code>staleTime</code> decides.</p>
+<p>The last two are also read from a <code>304 Not Modified</code>. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a <code>304</code> are written over those of what is kept, as the cache of a browser does: so it has the new <code>ETag</code> and the new <code>Cache-Control</code>.</p>
+<h2 id="let-the-server-say-for-how-long">Let the server say for how long</h2>
+<p>By default <code>staleTime</code> says for how long an answer is fresh, and the server&#39;s <code>max-age</code> is not read. With <code>followMaxAge</code> the server says it:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createClient } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'torioki'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> api</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createClient</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ cache: { followMaxAge: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, staleTime: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">5000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } })</span></span></code></pre>
+<ul>
+<li>An answer with <code>Cache-Control: max-age=60</code> is fresh for 60 seconds, less its <code>Age</code>. A client whose cache is <a href="../server/">shared</a> reads <code>s-maxage</code> first.</li>
+<li><code>no-cache</code> is no time at all: the server is asked again, with the <code>ETag</code>.</li>
+<li>An answer that says none of these has the <code>staleTime</code>.</li>
+<li>It can be set on one call too: <code>api(&#39;/rates&#39;, { cache: { followMaxAge: true } })</code>.</li>
+</ul>
+<p>How long an answer is <em>kept</em> stays the larger of <code>staleTime</code> and <code>gcTime</code>. For a <code>max-age</code> longer than five minutes, set <code>gcTime</code> at least as long, or the answer is let go before it is stale.</p>
 <h2 id="a-post-that-reads">A POST that reads</h2>
 <p>A <code>POST</code> is a write unless the call says otherwise. For a search that is sent as a <code>POST</code>, say <code>cache: true</code> or give cache options, and the body becomes part of the key:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> found</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> api.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">post</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">User</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">[]>(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/users/search'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { name: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'Ada'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }, { cache: { staleTime: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">30_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } })</span></span></code></pre>

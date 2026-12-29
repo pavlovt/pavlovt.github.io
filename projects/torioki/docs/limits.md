@@ -25,13 +25,12 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 
 ## What is not there
 
-- `query()` in a rune file of React, Vue or Angular: with re-runes, use [`resource`](re-runes.md). By themselves React has [`useQuery()`](react.md), Vue [`query()`](vue.md) and Angular [`query()`](angular.md), the last two experimental.
+- A server part for `query()` in the rune files of React, Vue and Angular: [`torioki/re-runes/*`](re-runes.md) is for the browser. Without re-runes React has [`useQuery()`](react.md), Vue [`query()`](vue.md) and Angular [`query()`](angular.md), the last two experimental.
 - Suspense and `use()` in React, and answers that are streamed from the server.
-- Stores for the browser that survive a reload.
-- Events between tabs or servers.
+- Events between servers. Between tabs there is [`syncTabs`](browser.md#between-tabs).
 - Infinite queries and devtools.
 - A query of several calls, such as a list and one request for each of its items. A query has one source. Make the calls in a function of your own, each with the cache, or give the list and each item a query.
 - An entry that hands the server's answers over for Vue outside Nuxt. SvelteKit has [`torioki/sveltekit`](sveltekit.md), Nuxt has [`torioki/nuxt`](nuxt.md), Angular has [`provideTorioki`](angular.md#on-a-server), React has [`<Hydrate>`](react.md#on-a-server) and Next.js has [`torioki/next`](next.md), for the App Router; elsewhere [`dehydrate()` and `hydrate()`](server-rendering.md) are carried by hand.
 - Checking an answer against a schema.
-- Reading `Cache-Control: max-age`. How long an answer is fresh is `staleTime`.
+- Reading `Expires`, `stale-while-revalidate` and the other directives of `Cache-Control`. `max-age` is read [when asked for](cache.md#let-the-server-say-for-how-long).
 - Caching of binary answers.

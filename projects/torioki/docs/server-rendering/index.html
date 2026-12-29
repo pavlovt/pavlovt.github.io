@@ -72,6 +72,7 @@
 <li><a href="../vue/">Vue</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
 <li><a href="../angular/">Angular</a></li>
+<li><a href="../browser/">In the browser</a></li>
 <li><a href="../server-rendering/" aria-current="page">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -120,6 +121,7 @@
 <li><a href="../vue/">Vue</a></li>
 <li><a href="../nuxt/">Nuxt</a></li>
 <li><a href="../angular/">Angular</a></li>
+<li><a href="../browser/">In the browser</a></li>
 <li><a href="../server-rendering/" aria-current="page">Server rendering</a></li>
 <li><a href="../hino/">Hino</a></li>
 <li><a href="../openapi/">OpenAPI</a></li>
@@ -217,6 +219,7 @@
 <li><strong>A read never starts a request there.</strong> <code>current</code> is what the client of the request knows, or <code>initial</code>.</li>
 <li><strong>In Vue, Nuxt and Angular <code>loading</code> is true there</strong> for a query that has a source and no answer to show, also one that the server does not wait for: the browser has to ask for it, and says so at its first read.</li>
 <li><strong><code>load()</code> of a query fetches there too.</strong> It gives the data and never rejects. Use it where the framework waits for a promise before it renders.</li>
+<li><strong>A query or an action of a module keeps nothing there.</strong> See <a href="#one-visitors-data">One visitor&#39;s data</a>.</li>
 </ul>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> todos</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> query</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Todo</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">[]>(api, () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '/api/todos'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> list</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> todos.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">load</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span></span></code></pre>
@@ -224,6 +227,17 @@
 <p>The client that renders a page on a server must be the request&#39;s own, made with <code>cache: { shared: false }</code>. A client that a module exports is read by the next visitor.</p>
 <p>torioki holds to this by itself: a client whose cache is <a href="../server/">shared between visitors</a> remembers nothing. Outside a browser that is every client without <code>shared: false</code>. On such a client a query shows no answer before it has loaded it, <code>known()</code> gives nothing, and <code>dehydrate()</code> and <code>hydrate()</code> throw.</p>
 <p>A client made with <code>api.create()</code> has a memory of its own.</p>
+<h3 id="a-query-of-a-module">A query of a module</h3>
+<p>A query that a module makes with the client of the module lives as long as the server does, and so does an action. On a server nothing follows them, so nothing says whose a read is: the next one may be another visitor&#39;s. While nobody follows it, a query of a client that is shared between visitors therefore keeps nothing:</p>
+<ul>
+<li><strong><code>load()</code> gives the answer to the one who asked</strong>, or <code>initial</code> for a failure. Visitors who call it at the same time each get an answer of their own. The cache of the client still answers where its own rule lets all visitors have an answer.</li>
+<li><strong><code>current</code>, <code>error</code>, <code>stale</code> and <code>storedAt</code> stay as they were</strong> after <code>load()</code>, <code>refetch()</code>, <code>set()</code> and <code>change()</code>. <code>set()</code> and <code>change()</code> still write the cache.</li>
+<li><strong>An action keeps no <code>error</code>, and is not <code>pending</code>.</strong> <code>run()</code> still gives <code>undefined</code> for a failure, so on a server make a write whose failure matters with the client itself, and catch it.</li>
+</ul>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> todos</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> query</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">Todo</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">[]>(api, () </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '/api/todos'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// On a server, with the client of a module: use what `load()` gives, not `todos.current`.</span></span>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> list</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> todos.</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0">load</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">()) </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">??</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> []</span></span></code></pre>
+<p>A query that is followed, as in a browser or in a test that reads it in an effect, is one sitting, and keeps what it shows as before. So does a query of a client made with <code>cache: { shared: false }</code>, which is one visitor&#39;s by what you said: a script or a test in Node that reads <code>current</code> after <code>load()</code> makes its client that way.</p>
 <h3 id="a-server-that-looks-like-a-browser">A server that looks like a browser</h3>
 <p>Whether a client is in a browser is decided by whether there is a <code>window</code> and a <code>document</code>. A server that defines both, as some do with jsdom or domino, is taken for a browser: a client that a module exports there would remember one visitor&#39;s answers for the next.</p>
 <ul>
@@ -232,7 +246,7 @@
 <li><strong>On such a server Vue and Angular fetch only with a client that they made for the request.</strong> A query with another client renders <code>initial</code>.</li>
 <li><strong>The core, and the entries for SvelteKit, React and Next.js, go by the two globals.</strong> There is nothing else that tells such a server from a test that runs in jsdom. So on such a server make the client of the module with <code>cache: { shared: true }</code>: it then remembers nothing, and <code>hydrate()</code> and <code>&lt;Hydrate&gt;</code> throw, where they would have shared it.</li>
 </ul>
-<nav class="turns"><a href="../angular/">← Angular</a><a href="../hino/">Next: Hino</a></nav>
+<nav class="turns"><a href="../browser/">← In the browser</a><a href="../hino/">Next: Hino</a></nav>
 </main>
 </div>
 

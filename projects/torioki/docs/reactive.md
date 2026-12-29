@@ -23,7 +23,7 @@ const createSubscriber: CreateSubscriber = (start) => {
 }
 ```
 
-The one above follows nothing, which is what a framework does on a server: a query made with it never starts a request by itself, and `load()` still works.
+The one above follows nothing, which is what a framework does on a server: a query made with it never starts a request by itself, and `load()` still works. While nothing follows it, a query of a client that is shared between visitors, as every client is outside a browser without `cache: { shared: false }`, [keeps nothing](server-rendering.md#one-visitors-data): `load()` gives the answer, and `current` and `error` stay as they were. An action keeps no `error` then.
 
 A query keeps what it knows in plain variables. It never calls `update()` while a value is being read, because a framework refuses a change of state there.
 

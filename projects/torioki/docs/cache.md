@@ -43,6 +43,7 @@ They go in `cache`, on the client or on a call. The call's option is used in pla
 | Option | Default | What it does |
 |---|---|---|
 | `staleTime` | `0` | For how long, in milliseconds, an answer is given without a request. |
+| `followMaxAge` | `false` | The server's `max-age` says for how long, in place of `staleTime`. See [below](#let-the-server-say-for-how-long). |
 | `gcTime` | `300_000` | For how long an answer is kept after it was stored. |
 | `staleWhileRevalidate` | `false` | Give a stale answer at once, and fetch behind it. |
 | `staleIfError` | `false` | Give a stale answer when the request fails. |
@@ -94,9 +95,24 @@ All of these have to hold:
 - the server did not say `Cache-Control: no-store`;
 - where the store is shared, the answer has no `Set-Cookie` and no `Cache-Control: private`.
 
-The last two are also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are not read.
+The last two are also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are written over those of what is kept, as the cache of a browser does: so it has the new `ETag` and the new `Cache-Control`.
 
-The rest of the server's `Cache-Control`, such as `max-age`, is not read: `staleTime` decides.
+## Let the server say for how long
+
+By default `staleTime` says for how long an answer is fresh, and the server's `max-age` is not read. With `followMaxAge` the server says it:
+
+```ts
+import { createClient } from 'torioki'
+
+const api = createClient({ cache: { followMaxAge: true, staleTime: 5000 } })
+```
+
+- An answer with `Cache-Control: max-age=60` is fresh for 60 seconds, less its `Age`. A client whose cache is [shared](server.md) reads `s-maxage` first.
+- `no-cache` is no time at all: the server is asked again, with the `ETag`.
+- An answer that says none of these has the `staleTime`.
+- It can be set on one call too: `api('/rates', { cache: { followMaxAge: true } })`.
+
+How long an answer is *kept* stays the larger of `staleTime` and `gcTime`. For a `max-age` longer than five minutes, set `gcTime` at least as long, or the answer is let go before it is stale.
 
 ## A POST that reads
 

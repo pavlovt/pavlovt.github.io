@@ -69,6 +69,13 @@ Every other option goes to `fetch`.
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](svelte.md#the-state-of-a-write). |
 
+## torioki/re-runes/react, /vue and /angular
+
+| Export | What it is |
+|---|---|
+| `query(api, source, options?)` | The query of `torioki/svelte` for the rune files of that framework. See [re-runes](re-runes.md). |
+| `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
+
 ## torioki/react
 
 | Export | What it is |
@@ -132,6 +139,15 @@ Experimental: see [Versions](versions.md#experimental-entries).
 | `injectClient(api?)` | The client of the providers, in an injection context. |
 
 The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction` and those of a query. See [Angular](angular.md).
+
+## torioki/browser
+
+| Export | What it is |
+|---|---|
+| `indexedDBStore({ name, max })` | A [store](stores.md) in IndexedDB, which survives a reload. It has `clear()`. |
+| `syncTabs(api, { channel })` | Brings the drops of one tab to the others. Gives the function that stops it. |
+
+See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `BrowserStore` and `SyncTabsOptions`.
 
 ## torioki/openapi
 
