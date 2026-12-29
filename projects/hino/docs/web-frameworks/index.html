@@ -420,6 +420,37 @@ same rights as the person who looks at it, and it costs no network request.</p>
 <p>This works only if the call carries the visitor&#39;s cookie. Without it, every page is rendered
 for somebody who is not signed in. Create the client for each request, and never keep one with a cookie in
 a variable that all requests share.</p>
+<h3 id="a-session-is-renewed-while-a-page-is-rendered">A session is renewed while a page is rendered</h3>
+<p>better-auth renews a session once a day, by whichever request comes first, and its answer has a new cookie. When that is
+a call of the server for a page, the cookie is on an answer that no browser sees. It has to go out with the page, or a
+person who loads a page every day is signed out seven days after the sign-in:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>What passes the cookie on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SvelteKit</td>
+<td>The <code>fetch</code> of the event does, without setup</td>
+</tr>
+<tr>
+<td>Nuxt</td>
+<td><a href="../nuxt/#a-session-that-is-renewed">A plugin</a> around <code>event.fetch</code></td>
+</tr>
+<tr>
+<td>Next.js</td>
+<td><a href="../nextjs/#a-session-that-is-renewed">The proxy</a>, which reads the session before the page: a server component cannot set a cookie</td>
+</tr>
+<tr>
+<td>Angular</td>
+<td><a href="../angular/#the-client">The <code>fetch</code> of the server</a>, into <code>RESPONSE_INIT</code></td>
+</tr>
+</tbody></table></div>
+<p>Put it into the answer of the present request and nowhere else, and keep <code>Cache-Control: private, no-store</code> on the page:
+what stores this answer has somebody&#39;s session. A test needs a clock that it can move: see
+<a href="https://github.com/pavlovt/hino/blob/main/integrations/e2e/session.spec.ts"><code>session.spec.ts</code></a>.</p>
 <h3 id="the-guards-are-in-the-api">The guards are in the API</h3>
 <p>A redirect to the sign-in page is a convenience. A form action or an API route can be called without ever
 opening the page, so what somebody may see or change is decided in Hino, for each request. In the

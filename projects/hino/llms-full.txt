@@ -331,7 +331,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.63.0 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.64.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -651,7 +651,7 @@ beside it, which the guide names.
 | Import | What is there | Guide |
 | --- | --- | --- |
 | `hinojs` | `createApp`, controllers, `inject()`, guards, errors, configuration, logger | [getting-started](https://pavlovt.github.io/projects/hino/docs/getting-started.md) |
-| `hinojs/node` | `listen()` and `gracefulShutdown()` for Node | [lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md) |
+| `hinojs/node` | `listen()` and `gracefulShutdown()` for Node, `serveApp()` for a built single-page app | [lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md), [deployment](https://pavlovt.github.io/projects/hino/docs/deployment/#a-single-page-app-beside-the-api) |
 | `hinojs/testing` | `createTestApp()`, `createService()`, `connect()` | [testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
 | `hinojs/vite` | `decorators()`, for Vite and Vitest | [build-tools](https://pavlovt.github.io/projects/hino/docs/build-tools.md) |
 | `hinojs/tasks` | `runTask()` and `runCommands()` for scripts | [tasks](https://pavlovt.github.io/projects/hino/docs/tasks.md) |
@@ -660,7 +660,7 @@ beside it, which the guide names.
 | `hinojs/better-auth` | `betterAuthPlugin()` | [better-auth](https://pavlovt.github.io/projects/hino/docs/better-auth.md) |
 | `hinojs/brace-auth` | `braceAuthPlugin()` | [brace-auth](https://pavlovt.github.io/projects/hino/docs/brace-auth.md) |
 | `hinojs/openapi` | `openapi()`, `@ApiOperation()` | [openapi](https://pavlovt.github.io/projects/hino/docs/openapi.md) |
-| `hinojs/client` | `createClient()`, `createGraphqlClient()` | [client](https://pavlovt.github.io/projects/hino/docs/client.md) |
+| `hinojs/client` | `createClient()`, `createGraphqlClient()`, `refusalOf()`, `refusalIn()` | [client](https://pavlovt.github.io/projects/hino/docs/client.md) |
 | `hinojs/client/manifest` | `createClientManifest()` | [client](https://pavlovt.github.io/projects/hino/docs/client.md) |
 | `hinojs/graphql` | `graphql()`, `@Resolver()`, `Subscriptions` | [graphql](https://pavlovt.github.io/projects/hino/docs/graphql.md) |
 | `hinojs/mcp` | `mcp()`, `@Tool()` | [mcp](https://pavlovt.github.io/projects/hino/docs/mcp.md) |
@@ -4653,6 +4653,60 @@ try {
 }
 ```
 
+### What a page shows of a refusal
+
+`refusalOf()` reads every way that the server refuses a call into one shape: `status`, `message`, `reason` (when
+the application put one beside the message) and `issues`, one `{ path, message }` for each value that is not right.
+
+```ts
+import { refusalOf } from 'hinojs/client'
+
+try {
+  await client.users.create({ body: { email: 'taken@example.com' } })
+} catch (error) {
+  const refusal = refusalOf(error)
+  if (!refusal) throw error // a fault of the server, the network, an abort: nothing to show as it is
+  refusal.message ?? 'That was not accepted' // 'Request validation failed', or the detail of your exception
+  refusal.issues.find((issue) => issue.path === 'email')?.message
+}
+```
+
+It takes:
+
+- what `createClient()` throws, and what [`createGraphqlClient()`](https://pavlovt.github.io/projects/hino/docs/graphql/#when-it-fails) throws;
+- the `errors` of a GraphQL call with `partial: true`: `refusalOf(errors)`, by the first of them.
+
+`message` is what the server said for a person: the `detail` of the problem document, else its `title`, or the
+message of the GraphQL error. It is `undefined` when the server said nothing, as with the `413` page of a proxy,
+so give a text of your own.
+
+A call that you send with `fetch`, such as an upload, gives a `Response`, which `refusalOf()` takes for no
+refusal. `refusalIn()` reads one, and is async:
+
+```ts
+import { refusalIn } from 'hinojs/client'
+
+async function upload(form: FormData, show: (text: string) => void, done: () => void) {
+  const response = await fetch('/api/photos', { method: 'POST', body: form })
+  if (!response.ok) {
+    const refusal = await refusalIn(response)
+    // A 5xx is no refusal: it is thrown, and never taken for done.
+    if (!refusal) throw new Error(`The upload failed with status ${response.status}`)
+    return show(refusal.message ?? 'The photo was not accepted')
+  }
+  done()
+}
+```
+
+It reads a copy of the body, so you can still read the response after it. Call it before you read the body:
+after that only the status is left.
+
+Only a status from 400 to 499 is a refusal. For an answer of 500 or more it gives `undefined`, so the text of a
+fault of the server is not shown as if it were meant for a person; `ClientError.status` still has the status. It
+gives `undefined` for an error of GraphQL without a `status` too, such as a query that does not fit the schema.
+`issues` are the `issues` of your exception, or the `errors` of a request that failed its schemas, which also
+have `in`: `body`, `query`, ...
+
 ## Options
 
 ```ts
@@ -5825,6 +5879,9 @@ try {
 
 const { data, errors } = await gql.query({ me: true, books: { title: true } }, { partial: true })
 ```
+
+For what a page shows of a refused call, its status, message and issues, there is
+[`refusalOf()`](https://pavlovt.github.io/projects/hino/docs/client/#what-a-page-shows-of-a-refusal), which reads the problem documents of routes too.
 
 The fields of your own in `extensions`, such as those of an exception of the application, get their types from
 `GraphqlExtensions`. The application adds to it once, and `errors` has them then, thrown or returned. Write them as
@@ -9284,6 +9341,23 @@ This works only if the call carries the visitor's cookie. Without it, every page
 for somebody who is not signed in. Create the client for each request, and never keep one with a cookie in
 a variable that all requests share.
 
+### A session is renewed while a page is rendered
+
+better-auth renews a session once a day, by whichever request comes first, and its answer has a new cookie. When that is
+a call of the server for a page, the cookie is on an answer that no browser sees. It has to go out with the page, or a
+person who loads a page every day is signed out seven days after the sign-in:
+
+| | What passes the cookie on |
+| --- | --- |
+| SvelteKit | The `fetch` of the event does, without setup |
+| Nuxt | [A plugin](https://pavlovt.github.io/projects/hino/docs/nuxt/#a-session-that-is-renewed) around `event.fetch` |
+| Next.js | [The proxy](https://pavlovt.github.io/projects/hino/docs/nextjs/#a-session-that-is-renewed), which reads the session before the page: a server component cannot set a cookie |
+| Angular | [The `fetch` of the server](https://pavlovt.github.io/projects/hino/docs/angular/#the-client), into `RESPONSE_INIT` |
+
+Put it into the answer of the present request and nowhere else, and keep `Cache-Control: private, no-store` on the page:
+what stores this answer has somebody's session. A test needs a clock that it can move: see
+[`session.spec.ts`](https://github.com/pavlovt/hino/blob/main/integrations/e2e/session.spec.ts).
+
 ### The guards are in the API
 
 A redirect to the sign-in page is a convenience. A form action or an API route can be called without ever
@@ -9701,6 +9775,46 @@ else window.location.assign('/sign-in')
 
 better-auth's client gives a refusal as `error` and does not throw, and throws only when there was no answer at all.
 
+### A session that is renewed
+
+better-auth renews a session once a day, by whichever request comes first, and the answer has a new cookie. When that
+request is a call of a server component, the cookie is lost: a component cannot set one. The database says that the
+session is new, so no later one that day sends the cookie either, and a person who loads a page every day is signed out seven
+days after the sign-in. So read the session before the page is rendered, in the proxy, which can set a cookie:
+
+```ts no-check
+// proxy.ts, beside the folder app
+import { getSessionCookie } from 'better-auth/cookies'
+import { type NextRequest, NextResponse } from 'next/server'
+import { tracker } from 'tracker-api'
+
+export async function proxy(request: NextRequest) {
+  const response = NextResponse.next()
+  // A guest has nothing to renew, and costs no call.
+  if (!getSessionCookie(request)) return response
+  const headers = { cookie: request.headers.get('cookie') ?? '' }
+  const answer = await (await tracker()).fetch(new Request('http://tracker.internal/api/me', { headers }))
+  for (const cookie of answer.headers.getSetCookie()) {
+    response.headers.append('set-cookie', cookie)
+    // Also for a static page or a file of public/: a cache that others share would give them this session.
+    response.headers.set('cache-control', 'private, no-store')
+  }
+  return response
+}
+
+export const config = { matcher: '/((?!api/|_next/static/|_next/image).*)' }
+```
+
+- **The price is one more read of the session for each page** of somebody who is signed in. Any route of yours that reads
+  the session will do in place of `/api/me`.
+- **Leave the prefetches in the `matcher`.** Next.js can render for one too, and that would renew the session unseen.
+- **Keep the `cache-control` line.** The `matcher` also takes static pages, the files of `public/` and the icons, whose
+  answers any cache may keep. With a cookie in it, such an answer would hand one person's session to others.
+- **A host may run the proxy apart from the pages.** The API then starts a second time there, so it needs a database that
+  both can reach, and not PGlite.
+- **A request of the browser after the page does not help.** The page has renewed the session by then.
+- With a [rate limit](https://pavlovt.github.io/projects/hino/docs/nextjs/#the-address-of-the-visitor) in the API, give this call the address of the visitor as well.
+
 ## Files
 
 A file in a server action has to fit the limit of Next.js, which is 1 MB unless you raise it. Set it a little above the limit of
@@ -9709,6 +9823,9 @@ the API, so that people get the API's message:
 ```ts no-check
 experimental: { serverActions: { bodySizeLimit: '6mb' } }
 ```
+
+Above 10 MB, raise `experimental.proxyClientMaxBodySize` too: with a [proxy](https://pavlovt.github.io/projects/hino/docs/nextjs/#a-session-that-is-renewed), Next.js keeps no
+more than that of the body. The routes under `/api` are not in its `matcher`.
 
 For a download, link to the route of the API with a normal `<a href>`. A `<Link>` would try to load the file as a page.
 
@@ -9753,6 +9870,7 @@ pnpm --filter tracker-nextjs start
 | `Module not found` for a package you never installed | `hinojs` or another library is missing in `serverExternalPackages`. |
 | Every page says "not signed in", and the API works in the browser | The client on the server has no `cookie` header. |
 | The database opens during `next build` | The API is started outside the `fetch` of a request's client, for example at the top of a module. |
+| Signed out after a week, by a person who came every day | The proxy above is missing, so the cookie of a renewed session is lost. |
 | The board does not show your own change | The server action wrote, and nobody dropped the answers of the browser. |
 | The browser asks again for what the server rendered | The server's call differs from the query's, or went through `api.fetch`. |
 | `Cannot find module 'tracker-api'` | The API has not been built yet. |
@@ -9950,6 +10068,10 @@ The layout loads who is signed in, for the header and for redirects:
 // src/routes/+layout.server.ts
 export const load: LayoutServerLoad = (event) => apiOf(event).account.me()
 ```
+
+better-auth renews a session once a day, by whichever request comes first, and that can be this one. There is nothing to
+do for it: SvelteKit adds the cookies that the API sets in an answer to the `fetch` of the event to the answer of the
+page. A `load` that calls Hino past that `fetch` has to pass them on itself, with `cookies.set`.
 
 ## Files
 
@@ -10191,6 +10313,38 @@ A page is drawn for one person, so nothing on the way may keep it. The example's
 [server middleware](https://github.com/pavlovt/hino/blob/main/integrations/nuxt/server/middleware/private.ts) sets
 `Cache-Control: private, no-store` on the pages. The API answers with `private, no-cache`.
 
+### A session that is renewed
+
+better-auth renews a session once a day, by whichever request comes first, and the answer has a new cookie. While a page
+is rendered that request is a call of the server, and `event.fetch` does not pass its cookies on. The database says that
+the session is new, so no later one that day sends the cookie either, and a person who loads a page every day is signed out
+seven days after the sign-in. A plugin adds the cookies to the answer of the page:
+
+```ts no-check
+// app/plugins/renewed.server.ts
+export default defineNuxtPlugin(() => {
+  const event = useRequestEvent()
+  if (!event) return
+  const { fetch } = event
+  // The event is this request's own, so a cookie never reaches another visitor.
+  event.fetch = async (request, init) => {
+    const answer = await fetch(request, init)
+    const { res } = event.node
+    // Only what the API says of this visitor: not another site, and not a call with the cookie of another account.
+    // `event.fetch` sends the visitor's cookie where a call has none. A call that no page waited for can be too late.
+    const own = event.headers.get('cookie')
+    const sent = new Headers(init?.headers).get('cookie') ?? own
+    if (own && sent === own && typeof request === 'string' && request.startsWith('/api/') && !res.headersSent) {
+      for (const cookie of answer.headers.getSetCookie()) res.appendHeader('set-cookie', cookie)
+    }
+    return answer
+  }
+})
+```
+
+This is for the calls of torioki's module, which go through `event.fetch`. With a `serverFetch` of your own, add the
+cookies there.
+
 ## Change data
 
 Nuxt has no form actions. The browser calls the API with `$api`, and the queries that the write made old ask again:
@@ -10339,6 +10493,7 @@ pnpm --filter tracker-nuxt start
 | Server code or a database driver in the browser's bundle | Something in `app/` imports `tracker-api` and not `tracker-api/client`. |
 | Signed in in the browser, and signed out in the first answer of the server | A call on the server used the client of `app/torioki.ts`, and not `useClient(api)`. |
 | One user sees the data of another | A client shared by all requests adds the cookie. Use only the clients of the module. |
+| Signed out after a week, by a person who came every day | The cookie of a [renewed session](https://pavlovt.github.io/projects/hino/docs/nuxt/#a-session-that-is-renewed) is not passed on. |
 | `ERR_PACKAGE_PATH_NOT_EXPORTED` from `nuxt typecheck` | TypeScript 7. Install version 6 in this package. |
 
 ---
@@ -10467,12 +10622,10 @@ server.all('*', async (c) => (await visitor.run(addressOf(c), () => pages.handle
 ```
 
 ```ts no-check
-// src/app/app.config.server.ts, the `fetch` of the server
-async (request: Request) => {
-  const from = visitor.getStore()
-  if (from) request.headers.set('x-forwarded-for', from)
-  return (await tracker()).fetch(request)
-}
+// src/app/app.config.server.ts, at the start of `fetchFor`, the `fetch` of the server that is shown below
+const from = visitor.getStore()
+if (from) request.headers.set('x-forwarded-for', from)
+const answer = await (await tracker()).fetch(request)
 ```
 
 Keep the check for `c.env?.incoming`: without it every page is a `500` under `ng serve`, where `reqHandler` passes the
@@ -10533,14 +10686,38 @@ export const appConfig: ApplicationConfig = {
 // Every page is rendered for the one who asks, so no cache on the way may keep it.
 const headers = { 'cache-control': 'private, no-store' }
 
-export const serverConfig: ApplicationConfig = mergeApplicationConfig(appConfig, {
-  providers: [
-    provideServerRendering(withRoutes([{ path: '**', renderMode: RenderMode.Server, headers }])),
-    // Each request has a client of its own, with the visitor's cookie. Its calls go straight to Hino in
-    // this process, without a network request.
-    provideTorioki({ client: api, server: { fetch: async (request) => (await tracker()).fetch(request) } }),
-  ],
-})
+/** Asks the API for the page of one visitor, whose request and answer `platform` has. */
+const fetchFor = (platform: Injector) => async (request: Request) => {
+  const answer = await (await tracker()).fetch(request)
+  const cookies = answer.headers.getSetCookie()
+  // Both are missing while `ng build` looks for the routes.
+  const init = platform.get(RESPONSE_INIT, null)
+  const own = platform.get(REQUEST, null)?.headers.get('cookie')
+  // Not for a call with the cookie of another account: its session is not this visitor's.
+  if (init && own && request.headers.get('cookie') === own && cookies.length > 0) {
+    const all = new Headers(init.headers)
+    for (const cookie of cookies) all.append('set-cookie', cookie)
+    init.headers = all
+  }
+  return answer
+}
+
+export const serverConfig = (platform: Injector): ApplicationConfig =>
+  mergeApplicationConfig(appConfig, {
+    providers: [
+      provideServerRendering(withRoutes([{ path: '**', renderMode: RenderMode.Server, headers }])),
+      // Each request has a client of its own, with the visitor's cookie. Its calls go straight to Hino in
+      // this process, without a network request.
+      provideTorioki({ client: api, server: { fetch: fetchFor(platform) } }),
+    ],
+  })
+```
+
+```ts no-check
+// src/main.server.ts
+// Called for each request, with a platform of its own.
+export default (context: BootstrapContext) =>
+  bootstrapApplication(App, serverConfig(context.platformRef.injector), context)
 ```
 
 `provideTorioki` makes a client of its own for each request on the server, with that visitor's cookie, and hands the
@@ -10558,6 +10735,10 @@ answers to the browser in Angular's `TransferState`. So the browser shows the pa
 - **`Cache-Control`.** Angular does not set it for a page that is rendered for one person: give `private, no-store`, as
   above. The API answers with `private, no-cache`, set once for the whole app. Not `no-store`: torioki would then keep
   nothing.
+- **The cookies of the API's answers.** better-auth renews a session once a day, by whichever request comes first, and
+  the answer has a new cookie. While a page is rendered that request is a call of the server. The database then says that
+  the session is new, so no later one that day sends the cookie, and without `fetchFor` above a person who loads a page every
+  day is signed out seven days after the sign-in.
 - **Drop the answers when somebody signs in or out**, as [below](https://pavlovt.github.io/projects/hino/docs/angular/#sign-in).
 
 ## Load data in a page
@@ -10713,6 +10894,7 @@ pnpm --filter tracker-angular start
 | A page stays at "Loading", with the status `200` | The API refused a query on the server. Ask first with `injectClient`, and show a failure. |
 | The server asks itself over the network | `provideTorioki` has no `server.fetch` in the config of the server. |
 | The browser asks again for what the server rendered | The call has headers other than `accept`, a `scope` or no `staleTime`, or went through `api.fetch`. |
+| Signed out after a week, by a person who came every day | The `fetch` of the server drops the cookie of a renewed session. |
 | One user sees the data of another | A client shared by all requests adds the cookie. Use only `provideTorioki`'s clients. |
 
 ---
@@ -11924,7 +12106,9 @@ revoked, or a user who was banned, stays valid until the cache's `maxAge` ends.
 
 better-auth extends a session that is in use, and renews the cookie cache. It then has
 cookies to send, and the plugin adds them to the response of the route. A cookie that the handler
-sets or clears itself stays as it is, so signing out in a handler works.
+sets or clears itself stays as it is, so signing out in a handler works. When a web framework's server
+calls the API to render a page, the cookies have to go
+[from that answer to the page's](https://pavlovt.github.io/projects/hino/docs/web-frameworks/#a-session-is-renewed-while-a-page-is-rendered).
 
 While a WebSocket or an `@Sse()` stream is open, [`Access`](https://pavlovt.github.io/projects/hino/docs/permissions/#the-rule) reads the session again
 with each call, and does not extend it: there is no response to send a cookie with. It passes over the
@@ -17596,6 +17780,61 @@ process.off('SIGTERM', stop)
 `runTask()` and `runCommands()` [listen from the start](https://pavlovt.github.io/projects/hino/docs/tasks/#how-it-ends). An init process in front of
 `node`, such as `docker run --init`, solves it as well.
 
+## A single-page app beside the API
+
+One process can give the API and the built app of a browser framework (Vite, Angular). `serveApp()` of
+`hinojs/node` adds that to every `GET` that no route answers:
+
+```ts
+import { createApp } from 'hinojs'
+import { listen, serveApp } from 'hinojs/node'
+
+const app = await createApp({ prefix: '/api', controllers: [] })
+serveApp(app, { root: new URL('dist', import.meta.url) })
+await listen(app, { port: 3000 })
+```
+
+| A request for | gets |
+| --- | --- |
+| a file of the folder | the file, with its content type. `cache-control: no-cache` |
+| a file under `assets` | the same, to be kept for a year (`immutable`): its name has a hash of its content |
+| any other address | `index.html`, `no-cache` |
+| a path under `api` that has no route | `404` |
+| a file that is not there, a dotfile (but `.well-known`), a link that leads out of the folder | `404` |
+
+A file that is not there is a path under `assets`, or one that ends in an extension and does not ask for
+`text/html`, so that a browser that opens `/people/john.doe` still gets the page. `HEAD` and `Range` are those of
+`serveStatic()` of `@hono/node-server`, which it is made of; there is no `ETag`.
+
+The options are `root`, the folder, `assets`, default `'/assets'`, and `api`, default `'/api'`, one path or
+several. Angular puts the hashed files beside `index.html`: give it `assets: /^\/[^/]+\.(?:js|css)$/`.
+
+It serves at the root of the host only, not under a base path. A build with Vite's `base: '/app/'` asks for
+`/app/assets/…`, and the files are looked for under that whole path in the folder; the same is true of an app that
+another Hono app mounts with `route('/app', app.hono)`. Keep `base` at `'/'`, or let a proxy take the prefix off.
+
+Call it after every route of your own on `app.hono`: what is registered before it comes first. So an application
+decides for some pages before they are served, and changes the response after `next()`:
+
+```ts
+import { createApp } from 'hinojs'
+import { serveApp } from 'hinojs/node'
+
+const app = await createApp({ controllers: [] })
+// Your own check: of a session, or what the API says to this visitor.
+const statusFor = async (request: Request): Promise<200 | 401 | 403> =>
+  request.headers.has('cookie') ? 200 : 401
+
+app.hono.get('/admin/*', async (c, next) => {
+  const status = await statusFor(c.req.raw)
+  if (status === 401) return c.redirect('/sign-in', 303)
+  await next() // the page
+  c.header('cache-control', 'private, no-store') // another visitor gets another status
+  if (status === 403) c.res = new Response(c.res.body, { status, headers: c.res.headers })
+})
+serveApp(app, { root: 'dist' })
+```
+
 ## Configuration
 
 Read everything that differs between environments from environment variables, with
@@ -20404,6 +20643,20 @@ and what makes a measurement count.
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.64.0
+
+2026-12-29
+
+Added:
+
+- `hinojs/client`: `refusalOf()`, one reader for what `createClient()` and `createGraphqlClient()` throw and for
+  the `errors` of a GraphQL call, and `refusalIn()` for a `Response` with a problem document. They give the status,
+  the message when the server said one for a person, the `reason` and the issues of a refusal (400 to 499), and
+  `undefined` for everything else, a fault of the server included.
+- `hinojs/node`: `serveApp()`, a built single-page app beside the API, at the root of the host: its files with
+  their cache headers, `index.html` for every address of a page, and a `404` for the API's paths, a missing file,
+  a dotfile and a link that leads out of the folder.
 
 ## 0.63.0
 
@@ -23837,7 +24090,7 @@ await listen(await buildApp(), { port: 3000 })
 ## examples/client/app.test.ts
 
 ```ts
-import { ClientError } from 'hinojs/client'
+import { ClientError, refusalIn, refusalOf } from 'hinojs/client'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test } from 'vitest'
 import { clientFor, manifestOf, options } from './app.js'
@@ -23880,6 +24133,10 @@ test('an error status is a ClientError that carries the problem document', async
   const error = await client.todos.get({ params: { id: 99 } }).catch((caught: unknown) => caught)
   expect(error).toBeInstanceOf(ClientError)
   expect(error).toMatchObject({ status: 404, problem: { detail: 'No todo with id 99' } })
+  // What a page shows of it. `undefined` for a fault of the server or of the network.
+  expect(refusalOf(error)).toEqual({ status: 404, message: 'No todo with id 99', issues: [] })
+  // The same for a call that was sent without the client.
+  expect(await refusalIn(await app.request('/todos/99'))).toEqual(refusalOf(error))
 })
 ```
 
