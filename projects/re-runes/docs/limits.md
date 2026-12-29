@@ -7,7 +7,7 @@ What `@re-runes/react` does not do, or does differently from what you might expe
 In development, re-runes warns once for each state and key when a component reads shared state that it does not follow, so it will not update when it changes. It sees this only while a component with runes is rendering: a component from a package, or from a file with no runes, that renders under one and reads shared state; and an instance that reaches a component through props, `useState` or `useRef`. A component with no runes component around it, and the cases below that do not say that development warns, give no warning. There is no check in production.
 
 - A call inside a function given to a hook, such as `useMemo(() => getTotal(), [])`: the hook's deps decide, as in React.
-- State reached only through a `.tsx` or `.jsx` file, a package, `import()` or `require()`. Development warns when a component with runes renders around the one that reads it.
+- State reached only through a `.tsx` or `.jsx` file, a package, `import()` or `require()`. Development warns when a component with runes renders around the one that reads it. Re-export state from a `.ts` file, not a `.tsx` one.
 - A `$state.raw` value or an instance of a class without runes, changed inside.
 - A built-in `Map` or `Set` changed inside (development warns once; use the [reactive ones](reactivity.md)).
 - A plain object held in a reactive `Map` or `Set` and changed inside.
@@ -26,6 +26,8 @@ In development, re-runes warns once for each state and key when a component read
 - A render prop that a class component calls on its own can get live state instead of a snapshot (**silent**).
 - A value from render, such as `inner`, put into new state, such as `$state({ outer: { inner } })`, is a copy: later changes to `inner` do not reach it. Make both where the state is live, in a `*.rune` file, or put `inner` there.
 - `Object.freeze`, `Object.seal`, `Object.preventExtensions` and `Object.setPrototypeOf` on state throw a `TypeError`: state keeps its shape so that render can freeze its own snapshots. Freeze a `$state.snapshot` instead.
+- In a plain object that holds state, render does not see symbol keys if the object is frozen and has getters, and a null prototype inside an array becomes a normal one.
+- In render, `intersection` and the like of a `ReactiveSet` do not match a plain `Set` of state objects. Use a `ReactiveSet` for both.
 
 ## Rendering
 
@@ -38,9 +40,12 @@ In development, re-runes warns once for each state and key when a component read
 - `$effect.pre` runs after React has changed the DOM.
 - Only what is read before the first `await` is tracked.
 - `ref.current`, `window` and other changeable values that are not state never re-run an effect.
+- `untrack` does not cover props. An effect that calls a callback prop runs again whenever the parent passes a new function: [keep it in a ref](effect.md#a-callback-prop).
 - The loop limit does not see a loop that goes through a parent's state and comes back as a prop.
 - A `useEffect` whose deps hold a value from render, and which writes to the state that value came from, runs again after every write, because each write gives the value a new identity. In production this ends in React's "Maximum update depth exceeded" (error #185). Use an id or another primitive in the deps.
 - Under `$effect.root`, an effect runs once for each write, so many writes in a row run it that many times. Put them in `batch(() => { ... })` or make them in one assignment.
+- The `start` function of `createSubscriber` must not throw: other subscriptions of that component may then stay open.
+- `$effect.tracking()` is `true` inside a store's method that a component calls while rendering.
 
 ## Classes and factories
 
@@ -50,16 +55,21 @@ In development, re-runes warns once for each state and key when a component read
 
 ## Server
 
-- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. A test must define `document` before it imports re-runes.
 - See [Server Components](server-components.md#module-state-is-shared-by-every-request) for the writes that are not caught.
 
 ## Browser values
 
 - A `$derived` that reads a `MediaQuery` or a window value, read only in a handler while nothing shows or follows that value, can give an old result (**silent**).
+- If data that was stored with no version is exactly `{ version: number }`, with or without `value`, adding the `version` option of `persisted` reads it as re-runes' own wrapper. Use a new key.
+- A write to `entryState` through a reference kept from before a navigation is not stored. Read `.current` again.
+- `useSearchParam` in Next.js: if a `<Link>` replaces a change that has not landed yet, a `set()` within the next 3 seconds can drop the link's parameters.
 
 ## Build tools
 
 - `.mdx` files are not processed.
+- In Next.js with webpack, a `?raw` import of a file with runes gives the compiled text.
+- In a file that re-exports state, put the `export ... from` lines above any regular expression that contains `/*`.
 - Files in `node_modules` are not processed.
 - `next dev --webpack` and Vite add no Fast Refresh information to `.ts` files, so adding a hook to a custom hook in one breaks the page until a reload. Plain React hooks behave the same.
 - Turbopack drops source maps from loaders for browser code, so production stack traces there show the rewritten code, on the right lines.

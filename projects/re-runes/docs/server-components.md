@@ -86,7 +86,7 @@ What is allowed:
 - creating state while rendering, in a component or its factory, and changing it there;
 - anything in the browser.
 
-What is **not** caught, so avoid it: writes to plain objects, `Map`s and variables that are not state; writes from a Client Component of a package; writes from a render prop that another component calls.
+What is **not** caught, so avoid it: writes to plain objects, `Map`s and variables that are not state; writes from a Client Component of a package; writes from a render prop that another component calls; in production, writes from any component that the plugin did not compile.
 
 For data that belongs to one request, pass it as props, keep it in `$state` of a component, or make a store per request.
 

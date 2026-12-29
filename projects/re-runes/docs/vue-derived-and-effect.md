@@ -21,9 +21,10 @@ const label = $derived.by(() => (items.length ? `${items.length} items, ${total}
 
 - **It is lazy and cached**, as a `computed` is: it runs when it is read after what it reads has changed.
 - **`$derived(expression)` is an expression**, so it cannot refer to a `const` that is declared later in the file. Move the declaration up, or write `$derived.by(() => …)`, which reads its variables when it runs.
-- **It can be assigned.** `total = 0` keeps `0` until something that the derived reads changes, and then the computed value wins again (an optimistic update). The sample above would need `let total`.
+- **It can be assigned.** `total = 0` keeps `0` until something that the derived reads changes, and then the computed value wins again (an optimistic update). `current`, `loading` and `error` of a `resource` change together, so derive from a `$derived` of the data, not from `current` itself, or a refetch drops what was assigned. The sample above would need `let total`.
 - **A derived in a class** is a field of the class with a getter, as `label` in the class of [Getting started](vue-getting-started.md).
 - **To hand one to an API that wants a `ref`**, pass a getter: `useFetch(() => url)`, `watch(() => total, ...)`.
+- **To return one from a composable**, return a getter: `return { get slug() { return slug; } }`. `return slug` gives the value it has then, and never changes (**silent**).
 
 ## `$effect`
 

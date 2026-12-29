@@ -132,9 +132,10 @@ The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It a
 | `loading` | A request is running, or one will start because the answer is stale. It can be `true` with `error` set: a request runs again after one failed. With no reader, it is what the first reader will see. |
 | `error` | What the last request threw, until a later one succeeds or the source changes. The data stays when a refetch fails. A request that rejects with `undefined` gives an `Error` that says so, so `error` is set whenever a request failed. |
 | `refetch()` | Fetches again for the source as it is now. The promise ends with the answer, and never rejects. |
-| `invalidate()` | Marks every kept answer stale. If something reads the resource, the current one is fetched again at once. |
-| `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again at once. Call it on sign-out: see [Data that belongs to a user](#data-that-belongs-to-a-user). |
-| `set(value)` | Writes `current` for the current source value, and drops a request that is running. |
+| `invalidate()` | Marks every kept answer stale. If something reads the resource, the current one is fetched again, just after the code that called it. The promise ends with the answer, or at once if another `invalidate()` in the same moment replaced the request, and never rejects. |
+| `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again. Call it on sign-out: see [Data that belongs to a user](#data-that-belongs-to-a-user). |
+| `set(value, { for })` | Writes the answer of the current source value, as fresh as one of the server, and drops a request that is running. With `for`, the answer of that source value: see [Writing data](#writing-data). |
+| `update(fn, { for })` | Changes the answer that is kept, with a function that gets it and returns the next one. The answer keeps its age, and a request that is running goes on and replaces it. Without an answer it does nothing. `for` is as in `set`. |
 | `load()` | Fetches on the server too: see [Server rendering](#server-rendering). |
 | `dehydrate()` | The answer as plain data for the page: see [Server rendering](#server-rendering). |
 
@@ -151,6 +152,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 | `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
+| `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](#several-resources-at-once). |
 
 ## Caching in practice
 
@@ -160,7 +162,7 @@ The answers are kept in a `Map`, by the source value as JSON with the keys in or
 - **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
 - **`staleTime`.** With `0` an answer is stale as soon as it comes: it is shown when its value is read again, and fetched again behind it. A number is a time in milliseconds, and `Infinity` never fetches again unless `refetch` or `invalidate` says so. Reading it again with the same value changes nothing, whatever the time is.
 - **`max`** limits the kept values. The least recently used go first. The default `50` is enough for a filter or a page number; lower it for large answers.
-- **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again at once if something reads the resource, and the others when their value is read.
+- **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again if something reads the resource, and the others when their value is read. `loading` is `true` at once, and the request is sent in a microtask, just after the code that called it: several calls make one request, a `set()` that follows makes none, and nothing is sent if the last reader has gone by then, as with [`clear()`](#data-that-belongs-to-a-user).
 - **`refetchOnFocus`** fetches again, if the answer is stale, when the tab becomes visible and when the browser comes back online. It listens only while something reads the resource.
 - **One request per value.** A start that finds a request running for the same value joins it, instead of making another.
 - **StrictMode and swaps.** When the last reader goes, the request is aborted only after a microtask. A reader that comes in the same commit keeps it, so StrictMode mounting twice, or one component replacing another that shows the same resource, makes one request.
@@ -204,7 +206,7 @@ export function signOut() {
 }
 ```
 
-`clear()` also forgets `initial` as the answer for the first source value and what `load()` or `hydrate` gave. If something reads the resource when it is called, the current source value is fetched again at once; with the source `undefined` there is nothing to fetch. On the server it empties the cache and fetches nothing.
+`clear()` also forgets `initial` as the answer for the first source value and what `load()` or `hydrate` gave. If something reads the resource when it is called, the current source value is fetched again; with the source `undefined` there is nothing to fetch. That request is sent in a microtask, just after the code that called `clear()`. If the last component that reads the resource is gone by then, nothing is sent. In React that is so when the route is changed just before `clear()` and is rendered at once; in a transition (`startTransition`, as many routers do), or with a router that changes the route later, the old page is still there and its request is sent. In Vue it is so for a resource made in the `setup` of the page that is left. In Angular, which renders in a later task, and for a resource made at module level in Vue, the request is sent. To be sure, wait until the next page is shown before you call `clear()`, or give the resource a source that is `undefined` when nobody is signed in. On the server it empties the cache and fetches nothing.
 
 ## Writing data
 
@@ -246,7 +248,82 @@ export async function add(title: string) {
 }
 ```
 
+With GraphQL it is the same: see [GraphQL](graphql.md).
+
 If the write is a form, keep a `pending` flag in your own `$state`. There is no mutation lifecycle (`onMutate`, `onError`, `onSettled`): the function above is all of it.
+
+### A part of the answer: `update()`
+
+`set()` says "this is the answer": it is fresh, and a request that runs is dropped. Often you know only a part: a price that the server pushed, or a stock count that came back with an order. `update()` changes that part in the answer that is kept. The answer stays as old as it was, so it is fetched again when it would have been, and a request that is running goes on and replaces it. Return a new object, as for `$state.raw`: do not change the one you are given. With no answer for the source value there is nothing to change, and the function is not called.
+
+### The answer of another source value: `for`
+
+A write takes time, and the user may have gone to another page before it answers. `set()` would then write the answer of one product as the data of another. `for` names the source value that the data belongs to. It is what the source gives, and TypeScript checks it. The answer is kept for that value, and shown only if it is the current one. A value that means "do not fetch" (`undefined`, `null` or `false`) writes nothing, but the types leave it out, so check an id that may be missing first. A field whose value is `undefined` makes another key than a missing field: give `for` the same shape as the source.
+
+```ts file=product.rune.ts
+import { $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+
+export interface Product {
+  id: string;
+  price: number;
+  stars: number;
+}
+
+export const route = $state({ product: 'shirt' });
+
+export const product = resource(
+  () => route.product,
+  (id, { signal }) => fetch(`/api/products/${id}`, { signal }).then((r) => r.json() as Promise<Product>),
+  { staleTime: 60_000 },
+);
+
+/** The answer is the whole product, and `id` may no longer be the one that is shown. */
+export async function rate(id: string, stars: number) {
+  const response = await fetch(`/api/products/${id}/stars`, { method: 'POST', body: JSON.stringify({ stars }) });
+  product.set((await response.json()) as Product, { for: id });
+}
+
+/** A message of the server has the price alone. Does nothing for a product that was never fetched. */
+export function priceChanged(id: string, price: number) {
+  product.update((current) => ({ ...current, price }), { for: id });
+}
+```
+
+### Several resources at once
+
+One write often makes several resources old, and a sign-out clears all that belong to the visitor. `resourceGroup(name)` gives a group, and each resource names its groups where it is made. A resource that is added later joins there, so no list of names has to be kept up to date.
+
+```ts file=account.rune.ts
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+
+/** All that belongs to the visitor. */
+export const visitor = resourceGroup('visitor');
+/** What an order changes. */
+export const ordered = resourceGroup('ordered');
+
+const get = async <T>(url: string, signal: AbortSignal) => (await (await fetch(url, { signal })).json()) as T;
+
+export const orders = resource(({ signal }) => get<{ id: string }[]>('/api/orders', signal), { groups: [visitor, ordered] });
+export const stock = resource(({ signal }) => get<Record<string, number>>('/api/stock', signal), { groups: [ordered] });
+
+export async function order(product: string) {
+  await fetch('/api/orders', { method: 'POST', body: JSON.stringify({ product }) });
+  // Those that something reads are fetched again now, and the others when they are read.
+  await ordered.invalidate();
+}
+
+export async function signOut() {
+  await fetch('/api/session', { method: 'DELETE' });
+  visitor.clear();
+}
+```
+
+- `invalidate()` and `clear()` call the same method of each member. The promise of `invalidate()` ends when all of the requests have (a request that was replaced meanwhile is not waited for).
+- To keep the answer that a write gave for one member, call `set()` on it after `invalidate()` of the group: no request is made for that one.
+- A group is an object that you import, not a name: `groups: ['visitor']` is a TypeScript error and throws. Two groups with the same name are two groups.
+- It does not keep its members in memory: a resource that a component made goes with the component.
+- On the server a group has no members, since a module is shared by every request there. Call `clear()` on the resource itself if you need it.
 
 ## Dependent and conditional fetches
 
@@ -289,7 +366,76 @@ export const page = resource(
 );
 ```
 
-To wait until the user stops typing, copy the text into a second state with a timer in an `$effect`, and read that in the source. For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](tanstack-query.md).
+For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](tanstack-query.md).
+
+### Waiting until the user stops typing
+
+There is no option for it. Keep two values: what is typed, and what is asked for, which follows it after a pause. The source reads the second. An `$effect` starts a timer for each change, and what it returns stops the timer of the change before.
+
+```ts file=search-box.rune.ts
+import { $effect, $state } from '@re-runes/react';
+import { resource } from '@re-runes/react/reactivity';
+import type { Todo } from './api';
+
+export class SearchBox {
+  /** What is in the input. */
+  text = $state('');
+  /** What is asked for. */
+  #asked = $state('');
+
+  readonly results = $state.raw(
+    resource(
+      // Nothing is fetched for an empty search.
+      () => this.#asked || undefined,
+      async (text, { signal }) => {
+        const response = await fetch(`/api/todos?q=${encodeURIComponent(text)}`, { signal });
+        return (await response.json()) as Todo[];
+      },
+      // The results of the text before stay while the next ones load.
+      { keepPrevious: true, staleTime: 10_000 },
+    ),
+  );
+
+  constructor() {
+    $effect(() => {
+      const next = this.text.trim();
+      // An empty input is empty at once.
+      const timer = setTimeout(() => (this.#asked = next), next ? 300 : 0);
+      return () => clearTimeout(timer);
+    });
+  }
+
+  type(text: string) {
+    this.text = text;
+  }
+
+  /** The user typed, and it has not been asked for yet or is being fetched. */
+  get pending() {
+    return this.text.trim() !== this.#asked || this.results.loading;
+  }
+}
+```
+
+```tsx file=search-page.tsx
+import { useFactory } from '@re-runes/react';
+import { SearchBox } from './search-box.rune';
+
+export function SearchPage() {
+  const search = useFactory(() => new SearchBox());
+  return (
+    <>
+      <input aria-label="Search" value={search.text} onChange={(event) => search.type(event.target.value)} />
+      <ul aria-busy={search.pending}>
+        {search.results.current?.map((todo) => (
+          <li key={todo.id}>{todo.title}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+```
+
+The timer runs while the component is shown, and stops with it. To have the search in the address bar too, assign a [`searchParam`](reactivity.md#state-in-the-url-searchparam) in the timer in place of `#asked`.
 
 ## Errors and retries
 
@@ -402,7 +548,7 @@ Do not write `resource(...)` in a component's body, as for any state: it would b
 - **React.** The source reads `$state` and anything else that runes follow. A module-level resource stops with its last reader.
 - **Vue.** The source may read `$state`, refs and `reactive` objects: Vue's own `watch` tells the resource when the source may have a new value, while the resource runs. A resource made in `setup` stops with the component.
 - **Angular.** The source may read signals and `$state`. A resource made in a component or a service stops with it. `@angular/core` has a `resource()` of its own, with another meaning: check that your editor imports it from `@re-runes/angular/reactivity`.
-- **A resource in a class is started through the class, with two limits.** A component that reads a class instance also starts the resources that the instance holds in rune fields (`$state` or `$state.raw`), and those that they hold in turn, though it reads them only through it. A resource in a `#private` field, or in an array or a plain object, is not found this way: it starts when a component reads it, as `products.current`.
+- **A resource in a class is started through the class, with two limits.** A component that reads a class instance also starts the resources that the instance holds in rune fields (`$state` or `$state.raw`), and those that they hold in turn, though it reads them only through it. A resource in a `#private` rune field starts when a component first reads it while rendering, through a getter, a method or a `$derived` field of the class. In an array or a plain object it is not found this way: it starts when a component reads it, as `products.current`. In a plain field of a class (`#products = resource(…)`) it never starts for a component in React, and development warns: write `#products = $state.raw(resource(…))`.
 - **A resource made at module level in Vue or Angular is never stopped.** Nothing tells it that its last reader has gone, so it keeps following its source, and keeps its last request running, for as long as the page lives. Make the resource in `setup` or in a service if you need it to stop.
 
 ## When to use `resource`
@@ -432,7 +578,7 @@ Use it when:
 - **Prefetching on the server with a cache for each request** for modules that are shared, with `dehydrate` and `HydrationBoundary`. A resource is made for the request instead.
 - **Devtools** of its own.
 
-The two work together in one app. Use `resource` for the lists that follow a filter, and TanStack Query where you need one of the above. To move a `resource` to TanStack Query, the source becomes the `queryKey`, the fetcher becomes the `queryFn`, `staleTime` and `keepPrevious` (as `placeholderData`) carry over, and `set` and `invalidate` become `setQueryData` and `invalidateQueries`. To move the other way, do the same backwards.
+The two work together in one app. Use `resource` for the lists that follow a filter, and TanStack Query where you need one of the above. To move a `resource` to TanStack Query, the source becomes the `queryKey`, the fetcher becomes the `queryFn`, `staleTime` and `keepPrevious` (as `placeholderData`) carry over, and `set` (or `update`) and `invalidate` become `setQueryData` and `invalidateQueries`. To move the other way, do the same backwards.
 
 To see both in one place, [the online shop, twice](shop-comparison.md) is the same app built with each, with the same browser tests: [`examples/shop-resource`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource) and [`examples/shop-tanstack`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-tanstack). The first is also built for [Vue](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [Angular](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular).
 
@@ -444,7 +590,8 @@ To see both in one place, [the online shop, twice](shop-comparison.md) is the sa
 | Cache key | The value of the source, as JSON | An array that you write |
 | Sharing | Share the resource: one in a rune file is shared by every component | By key, from anywhere |
 | Loading states | `loading` and `error` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
-| Mutations | A plain async function with `set` and `invalidate` | `useMutation` with its own state and rollback helpers |
+| Mutations | A plain async function with `set`, `update` and `invalidate` | `useMutation` with its own state and rollback helpers |
+| Invalidating several | A group that each resource names | By the start of the key |
 | Server rendering | `load()`, `dehydrate()` and `hydrate`, for a resource made per request | A client for each request, `dehydrate` and `HydrationBoundary` |
 | Retries | By hand | An option, three retries with exponential backoff |
 | Infinite and paged | By hand, with the page in the source | `useInfiniteQuery` |

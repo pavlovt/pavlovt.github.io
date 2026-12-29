@@ -70,6 +70,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -100,6 +101,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -107,6 +109,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/">Known limits (React)</a></li>
@@ -136,6 +139,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -166,6 +170,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -173,6 +178,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/">Known limits (React)</a></li>
@@ -199,17 +205,18 @@
 <li><strong>State read while rendering is a read-only snapshot.</strong> In handlers write through the state (<code>todos[index]!.done = true</code>), never to a value taken during render, such as <code>todo.done = true</code> inside <code>todos.map(…)</code>. That throws. <a href="../state/#state-is-read-only-while-rendering">More</a></li>
 <li><strong>Compare items by id, not with <code>===</code>.</strong> A value from render is a snapshot, so <code>todo === other</code> can be false (silent). <code>indexOf</code> and <code>includes</code> still find the item. <a href="../limits/#snapshots-during-render">More</a></li>
 <li><strong>State outside a component goes in a <code>*.rune.ts</code> file</strong> (also <code>.rune.js</code>, <code>.rune.tsx</code>, <code>.rune.jsx</code>). Anywhere else it is a compile error. Reached through a <code>.tsx</code> file, a package, <code>import()</code> or <code>require()</code>, it is silent: the component shows the first value and never updates. <a href="../shared-modules/#how-a-component-learns-that-state-is-shared">More</a></li>
-<li><strong>In a component, make an instance with <code>useFactory</code>, and pass methods as arrows.</strong> <code>new Counter()</code> in render makes new state on every render: in development it throws, in production it is silent. <code>onClick={counter.increment}</code> loses <code>this</code>. <a href="../use-factory/">More</a></li>
+<li><strong>In a component, make an instance with <code>useFactory</code>, and pass methods as arrows.</strong> <code>new Counter()</code> in render makes new state on every render: in development it throws, in production it is silent. <code>onClick={counter.increment}</code> loses <code>this</code>. In a class only rune fields are state: a plain field such as <code>n = 0</code> shows no change (silent). <a href="../use-factory/">More</a></li>
 <li><strong>A rune is a statement at the top level of a component or hook, and initializes a variable of its own.</strong> A rune in a condition, loop, nested function or after a <code>return</code> is a compile error, and so is a class component or an async component with runes. Declare with <code>let</code> what you assign. <a href="../what-are-runes/">More</a></li>
 <li><strong>Never destructure <code>$state</code> or <code>$derived</code>.</strong> <code>const { first } = $state({ first: &#39;Ada&#39; })</code> is a compile error. <a href="../state/#destructuring">More</a></li>
-<li><strong>Do not export a <code>$state</code> variable that is assigned, or a <code>$derived</code>.</strong> Both are compile errors. Export a <code>const</code> <code>$state</code> object, an object with getters, functions or a class. <a href="../shared-modules/#what-you-can-export">More</a></li>
+<li><strong>Do not export a <code>$state</code> variable that is assigned, or a <code>$derived</code>.</strong> Both are compile errors. Export a <code>const</code> <code>$state</code> object, an object with getters, functions or a class. A function in a <code>*.rune.ts</code> file that makes a rune returns a getter too: <code>return total</code> gives the value once (silent). A custom hook can return the value. <a href="../shared-modules/#what-you-can-export">More</a></li>
 <li><strong>Use <code>ReactiveMap</code>, <code>ReactiveSet</code>, <code>ReactiveDate</code> and <code>ReactiveURL</code>, and wrap one made in a component in <code>$state(…)</code>.</strong> A built-in <code>Map</code> or <code>Set</code> in <code>$state</code> is silent, with one warning in development. <a href="../reactivity/#in-a-component">More</a></li>
 <li><strong>Change a <code>$state.raw</code> value by assigning a new one.</strong> <code>rows.push(1)</code> shows nothing (silent), and so does changing an instance of a class without runes. <a href="../state/#stateraw">More</a></li>
 <li><strong>There is no <code>$props</code>, <code>$bindable</code>, <code>$host</code> or <code>bind:</code>.</strong> Props are the function&#39;s argument: pass a value and an <code>onChange</code> callback. <a href="../props-bindable-host/">More</a></li>
 <li><strong>Use <code>$state.snapshot(x)</code> to give plain data to <code>structuredClone</code>, a Server Action, storage or a library.</strong> In development <code>structuredClone</code> of a value read during render throws. <code>JSON.stringify</code> of a class instance leaves out the rune fields. <a href="../state/#statesnapshot">More</a></li>
-<li><strong>Effects have no dependency array.</strong> Only what is read before the first <code>await</code> is followed (silent otherwise). At module level an effect goes in <code>$effect.root</code>, and in a component <code>$effect.root</code> is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with <code>$derived</code>, or read it in <code>untrack</code>. <a href="../effect/#writing-state-in-an-effect">More</a></li>
+<li><strong>Effects have no dependency array.</strong> Only what is read before the first <code>await</code> is followed (silent otherwise). At module level an effect goes in <code>$effect.root</code>, and in a component <code>$effect.root</code> is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with <code>$derived</code>, or read it in <code>untrack</code>. <code>untrack</code> does not cover props: a callback prop that is a new function on every render runs the effect again, so <a href="../effect/#a-callback-prop">keep it in a ref</a>. <a href="../effect/#writing-state-in-an-effect">More</a></li>
 <li><strong>Compute with <code>$derived</code>, not <code>useMemo</code> or <code>useCallback</code>.</strong> <code>useMemo(() =&gt; getTotal(), [])</code> stays stale (silent). Put ids in the deps of <code>useEffect</code>, not values from render. <a href="../limits/#effects">More</a></li>
 <li><strong>Never write shared state while a component renders.</strong> In the browser that throws in development. On the server it throws always, because module state is shared by every request. Keep one user&#39;s data in props, in a component&#39;s state or in <code>createContextStore</code>. <a href="../server-components/#module-state-is-shared-by-every-request">More</a></li>
+<li><strong>Fetch with <code>resource(source, fetcher)</code>, not with <code>$effect</code> and <code>fetch</code>.</strong> After a write, <code>set(value)</code> shows a whole answer and <code>update(fn)</code> changes a part of it. After an <code>await</code> name what the data belongs to, <code>set(value, { for: id })</code>: without it the answer lands on the page that is open now (silent). Give resources that change together a <code>resourceGroup(&#39;…&#39;)</code> in <code>groups</code>, and call its <code>invalidate()</code> or <code>clear()</code>. In a class hold a resource in a rune field, <code>$state.raw(resource(…))</code>: one in a plain field never starts. One in a <code>#private</code> rune field starts only when a component reads it through a getter while rendering. <a href="../resource/#writing-data">More</a></li>
 </ol>
 <h2 id="samples">Samples</h2>
 <p>Rules 2 and 3: write through the state, compare by id.</p>
@@ -272,6 +279,14 @@
 <span class="line"></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> &#x3C;</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">button</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> onClick</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">{add}>{amounts.size} kinds, {rows.</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">length</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">} rows&#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">button</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">>;</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre></figure>
+<h2 id="warnings-of-the-browser-in-the-terminal">Warnings of the browser in the terminal</h2>
+<p>re-runes warns in the browser&#39;s console, in development, and every such warning starts with <code>re-runes: </code>. You do not see that console. Read the dev server&#39;s output: the warning is there when the tool forwards it:</p>
+<ul>
+<li><strong>Vite 8:</strong> on its own when Vite detects an AI assistant. Without that: <code>server: { forwardConsole: true }</code>.</li>
+<li><strong>Vite 5 to 7:</strong> the re-runes plugin does it when an AI assistant runs the server. It reads <code>AI_AGENT</code> and the variables of the common assistants; if yours sets none, start the server with <code>AI_AGENT=1</code>.</li>
+<li><strong>Next.js 16.2 and later:</strong> on its own. 16.1 writes it to <code>.next/dev/logs/next-development.log</code>. 15.4 to 16.0 need <code>experimental: { browserDebugInfoInTerminal: true }</code>, which forwards every <code>console.log</code> too. 15.0 to 15.3 have nothing: look in the browser.</li>
+<li><strong>webpack, Rspack, Rollup, esbuild:</strong> look in the browser.</li>
+</ul>
 <h2 id="what-differs-from-svelte">What differs from Svelte</h2>
 <ul>
 <li>Runes are imported, not globals. <code>.svelte.ts</code> becomes <code>.rune.ts</code>, and components are <code>.tsx</code> files.</li>

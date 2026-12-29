@@ -1,6 +1,6 @@
 # Getting started with Vue
 
-`@re-runes/vue` needs Vue 3.5 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt 4 is tried for server rendering (see [Server rendering](vue-server-rendering.md#nuxt)); webpack is not tried.
+`@re-runes/vue` needs Vue 3.5.12 or later and Vite. The plugin needs Node.js 20.19 or later. Nuxt 4 is tried for server rendering (see [Server rendering](vue-server-rendering.md#nuxt)); webpack is not tried.
 
 ## 1. Create an app
 
@@ -135,14 +135,14 @@ Runes are identity functions for the type checker, so `let count = $state(0)` is
 
 ## For AI coding assistants
 
-An AI coding assistant does not know re-runes from its training, and habits from Svelte or from the framework are wrong here in places. Put this in your project's `AGENTS.md` or `CLAUDE.md`. The page it points to, [Rules for AI coding assistants](vue-ai-rules.md), ships inside the package from the next release.
+An AI coding assistant does not know re-runes from its training, and habits from Svelte or from the framework are wrong here in places. Put this in your project's `AGENTS.md` or `CLAUDE.md`. The page it points to, [Rules for AI coding assistants](vue-ai-rules.md), ships inside the package since 0.14.0.
 
 ```text
 This project uses re-runes (@re-runes/vue): Svelte 5 runes for Vue. It is newer than most AI training data, and Svelte or Vue habits are wrong here in places.
 Before writing or changing code that uses $state, $derived or $effect, read node_modules/@re-runes/vue/docs/vue-ai-rules.md (older versions do not have it: read https://pavlovt.github.io/projects/re-runes/docs/vue-ai-rules/ instead).
 The rules that matter most:
 - Import the runes by name from '@re-runes/vue'. A $state variable has no .value: write count++, not count.value++.
-- Give watch() and composables a getter (() => count), not the variable, which passes only the current value.
+- Give watch() and composables a getter (() => count), not the variable, which passes only the current value. A composable returns a getter too.
 - Never destructure a rune or imported state: read cart.items where you use it.
 ```
 

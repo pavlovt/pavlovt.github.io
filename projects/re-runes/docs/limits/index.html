@@ -70,6 +70,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -100,6 +101,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -107,6 +109,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/" aria-current="page">Known limits (React)</a></li>
@@ -136,6 +139,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -166,6 +170,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -173,6 +178,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/" aria-current="page">Known limits (React)</a></li>
@@ -186,7 +192,7 @@
 <p>In development, re-runes warns once for each state and key when a component reads shared state that it does not follow, so it will not update when it changes. It sees this only while a component with runes is rendering: a component from a package, or from a file with no runes, that renders under one and reads shared state; and an instance that reaches a component through props, <code>useState</code> or <code>useRef</code>. A component with no runes component around it, and the cases below that do not say that development warns, give no warning. There is no check in production.</p>
 <ul>
 <li>A call inside a function given to a hook, such as <code>useMemo(() =&gt; getTotal(), [])</code>: the hook&#39;s deps decide, as in React.</li>
-<li>State reached only through a <code>.tsx</code> or <code>.jsx</code> file, a package, <code>import()</code> or <code>require()</code>. Development warns when a component with runes renders around the one that reads it.</li>
+<li>State reached only through a <code>.tsx</code> or <code>.jsx</code> file, a package, <code>import()</code> or <code>require()</code>. Development warns when a component with runes renders around the one that reads it. Re-export state from a <code>.ts</code> file, not a <code>.tsx</code> one.</li>
 <li>A <code>$state.raw</code> value or an instance of a class without runes, changed inside.</li>
 <li>A built-in <code>Map</code> or <code>Set</code> changed inside (development warns once; use the <a href="../reactivity/">reactive ones</a>).</li>
 <li>A plain object held in a reactive <code>Map</code> or <code>Set</code> and changed inside.</li>
@@ -205,6 +211,8 @@
 <li>A render prop that a class component calls on its own can get live state instead of a snapshot (<strong>silent</strong>).</li>
 <li>A value from render, such as <code>inner</code>, put into new state, such as <code>$state({ outer: { inner } })</code>, is a copy: later changes to <code>inner</code> do not reach it. Make both where the state is live, in a <code>*.rune</code> file, or put <code>inner</code> there.</li>
 <li><code>Object.freeze</code>, <code>Object.seal</code>, <code>Object.preventExtensions</code> and <code>Object.setPrototypeOf</code> on state throw a <code>TypeError</code>: state keeps its shape so that render can freeze its own snapshots. Freeze a <code>$state.snapshot</code> instead.</li>
+<li>In a plain object that holds state, render does not see symbol keys if the object is frozen and has getters, and a null prototype inside an array becomes a normal one.</li>
+<li>In render, <code>intersection</code> and the like of a <code>ReactiveSet</code> do not match a plain <code>Set</code> of state objects. Use a <code>ReactiveSet</code> for both.</li>
 </ul>
 <h2 id="rendering">Rendering</h2>
 <ul>
@@ -217,9 +225,12 @@
 <li><code>$effect.pre</code> runs after React has changed the DOM.</li>
 <li>Only what is read before the first <code>await</code> is tracked.</li>
 <li><code>ref.current</code>, <code>window</code> and other changeable values that are not state never re-run an effect.</li>
+<li><code>untrack</code> does not cover props. An effect that calls a callback prop runs again whenever the parent passes a new function: <a href="../effect/#a-callback-prop">keep it in a ref</a>.</li>
 <li>The loop limit does not see a loop that goes through a parent&#39;s state and comes back as a prop.</li>
 <li>A <code>useEffect</code> whose deps hold a value from render, and which writes to the state that value came from, runs again after every write, because each write gives the value a new identity. In production this ends in React&#39;s &quot;Maximum update depth exceeded&quot; (error #185). Use an id or another primitive in the deps.</li>
 <li>Under <code>$effect.root</code>, an effect runs once for each write, so many writes in a row run it that many times. Put them in <code>batch(() =&gt; { ... })</code> or make them in one assignment.</li>
+<li>The <code>start</code> function of <code>createSubscriber</code> must not throw: other subscriptions of that component may then stay open.</li>
+<li><code>$effect.tracking()</code> is <code>true</code> inside a store&#39;s method that a component calls while rendering.</li>
 </ul>
 <h2 id="classes-and-factories">Classes and factories</h2>
 <ul>
@@ -229,16 +240,21 @@
 </ul>
 <h2 id="server">Server</h2>
 <ul>
-<li><strong>No <code>document</code> means the server.</strong> The runtime tells the server from the browser by <code>typeof document === &#39;undefined&#39;</code>, not by <code>window</code>. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a <code>resource</code> never fetches and stays <code>loading</code>, <code>persisted</code> and the browser values (<code>MediaQuery</code>, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.</li>
+<li><strong>No <code>document</code> means the server.</strong> The runtime tells the server from the browser by <code>typeof document === &#39;undefined&#39;</code>, not by <code>window</code>. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a <code>resource</code> never fetches and stays <code>loading</code>, <code>persisted</code> and the browser values (<code>MediaQuery</code>, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. A test must define <code>document</code> before it imports re-runes.</li>
 <li>See <a href="../server-components/#module-state-is-shared-by-every-request">Server Components</a> for the writes that are not caught.</li>
 </ul>
 <h2 id="browser-values">Browser values</h2>
 <ul>
 <li>A <code>$derived</code> that reads a <code>MediaQuery</code> or a window value, read only in a handler while nothing shows or follows that value, can give an old result (<strong>silent</strong>).</li>
+<li>If data that was stored with no version is exactly <code>{ version: number }</code>, with or without <code>value</code>, adding the <code>version</code> option of <code>persisted</code> reads it as re-runes&#39; own wrapper. Use a new key.</li>
+<li>A write to <code>entryState</code> through a reference kept from before a navigation is not stored. Read <code>.current</code> again.</li>
+<li><code>useSearchParam</code> in Next.js: if a <code>&lt;Link&gt;</code> replaces a change that has not landed yet, a <code>set()</code> within the next 3 seconds can drop the link&#39;s parameters.</li>
 </ul>
 <h2 id="build-tools">Build tools</h2>
 <ul>
 <li><code>.mdx</code> files are not processed.</li>
+<li>In Next.js with webpack, a <code>?raw</code> import of a file with runes gives the compiled text.</li>
+<li>In a file that re-exports state, put the <code>export ... from</code> lines above any regular expression that contains <code>/*</code>.</li>
 <li>Files in <code>node_modules</code> are not processed.</li>
 <li><code>next dev --webpack</code> and Vite add no Fast Refresh information to <code>.ts</code> files, so adding a hook to a custom hook in one breaks the page until a reload. Plain React hooks behave the same.</li>
 <li>Turbopack drops source maps from loaders for browser code, so production stack traces there show the rewritten code, on the right lines.</li>

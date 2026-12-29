@@ -24,6 +24,7 @@ re-runes brings Svelte 5's runes to React, Vue and Angular: `$state`, `$derived`
 - [Server Components](server-components.md)
 - [React Compiler](react-compiler.md)
 - [`resource`: server data as state](resource.md)
+- [GraphQL](graphql.md)
 - [TanStack Query](tanstack-query.md)
 - [The online shop, twice: `resource` and TanStack Query](shop-comparison.md)
 - [Forms and inputs](forms.md)
@@ -54,6 +55,7 @@ re-runes brings Svelte 5's runes to React, Vue and Angular: `$state`, `$derived`
 
 ## Migrations
 
+- [Upgrading from an older re-runes](upgrading.md)
 - [Coming from Zustand](coming-from-zustand.md)
 - [Coming from Redux Toolkit](coming-from-redux-toolkit.md)
 - [Coming from Valtio or MobX](coming-from-valtio-mobx.md)
@@ -61,6 +63,7 @@ re-runes brings Svelte 5's runes to React, Vue and Angular: `$state`, `$derived`
 
 ## Reference
 
+- [The public API](api.md)
 - [Compared with other libraries](comparison.md)
 - [FAQ](faq.md)
 - [Known limits (React)](limits.md)

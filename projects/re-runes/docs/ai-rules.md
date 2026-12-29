@@ -28,17 +28,18 @@ In Next.js, wrap the config: `export default withReRunes(nextConfig)`, with `wit
 2. **State read while rendering is a read-only snapshot.** In handlers write through the state (`todos[index]!.done = true`), never to a value taken during render, such as `todo.done = true` inside `todos.map(…)`. That throws. [More](state.md#state-is-read-only-while-rendering)
 3. **Compare items by id, not with `===`.** A value from render is a snapshot, so `todo === other` can be false (silent). `indexOf` and `includes` still find the item. [More](limits.md#snapshots-during-render)
 4. **State outside a component goes in a `*.rune.ts` file** (also `.rune.js`, `.rune.tsx`, `.rune.jsx`). Anywhere else it is a compile error. Reached through a `.tsx` file, a package, `import()` or `require()`, it is silent: the component shows the first value and never updates. [More](shared-modules.md#how-a-component-learns-that-state-is-shared)
-5. **In a component, make an instance with `useFactory`, and pass methods as arrows.** `new Counter()` in render makes new state on every render: in development it throws, in production it is silent. `onClick={counter.increment}` loses `this`. [More](use-factory.md)
+5. **In a component, make an instance with `useFactory`, and pass methods as arrows.** `new Counter()` in render makes new state on every render: in development it throws, in production it is silent. `onClick={counter.increment}` loses `this`. In a class only rune fields are state: a plain field such as `n = 0` shows no change (silent). [More](use-factory.md)
 6. **A rune is a statement at the top level of a component or hook, and initializes a variable of its own.** A rune in a condition, loop, nested function or after a `return` is a compile error, and so is a class component or an async component with runes. Declare with `let` what you assign. [More](what-are-runes.md)
 7. **Never destructure `$state` or `$derived`.** `const { first } = $state({ first: 'Ada' })` is a compile error. [More](state.md#destructuring)
-8. **Do not export a `$state` variable that is assigned, or a `$derived`.** Both are compile errors. Export a `const` `$state` object, an object with getters, functions or a class. [More](shared-modules.md#what-you-can-export)
+8. **Do not export a `$state` variable that is assigned, or a `$derived`.** Both are compile errors. Export a `const` `$state` object, an object with getters, functions or a class. A function in a `*.rune.ts` file that makes a rune returns a getter too: `return total` gives the value once (silent). A custom hook can return the value. [More](shared-modules.md#what-you-can-export)
 9. **Use `ReactiveMap`, `ReactiveSet`, `ReactiveDate` and `ReactiveURL`, and wrap one made in a component in `$state(…)`.** A built-in `Map` or `Set` in `$state` is silent, with one warning in development. [More](reactivity.md#in-a-component)
 10. **Change a `$state.raw` value by assigning a new one.** `rows.push(1)` shows nothing (silent), and so does changing an instance of a class without runes. [More](state.md#stateraw)
 11. **There is no `$props`, `$bindable`, `$host` or `bind:`.** Props are the function's argument: pass a value and an `onChange` callback. [More](props-bindable-host.md)
 12. **Use `$state.snapshot(x)` to give plain data to `structuredClone`, a Server Action, storage or a library.** In development `structuredClone` of a value read during render throws. `JSON.stringify` of a class instance leaves out the rune fields. [More](state.md#statesnapshot)
-13. **Effects have no dependency array.** Only what is read before the first `await` is followed (silent otherwise). At module level an effect goes in `$effect.root`, and in a component `$effect.root` is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with `$derived`, or read it in `untrack`. [More](effect.md#writing-state-in-an-effect)
+13. **Effects have no dependency array.** Only what is read before the first `await` is followed (silent otherwise). At module level an effect goes in `$effect.root`, and in a component `$effect.root` is a compile error. An effect that changes what it reads runs again until the value settles, and throws after 25 runs if it never does: compute the value with `$derived`, or read it in `untrack`. `untrack` does not cover props: a callback prop that is a new function on every render runs the effect again, so [keep it in a ref](effect.md#a-callback-prop). [More](effect.md#writing-state-in-an-effect)
 14. **Compute with `$derived`, not `useMemo` or `useCallback`.** `useMemo(() => getTotal(), [])` stays stale (silent). Put ids in the deps of `useEffect`, not values from render. [More](limits.md#effects)
 15. **Never write shared state while a component renders.** In the browser that throws in development. On the server it throws always, because module state is shared by every request. Keep one user's data in props, in a component's state or in `createContextStore`. [More](server-components.md#module-state-is-shared-by-every-request)
+16. **Fetch with `resource(source, fetcher)`, not with `$effect` and `fetch`.** After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. In a class hold a resource in a rune field, `$state.raw(resource(…))`: one in a plain field never starts. One in a `#private` rune field starts only when a component reads it through a getter while rendering. [More](resource.md#writing-data)
 
 ## Samples
 
@@ -120,6 +121,15 @@ export function Basket() {
   return <button onClick={add}>{amounts.size} kinds, {rows.length} rows</button>;
 }
 ```
+
+## Warnings of the browser in the terminal
+
+re-runes warns in the browser's console, in development, and every such warning starts with `re-runes: `. You do not see that console. Read the dev server's output: the warning is there when the tool forwards it:
+
+- **Vite 8:** on its own when Vite detects an AI assistant. Without that: `server: { forwardConsole: true }`.
+- **Vite 5 to 7:** the re-runes plugin does it when an AI assistant runs the server. It reads `AI_AGENT` and the variables of the common assistants; if yours sets none, start the server with `AI_AGENT=1`.
+- **Next.js 16.2 and later:** on its own. 16.1 writes it to `.next/dev/logs/next-development.log`. 15.4 to 16.0 need `experimental: { browserDebugInfoInTerminal: true }`, which forwards every `console.log` too. 15.0 to 15.3 have nothing: look in the browser.
+- **webpack, Rspack, Rollup, esbuild:** look in the browser.
 
 ## What differs from Svelte
 

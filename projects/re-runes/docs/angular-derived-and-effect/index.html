@@ -70,6 +70,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -100,6 +101,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -107,6 +109,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/">Known limits (React)</a></li>
@@ -136,6 +139,7 @@
 <li><a href="../server-components/">Server Components</a></li>
 <li><a href="../react-compiler/">React Compiler</a></li>
 <li><a href="../resource/">resource: server data as state</a></li>
+<li><a href="../graphql/">GraphQL</a></li>
 <li><a href="../tanstack-query/">TanStack Query</a></li>
 <li><a href="../shop-comparison/">The online shop, twice: resource and TanStack Query</a></li>
 <li><a href="../forms/">Forms and inputs</a></li>
@@ -166,6 +170,7 @@
 </ul>
 <p>Migrations</p>
 <ul>
+<li><a href="../upgrading/">Upgrading from an older re-runes</a></li>
 <li><a href="../coming-from-zustand/">Coming from Zustand</a></li>
 <li><a href="../coming-from-redux-toolkit/">Coming from Redux Toolkit</a></li>
 <li><a href="../coming-from-valtio-mobx/">Coming from Valtio or MobX</a></li>
@@ -173,6 +178,7 @@
 </ul>
 <p>Reference</p>
 <ul>
+<li><a href="../api/">The public API</a></li>
 <li><a href="../comparison/">Compared with other libraries</a></li>
 <li><a href="../faq/">FAQ</a></li>
 <li><a href="../limits/">Known limits (React)</a></li>
@@ -203,7 +209,7 @@
 <li><strong>It is lazy and cached</strong>, as a <code>computed</code> is.</li>
 <li><strong>It reads signals too.</strong> <code>this.currency()</code> is an <code>input()</code> signal, and the derived follows it.</li>
 <li><strong>It is a field.</strong> A component has no <code>let</code> in a script, so a <code>$derived</code> is a field of a class, or a <code>const</code> in a <code>*.rune.ts</code> file.</li>
-<li><strong>It can be assigned.</strong> <code>this.total = 0</code> keeps <code>0</code> until something that the derived reads changes, and then the computed value wins again. That is a <code>linkedSignal</code>.</li>
+<li><strong>It can be assigned.</strong> <code>this.total = 0</code> keeps <code>0</code> until something that the derived reads changes, and then the computed value wins again. That is a <code>linkedSignal</code>. Only what it read counts: a change of another field of the same object keeps the assigned value. <code>current</code>, <code>loading</code> and <code>error</code> of a <code>resource</code> change together, so derive from a <code>$derived</code> of the data, not from <code>current</code> itself.</li>
 <li><strong>To hand one to an API that wants a <code>Signal</code></strong>, wrap it: <code>toObservable(computed(() =&gt; this.total))</code>. A rune field is read when you write it, so it is not a signal that can be passed on.</li>
 </ul>
 <h2 id="effect"><code>$effect</code></h2>
@@ -231,7 +237,7 @@
 <li><strong><code>$effect(fn)</code></strong> is an <code>afterRenderEffect</code>: it runs after Angular has rendered, and follows what it reads. A function it returns is its cleanup. <code>getAbortSignal()</code> gives a signal that aborts before the cleanup, when the effect runs again or stops; call it before the first <code>await</code>.</li>
 <li><strong><code>$effect.pre(fn)</code></strong> is a plain Angular <code>effect</code>, which runs before the component is checked.</li>
 <li><strong>Where to write it.</strong> In a constructor or a field initializer, because Angular needs an injection context. A component&#39;s effects stop with it. At module level use <code>$effect.root</code>, which needs no injector and returns the function that stops its effects.</li>
-<li><strong>It does not write what it reads.</strong> A write to state that the effect reads makes it run again, and Angular reports an infinite change detection loop. Use <code>untrack(fn)</code> for a read that must not be followed. Calling <code>push</code> on a top-level deep array (<code>log = $state([])</code>) in an effect does not make the effect follow the array, but <code>state.log.push(x)</code> runs it again: reading <code>state.log</code> follows <code>state</code>.</li>
+<li><strong>A write to state that it reads runs it again</strong>, until the value settles, as in <code>if (this.volume &gt; 10) this.volume = 10</code>. If it never settles, as with <code>this.runs++</code>, Angular reports an infinite change detection loop. Use <code>untrack(fn)</code>, from <code>@re-runes/angular</code>, for a read that must not be followed. Calling <code>push</code> on a top-level deep array (<code>log = $state([])</code>) in an effect does not make the effect follow the array, but <code>state.log.push(x)</code> runs it again: reading <code>state.log</code> follows <code>state</code>.</li>
 <li><strong>On the server</strong> a component&#39;s effects do not run.</li>
 <li><strong>Under <code>$effect.root</code></strong> effects run in a microtask, so two writes in one tick are one run, and the first run sees what the constructor set.</li>
 <li><strong><code>$effect.tracking()</code></strong> says whether a read is followed: <code>true</code> in a <code>$derived</code>, an effect and a template, <code>false</code> in a constructor, an event handler and inside <code>untrack</code>.</li>

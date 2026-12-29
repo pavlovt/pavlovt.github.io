@@ -2,7 +2,7 @@
 
 ### Which versions are supported?
 
-React 19 only, for `@re-runes/react`. Vue 3.5 and later for `@re-runes/vue`, and Angular 22 and later for `@re-runes/angular`. See [React, Vue and Angular](frameworks.md). The rest of this page is about React.
+React 19 only, for `@re-runes/react`. Vue 3.5.12 and later for `@re-runes/vue`, and Angular 22 and later for `@re-runes/angular`. See [React, Vue and Angular](frameworks.md). The rest of this page is about React.
 
 ### Do I need a Babel config?
 

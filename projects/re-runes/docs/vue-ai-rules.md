@@ -8,7 +8,7 @@ This page is for an AI coding assistant, or a person, who writes code with `@re-
 npm install @re-runes/vue
 ```
 
-It needs Vue 3.5 and Vite. Put the plugin before the Vue plugin. Only files that import from `@re-runes/vue` are compiled.
+It needs Vue 3.5.12 or later, and Vite. Put the plugin before the Vue plugin. Only files that import from `@re-runes/vue` are compiled.
 
 ```ts file=vite.config.ts
 import vue from '@vitejs/plugin-vue';
@@ -26,17 +26,18 @@ Import the runes by name from `@re-runes/vue`, and the reactive built-ins from `
 
 1. **Set up the plugin and import the runes by name.** `import * as` is not compiled, and a missing plugin throws `$state ran without being compiled` at run time. [More](vue-getting-started.md)
 2. **A `$state` variable has no `.value`.** Write `count++` and `count = 0` in the script, as in the template. `count.value++` is a TypeScript error, and at run time it throws. A ref that Vue gives you, such as a template ref, keeps its `.value`. [More](vue-coming-from-ref-reactive.md#what-differs-from-plain-vue)
-3. **Give `watch` and composables a getter, not the variable.** `watch(count, …)` passes only the current value: Vue warns `Invalid watch source` in development and the watcher never runs. A composable that gets the value never sees a change (silent). Use `watch(() => count, …)` or `useFetch(() => url)`. An object from `const x = $state({…})` can be passed as it is. [More](vue-derived-and-effect.md#derived)
+3. **Give `watch` and composables a getter, not the variable.** `watch(count, …)` passes only the current value: Vue warns `Invalid watch source` in development and the watcher never runs. A composable that gets the value never sees a change (silent). Use `watch(() => count, …)` or `useFetch(() => url)`. A composable gives a rune back through a getter, `return { get slug() { return slug; } }`: `return slug` gives the value once (silent). An object from `const x = $state({…})` can be passed as it is. [More](vue-derived-and-effect.md#derived)
 4. **Never destructure a rune, or state you import in setup.** `const { name } = $state({ name: '' })` is a compile error. `const { count } = cart` copies a number once, as in plain Vue (silent). Read `cart.count` where you use it. [More](vue-limits.md#in-code)
 5. **Do not export a `let` `$state` that the file assigns, or a `$derived`.** It is a compile error. Export a `const` `$state` object, getters or functions. [More](vue-coming-from-ref-reactive.md#what-differs-from-plain-vue)
-6. **Runes go in `<script setup>`, or in a `.ts` or `.js` file that imports `@re-runes/vue`, named `*.rune.ts` by convention.** Not in the plain `<script>` of a component that also has `<script setup>`: that is a compile error. `var` is an error too, and so is a rune in a statement with more than one variable. [More](vue-limits.md#in-code)
+6. **Runes go in `<script setup>`, or in a `.ts` or `.js` file that imports `@re-runes/vue`, named `*.rune.ts` by convention.** Not in the plain `<script>` of a component that also has `<script setup>`: that is a compile error. `var` is an error too, and so is a rune in a statement with more than one variable, or one that is not the initial value of a variable or class field, such as `return $derived(…)`. [More](vue-limits.md#in-code)
 7. **Declare with `let` what you assign, in the template too, and write the type of a union of literals:** `let view = $state<'list' | 'grid'>('list')`. Otherwise `vue-tsc` reports a type error in the template. [More](vue-limits.md#in-code)
 8. **Use `$state.snapshot(x)` for a plain copy** for `structuredClone`, a request body or the JSON of a class instance. `structuredClone` of reactive state throws, and `toRaw` gives the live object, not a copy. [More](vue-forms.md#mistakes-to-avoid)
 9. **In a class, only rune fields are reactive.** A plain field is silent. A `$derived` field is assigned only inside its class: from outside it throws. `JSON.stringify` leaves out rune fields, so give the class `toJSON` or use `$state.snapshot`. [More](vue-limits.md#in-code)
 10. **Change a `$state.raw` value (a `shallowRef`) by assigning a new one.** `rows.push(1)` shows nothing (silent). [More](vue-coming-from-ref-reactive.md)
-11. **`$effect` is not `watch`.** It runs once at the start, then after every change, with no previous value. Use `watch(() => x, (now, before) => …)` for the old value. At module level put an effect in `$effect.root`: a bare one is never stopped (silent). [More](vue-derived-and-effect.md#effect)
+11. **`$effect` is not `watch`.** It runs once at the start, then after every change, with no previous value. Use `watch(() => x, (now, before) => …)` for the old value. At module level put an effect in `$effect.root`: a bare one never stops, and development warns. [More](vue-derived-and-effect.md#effect)
 12. **Effects do not run on the server.** Do server work in setup (silent). [More](vue-server-rendering.md)
 13. **State in a module is shared by every request on the server.** Keep one user's state in `createContextStore`. A write to module state while a request renders throws. [More](vue-server-rendering.md#a-store-per-request)
+14. **Fetch with `resource(source, fetcher)` from `@re-runes/vue/reactivity`, not with `$effect` and `fetch`.** The source is a getter. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. [More](resource.md#writing-data)
 
 ## Samples
 
@@ -103,6 +104,13 @@ function save() {
 </template>
 ```
 
+## Warnings of the browser in the terminal
+
+re-runes warns in the browser's console, in development, and every such warning starts with `re-runes: `. You do not see that console. Read the dev server's output: the warning is there when Vite forwards it:
+
+- **Vite 8:** on its own when Vite detects an AI assistant. Without that: `server: { forwardConsole: true }`.
+- **Vite 5 to 7:** the re-runes plugin does it when an AI assistant runs the server. It reads `AI_AGENT` and the variables of the common assistants; if yours sets none, start the server with `AI_AGENT=1`.
+
 ## What differs from Svelte
 
 - `$inspect.trace` in a `$derived.by` is a compile error. A `$derived` field cannot be assigned from outside its class.
@@ -126,6 +134,6 @@ This project uses re-runes (@re-runes/vue): Svelte 5 runes for Vue. It is newer 
 Before writing or changing code that uses $state, $derived or $effect, read node_modules/@re-runes/vue/docs/vue-ai-rules.md (older versions do not have it: read https://pavlovt.github.io/projects/re-runes/docs/vue-ai-rules/ instead).
 The rules that matter most:
 - Import the runes by name from '@re-runes/vue'. A $state variable has no .value: write count++, not count.value++.
-- Give watch() and composables a getter (() => count), not the variable, which passes only the current value.
+- Give watch() and composables a getter (() => count), not the variable, which passes only the current value. A composable returns a getter too.
 - Never destructure a rune or imported state: read cart.items where you use it.
 ```

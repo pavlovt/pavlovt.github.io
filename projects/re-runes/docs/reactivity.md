@@ -212,7 +212,7 @@ export function Filters() {
 }
 ```
 
-On `/list?page=3`, `page.current` is `3`. Assigning changes the address bar without reloading the page, and every component that reads it updates, also after Back and Forward.
+On `/list?page=3`, `page.current` is `3`. Assigning changes the address bar without reloading the page, and every component that reads it updates, also after Back and Forward. In a browser with the [Navigation API](https://developer.mozilla.org/docs/Web/API/Navigation_API) it also hears a router, a link or your own code that calls `history.pushState` or `replaceState`: the components update in a microtask, just after the call. In an older browser there is no event for those calls, and the new value shows when a component renders again.
 
 | Option | Default | |
 | --- | --- | --- |

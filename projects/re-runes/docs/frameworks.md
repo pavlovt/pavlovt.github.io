@@ -4,7 +4,7 @@ re-runes has one package for each framework. They share the runes, the compiler 
 
 | | `@re-runes/react` | `@re-runes/vue` | `@re-runes/angular` |
 |---|---|---|---|
-| Framework | React 19 | Vue 3.5 and later | Angular 22 and later |
+| Framework | React 19 | Vue 3.5.12 and later | Angular 22 and later |
 | Where runes go | function components, hooks, `*.rune.ts` | `<script setup>`, `*.rune.ts` | class fields and constructors, `*.rune.ts` |
 | Turns `$state` into | a hook over core's signals | `ref`, `reactive`, `shallowRef` | `signal`, with accessors on a class |
 | Turns `$derived` into | `useMemo`-like, follows what it reads | `computed` | `computed`, or `linkedSignal` when assigned |

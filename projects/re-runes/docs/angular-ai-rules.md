@@ -16,16 +16,17 @@ It installs the package and maps the builders in `angular.json`, the test builde
 2. **A rune field is not a signal.** Read and assign it by name: `this.count`, `{{ count }}`, `count = count + 1`. `count()`, `.set()` and `.update()` are TypeScript errors in the build. In host bindings write `'[class.open]': 'open'`, not `'open()'`: those strings are not rewritten. [More](angular-coming-from-signals.md#what-differs-from-plain-signals)
 3. **An API that needs a `Signal` gets a real one.** Write `toObservable(computed(() => this.count))`. For a signal form keep the model a `signal({…})` and read it with `$derived(this.f.name().value())`. [More](angular-limits.md#signal-forms)
 4. **Write `$effect` in the constructor or a field initializer.** In `ngOnInit` it compiles, then Angular throws NG0203. At module level use `$effect.root`. [More](angular-derived-and-effect.md#effect)
-5. **An effect that changes state it reads runs again until the value settles.** If it never does, Angular reports an infinite change detection loop. Use `$derived`, or `untrack(fn)`. [More](angular-derived-and-effect.md#effect)
+5. **An effect that changes state it reads runs again until the value settles.** If it never does, Angular reports an infinite change detection loop. Use `$derived`, or do the write in `untrack(fn)`, imported from `@re-runes/angular`. [More](angular-derived-and-effect.md#effect)
 6. **Runes are field initializers, `this.name = $state(…)` as a top-level constructor statement, or the initial value of a variable.** Anything else, and a `static` field, is a compile error. [More](angular-limits.md)
 7. **Never destructure a rune.** `const { name } = $state({ name: '' })` is a compile error. [More](angular-limits.md)
-8. **Do not export a `let` `$state` that is assigned, or a `$derived`.** It is a compile error. A `const` `$state` object can be exported. [More](angular-limits.md#behaviour)
+8. **Do not export a `let` `$state` that is assigned, or a `$derived`.** It is a compile error. A `const` `$state` object can be exported. A function that makes a rune returns a getter too: `return total` gives the value once (silent). [More](angular-limits.md#behaviour)
 9. **Keep shared objects on the component and read the property in the template.** `count = cart.items.length` copies a number once (silent, plain JavaScript). [More](angular-getting-started.md)
 10. **State that is the same for everyone can be a `*.rune.ts` export.** State that depends on the user goes in an `@Injectable({ providedIn: 'root' })` service with rune fields. Add `provideRunesServer()`: without it a write to module state during a request is not refused, and one user's data can reach the next request (silent). [More](angular-server-rendering.md#the-request-guard-on-the-server)
 11. **Assign a `$derived` field only inside its class.** TypeScript reports `Cannot assign to 'double' because it is a read-only property` in the build, and at run time it throws. [More](angular-limits.md)
 12. **A `$derived` follows runes and signals only.** `control.value` of a `FormControl` is not followed (silent): use `toSignal(control.valueChanges)`. `input()` and other signals are called with `()` inside a `$derived`. [More](angular-forms.md)
 13. **Use `$state.snapshot(x)` for plain data.** `JSON.stringify(instance)` drops rune fields, because they are accessors on the prototype. [More](angular-forms.md)
 14. **Take `ReactiveMap`, `ReactiveSet` and `resource` from `@re-runes/angular/reactivity`.** Replace a `$state.raw` value instead of changing it inside. A built-in `Map` in `$state` is not followed (silent). [More](reactivity.md)
+15. **`resource` of `@re-runes/angular/reactivity` is not Angular's `resource`.** It is `resource(source, fetcher)`, and its data is `current`, with no `()`. After a write, `set(value)` shows a whole answer and `update(fn)` changes a part of it. After an `await` name what the data belongs to, `set(value, { for: id })`: without it the answer lands on the page that is open now (silent). Give resources that change together a `resourceGroup('…')` in `groups`, and call its `invalidate()` or `clear()`. [More](resource.md#writing-data)
 
 ## Samples
 
@@ -47,7 +48,7 @@ export class Counter {
   doubled = computed(() => this.double); // a real `Signal`, for `toObservable`
 
   constructor() {
-    // Here or in a field initializer, not in `ngOnInit`. It should not change what it reads.
+    // Here or in a field initializer, not in `ngOnInit`. See rule 5 before it writes what it reads.
     $effect(() => {
       document.title = `${this.count}`;
     });
@@ -105,6 +106,13 @@ export class Session {
 }
 ```
 
+## Warnings of the browser in the terminal
+
+re-runes warns in the browser's console, in development, and every such warning starts with `re-runes: `. You do not see that console. Read the dev server's output: the warning is there when Angular forwards it:
+
+- **`@angular/build` 22.1 and later:** `ng serve` prints it when it detects an AI assistant. If yours is not detected, start it with `AI_AGENT=1`.
+- **22.0 and the webpack builders:** look in the browser.
+
 ## What differs from Svelte
 
 - Runes are class fields, not variables. `$inspect.trace` is a compile error.
@@ -128,6 +136,6 @@ This project uses re-runes (@re-runes/angular): Svelte 5 runes for Angular. It i
 Before writing or changing code that uses $state, $derived or $effect, read node_modules/@re-runes/angular/docs/angular-ai-rules.md (older versions do not have it: read https://pavlovt.github.io/projects/re-runes/docs/angular-ai-rules/ instead).
 The rules that matter most:
 - Import the runes by name from '@re-runes/angular'. A rune field is not a signal: use this.count, {{ count }} and count = count + 1, never count() or count.set().
-- $effect goes in the constructor or a field initializer, and must not write state it reads.
+- $effect goes in the constructor or a field initializer. If it writes state it reads, such as a counter, do that in untrack(() => …), imported from '@re-runes/angular'.
 - toObservable gets computed(() => this.count); a signal form needs a signal({…}) model, not a rune.
 ```

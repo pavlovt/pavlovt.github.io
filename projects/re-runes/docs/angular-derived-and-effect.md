@@ -26,7 +26,7 @@ export class Cart {
 - **It is lazy and cached**, as a `computed` is.
 - **It reads signals too.** `this.currency()` is an `input()` signal, and the derived follows it.
 - **It is a field.** A component has no `let` in a script, so a `$derived` is a field of a class, or a `const` in a `*.rune.ts` file.
-- **It can be assigned.** `this.total = 0` keeps `0` until something that the derived reads changes, and then the computed value wins again. That is a `linkedSignal`.
+- **It can be assigned.** `this.total = 0` keeps `0` until something that the derived reads changes, and then the computed value wins again. That is a `linkedSignal`. Only what it read counts: a change of another field of the same object keeps the assigned value. `current`, `loading` and `error` of a `resource` change together, so derive from a `$derived` of the data, not from `current` itself.
 - **To hand one to an API that wants a `Signal`**, wrap it: `toObservable(computed(() => this.total))`. A rune field is read when you write it, so it is not a signal that can be passed on.
 
 ## `$effect`
@@ -57,7 +57,7 @@ export class Title {
 - **`$effect(fn)`** is an `afterRenderEffect`: it runs after Angular has rendered, and follows what it reads. A function it returns is its cleanup. `getAbortSignal()` gives a signal that aborts before the cleanup, when the effect runs again or stops; call it before the first `await`.
 - **`$effect.pre(fn)`** is a plain Angular `effect`, which runs before the component is checked.
 - **Where to write it.** In a constructor or a field initializer, because Angular needs an injection context. A component's effects stop with it. At module level use `$effect.root`, which needs no injector and returns the function that stops its effects.
-- **It does not write what it reads.** A write to state that the effect reads makes it run again, and Angular reports an infinite change detection loop. Use `untrack(fn)` for a read that must not be followed. Calling `push` on a top-level deep array (`log = $state([])`) in an effect does not make the effect follow the array, but `state.log.push(x)` runs it again: reading `state.log` follows `state`.
+- **A write to state that it reads runs it again**, until the value settles, as in `if (this.volume > 10) this.volume = 10`. If it never settles, as with `this.runs++`, Angular reports an infinite change detection loop. Use `untrack(fn)`, from `@re-runes/angular`, for a read that must not be followed. Calling `push` on a top-level deep array (`log = $state([])`) in an effect does not make the effect follow the array, but `state.log.push(x)` runs it again: reading `state.log` follows `state`.
 - **On the server** a component's effects do not run.
 - **Under `$effect.root`** effects run in a microtask, so two writes in one tick are one run, and the first run sees what the constructor set.
 - **`$effect.tracking()`** says whether a read is followed: `true` in a `$derived`, an effect and a template, `false` in a constructor, an event handler and inside `untrack`.

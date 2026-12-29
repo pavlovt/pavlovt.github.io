@@ -12,6 +12,7 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 
 - **Vite only.** The request guard needs the plugin to know that it builds for the server (Vite's `ssr`, which Nuxt sets). Nuxt 4 is tried (see [Server rendering](vue-server-rendering.md#nuxt)); webpack is not.
 - A file is changed only if it imports from `@re-runes/vue`.
+- A file imported with a query of your own (`./work.ts?name`) is not compiled, and a rune in it throws. Put the runes in a `*.rune.ts` file that it imports.
 - Source maps are produced and have not been checked in a browser.
 
 ## In code
@@ -27,6 +28,8 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a render function that gives out an array's items with `renderList`, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](vue-server-rendering.md#what-the-guard-cannot-reach).
 - **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
 - **Where it differs from Svelte** (from the port of Svelte's rune samples): two `$state` of one object are one state, because that is Vue's `reactive`; `$effect.pre` is batched; a class cannot have a public rune field `n` and a private `#n` together.
+- **`devtools()` copies the whole state on each change**, in development only. Leave it off for very large state.
+- **`persisted`, `entryState` and `ReactiveSet`** have the same limits as in React: see [Known limits](limits.md#browser-values).
 - **Vue devtools.** Accessors on a class prototype may show as nothing in the devtools.
 
 ## Not tried

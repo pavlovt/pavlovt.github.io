@@ -54,10 +54,6 @@ export function Counter() {
 
 It looks at `new` of anything imported from a rune file, `@re-runes/react/reactivity` or `@re-runes/react/query`, and at calls of imported functions named `create…` or `make…`, of `persisted`, `searchParam`, `entryState` and `resource`, and of `createContextStore` from `@re-runes/react`. Calls through a namespace import (`import * as store from './shop.rune'`) count too. It sees only the imports of the file it reads, so a factory that a barrel file re-exports is not reported. Route handlers (`GET`, `POST` and the other HTTP methods that a Next.js route file exports) are not components, and are left alone.
 
-### `re-runes/no-shared-call-in-render` (deprecated)
-
-Components now update with what the functions they call read, so this rule reports nothing and is no longer in `recommended`. It stays so that configs that name it keep working.
-
 ### `re-runes/no-snapshot-mutation` (warning)
 
 What a component takes out of state while rendering is a read-only snapshot, and writing to it throws.
@@ -86,3 +82,5 @@ A copy made from a snapshot (`const copy = todo`, or the part `const tags = todo
 ## What the rules do not see
 
 They go by names within one file: state passed in as a prop, taken from a barrel file that is not named `*.rune`, or returned by your own hooks is not recognized.
+
+`no-factory-in-render` also does not see an anonymous default export, a component written `as React.FC`, a default import from a rune file, or `React.useMemo`. Development still throws there.

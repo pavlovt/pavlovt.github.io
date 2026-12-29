@@ -68,7 +68,7 @@ export function Logger() {
 }
 ```
 
-`ref.current`, `window` and other changeable things that are not state never run an effect again. An object or array that the component builds while rendering, such as `const options = { limit }`, a sorted copy or the default in `{ tags = [] }`, counts as changed only when what is in it changes. A prop, or what a hook returns, counts as changed when it is another object, as in React. A function that is new on every render, also one inside such an object, runs the effect on every render.
+`ref.current`, `window` and other changeable things that are not state never run an effect again. An object or array that the component builds while rendering, such as `const options = { limit }`, a sorted copy or the default in `{ tags = [] }`, counts as changed only when what is in it changes. A prop, or what a hook returns, counts as changed when it is another object, as in React. An instance of a class with runes, and what a [factory](#effects-in-factories) made, is the same one after a change inside it: the effect follows what it reads of it, and starts again only for another instance. A function that is new on every render, also one inside such an object, runs the effect on every render.
 
 Declare what an effect uses above it. An effect that uses a variable declared later is a compile error.
 
@@ -96,6 +96,33 @@ export function Search() {
   );
 }
 ```
+
+### A callback prop
+
+`untrack` covers state, not props. A parent often passes a new function on every render, and an effect that calls it then runs on every render, also inside `untrack`. React's `useEffectEvent` does not help, because it returns a new function on every render too. Keep the newest function in a ref:
+
+```tsx file=search-box.tsx
+import { useRef } from 'react';
+import { $effect, $state, untrack } from '@re-runes/react';
+
+export function SearchBox({ onSearch }: { onSearch: (query: string) => void }) {
+  let query = $state('');
+  const latest = useRef(onSearch);
+  $effect.pre(() => {
+    latest.current = onSearch;
+  });
+
+  // Runs when the query changes, not when the parent renders.
+  $effect(() => {
+    const current = query;
+    untrack(() => latest.current(current));
+  });
+
+  return <input value={query} onChange={(event) => (query = event.target.value)} />;
+}
+```
+
+The `untrack` keeps the effect from following state that `onSearch` reads.
 
 ## `getAbortSignal`
 

@@ -158,7 +158,10 @@ export function Like({ saved }: { saved: number }) {
 }
 ```
 
-- "Computed from" means the state it reads and, in a component, the props and other values it uses. A parent that passes a new object or array on every render resets a `$derived` that uses it every time. One that the component builds itself, such as a sorted copy, resets it only when what is in it changes.
+- "Computed from" means the state it reads and, in a component, the props and other values it uses. Only what it really read counts: with `let draft = $derived(todo.title)` or `$derived(search.label())`, a change of another field of `todo` or `search` leaves what was typed in `draft` alone, and another `todo` or `search` resets it, also one with the same title.
+- A plain object, such as the answer of a request, is told by the value that was read of it: with `$derived(product.name)`, another product with the same name does not reset it. Give the component a `key` (`<Edit key={product.id} … />`) if each product needs a draft of its own. When the object as a whole is used (`$derived(label(product))`), a parent that passes a new one on every render resets it every time. One that the component builds itself, such as a sorted copy, resets it only when what is in it changes.
+- `current`, `loading` and `error` of a [`resource`](resource.md) change together. Put a `$derived` of the data in between, or a refetch resets the draft: `const name = $derived(user.current?.name); let draft = $derived(name);`.
+- In React, an object of a `$state` list that was read while rendering, and that the expression uses only through a function or another `$derived` of the component (`const label = () => describe(todo); let draft = $derived(label())`), counts as a whole: any change inside it resets the draft. Use it in the expression itself: `$derived(describe(todo))`.
 - Declare it with `const` to rule out assignment.
 - What you assign is kept as it is. Like the computed value, it is not made deeply reactive.
 - A `$derived` field of a class can be assigned too.
