@@ -33,7 +33,7 @@ for await (const { event, data } of readEvents(body)) {
 
 - Comments and events with no `data` are skipped.
 - Leaving the loop closes the connection.
-- An abort is thrown as it is. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
+- An abort is thrown as it is, at the next read: events that had already arrived are still given first, so check your signal where that matters. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
 - It also takes a `Response`, as `api.fetch` gives. A `Response` of `api.fetch` is not checked for an error status.
 
 ## Lines of JSON
@@ -77,6 +77,7 @@ followChanges(api, '/changes', {
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
+- **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
 - **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
 - **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
 - **Each tab that follows holds one connection.** Over HTTP/1.1 a browser has six to one server.
@@ -88,4 +89,4 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/live) is such a page.

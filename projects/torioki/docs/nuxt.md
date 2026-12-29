@@ -24,7 +24,7 @@ Another file is named with the option `torioki: { client: '~/api' }`.
 
 ## In a page
 
-`query`, `action` and `useClient` of [`torioki/vue`](vue.md) are imported by themselves. A query is made in `setup`, as [in Vue](vue.md#make-it-in-setup):
+`query`, `action`, `stream` and `useClient` of [`torioki/vue`](vue.md) are imported by themselves. A query is made in `setup`, as [in Vue](vue.md#make-it-in-setup):
 
 ```vue
 <script setup lang="ts">
@@ -72,3 +72,22 @@ An answer of a call with headers, a `scope` or a `key` of its own is [not handed
 const client = useClient()
 const { data } = await useAsyncData('me', () => client<Visitor>('/api/me'))
 ```
+
+## A route that calls a model
+
+A route of Nitro (h3 1) gives its request no `signal`, and goes on reading an answer that nobody takes. So a route that streams from a model keeps the model, and its bill, going after the reader has left. Make the signal from the response, and give it to the call:
+
+```ts no-check
+export default defineEventHandler(async (event) => {
+  const left = new AbortController()
+  event.node.res.once('close', () => {
+    if (!event.node.res.writableFinished) left.abort()
+  })
+  return model.fetch('/v1/chat/completions', {
+    method: 'POST',
+    body: { ...(await readBody(event)), stream: true },
+    signal: left.signal,
+  })
+})
+```
+

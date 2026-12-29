@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.23.0" } }
+{ "dependencies": { "torioki": "~0.24.0" } }
 ```
 
 A fix is made for the last version only.

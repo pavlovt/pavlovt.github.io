@@ -27,22 +27,31 @@ Asking again for a new answer is `cache: { ...options, mode: 'reload' }`, which 
 
 ## Under an SDK
 
-The SDKs of OpenAI, Anthropic and the AI SDK take a `fetch`. Give them a wrapper of one line:
+The SDKs of OpenAI, Anthropic and the AI SDK take a `fetch`. Give them a small wrapper:
 
 ```ts no-check
 import OpenAI from 'openai'
 import { createClient } from 'torioki'
 
-const api = createClient({ invalidates: false })
+const api = createClient({
+  invalidates: false,
+  retry: { attempts: 3, methods: ['POST'], statuses: [429, 500, 502, 503, 504, 529] },
+})
+
+// Only the calls whose answer depends on their body alone. Under an SDK every call goes through
+// here: a kept list of files would get old, and a kept upload would upload nothing.
+const kept = { staleTime: 3_600_000, scope: 'service' }
 
 const openai = new OpenAI({
   maxRetries: 0, // one side retries, not both
-  fetch: (input, init) =>
-    api.fetch(input, { ...init, cache: { staleTime: 3_600_000, scope: 'service' } }),
+  fetch: (input, init) => {
+    const keep = /\/(completions|embeddings|messages)$/.test(String(input))
+    return api.fetch(input, { ...init, cache: keep ? kept : false })
+  },
 })
 ```
 
-A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](#streams).
+A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](#streams). With cache options, a streamed call made while an equal one waits for its headers waits for those too, and then asks for itself.
 
 ## Streams
 
@@ -64,10 +73,60 @@ for await (const { data } of readEvents(body)) {
 }
 ```
 
-- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both.
+- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both. [Nitro gives a request none](nuxt.md#a-route-that-calls-a-model).
 - **A busy model is known before the first word**: the call rejects with its `429`, so your route can still answer with a status.
 - **The time limit of a call ends with its headers.** A stream that goes quiet is ended by the caller's `signal`.
 - **A model client has `invalidates: false`**: every stream is a `POST` that is not kept, and would drop the kept answers of its path.
+
+## A stream in a component
+
+`stream` shows such an answer while it comes. It is in every entry: `stream` in `torioki/svelte`, `torioki/vue`, `torioki/angular` and the three of re-runes, `useStream` in `torioki/react`. The browser calls your own route, never the provider:
+
+```ts
+import { readEvents } from 'torioki'
+import { stream } from 'torioki/svelte'
+
+const answer = stream(
+  api,
+  async (message: string, signal) =>
+    readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+  {
+    initial: '',
+    reduce: (text, event) => {
+      // A failure in the middle comes as an event named `error`: the status was sent before it.
+      if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+      return text + JSON.parse(event.data).text
+    },
+  },
+)
+
+const result = await answer.run('Hello')
+if (result.end === 'done') console.log(result.value)
+```
+
+`answer.current` grows with each part, `answer.pending` is true until the end, and `answer.stop()` ends the request. `run()` never rejects: it gives `{ end, value }`, and for a failure `error` too. Only `end: 'done'` is a whole answer. See [Svelte](svelte.md#an-answer-that-comes-in-parts), [React](react.md#an-answer-that-comes-in-parts), [Vue](vue.md#an-answer-that-comes-in-parts), [Angular](angular.md#an-answer-that-comes-in-parts) and [re-runes](re-runes.md#an-answer-that-comes-in-parts).
+
+| When | What happens | `run()` gives |
+|---|---|---|
+| The stream comes to its end | `current` is the whole answer. | `{ end: 'done', value }` |
+| `run()` while a run is on | The older request is aborted, `current` is `initial` again, and no part of the older run is shown. | the older one: `{ end: 'stopped', value }` with what it had |
+| `stop()` | The request is aborted. `current` stays, with no `error`. | `{ end: 'stopped', value }` |
+| `reset()` | As `stop()`, and `current` is `initial` again, with no `error`. | `{ end: 'stopped', value }` with what had come |
+| The stream fails in the middle | The failure is in `error`, and `current` keeps what came. Nothing is tried again: half an answer cannot be continued. | `{ end: 'failed', value, error }` |
+| The route refuses, as with a `429` | The `ToriokiError` is in `error`, and `current` is `initial`. The next `run()` starts clean. | `{ end: 'failed', value, error }` with `initial` |
+| Nothing reads it any more | The request is aborted, as that of a query is: the component went, or the page was left. | `{ end: 'stopped', value }` |
+
+- **A failure in the middle has to be said by the route, and read by `reduce`.** The status went out with the headers, so a `200` says nothing of it. Hino's `@Sse()` sends an event named `error` with the problem as JSON and ends the stream as any other; a provider's stream has its own sign. `reduce` throws for it, as above. Without that, the event is a part like the others: its `text` is `undefined`, and half an answer ends as a whole one.
+- **`error` is of the run that was started last, and what `run()` gives is of that run.** Decide by the result what to do with an answer: `error` may be read too early, in React it is the one of the render that a handler was made in, and on a server it is not kept.
+- **The signal that `open` gets is what ends the request.** Give it to the call. It is aborted with no reason, so what a `catch` or the client's `onError` gets is an `AbortError`. Without the signal a stop still ends the run: the loop over the parts is left, which closes the connection when the next part comes, and an answer that comes after the stop is closed unread.
+- **`current` changes once for the parts that one read of the network brought**, not once for each.
+- **`reduce` gives a new value** and leaves the one it got as it is. With `reduce`, `initial` is needed: it is what `current` is before the first part. Without both, `current` is the list of the parts.
+- **Nothing is kept**: not in the store, not in the client's memory, not in `dehydrate()`. The answer is in that object only, and another `stream` of the same call starts with nothing.
+- **On a server, a stream of a module keeps nothing at all**, as [a query there](server-rendering.md#one-visitors-data): with nobody reading it and a client that visitors share, `run()` gives the value, and a failure, to its caller only: `current`, `pending` and `error` stay as they were, and one run does not end another.
+- **The messages of a conversation are your own state**: a list that gets the question, and the answer when `run()` gave `end: 'done'`.
+- **Where it ends by itself.** In Svelte, Vue and Angular a stream ends with the component, scope or service that made it, also when nothing has read it. In React it ends when the component goes. One that a module makes ends with its last reader, or in the re-runes entries of Vue and Angular not by itself.
+
+A model that sends lines of JSON has `readLines` in the place of `readEvents`, and an SDK's stream is an `AsyncIterable` too: `open` may give either.
 
 ## Rate limits
 
@@ -118,7 +177,22 @@ const model = createClient({
 
 ## The tools of an agent
 
-A tool that calls your API through torioki asks once however often the model wants the same list, and a write drops it by itself. Make one client for each user, with their credential and their id as the `scope`. Give the model the words of a failure, not a stack:
+A tool that calls your API through torioki asks once however often the model wants the same list, and a write drops it by itself. Make a client for each run of the agent, with the user's credential and `cache: { shared: false }`, and let it go with the run:
+
+```ts
+import { createClient } from 'torioki'
+
+const toolsClient = (userToken: string) =>
+  createClient({
+    baseURL: 'https://api.example.com',
+    headers: { authorization: `Bearer ${userToken}` },
+    cache: { shared: false, staleTime: 60_000 },
+  })
+```
+
+It has no `store`, so what it keeps is its own. That is also what keeps an answer with `Cache-Control: private`, as APIs send for a user's data: a client that [may be shared](server.md) does not keep it, with a `scope` or without. Never let such a client serve a second user.
+
+Give the model the words of a failure, not a stack, and check a path or URL that the model wrote as one [from a visitor](server.md#a-url-from-a-visitor):
 
 ```ts
 import { ToriokiError } from 'torioki'
@@ -127,7 +201,7 @@ async function tool(url: string): Promise<string> {
   try {
     return JSON.stringify(await api(url))
   } catch (error) {
-    if (!(error instanceof ToriokiError) || !error.status) throw error
+    if (!(error instanceof ToriokiError) || error.kind !== 'http') throw error
     return `Error ${error.status}: ${error.statusText}`
   }
 }

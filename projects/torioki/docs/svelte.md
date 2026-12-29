@@ -176,6 +176,61 @@ await todos.change(
 
 `run` never rejects: a failure is in `error`, and it gives `undefined`. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
 
+## An answer that comes in parts
+
+`stream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```svelte
+<script lang="ts">
+  import { readEvents } from 'torioki'
+  import { stream } from 'torioki/svelte'
+
+  let message = $state('')
+  const answer = stream(
+    api,
+    async (message: string, signal) =>
+      readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+    {
+      initial: '',
+      reduce: (text, event) => {
+        // A failure in the middle comes as an event named `error`: the status was sent before it.
+        if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+        return text + JSON.parse(event.data).text
+      },
+    },
+  )
+</script>
+
+<form onsubmit={(event) => (event.preventDefault(), answer.run(message))}>
+  <input bind:value={message} />
+  {#if answer.pending}
+    <button type="button" onclick={answer.stop}>Stop</button>
+  {:else}
+    <button>Ask</button>
+  {/if}
+</form>
+<p>{answer.current}</p>
+{#if answer.error}<p role="alert">The answer was cut</p>{/if}
+```
+
+| | |
+|---|---|
+| `current` | what has come so far: `initial` before the first part. Without `reduce` it is the list of the parts |
+| `pending` | true from `run()` until the stream ends, fails or is stopped |
+| `error` | what the run that was started last threw. `current` keeps what had come |
+| `run(input)` | opens a stream. It never rejects, and gives `{ end, value }`: `end` is `'done'`, `'stopped'`, or `'failed'` with `error` |
+| `stop()` | ends the request. `current` stays |
+| `reset()` | stops, and `current` is `initial` again, with no `error` |
+
+- **A new `run` ends the one before**, and `current` starts at `initial` again. A part of an older run is never shown. The older `run()` resolves as `'stopped'`, with what it had.
+- **Give the signal to the call.** `stop()`, `reset()`, a new run and leaving the page abort it, and that is what closes the connection.
+- **It ends with the component that made it**, read or not, and when nothing reads it any more: the request is aborted. One that a module makes ends with its last reader, so a module that only awaits `run()` has to call `stop()` itself.
+- **Nothing is tried again**, and nothing is kept: half an answer cannot be continued, and the answer is in this object only.
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+[Calling a model](ai.md#a-stream-in-a-component) says what it does in each case.
+
 ## Signing out
 
 Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:

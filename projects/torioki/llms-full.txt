@@ -492,7 +492,7 @@ for await (const { event, data } of readEvents(body)) {
 
 - Comments and events with no `data` are skipped.
 - Leaving the loop closes the connection.
-- An abort is thrown as it is. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
+- An abort is thrown as it is, at the next read: events that had already arrived are still given first, so check your signal where that matters. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
 - It also takes a `Response`, as `api.fetch` gives. A `Response` of `api.fetch` is not checked for an error status.
 
 ## Lines of JSON
@@ -536,6 +536,7 @@ followChanges(api, '/changes', {
 - **It comes back.** When the stream ends or is lost, or a request fails, it opens again after a wait that grows up to 30 seconds, or the wait the server asked for with `retry:`, and sends `Last-Event-ID`. A request that is refused, such as with a `401`, is logged once; a lost connection is not.
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`.
+- **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
 - **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
 - **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
 - **Each tab that follows holds one connection.** Over HTTP/1.1 a browser has six to one server.
@@ -547,7 +548,7 @@ $effect(() => followChanges(api, '/changes', { drops: '/todos' })) // Svelte
 useEffect(() => followChanges(api, '/changes', { drops: '/todos' }), []) // React
 ```
 
-[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/live) is such a page.
 
 ---
 
@@ -776,29 +777,31 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/torioki/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.23.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/torioki/tree/v0.24.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/next) |
-| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/vue) |
-| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/nuxt) |
-| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/angular) |
-| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/re-runes) |
-| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/offline) |
-| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/live) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/sveltekit) |
-| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/next) |
+| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/vue) |
+| Nuxt with server rendering, with the `torioki/nuxt` module | [nuxt](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/nuxt) |
+| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/angular) |
+| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/re-runes) |
+| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/offline) |
+| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/live) |
+| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/sveltekit), [react](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/react), [next](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/next), [vue](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/vue), [nuxt](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/nuxt), [angular](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/angular) and [vanilla](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/vanilla) |
+| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/ai/server) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/sveltekit) |
+| Hino's typed client over torioki, and a typed call in a query | [hino](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over torioki | [openapi](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over torioki | [ai/sdk](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/api) |
 
 ---
 
@@ -1351,6 +1354,61 @@ await todos.change(
 
 `run` never rejects: a failure is in `error`, and it gives `undefined`. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
 
+## An answer that comes in parts
+
+`stream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](https://pavlovt.github.io/projects/torioki/docs/streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```svelte
+<script lang="ts">
+  import { readEvents } from 'torioki'
+  import { stream } from 'torioki/svelte'
+
+  let message = $state('')
+  const answer = stream(
+    api,
+    async (message: string, signal) =>
+      readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+    {
+      initial: '',
+      reduce: (text, event) => {
+        // A failure in the middle comes as an event named `error`: the status was sent before it.
+        if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+        return text + JSON.parse(event.data).text
+      },
+    },
+  )
+</script>
+
+<form onsubmit={(event) => (event.preventDefault(), answer.run(message))}>
+  <input bind:value={message} />
+  {#if answer.pending}
+    <button type="button" onclick={answer.stop}>Stop</button>
+  {:else}
+    <button>Ask</button>
+  {/if}
+</form>
+<p>{answer.current}</p>
+{#if answer.error}<p role="alert">The answer was cut</p>{/if}
+```
+
+| | |
+|---|---|
+| `current` | what has come so far: `initial` before the first part. Without `reduce` it is the list of the parts |
+| `pending` | true from `run()` until the stream ends, fails or is stopped |
+| `error` | what the run that was started last threw. `current` keeps what had come |
+| `run(input)` | opens a stream. It never rejects, and gives `{ end, value }`: `end` is `'done'`, `'stopped'`, or `'failed'` with `error` |
+| `stop()` | ends the request. `current` stays |
+| `reset()` | stops, and `current` is `initial` again, with no `error` |
+
+- **A new `run` ends the one before**, and `current` starts at `initial` again. A part of an older run is never shown. The older `run()` resolves as `'stopped'`, with what it had.
+- **Give the signal to the call.** `stop()`, `reset()`, a new run and leaving the page abort it, and that is what closes the connection.
+- **It ends with the component that made it**, read or not, and when nothing reads it any more: the request is aborted. One that a module makes ends with its last reader, so a module that only awaits `run()` has to call `stop()` itself.
+- **Nothing is tried again**, and nothing is kept: half an answer cannot be continued, and the answer is in this object only.
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+[Calling a model](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component) says what it does in each case.
+
 ## Signing out
 
 Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
@@ -1585,6 +1643,66 @@ export function Add() {
 ```
 
 `run` never rejects: a failure is in `error`, and it gives `undefined`. It stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
+
+## An answer that comes in parts
+
+`useStream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](https://pavlovt.github.io/projects/torioki/docs/streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```tsx
+import { useState } from 'react'
+import { readEvents } from 'torioki'
+import { useStream } from 'torioki/react'
+
+export function Chat() {
+  const [message, setMessage] = useState('')
+  const answer = useStream(
+    api,
+    async (message: string, signal) =>
+      readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+    {
+      initial: '',
+      reduce: (text, event) => {
+        // A failure in the middle comes as an event named `error`: the status was sent before it.
+        if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+        return text + JSON.parse(event.data).text
+      },
+    },
+  )
+
+  return (
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void answer.run(message)
+        }}
+      >
+        <input value={message} onChange={(event) => setMessage(event.target.value)} />
+        {answer.pending ? (
+          <button type="button" onClick={answer.stop}>
+            Stop
+          </button>
+        ) : (
+          <button>Ask</button>
+        )}
+      </form>
+      <p>{answer.current}</p>
+      {answer.error ? <p role="alert">The answer was cut</p> : null}
+    </>
+  )
+}
+```
+
+`current` is what has come so far, `pending` is true until the stream ends, and a failure is in `error`, with what had come still in `current`. `run(input)` never rejects. It gives `{ end, value }`: `end` is `'done'` for a whole answer, `'stopped'` when the run was left before its end, and `'failed'`, with `error`, when it broke. `stop()` ends the request, and `reset()` also makes `current` `initial` again.
+
+- **`run`, `stop` and `reset` stay the same functions**, and use the `open` and the `reduce` of the last render. `initial` is that of the first render.
+- **A new `run` ends the one before**, and `current` starts at `initial` again. A part of an older run is never shown.
+- **Give the signal to the call.** `stop()`, `reset()`, a new run and the component going abort it, and that is what closes the connection.
+- **React renders once for the parts that one read of the network brought**, however many they are.
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so. Read the failure there too: the `error` that a handler holds is that of the render it was made in.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+[Calling a model](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component) says what it does in each case.
 
 ## Signing out
 
@@ -1958,7 +2076,7 @@ Hino's typed client and openapi-fetch take `api.fetch`. See [Hino](https://pavlo
 
 URL: https://pavlovt.github.io/projects/torioki/docs/vue.md
 
-`query()` and `action()` from `torioki/vue` make calls reactive. It needs Vue 3.5 or later.
+`query()`, `action()` and `stream()` from `torioki/vue` make calls reactive. It needs Vue 3.5 or later.
 
 **Experimental.** `torioki/vue` is not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): it may change in a minor version until it has been used in real apps.
 
@@ -2032,6 +2150,48 @@ const add = action(api, async (text: string) => {
 
 `add.run(title.value)` never rejects: a failure is in `add.error`, and `add.pending` is true while a run has not ended. The second argument of `write` is the client.
 
+## An answer that comes in parts
+
+`stream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](https://pavlovt.github.io/projects/torioki/docs/streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```ts
+import { readEvents } from 'torioki'
+import { stream } from 'torioki/vue'
+
+const answer = stream(
+  api,
+  async (message: string, signal) =>
+    readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+  {
+    initial: '',
+    reduce: (text, event) => {
+      // A failure in the middle comes as an event named `error`: the status was sent before it.
+      if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+      return text + JSON.parse(event.data).text
+    },
+  },
+)
+```
+
+```vue
+<template>
+  <form @submit.prevent="answer.run(message)">
+    <input v-model="message" />
+    <button v-if="answer.pending" type="button" @click="answer.stop()">Stop</button>
+    <button v-else>Ask</button>
+  </form>
+  <p>{{ answer.current }}</p>
+  <p v-if="answer.error" role="alert">The answer was cut</p>
+</template>
+```
+
+`answer.current` is what has come so far, `answer.pending` is true until the stream ends, and a failure is in `answer.error`, with what had come still in `current`. `run(input)` never rejects. It gives `{ end, value }`: `end` is `'done'` for a whole answer, `'stopped'` when the run was left before its end, and `'failed'`, with `error`, when it broke. `stop()` ends the request, and `reset()` also makes `current` `initial` again. A new `run` ends the one before, and none of its parts is shown.
+
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+Make it in `setup`, as a query: its request is aborted when the component goes, also when nothing has read it. One that a module makes is aborted when the last component that reads it goes. Give the signal to the call: aborting it is what closes the connection. [Calling a model](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component) says what it does in each case.
+
 ## Signing out
 
 Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
@@ -2081,7 +2241,7 @@ api.hydrate(window.__ANSWERS__)
 app.mount('#app')
 ```
 
-In a `setup`, `useClient()` gives the client of the plugin, for a call of your own, and `query()` and `action()` use it by themselves when they are given `api`. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for what is handed over and what is not.
+In a `setup`, `useClient()` gives the client of the plugin, for a call of your own, and `query()`, `action()` and `stream()` use it by themselves when they are given `api`. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for what is handed over and what is not.
 
 Without the plugin, a client that every visitor shares renders nothing but `initial`, with `loading` true, so no visitor's data can reach another through the HTML.
 
@@ -2115,7 +2275,7 @@ Another file is named with the option `torioki: { client: '~/api' }`.
 
 ## In a page
 
-`query`, `action` and `useClient` of [`torioki/vue`](https://pavlovt.github.io/projects/torioki/docs/vue.md) are imported by themselves. A query is made in `setup`, as [in Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#make-it-in-setup):
+`query`, `action`, `stream` and `useClient` of [`torioki/vue`](https://pavlovt.github.io/projects/torioki/docs/vue.md) are imported by themselves. A query is made in `setup`, as [in Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#make-it-in-setup):
 
 ```vue
 <script setup lang="ts">
@@ -2164,13 +2324,32 @@ const client = useClient()
 const { data } = await useAsyncData('me', () => client<Visitor>('/api/me'))
 ```
 
+## A route that calls a model
+
+A route of Nitro (h3 1) gives its request no `signal`, and goes on reading an answer that nobody takes. So a route that streams from a model keeps the model, and its bill, going after the reader has left. Make the signal from the response, and give it to the call:
+
+```ts no-check
+export default defineEventHandler(async (event) => {
+  const left = new AbortController()
+  event.node.res.once('close', () => {
+    if (!event.node.res.writableFinished) left.abort()
+  })
+  return model.fetch('/v1/chat/completions', {
+    method: 'POST',
+    body: { ...(await readBody(event)), stream: true },
+    signal: left.signal,
+  })
+})
+```
+
+
 ---
 
 # Angular
 
 URL: https://pavlovt.github.io/projects/torioki/docs/angular.md
 
-`query()` and `action()` from `torioki/angular` make calls reactive, on signals. It needs Angular 22 or later.
+`query()`, `action()` and `stream()` from `torioki/angular` make calls reactive, on signals. It needs Angular 22 or later.
 
 **Experimental.** `torioki/angular` is not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): it may change in a minor version until it has been used in real apps.
 
@@ -2272,6 +2451,55 @@ class NewTodo {
 
 `add.run(title())` never rejects: a failure is in `add.error`, and `add.pending` is true while a run has not ended. The second argument of `write` is the client. An action is made where a query is, and takes `{ injector }` as its third argument.
 
+## An answer that comes in parts
+
+`stream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](https://pavlovt.github.io/projects/torioki/docs/streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```ts
+import { signal } from '@angular/core'
+import { readEvents } from 'torioki'
+import { stream } from 'torioki/angular'
+
+class Chat {
+  readonly message = signal('')
+  readonly answer = stream(
+    api,
+    async (message: string, signal) =>
+      readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+    {
+      initial: '',
+      reduce: (text, event) => {
+        // A failure in the middle comes as an event named `error`: the status was sent before it.
+        if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+        return text + JSON.parse(event.data).text
+      },
+    },
+  )
+}
+```
+
+```html
+<form (ngSubmit)="answer.run(message())">
+  <input [ngModel]="message()" (ngModelChange)="message.set($event)" name="message" />
+  @if (answer.pending) {
+    <button type="button" (click)="answer.stop()">Stop</button>
+  } @else {
+    <button>Ask</button>
+  }
+</form>
+<p>{{ answer.current }}</p>
+@if (answer.error) {
+  <p role="alert">The answer was cut</p>
+}
+```
+
+`answer.current` is what has come so far, `answer.pending` is true until the stream ends, and a failure is in `answer.error`, with what had come still in `current`. `run(input)` never rejects. It gives `{ end, value }`: `end` is `'done'` for a whole answer, `'stopped'` when the run was left before its end, and `'failed'`, with `error`, when it broke. `stop()` ends the request, and `reset()` also makes `current` `initial` again. A new `run` ends the one before, and none of its parts is shown.
+
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+A stream is made where a query is, and takes `injector` among its options. Its request is aborted when what made it is destroyed. Give the signal to the call: aborting it is what closes the connection. [Calling a model](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component) says what it does in each case.
+
 ## Signing out
 
 Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
@@ -2318,7 +2546,7 @@ export const config = mergeApplicationConfig(appConfig, {
 
 A server that renders with `renderApplication` of `@angular/platform-server` provides `REQUEST` itself. A page that is built ahead has no request: give `server.origin` or `server.fetch`, or a path cannot be fetched there.
 
-`injectClient()` gives the client of the providers, for a call of your own, and `query()` and `action()` use it by themselves when they are given `api`. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for what is handed over and what is not.
+`injectClient()` gives the client of the providers, for a call of your own, and `query()`, `action()` and `stream()` use it by themselves when they are given `api`. See [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering.md) for what is handed over and what is not.
 
 Without `provideTorioki`, a client that every visitor shares renders nothing but `initial`, with `loading` true, so no visitor's data can reach another through the HTML.
 
@@ -2807,11 +3035,11 @@ With [Hino](https://pavlovt.github.io/projects/torioki/docs/hino.md) on both end
 
 URL: https://pavlovt.github.io/projects/torioki/docs/re-runes.md
 
-[re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki has `query` and `action` for its rune files, with an entry for each framework, and it also works as the fetcher of `resource`.
+[re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes to React, Vue and Angular. torioki has `query`, `action` and `stream` for its rune files, with an entry for each framework, and it also works as the fetcher of `resource`.
 
 **Experimental.** The three entries are not part of [what 1.0 promises](https://pavlovt.github.io/projects/torioki/docs/versions/#experimental-entries): they may change in a minor version until they have been used in real apps.
 
-## query and action
+## query, action and stream
 
 | Framework | Import from | With |
 |---|---|---|
@@ -2819,7 +3047,7 @@ URL: https://pavlovt.github.io/projects/torioki/docs/re-runes.md
 | Vue | `torioki/re-runes/vue` | `@re-runes/vue` 0.14 or later |
 | Angular | `torioki/re-runes/angular` | `@re-runes/angular` 0.14 or later |
 
-They are the `query` and `action` of [`torioki/svelte`](https://pavlovt.github.io/projects/torioki/docs/svelte.md). The source is a function, and it may read `$state`:
+They are the `query`, `action` and `stream` of [`torioki/svelte`](https://pavlovt.github.io/projects/torioki/docs/svelte.md). The source is a function, and it may read `$state`:
 
 ```ts file=todos.rune.ts
 import { $state } from '@re-runes/react'
@@ -2851,7 +3079,34 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.23.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.24.0/examples/re-runes) has all three.
+
+### An answer that comes in parts
+
+`stream` is [the one of Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#an-answer-that-comes-in-parts), in a rune file:
+
+```ts file=chat.rune.ts
+import { readEvents } from 'torioki'
+import { stream } from 'torioki/re-runes/react'
+
+export const answer = stream(
+  api,
+  async (message: string, signal) =>
+    readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+  {
+    initial: '',
+    reduce: (text, event) => {
+      // A failure in the middle comes as an event named `error`: the status was sent before it.
+      if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+      return text + JSON.parse(event.data).text
+    },
+  },
+)
+```
+
+A component shows `answer.current`, and calls `answer.run(message)` and `answer.stop()`. `run()` never rejects, and says how the run ended: `{ end: 'done', value }` is a whole answer, `'stopped'` and `'failed'` give what had come.
+
+In React the request is aborted when no component reads the stream any more, so a component that only awaits `run()` reads `pending` too, or calls `stop()` when it goes. In Vue and Angular a stream made in a component or a service ends with it, read or not; one that a rune file makes runs until it ends or is stopped, as its query is followed for ever.
 
 ### Where to make a query
 
@@ -2904,7 +3159,7 @@ A write drops the answers that torioki keeps, but `resource` does not hear of it
 
 URL: https://pavlovt.github.io/projects/torioki/docs/reactive.md
 
-`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. `createAction` makes `action` from the same function. The entry for Svelte is all of this:
+`torioki/reactive` has `createQuery`. It makes `query` for a framework that has no entry here, from one function of that framework. `createAction` makes `action` from the same function, and `createStream` makes [`stream`](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component). The entry for Svelte is all of this:
 
 ```ts
 import { createSubscriber } from 'svelte/reactivity'
@@ -2927,7 +3182,7 @@ const createSubscriber: CreateSubscriber = (start) => {
 }
 ```
 
-The one above follows nothing, which is what a framework does on a server: a query made with it never starts a request by itself, and `load()` still works. While nothing follows it, a query of a client that is shared between visitors, as every client is outside a browser without `cache: { shared: false }`, [keeps nothing](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#one-visitors-data): `load()` gives the answer, and `current` and `error` stay as they were. An action keeps no `error` then.
+The one above follows nothing, which is what a framework does on a server: a query made with it never starts a request by itself, and `load()` still works. While nothing follows it, a query of a client that is shared between visitors, as every client is outside a browser without `cache: { shared: false }`, [keeps nothing](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#one-visitors-data): `load()` gives the answer, and `current` and `error` stay as they were. An action keeps no `error` then, and a stream keeps nothing: `run()` gives the value, and a failure, to its caller.
 
 A query keeps what it knows in plain variables. It never calls `update()` while a value is being read, because a framework refuses a change of state there.
 
@@ -2953,11 +3208,11 @@ await made.query.refetch()
 stop()
 ```
 
-`snapshot(source, options, false)` is what a server shows, where nothing will be loaded. `createHookAction(api, write)` gives `subscribe`, `snapshot()` and `run`. [`torioki/react`](https://pavlovt.github.io/projects/torioki/docs/react.md) is made of the two.
+`snapshot(source, options, false)` is what a server shows, where nothing will be loaded. `createHookAction(api, write)` gives `subscribe`, `snapshot()` and `run`, and `createHookStream(api, open, options)` gives those with `stop` and `reset`: its request is aborted when the last listener goes. A stream made by `createStream` ends with its last reader only: an entry that knows when a component goes calls `stop()` then, as those of Svelte, Vue and Angular do. [`torioki/react`](https://pavlovt.github.io/projects/torioki/docs/react.md) is made of the three.
 
 ## The cases
 
-`test/contract.ts` in the [repository](https://github.com/pavlovt/torioki/blob/main/test/contract.ts) holds the cases that the query of every entry passes. An entry gives it two things: state that the framework follows, and a query that is read as a component reads it.
+`test/contract.ts` in the [repository](https://github.com/pavlovt/torioki/blob/main/test/contract.ts) holds the cases that the query, the action and the stream of every entry pass. An entry gives it state that the framework follows, and a query, an action and a stream that are read as a component reads them.
 
 `api.known`, `api.forget`, `api.onHydrate`, `api.where`, `api.drops` and `api.read` are what a query uses of the client.
 
@@ -2994,22 +3249,31 @@ Asking again for a new answer is `cache: { ...options, mode: 'reload' }`, which 
 
 ## Under an SDK
 
-The SDKs of OpenAI, Anthropic and the AI SDK take a `fetch`. Give them a wrapper of one line:
+The SDKs of OpenAI, Anthropic and the AI SDK take a `fetch`. Give them a small wrapper:
 
 ```ts no-check
 import OpenAI from 'openai'
 import { createClient } from 'torioki'
 
-const api = createClient({ invalidates: false })
+const api = createClient({
+  invalidates: false,
+  retry: { attempts: 3, methods: ['POST'], statuses: [429, 500, 502, 503, 504, 529] },
+})
+
+// Only the calls whose answer depends on their body alone. Under an SDK every call goes through
+// here: a kept list of files would get old, and a kept upload would upload nothing.
+const kept = { staleTime: 3_600_000, scope: 'service' }
 
 const openai = new OpenAI({
   maxRetries: 0, // one side retries, not both
-  fetch: (input, init) =>
-    api.fetch(input, { ...init, cache: { staleTime: 3_600_000, scope: 'service' } }),
+  fetch: (input, init) => {
+    const keep = /\/(completions|embeddings|messages)$/.test(String(input))
+    return api.fetch(input, { ...init, cache: keep ? kept : false })
+  },
 })
 ```
 
-A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](https://pavlovt.github.io/projects/torioki/docs/ai/#streams).
+A header that changes the answer and is not a key, such as `anthropic-version` or `OpenAI-Organization`, goes in `vary`: `cache: { scope: 'service', vary: ['anthropic-version'] }`. A streamed answer passes through untouched and is never kept: see [Streams](https://pavlovt.github.io/projects/torioki/docs/ai/#streams). With cache options, a streamed call made while an equal one waits for its headers waits for those too, and then asks for itself.
 
 ## Streams
 
@@ -3031,10 +3295,60 @@ for await (const { data } of readEvents(body)) {
 }
 ```
 
-- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both.
+- **Leaving the loop, or aborting the call's `signal`, closes the connection**, so the provider stops. On your own route, give the call to the model the signal of your request: whoever leaves ends both. [Nitro gives a request none](https://pavlovt.github.io/projects/torioki/docs/nuxt/#a-route-that-calls-a-model).
 - **A busy model is known before the first word**: the call rejects with its `429`, so your route can still answer with a status.
 - **The time limit of a call ends with its headers.** A stream that goes quiet is ended by the caller's `signal`.
 - **A model client has `invalidates: false`**: every stream is a `POST` that is not kept, and would drop the kept answers of its path.
+
+## A stream in a component
+
+`stream` shows such an answer while it comes. It is in every entry: `stream` in `torioki/svelte`, `torioki/vue`, `torioki/angular` and the three of re-runes, `useStream` in `torioki/react`. The browser calls your own route, never the provider:
+
+```ts
+import { readEvents } from 'torioki'
+import { stream } from 'torioki/svelte'
+
+const answer = stream(
+  api,
+  async (message: string, signal) =>
+    readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+  {
+    initial: '',
+    reduce: (text, event) => {
+      // A failure in the middle comes as an event named `error`: the status was sent before it.
+      if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+      return text + JSON.parse(event.data).text
+    },
+  },
+)
+
+const result = await answer.run('Hello')
+if (result.end === 'done') console.log(result.value)
+```
+
+`answer.current` grows with each part, `answer.pending` is true until the end, and `answer.stop()` ends the request. `run()` never rejects: it gives `{ end, value }`, and for a failure `error` too. Only `end: 'done'` is a whole answer. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#an-answer-that-comes-in-parts), [React](https://pavlovt.github.io/projects/torioki/docs/react/#an-answer-that-comes-in-parts), [Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#an-answer-that-comes-in-parts), [Angular](https://pavlovt.github.io/projects/torioki/docs/angular/#an-answer-that-comes-in-parts) and [re-runes](https://pavlovt.github.io/projects/torioki/docs/re-runes/#an-answer-that-comes-in-parts).
+
+| When | What happens | `run()` gives |
+|---|---|---|
+| The stream comes to its end | `current` is the whole answer. | `{ end: 'done', value }` |
+| `run()` while a run is on | The older request is aborted, `current` is `initial` again, and no part of the older run is shown. | the older one: `{ end: 'stopped', value }` with what it had |
+| `stop()` | The request is aborted. `current` stays, with no `error`. | `{ end: 'stopped', value }` |
+| `reset()` | As `stop()`, and `current` is `initial` again, with no `error`. | `{ end: 'stopped', value }` with what had come |
+| The stream fails in the middle | The failure is in `error`, and `current` keeps what came. Nothing is tried again: half an answer cannot be continued. | `{ end: 'failed', value, error }` |
+| The route refuses, as with a `429` | The `ToriokiError` is in `error`, and `current` is `initial`. The next `run()` starts clean. | `{ end: 'failed', value, error }` with `initial` |
+| Nothing reads it any more | The request is aborted, as that of a query is: the component went, or the page was left. | `{ end: 'stopped', value }` |
+
+- **A failure in the middle has to be said by the route, and read by `reduce`.** The status went out with the headers, so a `200` says nothing of it. Hino's `@Sse()` sends an event named `error` with the problem as JSON and ends the stream as any other; a provider's stream has its own sign. `reduce` throws for it, as above. Without that, the event is a part like the others: its `text` is `undefined`, and half an answer ends as a whole one.
+- **`error` is of the run that was started last, and what `run()` gives is of that run.** Decide by the result what to do with an answer: `error` may be read too early, in React it is the one of the render that a handler was made in, and on a server it is not kept.
+- **The signal that `open` gets is what ends the request.** Give it to the call. It is aborted with no reason, so what a `catch` or the client's `onError` gets is an `AbortError`. Without the signal a stop still ends the run: the loop over the parts is left, which closes the connection when the next part comes, and an answer that comes after the stop is closed unread.
+- **`current` changes once for the parts that one read of the network brought**, not once for each.
+- **`reduce` gives a new value** and leaves the one it got as it is. With `reduce`, `initial` is needed: it is what `current` is before the first part. Without both, `current` is the list of the parts.
+- **Nothing is kept**: not in the store, not in the client's memory, not in `dehydrate()`. The answer is in that object only, and another `stream` of the same call starts with nothing.
+- **On a server, a stream of a module keeps nothing at all**, as [a query there](https://pavlovt.github.io/projects/torioki/docs/server-rendering/#one-visitors-data): with nobody reading it and a client that visitors share, `run()` gives the value, and a failure, to its caller only: `current`, `pending` and `error` stay as they were, and one run does not end another.
+- **The messages of a conversation are your own state**: a list that gets the question, and the answer when `run()` gave `end: 'done'`.
+- **Where it ends by itself.** In Svelte, Vue and Angular a stream ends with the component, scope or service that made it, also when nothing has read it. In React it ends when the component goes. One that a module makes ends with its last reader, or in the re-runes entries of Vue and Angular not by itself.
+
+A model that sends lines of JSON has `readLines` in the place of `readEvents`, and an SDK's stream is an `AsyncIterable` too: `open` may give either.
 
 ## Rate limits
 
@@ -3085,7 +3399,22 @@ const model = createClient({
 
 ## The tools of an agent
 
-A tool that calls your API through torioki asks once however often the model wants the same list, and a write drops it by itself. Make one client for each user, with their credential and their id as the `scope`. Give the model the words of a failure, not a stack:
+A tool that calls your API through torioki asks once however often the model wants the same list, and a write drops it by itself. Make a client for each run of the agent, with the user's credential and `cache: { shared: false }`, and let it go with the run:
+
+```ts
+import { createClient } from 'torioki'
+
+const toolsClient = (userToken: string) =>
+  createClient({
+    baseURL: 'https://api.example.com',
+    headers: { authorization: `Bearer ${userToken}` },
+    cache: { shared: false, staleTime: 60_000 },
+  })
+```
+
+It has no `store`, so what it keeps is its own. That is also what keeps an answer with `Cache-Control: private`, as APIs send for a user's data: a client that [may be shared](https://pavlovt.github.io/projects/torioki/docs/server.md) does not keep it, with a `scope` or without. Never let such a client serve a second user.
+
+Give the model the words of a failure, not a stack, and check a path or URL that the model wrote as one [from a visitor](https://pavlovt.github.io/projects/torioki/docs/server/#a-url-from-a-visitor):
 
 ```ts
 import { ToriokiError } from 'torioki'
@@ -3094,7 +3423,7 @@ async function tool(url: string): Promise<string> {
   try {
     return JSON.stringify(await api(url))
   } catch (error) {
-    if (!(error instanceof ToriokiError) || !error.status) throw error
+    if (!(error instanceof ToriokiError) || error.kind !== 'http') throw error
     return `Error ${error.status}: ${error.statusText}`
   }
 }
@@ -3178,6 +3507,7 @@ Every other option goes to `fetch`.
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#the-state-of-a-write). |
+| `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. `options` are `initial` and `reduce`. `run()` gives a `StreamResult`: `{ end: 'done' \| 'stopped', value }` or `{ end: 'failed', value, error }`. See [Svelte](https://pavlovt.github.io/projects/torioki/docs/svelte/#an-answer-that-comes-in-parts). |
 
 ## torioki/re-runes/react, /vue and /angular
 
@@ -3185,6 +3515,7 @@ Every other option goes to `fetch`.
 |---|---|
 | `query(api, source, options?)` | The query of `torioki/svelte` for the rune files of that framework. See [re-runes](https://pavlovt.github.io/projects/torioki/docs/re-runes.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
+| `stream(api, open, options?)` | An answer that comes in parts. See [re-runes](https://pavlovt.github.io/projects/torioki/docs/re-runes/#an-answer-that-comes-in-parts). |
 
 ## torioki/react
 
@@ -3192,11 +3523,12 @@ Every other option goes to `fetch`.
 |---|---|
 | `useQuery(api, source, options?)` | A query in a component. The source is a value. See [React](https://pavlovt.github.io/projects/torioki/docs/react.md). |
 | `useAction(api, write)` | The state of a write: `run`, `pending` and `error`. See [React](https://pavlovt.github.io/projects/torioki/docs/react/#the-state-of-a-write). |
+| `useStream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [React](https://pavlovt.github.io/projects/torioki/docs/react/#an-answer-that-comes-in-parts). |
 | `<ToriokiProvider client baseURL?>` | Gives the components below it their client: `client` in a browser, one of the render's own on a server. See [React](https://pavlovt.github.io/projects/torioki/docs/react/#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the nearest provider, or the one that a provider gives for `api`. |
 | `<Hydrate data client?>` | Gives that client what `api.dehydrate()` gave on the server, before the components below it are rendered. |
 
-The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query.
+The types `UseQuery`, `UseStream`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query and of a stream.
 
 ## torioki/next
 
@@ -3222,10 +3554,11 @@ Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/ver
 |---|---|
 | `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](https://pavlovt.github.io/projects/torioki/docs/vue.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#the-state-of-a-write). |
+| `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#an-answer-that-comes-in-parts). |
 | `createTorioki({ client, server?, onServer? })` | The plugin: on a server, a client of its own for the app. `onServer` says where it runs, for a server that defines `window` and `document`. See [Vue](https://pavlovt.github.io/projects/torioki/docs/vue/#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
 
-The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query.
+The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query and of a stream.
 
 ## torioki/nuxt
 
@@ -3245,10 +3578,11 @@ Experimental: see [Versions](https://pavlovt.github.io/projects/torioki/docs/ver
 |---|---|
 | `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
 | `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
+| `stream(api, open, options?)` | An answer that comes in parts. `options` are `initial`, `reduce` and `injector`. See [Angular](https://pavlovt.github.io/projects/torioki/docs/angular/#an-answer-that-comes-in-parts). |
 | `provideTorioki({ client, server? })` | The providers that give the app its client, and on a server one for each request. |
 | `injectClient(api?)` | The client of the providers, in an injection context. |
 
-The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction` and those of a query. See [Angular](https://pavlovt.github.io/projects/torioki/docs/angular.md).
+The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction`, `CreateStream` and those of a query and of a stream. See [Angular](https://pavlovt.github.io/projects/torioki/docs/angular.md).
 
 ## torioki/browser
 
@@ -3274,10 +3608,12 @@ See [In the browser](https://pavlovt.github.io/projects/torioki/docs/browser.md)
 |---|---|
 | `createQuery(createSubscriber, page?)` | Makes `query` for a framework. See [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive.md). `page`, of the type `PageOf`, is for an entry that renders on a server with the client that fetched: it says that a query shows only what is handed over. |
 | `createAction(createSubscriber)` | Makes `action` for a framework. |
+| `createStream(createSubscriber)` | Makes `stream` for a framework: an answer that comes in parts. See [Calling a model](https://pavlovt.github.io/projects/torioki/docs/ai/#a-stream-in-a-component). |
 | `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive/#a-framework-with-hooks). |
 | `createHookAction(api, write)` | The state of a write, followed the same way. |
+| `createHookStream(api, open, options?)` | A stream, followed the same way: `subscribe`, `snapshot()`, `run`, `stop` and `reset`. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction` and `Snapshot` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction`, `Snapshot`, `Stream`, `StreamOptions`, `StreamResult`, `OpenStream`, `CreateStream`, `HookStream`, `CreateHookStream` and `StreamSnapshot` are exported too.
 
 ---
 
@@ -3395,7 +3731,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.23.0" } }
+{ "dependencies": { "torioki": "~0.24.0" } }
 ```
 
 A fix is made for the last version only.
@@ -3438,6 +3774,18 @@ same store does not know the mark, and runs the hooks. While two versions share 
 # Changelog
 
 URL: https://pavlovt.github.io/projects/torioki/docs/changelog.md
+
+## 0.24.0 (2026-12-29)
+
+Answers that come in parts, shown as they come (steps 31 to 33 of the plan), and what the review of them found.
+
+- `stream` in `torioki/svelte`, `torioki/vue`, `torioki/angular` and the three re-runes entries, `useStream` in `torioki/react`, and `createStream` and `createHookStream` in `torioki/reactive`: an answer that comes in parts, with `current`, `pending`, `error`, `run`, `stop` and `reset`. A new run ends the one before, the request ends when its reader goes, and nothing is kept.
+- `run()` of a stream says how it ended: `{ end: 'done' | 'stopped', value }` or `{ end: 'failed', value, error }`. Only `done` is a whole answer. It never rejects.
+- `torioki/nuxt` imports `stream` by itself.
+- `readEvents` and `readLines` close the connection when they are left before the first part, and give a line that ends in `\r` without waiting for more.
+- Fixed: `followChanges` follows only `text/event-stream`, so a page at a wrong path drops nothing, and a `retry:` that no timer can wait for no longer makes it ask without a pause.
+- Docs: a client for an agent's tools keeps a `private` answer only with `cache: { shared: false }`; the wrapper under an SDK keeps only the calls whose answer depends on their body; a failure in the middle of a `@Sse()` answer is an event that a stream has to read; a Nitro route gives a request no `signal`.
+- Examples: a `/chat` page with `stream` in every app, the model's streams, and a server with a chat route.
 
 ## 0.23.0 (2026-12-29)
 

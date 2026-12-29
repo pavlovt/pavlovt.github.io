@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.24.0 (2026-12-29)
+
+Answers that come in parts, shown as they come (steps 31 to 33 of the plan), and what the review of them found.
+
+- `stream` in `torioki/svelte`, `torioki/vue`, `torioki/angular` and the three re-runes entries, `useStream` in `torioki/react`, and `createStream` and `createHookStream` in `torioki/reactive`: an answer that comes in parts, with `current`, `pending`, `error`, `run`, `stop` and `reset`. A new run ends the one before, the request ends when its reader goes, and nothing is kept.
+- `run()` of a stream says how it ended: `{ end: 'done' | 'stopped', value }` or `{ end: 'failed', value, error }`. Only `done` is a whole answer. It never rejects.
+- `torioki/nuxt` imports `stream` by itself.
+- `readEvents` and `readLines` close the connection when they are left before the first part, and give a line that ends in `\r` without waiting for more.
+- Fixed: `followChanges` follows only `text/event-stream`, so a page at a wrong path drops nothing, and a `retry:` that no timer can wait for no longer makes it ask without a pause.
+- Docs: a client for an agent's tools keeps a `private` answer only with `cache: { shared: false }`; the wrapper under an SDK keeps only the calls whose answer depends on their body; a failure in the middle of a `@Sse()` answer is an event that a stream has to read; a Nitro route gives a request no `signal`.
+- Examples: a `/chat` page with `stream` in every app, the model's streams, and a server with a chat route.
+
 ## 0.23.0 (2026-12-29)
 
 Streams (step 28 of the plan).

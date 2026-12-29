@@ -70,6 +70,7 @@ Every other option goes to `fetch`.
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](svelte.md#the-state-of-a-write). |
+| `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. `options` are `initial` and `reduce`. `run()` gives a `StreamResult`: `{ end: 'done' \| 'stopped', value }` or `{ end: 'failed', value, error }`. See [Svelte](svelte.md#an-answer-that-comes-in-parts). |
 
 ## torioki/re-runes/react, /vue and /angular
 
@@ -77,6 +78,7 @@ Every other option goes to `fetch`.
 |---|---|
 | `query(api, source, options?)` | The query of `torioki/svelte` for the rune files of that framework. See [re-runes](re-runes.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
+| `stream(api, open, options?)` | An answer that comes in parts. See [re-runes](re-runes.md#an-answer-that-comes-in-parts). |
 
 ## torioki/react
 
@@ -84,11 +86,12 @@ Every other option goes to `fetch`.
 |---|---|
 | `useQuery(api, source, options?)` | A query in a component. The source is a value. See [React](react.md). |
 | `useAction(api, write)` | The state of a write: `run`, `pending` and `error`. See [React](react.md#the-state-of-a-write). |
+| `useStream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [React](react.md#an-answer-that-comes-in-parts). |
 | `<ToriokiProvider client baseURL?>` | Gives the components below it their client: `client` in a browser, one of the render's own on a server. See [React](react.md#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the nearest provider, or the one that a provider gives for `api`. |
 | `<Hydrate data client?>` | Gives that client what `api.dehydrate()` gave on the server, before the components below it are rendered. |
 
-The types `UseQuery`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query.
+The types `UseQuery`, `UseStream`, `ToriokiProviderProps` and `HydrateProps` are exported too, with the types of a query and of a stream.
 
 ## torioki/next
 
@@ -114,10 +117,11 @@ Experimental: see [Versions](versions.md#experimental-entries).
 |---|---|
 | `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](vue.md). |
 | `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](vue.md#the-state-of-a-write). |
+| `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [Vue](vue.md#an-answer-that-comes-in-parts). |
 | `createTorioki({ client, server?, onServer? })` | The plugin: on a server, a client of its own for the app. `onServer` says where it runs, for a server that defines `window` and `document`. See [Vue](vue.md#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
 
-The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query.
+The types `Torioki` and `ToriokiOptions` are exported too, with the types of a query and of a stream.
 
 ## torioki/nuxt
 
@@ -137,10 +141,11 @@ Experimental: see [Versions](versions.md#experimental-entries).
 |---|---|
 | `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
 | `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
+| `stream(api, open, options?)` | An answer that comes in parts. `options` are `initial`, `reduce` and `injector`. See [Angular](angular.md#an-answer-that-comes-in-parts). |
 | `provideTorioki({ client, server? })` | The providers that give the app its client, and on a server one for each request. |
 | `injectClient(api?)` | The client of the providers, in an injection context. |
 
-The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction` and those of a query. See [Angular](angular.md).
+The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction`, `CreateStream` and those of a query and of a stream. See [Angular](angular.md).
 
 ## torioki/browser
 
@@ -166,7 +171,9 @@ See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `Browse
 |---|---|
 | `createQuery(createSubscriber, page?)` | Makes `query` for a framework. See [Another framework](reactive.md). `page`, of the type `PageOf`, is for an entry that renders on a server with the client that fetched: it says that a query shows only what is handed over. |
 | `createAction(createSubscriber)` | Makes `action` for a framework. |
+| `createStream(createSubscriber)` | Makes `stream` for a framework: an answer that comes in parts. See [Calling a model](ai.md#a-stream-in-a-component). |
 | `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](reactive.md#a-framework-with-hooks). |
 | `createHookAction(api, write)` | The state of a write, followed the same way. |
+| `createHookStream(api, open, options?)` | A stream, followed the same way: `subscribe`, `snapshot()`, `run`, `stop` and `reset`. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction` and `Snapshot` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction`, `Snapshot`, `Stream`, `StreamOptions`, `StreamResult`, `OpenStream`, `CreateStream`, `HookStream`, `CreateHookStream` and `StreamSnapshot` are exported too.

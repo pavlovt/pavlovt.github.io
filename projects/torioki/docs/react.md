@@ -213,6 +213,66 @@ export function Add() {
 
 `run` never rejects: a failure is in `error`, and it gives `undefined`. It stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
 
+## An answer that comes in parts
+
+`useStream(api, open, options)` is an action whose answer grows, such as the text of a model. `open` gets the input of `run` and a signal, and gives the parts: what [`readEvents` or `readLines`](streams.md) make of a call. `reduce` says what `current` becomes with each part:
+
+```tsx
+import { useState } from 'react'
+import { readEvents } from 'torioki'
+import { useStream } from 'torioki/react'
+
+export function Chat() {
+  const [message, setMessage] = useState('')
+  const answer = useStream(
+    api,
+    async (message: string, signal) =>
+      readEvents(await api.post<ReadableStream<Uint8Array>>('/api/chat', { message }, { signal })),
+    {
+      initial: '',
+      reduce: (text, event) => {
+        // A failure in the middle comes as an event named `error`: the status was sent before it.
+        if (event.event === 'error') throw new Error(JSON.parse(event.data).title)
+        return text + JSON.parse(event.data).text
+      },
+    },
+  )
+
+  return (
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void answer.run(message)
+        }}
+      >
+        <input value={message} onChange={(event) => setMessage(event.target.value)} />
+        {answer.pending ? (
+          <button type="button" onClick={answer.stop}>
+            Stop
+          </button>
+        ) : (
+          <button>Ask</button>
+        )}
+      </form>
+      <p>{answer.current}</p>
+      {answer.error ? <p role="alert">The answer was cut</p> : null}
+    </>
+  )
+}
+```
+
+`current` is what has come so far, `pending` is true until the stream ends, and a failure is in `error`, with what had come still in `current`. `run(input)` never rejects. It gives `{ end, value }`: `end` is `'done'` for a whole answer, `'stopped'` when the run was left before its end, and `'failed'`, with `error`, when it broke. `stop()` ends the request, and `reset()` also makes `current` `initial` again.
+
+- **`run`, `stop` and `reset` stay the same functions**, and use the `open` and the `reduce` of the last render. `initial` is that of the first render.
+- **A new `run` ends the one before**, and `current` starts at `initial` again. A part of an older run is never shown.
+- **Give the signal to the call.** `stop()`, `reset()`, a new run and the component going abort it, and that is what closes the connection.
+- **React renders once for the parts that one read of the network brought**, however many they are.
+- **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so. Read the failure there too: the `error` that a handler holds is that of the render it was made in.
+- **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
+
+[Calling a model](ai.md#a-stream-in-a-component) says what it does in each case.
+
 ## Signing out
 
 Data on the screen follows the source. Give `null` when there is no user, and drop what is kept:
