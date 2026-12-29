@@ -42,7 +42,7 @@ A client remembers the parsed answers of its calls, 500 at most. A query shows s
 `dehydrate()` gives plain data that anyone who gets the page can read: for each answer its `name`, its `url`, its `data` and `at`, the time the server stored it.
 
 - **The name is the call as it is written:** the method, the URL with its query, and the body. So a token in a URL or in a body is in the page, as the answer itself is.
-- **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself.
+- **No header, `scope` or `key` of a call is in it.** An answer of a call that has headers, a `cache.scope` or a `cache.key` of its own is left out: its name would hold them as they are, a token among them. The browser asks for such an answer itself. One header does not count, `accept`: it names a format, and the typed client of [Hino](hino.md) adds it to every call.
 - **The options of the client are never in it.** So say whose the calls are where the client of the request is made, with its `headers`, and not in each call. The headers of a client go with every call it makes, so give such a client the calls of one site only:
 
 ```ts
@@ -66,7 +66,7 @@ A query that a server waited for can end with something that is not handed over:
 
 - a failure, such as a `404`;
 - an answer that is not cached: a call with `cache: false`, or an answer with `Cache-Control: no-store`;
-- an answer of a call with headers, a `cache.scope` or a `cache.key` of its own.
+- an answer of a call with headers other than `accept`, a `cache.scope` or a `cache.key` of its own.
 
 In Vue, Nuxt and Angular such a query renders on the server as the browser has it before it has asked: `current` is `initial`, `error` is nothing, and `loading` is true. The browser takes the page over as it is, and then asks. Nothing of these is put into the page to make them match: what was kept out of the cache, and a call that says whose it is, stay out of the HTML and out of the hand-over alike.
 

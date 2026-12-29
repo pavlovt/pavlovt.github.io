@@ -62,7 +62,7 @@ export const serverFetch = import.meta.server ? (request: Request) => hinoApp.fe
 
 A client with a `fetch` of its own keeps it for other origins.
 
-An answer of a call with headers, a `scope` or a `key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not), so it is not in the HTML, and the browser asks for it.
+An answer of a call with headers other than `accept`, a `scope` or a `key` of its own is [not handed over](server-rendering.md#what-is-handed-over-and-what-is-not), so it is not in the HTML, and the browser asks for it.
 
 ## A call of your own
 

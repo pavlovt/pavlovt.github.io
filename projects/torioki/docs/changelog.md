@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1 (2026-12-29)
+
+- Fixed: an answer of a call whose only header is `accept` is handed from a server to a browser. Hino's typed client adds that header to every call, so no query of its `request()` was handed over before. One that has no other header is now in the HTML of a page that a server rendered, and the browser does not ask for it again.
+
 ## 0.24.0 (2026-12-29)
 
 Answers that come in parts, shown as they come (steps 31 to 33 of the plan), and what the review of them found.

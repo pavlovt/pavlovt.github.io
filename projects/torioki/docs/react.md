@@ -352,7 +352,7 @@ export function start(root: Element, app: ReactNode) {
 }
 ```
 
-The HTML has the data, the browser shows the same at its first render, and for answers that the server fetched in the last minute it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. An answer of a call with headers or a `scope` of its own is not handed over, and an old answer or one from before a drop is [asked for again or not taken](server-rendering.md#an-answer-of-the-server-is-fresh-for-a-moment). See [Server rendering](server-rendering.md).
+The HTML has the data, the browser shows the same at its first render, and for answers that the server fetched in the last minute it asks for nothing while it takes the page over. Write the call on the server as the query has it: a call is known by its URL, its query and its body. An answer of a call with headers other than `accept`, or a `scope` of its own, is not handed over, and an old answer or one from before a drop is [asked for again or not taken](server-rendering.md#an-answer-of-the-server-is-fresh-for-a-moment). See [Server rendering](server-rendering.md).
 
 - **In a `<script>`, escape `<`.** `JSON.stringify` leaves `</script>` as it is, so a text that your API answers could end the script and start one of its own. Write `JSON.stringify(answers).replace(/</g, '\\u003c')`. A `<script type="application/json">` needs the same.
 - **`data` is one object** for the answers of a page. A new object literal at each render gives them again each time.

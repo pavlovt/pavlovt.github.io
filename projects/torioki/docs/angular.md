@@ -174,7 +174,7 @@ With `@angular/ssr` this is all there is to do: the client of a request takes it
 
 - **A query is waited for**, with `PendingTasks`, and its answer is in the HTML. Also one whose source reads the answer of another, or an input.
 - **The answers go to the browser** in `TransferState`. The query of the browser shows them at its first read and asks for nothing.
-- **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](server-rendering.md#what-is-not-in-the-html) (not cached, or of a call with headers, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. For the status of the page, make the call with `injectClient()`.
+- **The HTML has only what is handed over.** A query that failed, or whose answer is [not handed over](server-rendering.md#what-is-not-in-the-html) (not cached, or of a call with headers other than `accept`, a `scope` or a `key` of its own), renders as the browser has it before it has asked: `initial`, no `error`, and `loading` true. For the status of the page, make the call with `injectClient()`.
 - **Where it runs is what Angular says**, its `PLATFORM_ID`, not whether there is a `window`: a server that defines one, as with domino, is still a server.
 - **The cookie goes to the site's own origin and nowhere else**, and never over a `cookie` that a call has set.
 
