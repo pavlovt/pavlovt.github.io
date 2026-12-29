@@ -2,7 +2,7 @@
 
 GraphQL needs nothing special from re-runes. A query is a [`resource`](resource.md) whose source is the variables. A mutation is a plain async function that writes its answer, or says what it made old. A subscription is an `$effect` that changes the answer of a query.
 
-The samples on this page are React. In Vue and Angular the resources are the same, from `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`. A whole store built this way, with a catalogue, a cart, a checkout, an account and a live stock, is in [`examples/store-graphql`](https://github.com/pavlovt/re-runes/tree/main/examples/store-graphql).
+The samples on this page are React. In Vue and Angular the resources are the same, from `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`. A whole store built this way, with a catalogue, a cart, a checkout, an account and a live stock, is in [`examples/store-graphql`](https://github.com/pavlovt/re-runes/tree/main/examples/store-graphql). The same store with an admin, on published packages, is in Hino's repository in [React](https://github.com/pavlovt/hino/tree/main/integrations/store-react), [Vue](https://github.com/pavlovt/hino/tree/main/integrations/store-vue) and [Angular](https://github.com/pavlovt/hino/tree/main/integrations/store-angular).
 
 ## The client
 
@@ -88,6 +88,49 @@ export const Home: Operation<{ offers: Product[] | null; news: { id: string; tit
 
 Do not put a client with a cache of its own, such as Apollo Client or urql, behind a `resource`: two caches would answer for the same data. Use one or the other.
 
+### With `hinojs/client` and gql.tada
+
+The stores use `createGraphqlClient` of [`hinojs/client`](https://pavlovt.github.io/projects/hino/docs/graphql/), which keeps no cache. gql.tada gives the types of the variables and the answer, so a fetcher and a mutation need none of their own:
+
+```ts file=cart.rune.ts
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+import { graphql } from 'gql.tada';
+import { createGraphqlClient } from 'hinojs/client';
+
+export const gql = createGraphqlClient({ path: '/api/graphql' });
+
+const CartDetails = graphql(`query CartDetails { cart { itemCount total } }`);
+const AddToCart = graphql(`
+  mutation AddToCart($variantId: ID!) { addToCart(variantId: $variantId) { itemCount total } }
+`);
+
+/** What belongs to one user. */
+export const visitor = resourceGroup('visitor');
+
+export const cart = resource(({ signal }) => gql.send(CartDetails, {}, { signal }), { groups: [visitor] });
+
+/** Another number for each user who comes. */
+let visit = 0;
+/** The number of the newest mutation of the cart. */
+let newest = 0;
+
+export function userChanged() {
+  visit += 1;
+  visitor.clear();
+}
+
+export async function addToCart(variantId: string) {
+  const here = visit;
+  const mine = ++newest;
+  const { addToCart } = await gql.send(AddToCart, { variantId });
+  // Of the user who left, or older than another one: ask what the cart holds now.
+  if (here !== visit || mine !== newest) void cart.invalidate();
+  else cart.set({ cart: addToCart });
+}
+```
+
+`set()` has no order: it takes what it is given and drops a request that is running. When a user clicks twice, the older answer may come last and would replace the newer one. Hence the number. `clear()` drops requests and answers of resources, not mutations that are under way, hence `visit`.
+
 ## Queries
 
 The source gives the variables, and the fetcher sends them. When they change, the request that runs is aborted, and each set of variables has an answer of its own. `undefined` means "do not ask yet".
@@ -164,7 +207,23 @@ export async function rate(id: string, stars: number) {
 
 Write the fragment once and use it in the query and in the mutation. The answer then has the fields that `set()` needs, and TypeScript reports it when one is missing.
 
-For an answer that belongs to one user, make a group of those resources and call its `clear()` when another user signs in: see [Data that belongs to a user](resource.md#data-that-belongs-to-a-user). It does not stop a mutation that is still under way: check after the `await` that the same user is there, as the example does.
+Answers come in any order, and `set()` does not know which mutation was sent later: number the mutations whose answers replace each other, as [`addToCart` above](#with-hinojsclient-and-gqltada) does.
+
+## Data that belongs to a user
+
+Make a group of those resources and call its `clear()` when another user signs in or out: see [Data that belongs to a user](resource.md#data-that-belongs-to-a-user).
+
+A page that the browser restores from its back/forward cache comes back with its memory, so with the data of then, although the user may have signed out since. No request is made for it. Clear it on `pageshow`, in code that runs in the browser only:
+
+```ts file=restored.ts
+import { userChanged } from './cart.rune';
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) userChanged();
+});
+```
+
+`clear()` asks again for what is on the screen. A resource that is not in the group, such as one for the header with the user's name, needs a `clear()` of its own here: `invalidate()` keeps showing the old name while the request runs, and for good when it fails.
 
 ## Subscriptions
 
@@ -215,6 +274,34 @@ export function LiveStock({ id, listen }: Props) {
 - An event that comes before the first answer changes nothing, since there is no answer to change.
 - An event can come while a request runs whose answer was read before it. That answer then replaces it, until the next event. If that matters, keep the newest event in `$state.raw` and apply it in an `$effect` that reads `current`, so that it is applied again to each new answer. The example does so.
 - An event that only says "something changed" calls `invalidate()`. Several in a row, in the same task, make one request.
+- An event that has the whole answer is written with `set()`, which drops a request that is running.
+- With `hinojs/client`, `listen` is `gql.listen(Document, variables, { signal })`. The loop throws when the signal stops it, so catch it, as `applyStock` does.
+
+## Vue and Angular
+
+A resource made outside a component (in Angular, or a service) is never stopped once it has been read: it goes on following its source after the page that showed it is left. So an `invalidate()` or a `clear()` sends its request although nothing shows the answer. In React it stops when no component reads it.
+
+Make the resource in `setup` or a service, or give it a source that is `undefined` on other pages, also when the query has no variables:
+
+```ts file=pages.rune.ts
+import { $state } from '@re-runes/vue';
+import { resource } from '@re-runes/vue/reactivity';
+
+export const view = $state({ page: 'home' });
+
+export const cart = resource(
+  () => (view.page === 'cart' ? {} : undefined),
+  async (_, { signal }) => {
+    const response = await fetch('/api/cart', { signal });
+    return (await response.json()) as { itemCount: number };
+  },
+);
+
+// From another page, `for` keeps the answer for when the cart is opened.
+export const cartIs = (answer: { itemCount: number }) => cart.set(answer, { for: {} });
+```
+
+In Angular the same code imports from `@re-runes/angular`.
 
 ## Errors in a part of the answer
 
