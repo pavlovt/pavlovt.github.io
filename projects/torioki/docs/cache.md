@@ -87,6 +87,7 @@ await api('/me', { headers: { cookie: other } }) // another answer, kept apart
 ```
 
 - The key has a hash of the credentials, not the credentials. Where the platform has no SHA-256, as on a page that is not served securely, such a call is not cached, unless it differs by `credentials` alone, where there is nothing to hide.
+- So a token given to a call needs no place in `vary`: with no `scope` or `key`, its answer is kept apart without that. On a shared client `vary` does not help either, as such a call is [not cached](server.md#the-rule).
 - A `scope` or a `key` of the call says whose the answer is, so the key has no hash then. One of the client does so only if it is a function that takes the request, such as `(request) => userOf(request.headers)`: a text, or `() => session.userId`, is of the client's own account, and the hash is there beside it. An empty `scope`, or a function that gives none, says nothing.
 - A `key` that takes the request and leaves the account out, such as `(request) => new URL(request.url).pathname`, gives the answer of one account to another. Say the account in it, or give a `scope` with it.
 - A drop is by path, and finds the answers of all of them.
