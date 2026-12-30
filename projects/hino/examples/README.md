@@ -153,6 +153,8 @@ npx tsx examples/controllers/main.ts
 | use the database, outbox, cache and rate limit together              | [orders](orders.md)           |
 | use SQLite, with repositories and the outbox, without a server       | [sqlite](sqlite.md)              |
 | give the last seat to one of two who ask at the same time            | [sqlite](sqlite.md)              |
+| use Kysely: a provider, a transaction, PostgreSQL's errors           | [kysely](kysely.md)              |
+| use Prisma: a provider, a transaction, Prisma's error codes          | [prisma](prisma.md)              |
 
 ### Work outside a request
 
@@ -204,8 +206,8 @@ What each one shows, and what it needs to start, is in the guide
 `auth-jwt`, `basic-api`, `batching`, `better-auth`, `brace-auth`, `cache`, `client`, `cloudflare`, `config`,
 `controllers`, `credentials`, `decorators`, `dependency-injection`, `deployment`, `drizzle`,
 `errors`, `events`, `graphql`, `guards`, `helpdesk`, `i18n`, `idempotency`, `inheritance`, `instances`,
-`jobs`, `lifecycle`, `locks`, `mail`, `mcp`, `middleware`, `openapi`, `opentelemetry`,
-`orders`, `outbox`, `own-server`, `permissions`, `plugin`, `queues`, `rate-limiting`, `repository`,
+`jobs`, `kysely`, `lifecycle`, `locks`, `mail`, `mcp`, `middleware`, `openapi`, `opentelemetry`,
+`orders`, `outbox`, `own-server`, `permissions`, `plugin`, `prisma`, `queues`, `rate-limiting`, `repository`,
 `resilience`, `shop`, `site`, `sqlite`, `storage`, `streaming`, `tasks`, `testing`, `uploads`,
 `validation`, `versioning`, `webhooks`, `websockets`.
 
@@ -227,6 +229,10 @@ README](deployment.md) lists the files.
 Drizzle Kit configuration and their migrations. Their own READMEs list them
 ([drizzle](drizzle.md), [repository](repository.md), [outbox](outbox.md),
 [orders](orders.md), [sqlite](sqlite.md)).
+
+`kysely` and `prisma` have the files of their database too, which [the Kysely README](kysely.md)
+and [the Prisma README](prisma.md) list. They need packages of their own: `kysely`, or
+`@prisma/client`, `@prisma/adapter-pg` and `prisma`.
 
 `better-auth` is a small project and not one file: `app.ts` has the account routes and the
 options, and the rest is in files of their own, which [its README](better-auth.md)
