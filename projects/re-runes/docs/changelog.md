@@ -2,6 +2,13 @@
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
 
+## 0.17.2
+
+- **`@re-runes/vue`, `@re-runes/angular`**: `stop()` of `$effect.root` does what core does when one of its effects calls it. An effect whose own cleanup stops the root does not run once more, and the cleanup of a run that stops the root is run. In Vue, a cleanup that throws no longer leaves the later effects running in a development build (the first error is thrown when all are stopped), and the cleanup of the root runs untracked.
+- **`@re-runes/angular`**: `$inspect` at module level of a rune file logs. It threw NG0203 in a development build, because `afterRenderEffect` needs an injection context, so the module did not load.
+- **`@re-runes/core`**: Devtools: jumping to a state with an array of more than about 100,000 items no longer throws a `RangeError`.
+- **`@re-runes/transform`**: Angular and Vue: `typeof n` of a rune variable is the type of its value in every place of a type. In a variable annotation, a parameter, a return type and a `declare` it was the type of the handle, which failed the type check of an Angular build (`const a: typeof n = 1` after `let n = $state(0)`).
+
 ## 0.17.1
 
 - **`@re-runes/core`**: Vite: a shared rune file in a workspace package without the framework builds when it imports nothing from `@re-runes/core/runes` itself, such as one that only does `export const shop = new Shop()`. The package that the compiler imports for it is now looked up from the app for every file of the project (pnpm).

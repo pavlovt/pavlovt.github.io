@@ -59,6 +59,7 @@ export class Title {
 - **Where to write it.** In a constructor or a field initializer, because Angular needs an injection context. A component's effects stop with it. At module level use `$effect.root`, which needs no injector and returns the function that stops its effects.
 - **A write to state that it reads runs it again**, until the value settles, as in `if (this.volume > 10) this.volume = 10`. If it never settles, as with `this.runs++`, Angular reports an infinite change detection loop. Use `untrack(fn)`, from `@re-runes/angular`, for a read that must not be followed. Calling `push` on a top-level deep array (`log = $state([])`) in an effect does not make the effect follow the array, but `state.log.push(x)` runs it again: reading `state.log` follows `state`.
 - **On the server** a component's effects do not run.
+- **`$inspect(a, b)`** logs in development, now and on every change, also deep in an object. In a constructor or a field initializer it stops with the component. At module level of a rune file, where there is no injection context, it logs for as long as the page lives, in a microtask after a change.
 - **Under `$effect.root`** effects run in a microtask, so two writes in one tick are one run, and the first run sees what the constructor set.
 - **`$effect.tracking()`** says whether a read is followed: `true` in a `$derived`, an effect and a template, `false` in a constructor, an event handler and inside `untrack`.
 
