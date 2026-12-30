@@ -149,6 +149,22 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="0300">0.30.0</h2>
+<p>What the audit of 0.28.0 left open, as it was decided after 0.29.0.</p>
+<ul>
+<li><strong>Changed:</strong> only a <code>POST</code> can be made a read with <code>cache: true</code> or cache options. A <code>PUT</code>, a <code>PATCH</code> or a <code>DELETE</code> with them was answered from the cache the second time, so it was not sent, and it dropped nothing. It is now sent every time and drops what it changed, whatever its call says of the cache. <strong>What to do:</strong> nothing, unless an app relied on a write that is not sent.</li>
+<li><strong>Changed:</strong> the headers that the <code>Vary</code> of an answer names are compared. An answer is kept with what its request had of each, and given only to a request with the same values; another value is a request. Before, a call with <code>accept-language: en</code> got the answer that was kept for <code>bg</code>, unless the header was in <code>vary</code>. <a href="../cache/#the-vary-of-an-answer">The <code>Vary</code> of an answer</a> has the rules:<ul>
+<li>One answer is kept for a call, the last one. <strong>What to do</strong> where two values take turns: name the header in <code>vary</code>, and each has an answer of its own.</li>
+<li>A credential that <code>Vary</code> names, such as <code>Authorization</code>, is compared by a hash and never written as text. So a token that was renewed is another value.</li>
+<li>A header that the browser adds by itself, as the cookie, is not seen and changes nothing. <code>Accept-Encoding</code> is not compared. With a <code>key</code> function nothing is: it stands in place of the headers.</li>
+<li>An entry has a new field for it, <code>vary</code>. An older torioki that reads the same store does not know it, as <a href="../versions/#what-is-in-a-store-after-an-upgrade">Versions</a> says.</li>
+</ul>
+</li>
+<li>A process of Node that has a <code>window</code> and a <code>document</code>, as a server with jsdom has, is told once with <code>console.warn</code> that its client is taken for that of a browser, which is one visitor&#39;s. Not in a test, not in Electron, and not where the client says <code>shared</code>. Nothing else changes for it: <a href="../server-rendering/#a-server-that-looks-like-a-browser">A server that looks like a browser</a>.</li>
+<li><strong>Fixed:</strong> <code>pageClient(api, page.url)</code> of <code>torioki/sveltekit</code> did not compile with SvelteKit 3, whose <code>page.url</code> is a read-only URL. It takes anything that has an <code>origin</code>.</li>
+<li>The SvelteKit example is type-checked in CI, with <code>svelte-check</code>. Its imports of <code>#lib/api</code> are written <code>#lib/api.ts</code>, which TypeScript resolves.</li>
+<li>The weekly audit of the development tools passes: <code>tar</code> and <code>minimatch</code>, which come in through Nuxt, are forced to the versions that have the fixes. torioki itself installs nothing.</li>
+</ul>
 <h2 id="0290">0.29.0</h2>
 <p>What an audit of 0.28.0 found. Two of the fixes are about whose answer is shown in a browser where the visitor changes.</p>
 <ul>

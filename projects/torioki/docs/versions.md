@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.29.0" } }
+{ "dependencies": { "torioki": "~0.30.0" } }
 ```
 
 A fix is made for the last version only.
@@ -42,3 +42,5 @@ A newer version may add a field to an entry without a new number. One such field
 an answer written with `set` is marked, and no `onResponse` hook runs on it. An older torioki that reads the
 same store does not know the mark, and runs the hooks. While two versions share a store, give them a
 `namespace` of their own.
+
+Another is `vary`, since 0.30.0: the headers that [the `Vary` of the answer](cache.md#the-vary-of-an-answer) named, with what the request had of each. An older torioki does not read it, and gives the answer to a request with another value, as it did before. An entry without it, as an older version wrote, is given to every request.

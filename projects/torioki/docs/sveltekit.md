@@ -58,7 +58,7 @@ In the root layout, `pageClient` gives the client that the components use: your 
   import { untrack } from 'svelte'
   import { pageClient } from 'torioki/sveltekit'
   import { page } from '$app/state'
-  import { api } from '#lib/api'
+  import { api } from '#lib/api.ts'
 
   let { children } = $props()
   pageClient(api, untrack(() => page.url))

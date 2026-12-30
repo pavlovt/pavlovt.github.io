@@ -148,7 +148,7 @@ A query that is followed, as in a browser or in a test that reads it in an effec
 
 ### A server that looks like a browser
 
-Whether a client is in a browser is decided by whether there is a `window` and a `document`. A server that defines both, as some do with jsdom or domino, is taken for a browser: a client that a module exports there would remember one visitor's answers for the next.
+Whether a client is in a browser is decided by whether there is a `window` and a `document`. A server that defines both, as some do with jsdom or domino, is taken for a browser: a client that a module exports there would remember one visitor's answers for the next. torioki says so once, with `console.warn`, when a client is made in a process of Node that has both and is no test and no Electron. A client that says `shared`, `true` or `false`, is not warned about.
 
 - **Angular and Nuxt are not misled.** `torioki/angular` goes by the platform that Angular names, and `torioki/nuxt` by what Nuxt says of the build.
 - **In Vue, say it:** `createTorioki({ client: api, onServer: true })`, or `onServer: import.meta.env.SSR` in Vite. A render to a string that was taken for a browser is refused with an error that says so.

@@ -57,7 +57,7 @@ They go in `cache`, on the client or on a call. The call's option is used in pla
 | `namespace` | `'torioki'` | Begins every key. Client only. |
 | `maxBodySize` | `2_000_000` | A longer text is not kept, nor read whole. In characters. Client only. |
 
-If the answer depends on a header, name the header in `vary`. The key does not have it otherwise, also when the server names the header in the `Vary` of its answer:
+If the answer depends on a header, name the header in `vary`, and each value of it has an answer of its own:
 
 ```ts
 await api('/news', {
@@ -136,6 +136,29 @@ Nothing is kept for longer than 24 days, whatever the `staleTime` and the `gcTim
 
 What the headers say, the last two of that list, is also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are written over those of what is kept, as the cache of a browser does: so it has the new `ETag` and the new `Cache-Control`.
 
+## The `Vary` of an answer
+
+A server says with `Vary` which headers of the request its answer depends on. torioki keeps, with the answer, what the request had of each of them, and gives the answer only to a request with the same values:
+
+```ts
+import { createClient } from 'torioki'
+
+const api = createClient({ cache: { staleTime: 60_000 } })
+// The server answers with `Vary: Accept-Language`.
+await api('/news', { headers: { 'accept-language': 'bg' } })
+await api('/news', { headers: { 'accept-language': 'en' } }) // a request: the answer that is kept is in Bulgarian
+```
+
+- **One answer is kept for a call, the last one.** In the sample the English answer takes the place of the Bulgarian one. To keep both, name the header in `vary`: each value then has a key of its own.
+- **A header that no call sends is the same each time.** A browser adds `Accept-Language`, `Origin` and the cookie to a request by itself, and the code of a page does not see them. So `Vary: Cookie` changes nothing in a browser: [`scope`](browser.md#a-store-that-survives-a-reload) says whose an answer is there.
+- **A credential is compared too**, such as `Authorization`. What is kept of it is a hash, never its text. So a token that was renewed is another value, and the answers from before it are asked for again. Where there is no SHA-256, on a page that is not served securely, such an answer is not kept.
+- **`Accept-Encoding` is not compared:** what is kept is the decoded text.
+- **With a `key` function nothing is compared.** The function stands in place of the headers.
+- **`Vary: *` is not kept at all.**
+- **What `api.set` wrote is given for every value.**
+
+What the client remembers for [`api.known`](server-rendering.md#what-the-client-knows) and for the first read of a query is not compared: where a header of the client changes, such as the language, the old answer is shown until the new one has come.
+
 ## Let the server say for how long
 
 By default `staleTime` says for how long an answer is fresh, and the server's `max-age` is not read. With `followMaxAge` the server says it:
@@ -155,7 +178,7 @@ How long an answer is *kept* stays the larger of `staleTime` and `gcTime`. For a
 
 ## A POST that reads
 
-A `POST` is a write unless the call says otherwise. For a search that is sent as a `POST`, say `cache: true` or give cache options, and the body becomes part of the key:
+A `POST` is a write unless the call says otherwise. For a search that is sent as a `POST`, say `cache: true` or give cache options, and the body becomes part of the key. Only a `POST` can be made a read: a `PUT`, a `PATCH` or a `DELETE` is sent every time and drops what it changed, whatever its call says of the cache.
 
 ```ts
 const found = await api.post<User[]>('/users/search', { name: 'Ada' }, { cache: { staleTime: 30_000 } })

@@ -9,7 +9,7 @@ After a successful `POST`, `PUT`, `PATCH` or `DELETE`, two things are dropped:
 - the answers at the path of the write, and everything below it;
 - the answers of its parent path, with any query.
 
-A `POST` whose call asks for the cache (`cache: true`, or cache options) is a read: it drops only what [`invalidates`](#what-a-write-drops) names, also when its answer could not be kept.
+A `POST` whose call asks for the cache (`cache: true`, or cache options) is a read: it drops only what [`invalidates`](#what-a-write-drops) names, also when its answer could not be kept. Only a `POST`: any other write drops as above, whatever its call says of the cache.
 
 | Write | What is dropped |
 |---|---|

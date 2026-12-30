@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.30.0
+
+What the audit of 0.28.0 left open, as it was decided after 0.29.0.
+
+- **Changed:** only a `POST` can be made a read with `cache: true` or cache options. A `PUT`, a `PATCH` or a `DELETE` with them was answered from the cache the second time, so it was not sent, and it dropped nothing. It is now sent every time and drops what it changed, whatever its call says of the cache. **What to do:** nothing, unless an app relied on a write that is not sent.
+- **Changed:** the headers that the `Vary` of an answer names are compared. An answer is kept with what its request had of each, and given only to a request with the same values; another value is a request. Before, a call with `accept-language: en` got the answer that was kept for `bg`, unless the header was in `vary`. [The `Vary` of an answer](cache.md#the-vary-of-an-answer) has the rules:
+  - One answer is kept for a call, the last one. **What to do** where two values take turns: name the header in `vary`, and each has an answer of its own.
+  - A credential that `Vary` names, such as `Authorization`, is compared by a hash and never written as text. So a token that was renewed is another value.
+  - A header that the browser adds by itself, as the cookie, is not seen and changes nothing. `Accept-Encoding` is not compared. With a `key` function nothing is: it stands in place of the headers.
+  - An entry has a new field for it, `vary`. An older torioki that reads the same store does not know it, as [Versions](versions.md#what-is-in-a-store-after-an-upgrade) says.
+- A process of Node that has a `window` and a `document`, as a server with jsdom has, is told once with `console.warn` that its client is taken for that of a browser, which is one visitor's. Not in a test, not in Electron, and not where the client says `shared`. Nothing else changes for it: [A server that looks like a browser](server-rendering.md#a-server-that-looks-like-a-browser).
+- **Fixed:** `pageClient(api, page.url)` of `torioki/sveltekit` did not compile with SvelteKit 3, whose `page.url` is a read-only URL. It takes anything that has an `origin`.
+- The SvelteKit example is type-checked in CI, with `svelte-check`. Its imports of `#lib/api` are written `#lib/api.ts`, which TypeScript resolves.
+- The weekly audit of the development tools passes: `tar` and `minimatch`, which come in through Nuxt, are forced to the versions that have the fixes. torioki itself installs nothing.
+
 ## 0.29.0
 
 What an audit of 0.28.0 found. Two of the fixes are about whose answer is shown in a browser where the visitor changes.

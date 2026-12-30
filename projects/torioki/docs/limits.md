@@ -23,7 +23,7 @@ torioki is new, and has had little use outside its own tests. Read this list bef
 - A cached call reads an answer up to `maxBodySize` characters into memory. A longer one is handed on as it comes and not kept, so two callers that asked at once make two requests.
 - Functions in a source of a query, such as `parseJson` or a hook, do not tell two queries apart: two sources that differ only in them are one.
 - A `scope` that is a function is asked again at each first read of a query, so that nothing of the visitor before is shown. One that takes the request or gives a promise cannot be asked then: the client remembers nothing for such a call, and a query shows its answer only after it has asked the store.
-- The `Vary` of an answer is not read, but for `Vary: *`, which is not kept. Where an answer depends on a header, [name it in `vary`](cache.md#the-options).
+- For the headers that [the `Vary` of an answer](cache.md#the-vary-of-an-answer) names, one answer is kept, the last one: two values that take turns are a request each time. Name the header in `vary` to keep an answer for each. What the client remembers is not compared, and neither is a header that the browser adds by itself, such as the cookie.
 
 ## What is not there
 
