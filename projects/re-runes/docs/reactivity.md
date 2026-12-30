@@ -147,6 +147,25 @@ export function Status() {
 
 Call `subscribe` where a component can follow it: a getter or a function exported from a rune file, as in [What a component can read](shared-modules.md#what-a-component-can-read), or inside a `$derived` or an `$effect`.
 
+### In a class
+
+In a class, keep the object with the getter in a `$state.raw` field. A component that reads it, directly or through a getter, a method or a `$derived` field of the class, follows it, and `start` runs while such a component is there. The same holds for what another package makes with `createSubscriber`, such as a query of torioki.
+
+```ts file=page-store.rune.ts
+import { $state } from '@re-runes/react';
+import { page } from './visibility.rune';
+
+export class PageStore {
+  #page = $state.raw(page);
+
+  get label() {
+    return this.#page.visible ? 'watching' : 'away';
+  }
+}
+```
+
+A getter or a method of the class that calls `subscribe` itself is not followed.
+
 ## Your own value with `current`: `ReactiveValue`
 
 `MediaQuery` and the window values are a `ReactiveValue`: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. Make your own with `new ReactiveValue(read, start, fallback)`. `read` gives the value now. `start` runs when the first reader starts listening and gets an `update` function to call on each change; what it returns runs after the last reader stops. `fallback` is what the server and the hydrating page show, so that the HTML matches.

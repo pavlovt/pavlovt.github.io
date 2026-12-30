@@ -2,6 +2,11 @@
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
 
+## 0.19.0
+
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: A rune file for several frameworks can use another package's entry for re-runes. `import { bind } from 'torioki/re-runes'` is read as `torioki/re-runes/react`, `torioki/re-runes/vue` or `torioki/re-runes/angular`, whichever framework the app has, as `@re-runes/core/runes` is read as the app's own package. It holds for every `<package>/re-runes`; a relative path is left alone. With torioki it needs 0.31 or later. ### Patch Changes
+- **`@re-runes/react`, `@re-runes/core`**: A value that is read through `createSubscriber` is followed when it sits in a `$state.raw` field of a class. In React `start` never ran for it, so a query or an action of torioki in a class field kept its first value on the page. It holds for a read of the field, of a `$derived` field, of a getter and of a method, for an instance of a component and of a module, and for any plain object with getters in such a field, such as what a factory made. An `$effect` in the class that only reads the value is no longer needed.
+
 ## 0.18.0
 
 - **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`**: `ReactiveValue` is exported from the `reactivity` entry of every package: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. It is what `MediaQuery` and the window values are built on. `ReactiveMap` has `getOrInsert` and `getOrInsertComputed` on every engine and in its types, also where the engine's `Map` has none yet. ### Patch Changes

@@ -11,7 +11,8 @@ In development, re-runes warns once for each state and key when a component read
 - A `$state.raw` value or an instance of a class without runes, changed inside.
 - A built-in `Map` or `Set` changed inside (development warns once; use the [reactive ones](reactivity.md)).
 - A plain object held in a reactive `Map` or `Set` and changed inside.
-- A getter, or a `$derived` field going through a function, that reads state outside its instance.
+- A getter, or a `$derived` field going through a function, that reads state outside its instance. That includes one that calls a function made by `createSubscriber`: put an object with the getter into a `$state.raw` field instead (see [`createSubscriber`](reactivity.md#in-a-class)).
+- An object in a `$state` field, or in a `$state` variable, with a getter that reads state outside the object or calls a function made by `createSubscriber`. Use `$state.raw`.
 - An instance of a class that reaches a component through `useState`, `useRef`, `useMemo` or a parent without runes. Development warns when the component has runes.
 - Plain fields of an instance. Development warns when one holds an instance with state, such as another store: use a `$state.raw` field (see [Classes](classes.md#stores-that-use-other-stores)).
 - A plain object that is mutated after it was put into state: `const m = { text: '' }; list.push(m); m.text = 'x'` changes the raw object, not the state. Change the one in the state, for example by its id (**silent**).
