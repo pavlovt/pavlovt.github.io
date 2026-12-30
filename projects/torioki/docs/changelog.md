@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.1
+
+- **Fixed:** a load that a query starts by itself reads the source first: after a drop, at the time of `refetchInterval`, when the page is shown again or the network returns, and the first load. It used the source as it was at the last read. So where the state had changed and nothing had read the query yet, as before the next render of a zoneless Angular app, `api.invalidate()` asked for a call whose source was off by then, or for the call before it. A source that throws at such a time asks nothing and is written to the console, and the load is made when the query is read and the source gives a call again. A source that differs on every run can now stop with its error before it has asked at all, where it asked up to 100 times.
+
 ## 0.31.0
 
 - `torioki/re-runes`: `query`, `action`, `stream` and `bind` for a rune file that is written once for React, Vue and Angular, beside the runes of `@re-runes/core/runes`. It has the types, which are the same in all three, and functions that throw. The plugin of `@re-runes/react` or `@re-runes/vue`, or the builder of `@re-runes/angular`, puts the entry of its framework in its place. That needs `@re-runes/*` 0.19 or later; the entries of the frameworks go on with 0.17. [One rune file for three frameworks](re-runes.md#one-rune-file-for-three-frameworks).

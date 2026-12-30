@@ -42,7 +42,7 @@ function Profile({ id }: { id: number | null }) {
 
 **Equal values are one source.** An object that is written in the component is another object at each render, and still the same source, so it needs no `useMemo`. When the value says something else, the query loads the new URL.
 
-**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks 100 times and then stops, with a `TypeError` in `error`. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`: at the third render in a row with another one. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
+**It has to say the same while the state is the same.** A source that has `Date.now()` in it asks up to 100 times and then stops, with a `TypeError` in `error`. An `AbortSignal`, a `Blob` or an instance of a class counts as itself: make it once, with `useState` or `useMemo`. A component that makes a new one at each render turns the query off, with a `TypeError` in `error`: at the third render in a row with another one. The query has a signal of its own, so you do not need to give one. A function in a source, such as a hook, does not count.
 
 The cache options beside the source are a part of it: with another `scope` it is another query.
 
