@@ -164,9 +164,11 @@ export function AddForm() {
 - **It is every drop of the action**: of each write by the rules of [`invalidates`](invalidation.md), also of a library that was given `serverApi().fetch`, and of `serverApi().invalidate()`. A sign-in is a drop of everything: `await serverApi().invalidate()`.
 - **It goes in a cookie** of the answer to the action, which ends after a minute: only the answer to that visitor has it. A page that takes longer than that to render after the action does not hear of the drop. It has the paths and the names of `tags`, and nothing of an answer, so give a tag no name that the visitor must not read. The page's own scripts have to read it, so it is not `HttpOnly`. What is too long for a cookie is a drop of everything, and so are the drops of an action that follows many others within that minute.
 - **Next.js renders the page again** after an action that sets a cookie, as after `revalidatePath`. That is why it is not on by default.
+- **Next.js also forgets the pages it has prefetched**, as after any action that sets a cookie: the links that are on screen are prefetched again after each such action. On a page with many links this is many more requests, and more calls of the API by the pages that are prefetched. Turn it on where an action's drops matter more than that, or give those links `prefetch={false}`.
 - **Only paths of the site itself are told**, those of `origin` or of the origin of `baseURL`. A write to another origin says nothing: the page need not learn which addresses the server calls. Drop what depends on it by a path or a tag of `invalidates`.
 - **What is shown is asked for again**, also when the page that the action led to has brought it: the browser cannot tell which of the two is newer.
 - `followChanges` alone is not enough: a feed that does not deliver leaves the old answers.
+- **With `followChanges` as well, a page asks twice after its own action.** The write is made on the server, so the browser has no `writeId` to know its own change by when the feed tells of it: what is shown is asked for once for the action and once for the feed.
 
 The [example](https://github.com/pavlovt/torioki/tree/main/examples/next/app/actions) has both kinds of action.
 
