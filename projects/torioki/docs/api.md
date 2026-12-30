@@ -92,6 +92,10 @@ Every other option goes to `fetch`.
 
 The types `Bind`, `Bound`, `BoundQuery`, `BoundAction`, `BoundStream` and `ResourceCall` are exported too, with the types of a query and of a stream.
 
+## torioki/re-runes
+
+The same exports, for a rune file that is written once for React, Vue and Angular. They are types, and functions that throw: the plugin of `@re-runes/*` 0.19 or later reads the name as the entry of its framework. See [One rune file for three frameworks](re-runes.md#one-rune-file-for-three-frameworks).
+
 ## torioki/react
 
 | Export | What it is |

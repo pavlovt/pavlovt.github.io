@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0
+
+- `torioki/re-runes`: `query`, `action`, `stream` and `bind` for a rune file that is written once for React, Vue and Angular, beside the runes of `@re-runes/core/runes`. It has the types, which are the same in all three, and functions that throw. The plugin of `@re-runes/react` or `@re-runes/vue`, or the builder of `@re-runes/angular`, puts the entry of its framework in its place. That needs `@re-runes/*` 0.19 or later; the entries of the frameworks go on with 0.17. [One rune file for three frameworks](re-runes.md#one-rune-file-for-three-frameworks).
+- `@re-runes/core` is an optional peer dependency, for the types of that entry. An app that does not import it needs nothing new.
+
 ## 0.30.0
 
 What the audit of 0.28.0 left open, as it was decided after 0.29.0.

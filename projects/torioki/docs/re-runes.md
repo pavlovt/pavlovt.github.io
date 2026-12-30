@@ -54,6 +54,35 @@ export function Todos() {
 
 In Vue and Angular the rune file is the same, with `@re-runes/vue` and `torioki/re-runes/vue`, or `@re-runes/angular` and `torioki/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/torioki/tree/v0.28.0/examples/re-runes) has all three.
 
+### One rune file for three frameworks
+
+A rune file that React, Vue and Angular share cannot name one of them. It imports from `torioki/re-runes`, and its runes from `@re-runes/core/runes`:
+
+```ts file=api.ts
+import { createClient } from 'torioki'
+import { bind } from 'torioki/re-runes'
+
+export const api = createClient({ baseURL: '/api' })
+export const { query, action, stream, resource } = bind(api)
+```
+
+```ts file=todos.rune.ts
+import { $state } from '@re-runes/core/runes'
+import { action, api, query } from './api.ts'
+
+export const filter = $state({ done: false })
+
+export const todos = query<Todo[]>(() => ({ url: '/todos', query: { done: filter.done } }))
+
+export const add = action(async (title: string) => {
+  await api.post('/todos', { title })
+})
+```
+
+- **It needs `@re-runes/*` 0.19 or later**: `@re-runes/core`, and the package of the app's framework with its plugin, or the builder of Angular. That reads `torioki/re-runes` as `torioki/re-runes/react`, `/vue` or `/angular` in every file of the app that it processes. The three entries themselves need 0.17, as above.
+- **Without the plugin, or with an older one, the first call throws**: `torioki: bind of torioki/re-runes ran in a file that was not compiled`, and the message says what to set up. The plugin leaves out what is in `node_modules`, so the shared files are source of the app or of its workspace.
+- **The types are the same in all three**, and `torioki/re-runes` has those. What differs is when a query or a stream stops and what `loading` says before anything reads it, as [Where to make a query](#where-to-make-a-query) and [An answer that comes in parts](#an-answer-that-comes-in-parts) say. A shared file relies on neither.
+
 ### With the client in each call
 
 Each of the three also takes the client as its first argument, which is what `bind` does for you. Use it for a client that is made later than the file, such as one of a test, or where two clients meet in one file:

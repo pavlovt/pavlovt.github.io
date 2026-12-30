@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.30.0" } }
+{ "dependencies": { "torioki": "~0.31.0" } }
 ```
 
 A fix is made for the last version only.
@@ -19,7 +19,7 @@ What breaks something is a major version. These stay as they are until then:
 
 - **What the package exports.** The names, the options, their defaults and the types, of `torioki`,
   `torioki/reactive` and every entry of a framework that is there on the day of 1.0: Svelte and SvelteKit,
-  React and Next.js, Vue and Nuxt, Angular, and the three of re-runes. No entry is experimental.
+  React and Next.js, Vue and Nuxt, Angular, and those of re-runes: the three, and `torioki/re-runes`. No entry is experimental.
 - **The rules of the cache.** What is kept, for how long, what a write drops, how requests are shared, and
   the [rule of a server](server.md) that keeps one user's answer from another.
 - **What is stored and what is handed over.** The keys, the tags, the entry in a store and the data of
