@@ -331,7 +331,7 @@
 </tr>
 <tr>
 <td><code>load()</code></td>
-<td>Fetches on the server too: see <a href="#server-rendering">Server rendering</a>.</td>
+<td>Fetches on the server too: see <a href="#server-rendering">Server rendering</a>. It gives the data, or <code>undefined</code> if the request failed. <code>load({ throw: true })</code> rejects with what the request threw.</td>
 </tr>
 <tr>
 <td><code>dehydrate()</code></td>
@@ -757,6 +757,7 @@
 <p>To have the data in the HTML, <strong>fetch it on the server and send it to the browser</strong>:</p>
 <ul>
 <li><code>load()</code> fetches for the current source value, on the server too, keeps the answer, and gives the data. It gives <code>undefined</code> if the source is idle or the request failed, and never rejects. What is rendered after it shows the data, with <code>loading</code> false. If a later <code>load()</code>, <code>refetch()</code> or change of source replaced its request, it waits for the newest one and gives its data, so a <code>refetch()</code> on a timer that is faster than the request keeps <code>load()</code> waiting: call it where nothing else refetches (a loader, a Server Component).</li>
+<li><strong>A request that failed on the server</strong> is not shown by <code>error</code> there, and <code>loading</code> stays <code>true</code>: the server renders what the browser shows while it hydrates, which is <code>initial</code> and loading, and the browser then makes its own request. To see the failure in the loader or the Server Component, call <code>await todos.load({ throw: true })</code>: it rejects with what the fetcher threw (an <code>HttpError</code> from <code>fetchClient</code>), so the code can log it, answer with an error page, or tell it from an idle source, for which it gives <code>undefined</code>. The error is not carried by <code>dehydrate()</code>.</li>
 <li><code>dehydrate()</code> gives the answer as plain data, <code>{ key, data }</code>, which the page carries to the browser in the way the framework passes data. It gives the answer of a fetch, of <code>load()</code>, of <code>set()</code> or of <code>hydrate</code>, and nothing that is only <code>initial</code>: that is <code>undefined</code>, so a browser whose server never fetched makes its own first request.</li>
 <li>The browser gives it back as the <code>hydrate</code> option.</li>
 </ul>

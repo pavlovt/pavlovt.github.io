@@ -10,7 +10,7 @@
 | `ReactiveURL` | `URL` |
 | `ReactiveURLSearchParams` | `URLSearchParams` |
 
-Each is a subclass of the built-in, so it works wherever the built-in does. The same classes are in `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, with `.current` for values as here; the examples on this page are React.
+Each is a subclass of the built-in, so it works wherever the built-in does. `ReactiveMap` also has `getOrInsert(key, value)` and `getOrInsertComputed(key, make)` on every engine, also one whose `Map` has none yet: the value of the key, which is set first when the key is new. The same classes are in `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, with `.current` for values as here; the examples on this page are React.
 
 ## Shared
 
@@ -146,6 +146,33 @@ export function Status() {
 ```
 
 Call `subscribe` where a component can follow it: a getter or a function exported from a rune file, as in [What a component can read](shared-modules.md#what-a-component-can-read), or inside a `$derived` or an `$effect`.
+
+## Your own value with `current`: `ReactiveValue`
+
+`MediaQuery` and the window values are a `ReactiveValue`: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. Make your own with `new ReactiveValue(read, start, fallback)`. `read` gives the value now. `start` runs when the first reader starts listening and gets an `update` function to call on each change; what it returns runs after the last reader stops. `fallback` is what the server and the hydrating page show, so that the HTML matches.
+
+```ts file=visible.rune.ts
+import { ReactiveValue } from '@re-runes/react/reactivity';
+
+export const visible = new ReactiveValue(
+  () => document.visibilityState === 'visible',
+  (update) => {
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  },
+  true,
+);
+```
+
+```tsx file=away.tsx
+import { visible } from './visible.rune';
+
+export function Away() {
+  return <p>{visible.current ? 'watching' : 'away'}</p>;
+}
+```
+
+Use `createSubscriber` when a getter of your own reads the value, and `ReactiveValue` when an object with `current` and a server fallback is what you want.
 
 ## Kept in the browser: `persisted`
 

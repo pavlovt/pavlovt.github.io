@@ -18,7 +18,7 @@ export const appConfig: ApplicationConfig = {
 
 ## The request guard, on the server
 
-On a server a module is shared by every request. State in a `.rune.ts` file is shared with it, so a write to it while a request renders could show up in the next one. Add `provideRunesServer()` to the server config, and such a write fails the request:
+On a server a module is shared by every request. State in a `.rune.ts` file is shared with it, so a write to it while a request renders could show up in the next one. `provideRunesServer()` in the server config makes such a write fail the request. `ng add @re-runes/angular` adds it to an app that has a server (it finds the file with `provideServerRendering` from the `server` entry of the build), and prints the two lines to add when it does not recognise the config. In development, a server that renders without it warns once in the terminal. This is what it adds:
 
 ```ts file=src/app/app.config.server.ts
 import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';

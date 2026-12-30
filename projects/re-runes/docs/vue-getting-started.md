@@ -95,7 +95,7 @@ export class Todo {
 
 ## Reactive built-ins
 
-`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `createSubscriber` and the window values are in `@re-runes/vue/reactivity` and `@re-runes/vue/reactivity/window`. They are described in [Reactive built-ins](reactivity.md), where React's import path is used: use the Vue one. `resource` is described in [its own page](resource.md). `ReactiveMap` and `ReactiveSet` are Vue's own reactive collections. The rest are built on `@re-runes/core` and reach Vue through a bridge, which follows the browser for as long as the component that made the value lives, and for ever when it is made at module level.
+`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `ReactiveValue`, `createSubscriber` and the window values are in `@re-runes/vue/reactivity` and `@re-runes/vue/reactivity/window`. They are described in [Reactive built-ins](reactivity.md), where React's import path is used: use the Vue one. `resource` is described in [its own page](resource.md). `ReactiveMap` and `ReactiveSet` are Vue's own reactive collections. The rest are built on `@re-runes/core` and reach Vue through a bridge, which follows the browser for as long as the component that made the value lives, and for ever when it is made at module level.
 
 ## Redux DevTools and `entryState`
 

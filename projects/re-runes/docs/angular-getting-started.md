@@ -16,7 +16,7 @@ ng new my-app
 ng add @re-runes/angular
 ```
 
-This installs the package and changes the targets of `angular.json` that use `@angular/build:application`, `:dev-server`, `:karma` or `:unit-test` to the builder of the same name in `@re-runes/angular`. They take the options of Angular's own. If you prefer to do it by hand, `npm install @re-runes/angular` and change the builder names yourself.
+This installs the package and changes the targets of `angular.json` that use `@angular/build:application`, `:dev-server`, `:karma` or `:unit-test` to the builder of the same name in `@re-runes/angular`. They take the options of Angular's own. In an app with a server it also adds `provideRunesServer()` to the server config: see [Server rendering](angular-server-rendering.md#the-request-guard-on-the-server). If you prefer to do it by hand, `npm install @re-runes/angular`, change the builder names yourself, and add that provider.
 
 The test builders matter: a spec compiles your component, so without them a component that uses `$state` throws `re-runes: $state ran without being compiled` the first time a test creates it. `unit-test` warns that its `buildTarget` uses `@re-runes/angular:application`, which it does not know; the tests run and the runes are compiled.
 
@@ -107,7 +107,7 @@ A `$derived` can read `input()` signals and other signals, and `inject()` works 
 
 ## Reactive built-ins
 
-`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `createSubscriber` and the window values are in `@re-runes/angular/reactivity` and `@re-runes/angular/reactivity/window`. They are described in [Reactive built-ins](reactivity.md), where React's import path is used: use the Angular one. `resource` is described in [its own page](resource.md), and Angular has a `resource()` of its own in `@angular/core`: take the one from `@re-runes/angular/reactivity`. A value follows the browser for as long as the component or service that made it lives, and for ever when it is made at module level.
+`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `ReactiveValue`, `createSubscriber` and the window values are in `@re-runes/angular/reactivity` and `@re-runes/angular/reactivity/window`. They are described in [Reactive built-ins](reactivity.md), where React's import path is used: use the Angular one. `resource` is described in [its own page](resource.md), and Angular has a `resource()` of its own in `@angular/core`: take the one from `@re-runes/angular/reactivity`. A value follows the browser for as long as the component or service that made it lives, and for ever when it is made at module level.
 
 ## Redux DevTools and `entryState`
 

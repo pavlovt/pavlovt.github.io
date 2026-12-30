@@ -321,7 +321,7 @@ This page is for an AI coding assistant, or a person, who writes code with `@re-
 ng add @re-runes/angular
 ```
 
-It installs the package and maps the builders in `angular.json`, the test builders too. It needs Angular 22 and TypeScript 5.9 or later. With server rendering, run `ng add @angular/ssr` first, then add `provideRunes()` from `@re-runes/angular` to `app.config.ts`, so that the page hydrates without a warning, and `provideRunesServer()` from `@re-runes/angular/server` to `app.config.server.ts`, as the request guard. Import the runes by name from `@re-runes/angular`, and the reactive built-ins and `resource` from `@re-runes/angular/reactivity`. See [Getting started with Angular](https://pavlovt.github.io/projects/re-runes/docs/angular-getting-started.md).
+It installs the package and maps the builders in `angular.json`, the test builders too. It needs Angular 22 and TypeScript 5.9 or later. With server rendering, run `ng add @angular/ssr` first, then add `provideRunes()` from `@re-runes/angular` to `app.config.ts`, so that the page hydrates without a warning, and check that `app.config.server.ts` has `provideRunesServer()` from `@re-runes/angular/server`, the request guard, which `ng add @re-runes/angular` adds. Import the runes by name from `@re-runes/angular`, and the reactive built-ins and `resource` from `@re-runes/angular/reactivity`. See [Getting started with Angular](https://pavlovt.github.io/projects/re-runes/docs/angular-getting-started.md).
 
 ## Rules
 
@@ -334,7 +334,7 @@ It installs the package and maps the builders in `angular.json`, the test builde
 7. **Never destructure a rune.** `const { name } = $state({ name: '' })` is a compile error. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-limits.md)
 8. **Do not export a `let` `$state` that is assigned, or a `$derived`.** It is a compile error. A `const` `$state` object can be exported. A function that makes a rune returns a getter too: `return total` gives the value once (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/angular-limits/#behaviour)
 9. **Keep shared objects on the component and read the property in the template.** `count = cart.items.length` copies a number once (silent, plain JavaScript). [More](https://pavlovt.github.io/projects/re-runes/docs/angular-getting-started.md)
-10. **State that is the same for everyone can be a `*.rune.ts` export.** State that depends on the user goes in an `@Injectable({ providedIn: 'root' })` service with rune fields. Add `provideRunesServer()`: without it a write to module state during a request is not refused, and one user's data can reach the next request (silent). [More](https://pavlovt.github.io/projects/re-runes/docs/angular-server-rendering/#the-request-guard-on-the-server)
+10. **State that is the same for everyone can be a `*.rune.ts` export.** State that depends on the user goes in an `@Injectable({ providedIn: 'root' })` service with rune fields. `provideRunesServer()` in the server config refuses a write to module state during a request; `ng add` adds it to an app with a server. Without it one user's data can reach the next request: development warns once in the terminal, a production server says nothing. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-server-rendering/#the-request-guard-on-the-server)
 11. **Assign a `$derived` field only inside its class.** TypeScript reports `Cannot assign to 'double' because it is a read-only property` in the build, and at run time it throws. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-limits.md)
 12. **A `$derived` follows runes and signals only.** `control.value` of a `FormControl` is not followed (silent): use `toSignal(control.valueChanges)`. `input()` and other signals are called with `()` inside a `$derived`. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
 13. **Use `$state.snapshot(x)` for plain data.** `JSON.stringify(instance)` drops rune fields, because they are accessors on the prototype. [More](https://pavlovt.github.io/projects/re-runes/docs/angular-forms.md)
@@ -1769,7 +1769,7 @@ URL: https://pavlovt.github.io/projects/re-runes/docs/reactivity.md
 | `ReactiveURL` | `URL` |
 | `ReactiveURLSearchParams` | `URLSearchParams` |
 
-Each is a subclass of the built-in, so it works wherever the built-in does. The same classes are in `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, with `.current` for values as here; the examples on this page are React.
+Each is a subclass of the built-in, so it works wherever the built-in does. `ReactiveMap` also has `getOrInsert(key, value)` and `getOrInsertComputed(key, make)` on every engine, also one whose `Map` has none yet: the value of the key, which is set first when the key is new. The same classes are in `@re-runes/vue/reactivity` and `@re-runes/angular/reactivity`, with `.current` for values as here; the examples on this page are React.
 
 ## Shared
 
@@ -1905,6 +1905,33 @@ export function Status() {
 ```
 
 Call `subscribe` where a component can follow it: a getter or a function exported from a rune file, as in [What a component can read](https://pavlovt.github.io/projects/re-runes/docs/shared-modules/#what-a-component-can-read), or inside a `$derived` or an `$effect`.
+
+## Your own value with `current`: `ReactiveValue`
+
+`MediaQuery` and the window values are a `ReactiveValue`: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. Make your own with `new ReactiveValue(read, start, fallback)`. `read` gives the value now. `start` runs when the first reader starts listening and gets an `update` function to call on each change; what it returns runs after the last reader stops. `fallback` is what the server and the hydrating page show, so that the HTML matches.
+
+```ts file=visible.rune.ts
+import { ReactiveValue } from '@re-runes/react/reactivity';
+
+export const visible = new ReactiveValue(
+  () => document.visibilityState === 'visible',
+  (update) => {
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  },
+  true,
+);
+```
+
+```tsx file=away.tsx
+import { visible } from './visible.rune';
+
+export function Away() {
+  return <p>{visible.current ? 'watching' : 'away'}</p>;
+}
+```
+
+Use `createSubscriber` when a getter of your own reads the value, and `ReactiveValue` when an object with `current` and a server fallback is what you want.
 
 ## Kept in the browser: `persisted`
 
@@ -3973,7 +4000,7 @@ The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It a
 | `set(value, { for })` | Writes the answer of the current source value, as fresh as one of the server, and drops a request that is running. With `for`, the answer of that source value: see [Writing data](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data). |
 | `update(fn, { for })` | Changes the answer that is kept, with a function that gets it and returns the next one. The answer keeps its age, and a request that is running goes on and replaces it. Without an answer it does nothing. `for` is as in `set`. |
 | `begin()` | Call it before the request of a write: it gives an object whose `set()` refuses an answer that is late. See [Answers that come late](https://pavlovt.github.io/projects/re-runes/docs/resource/#answers-that-come-late-begin). |
-| `load()` | Fetches on the server too: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). |
+| `load()` | Fetches on the server too: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). It gives the data, or `undefined` if the request failed. `load({ throw: true })` rejects with what the request threw. |
 | `dehydrate()` | The answer as plain data for the page: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). |
 
 The three reads are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. The three share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it".
@@ -4431,6 +4458,7 @@ A resource never fetches on the server, and while a component hydrates it shows 
 To have the data in the HTML, **fetch it on the server and send it to the browser**:
 
 - `load()` fetches for the current source value, on the server too, keeps the answer, and gives the data. It gives `undefined` if the source is idle or the request failed, and never rejects. What is rendered after it shows the data, with `loading` false. If a later `load()`, `refetch()` or change of source replaced its request, it waits for the newest one and gives its data, so a `refetch()` on a timer that is faster than the request keeps `load()` waiting: call it where nothing else refetches (a loader, a Server Component).
+- **A request that failed on the server** is not shown by `error` there, and `loading` stays `true`: the server renders what the browser shows while it hydrates, which is `initial` and loading, and the browser then makes its own request. To see the failure in the loader or the Server Component, call `await todos.load({ throw: true })`: it rejects with what the fetcher threw (an `HttpError` from `fetchClient`), so the code can log it, answer with an error page, or tell it from an idle source, for which it gives `undefined`. The error is not carried by `dehydrate()`.
 - `dehydrate()` gives the answer as plain data, `{ key, data }`, which the page carries to the browser in the way the framework passes data. It gives the answer of a fetch, of `load()`, of `set()` or of `hydrate`, and nothing that is only `initial`: that is `undefined`, so a browser whose server never fetched makes its own first request.
 - The browser gives it back as the `hydrate` option.
 
@@ -6489,7 +6517,7 @@ export class Todo {
 
 ## Reactive built-ins
 
-`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `createSubscriber` and the window values are in `@re-runes/vue/reactivity` and `@re-runes/vue/reactivity/window`. They are described in [Reactive built-ins](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md), where React's import path is used: use the Vue one. `resource` is described in [its own page](https://pavlovt.github.io/projects/re-runes/docs/resource.md). `ReactiveMap` and `ReactiveSet` are Vue's own reactive collections. The rest are built on `@re-runes/core` and reach Vue through a bridge, which follows the browser for as long as the component that made the value lives, and for ever when it is made at module level.
+`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `ReactiveValue`, `createSubscriber` and the window values are in `@re-runes/vue/reactivity` and `@re-runes/vue/reactivity/window`. They are described in [Reactive built-ins](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md), where React's import path is used: use the Vue one. `resource` is described in [its own page](https://pavlovt.github.io/projects/re-runes/docs/resource.md). `ReactiveMap` and `ReactiveSet` are Vue's own reactive collections. The rest are built on `@re-runes/core` and reach Vue through a bridge, which follows the browser for as long as the component that made the value lives, and for ever when it is made at module level.
 
 ## Redux DevTools and `entryState`
 
@@ -7279,7 +7307,7 @@ ng new my-app
 ng add @re-runes/angular
 ```
 
-This installs the package and changes the targets of `angular.json` that use `@angular/build:application`, `:dev-server`, `:karma` or `:unit-test` to the builder of the same name in `@re-runes/angular`. They take the options of Angular's own. If you prefer to do it by hand, `npm install @re-runes/angular` and change the builder names yourself.
+This installs the package and changes the targets of `angular.json` that use `@angular/build:application`, `:dev-server`, `:karma` or `:unit-test` to the builder of the same name in `@re-runes/angular`. They take the options of Angular's own. In an app with a server it also adds `provideRunesServer()` to the server config: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/angular-server-rendering/#the-request-guard-on-the-server). If you prefer to do it by hand, `npm install @re-runes/angular`, change the builder names yourself, and add that provider.
 
 The test builders matter: a spec compiles your component, so without them a component that uses `$state` throws `re-runes: $state ran without being compiled` the first time a test creates it. `unit-test` warns that its `buildTarget` uses `@re-runes/angular:application`, which it does not know; the tests run and the runes are compiled.
 
@@ -7370,7 +7398,7 @@ A `$derived` can read `input()` signals and other signals, and `inject()` works 
 
 ## Reactive built-ins
 
-`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `createSubscriber` and the window values are in `@re-runes/angular/reactivity` and `@re-runes/angular/reactivity/window`. They are described in [Reactive built-ins](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md), where React's import path is used: use the Angular one. `resource` is described in [its own page](https://pavlovt.github.io/projects/re-runes/docs/resource.md), and Angular has a `resource()` of its own in `@angular/core`: take the one from `@re-runes/angular/reactivity`. A value follows the browser for as long as the component or service that made it lives, and for ever when it is made at module level.
+`ReactiveMap`, `ReactiveSet`, `ReactiveDate`, `ReactiveURL`, `ReactiveURLSearchParams`, `persisted`, `resource`, `searchParam`, `MediaQuery`, `ReactiveValue`, `createSubscriber` and the window values are in `@re-runes/angular/reactivity` and `@re-runes/angular/reactivity/window`. They are described in [Reactive built-ins](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md), where React's import path is used: use the Angular one. `resource` is described in [its own page](https://pavlovt.github.io/projects/re-runes/docs/resource.md), and Angular has a `resource()` of its own in `@angular/core`: take the one from `@re-runes/angular/reactivity`. A value follows the browser for as long as the component or service that made it lives, and for ever when it is made at module level.
 
 ## Redux DevTools and `entryState`
 
@@ -8080,7 +8108,7 @@ export const appConfig: ApplicationConfig = {
 
 ## The request guard, on the server
 
-On a server a module is shared by every request. State in a `.rune.ts` file is shared with it, so a write to it while a request renders could show up in the next one. Add `provideRunesServer()` to the server config, and such a write fails the request:
+On a server a module is shared by every request. State in a `.rune.ts` file is shared with it, so a write to it while a request renders could show up in the next one. `provideRunesServer()` in the server config makes such a write fail the request. `ng add @re-runes/angular` adds it to an app that has a server (it finds the file with `provideServerRendering` from the `server` entry of the build), and prints the two lines to add when it does not recognise the config. In development, a server that renders without it warns once in the terminal. This is what it adds:
 
 ```ts file=src/app/app.config.server.ts
 import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
@@ -8160,6 +8188,8 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **`ng add @angular/ssr`** cannot read a project whose builders have other names. Add `@angular/ssr` first, then `ng add @re-runes/angular`.
 - **`ng add` cannot read an `angular.json` with comments or trailing commas.** Remove them, or set the builders by hand.
 - **`ng add` changes the builders of every project** in the workspace. A project without runes builds as before.
+- **`ng add` adds `provideRunesServer()` only to a config that it recognises**: a file with a call of `provideServerRendering(`, which is the `server` entry of the build or a file that it imports, up to two steps away. Otherwise it changes no file and prints the two lines to add. A custom server (`express` with `renderApplication` and its own providers) is in that case.
+- **The warning of a server with no request guard** is for development only, comes once, a moment after the first rune file has loaded, and is not shown under Vitest or Jest, where a test without a DOM looks like a server.
 - **Builder options are checked against the Angular version that re-runes was built with.** An option added in a later 22.x is refused until the next re-runes release.
 - **A mistake in a file** fails the build with its message. In a build that compiles in a worker it shows as the TypeScript error described above; where the builder reads the file itself, it reports the mistake with its location and code frame.
 - **Type errors and the debugger show the compiled text.** The transform makes a source map, but no source map reaches TypeScript: the hook reads a file as a string, and TypeScript does not use the input source map of a file that its host reads (an inline `//# sourceMappingURL` in that string is not chained into the map that it emits, and stays in the output as a second comment). Edits are inline, so lines mostly match.
@@ -8167,7 +8197,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 
 ## Not available
 
-- **`$inspect.trace`** is a compile error. `$effect.tracking()` works: it is `true` while a `$derived`, an effect or a template reads it, and `false` in a constructor, an event handler and inside `untrack`.
+- **`$inspect.trace`** is a compile error, and stays one. It says which value made an effect run. In Angular a number or a string in `$state` is a native signal, which has no name and no public way to ask what changed, so a trace could name only the objects and arrays, and would say nothing for the others. Use `$inspect(a, b)`, which logs each value that you name. `$effect.tracking()` works: it is `true` while a `$derived`, an effect or a template reads it, and `false` in a constructor, an event handler and inside `untrack`.
 - **Redux DevTools** shows an object or an array made by `$state`, not a class instance (its fields are signals). `entryState` works.
 - **No ESLint plugin.**
 
@@ -9127,6 +9157,7 @@ See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
 - `ReactiveURL`
 - `ReactiveURLSearchParams`
 - `MediaQuery`
+- `ReactiveValue`
 - `Persisted`
 - `Resource`
 - `ResourceGroup`
@@ -9148,6 +9179,7 @@ See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
 - type `FetchClientOptions`
 - type `ResourceContext`
 - type `ResourceDehydrated`
+- type `ResourceLoadOptions`
 - type `ResourceGroupOptions`
 - type `ResourceGroupWrite`
 - type `ResourceWrite`
@@ -9210,6 +9242,7 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `ReactiveURL`
 - `ReactiveURLSearchParams`
 - `MediaQuery`
+- `ReactiveValue`
 - `persisted`
 - `resource`
 - `resourceGroup`
@@ -9227,6 +9260,7 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - type `Resource`
 - type `ResourceContext`
 - type `ResourceDehydrated`
+- type `ResourceLoadOptions`
 - type `ResourceGroup`
 - type `ResourceGroupOptions`
 - type `ResourceClient`
@@ -9810,6 +9844,13 @@ In development, re-runes warns once for each state and key when a component read
 URL: https://pavlovt.github.io/projects/re-runes/docs/changelog.md
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
+
+## 0.18.0
+
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`**: `ReactiveValue` is exported from the `reactivity` entry of every package: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. It is what `MediaQuery` and the window values are built on. `ReactiveMap` has `getOrInsert` and `getOrInsertComputed` on every engine and in its types, also where the engine's `Map` has none yet. ### Patch Changes
+- **`@re-runes/angular`**: `ng add @re-runes/angular` adds `provideRunesServer()` to the server config of an app that renders on a server, so that a write to shared state while a request renders is refused without a further step. It finds the file with `provideServerRendering(...)` from the `server` entry of the build, and when it does not recognise the config it changes nothing and prints the two lines to add. In development, a server that renders with no request guard warns once in the terminal.
+- **`@re-runes/core`**: `resource`: `load({ throw: true })` rejects with what the request threw, so that a loader or a Server Component can log a failed request, answer with an error page, or tell it from an idle source. On the server `error` shows nothing after a failed `load()` (the HTML has to match what the browser shows while it hydrates), and `load()` without the option still gives `undefined` and never rejects. The type of the option is `ResourceLoadOptions`.
+- **`@re-runes/core`**: `ReactiveValue` is exported from the `reactivity` entry of every package: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. It is what `MediaQuery` and the window values are built on. `ReactiveMap` has `getOrInsert` and `getOrInsertComputed` on every engine and in its types, also where the engine's `Map` has none yet.
 
 ## 0.17.2
 

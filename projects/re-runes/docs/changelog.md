@@ -2,6 +2,13 @@
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
 
+## 0.18.0
+
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`**: `ReactiveValue` is exported from the `reactivity` entry of every package: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. It is what `MediaQuery` and the window values are built on. `ReactiveMap` has `getOrInsert` and `getOrInsertComputed` on every engine and in its types, also where the engine's `Map` has none yet. ### Patch Changes
+- **`@re-runes/angular`**: `ng add @re-runes/angular` adds `provideRunesServer()` to the server config of an app that renders on a server, so that a write to shared state while a request renders is refused without a further step. It finds the file with `provideServerRendering(...)` from the `server` entry of the build, and when it does not recognise the config it changes nothing and prints the two lines to add. In development, a server that renders with no request guard warns once in the terminal.
+- **`@re-runes/core`**: `resource`: `load({ throw: true })` rejects with what the request threw, so that a loader or a Server Component can log a failed request, answer with an error page, or tell it from an idle source. On the server `error` shows nothing after a failed `load()` (the HTML has to match what the browser shows while it hydrates), and `load()` without the option still gives `undefined` and never rejects. The type of the option is `ResourceLoadOptions`.
+- **`@re-runes/core`**: `ReactiveValue` is exported from the `reactivity` entry of every package: a value read from outside, with `current`, a listener that runs only while something follows it, and a fallback for the server. It is what `MediaQuery` and the window values are built on. `ReactiveMap` has `getOrInsert` and `getOrInsertComputed` on every engine and in its types, also where the engine's `Map` has none yet.
+
 ## 0.17.2
 
 - **`@re-runes/vue`, `@re-runes/angular`**: `stop()` of `$effect.root` does what core does when one of its effects calls it. An effect whose own cleanup stops the root does not run once more, and the cleanup of a run that stops the root is run. In Vue, a cleanup that throws no longer leaves the later effects running in a development build (the first error is thrown when all are stopped), and the cleanup of the root runs untracked.

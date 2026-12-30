@@ -197,6 +197,8 @@
 <li><strong><code>ng add @angular/ssr</code></strong> cannot read a project whose builders have other names. Add <code>@angular/ssr</code> first, then <code>ng add @re-runes/angular</code>.</li>
 <li><strong><code>ng add</code> cannot read an <code>angular.json</code> with comments or trailing commas.</strong> Remove them, or set the builders by hand.</li>
 <li><strong><code>ng add</code> changes the builders of every project</strong> in the workspace. A project without runes builds as before.</li>
+<li><strong><code>ng add</code> adds <code>provideRunesServer()</code> only to a config that it recognises</strong>: a file with a call of <code>provideServerRendering(</code>, which is the <code>server</code> entry of the build or a file that it imports, up to two steps away. Otherwise it changes no file and prints the two lines to add. A custom server (<code>express</code> with <code>renderApplication</code> and its own providers) is in that case.</li>
+<li><strong>The warning of a server with no request guard</strong> is for development only, comes once, a moment after the first rune file has loaded, and is not shown under Vitest or Jest, where a test without a DOM looks like a server.</li>
 <li><strong>Builder options are checked against the Angular version that re-runes was built with.</strong> An option added in a later 22.x is refused until the next re-runes release.</li>
 <li><strong>A mistake in a file</strong> fails the build with its message. In a build that compiles in a worker it shows as the TypeScript error described above; where the builder reads the file itself, it reports the mistake with its location and code frame.</li>
 <li><strong>Type errors and the debugger show the compiled text.</strong> The transform makes a source map, but no source map reaches TypeScript: the hook reads a file as a string, and TypeScript does not use the input source map of a file that its host reads (an inline <code>//# sourceMappingURL</code> in that string is not chained into the map that it emits, and stays in the output as a second comment). Edits are inline, so lines mostly match.</li>
@@ -204,7 +206,7 @@
 </ul>
 <h2 id="not-available">Not available</h2>
 <ul>
-<li><strong><code>$inspect.trace</code></strong> is a compile error. <code>$effect.tracking()</code> works: it is <code>true</code> while a <code>$derived</code>, an effect or a template reads it, and <code>false</code> in a constructor, an event handler and inside <code>untrack</code>.</li>
+<li><strong><code>$inspect.trace</code></strong> is a compile error, and stays one. It says which value made an effect run. In Angular a number or a string in <code>$state</code> is a native signal, which has no name and no public way to ask what changed, so a trace could name only the objects and arrays, and would say nothing for the others. Use <code>$inspect(a, b)</code>, which logs each value that you name. <code>$effect.tracking()</code> works: it is <code>true</code> while a <code>$derived</code>, an effect or a template reads it, and <code>false</code> in a constructor, an event handler and inside <code>untrack</code>.</li>
 <li><strong>Redux DevTools</strong> shows an object or an array made by <code>$state</code>, not a class instance (its fields are signals). <code>entryState</code> works.</li>
 <li><strong>No ESLint plugin.</strong></li>
 </ul>

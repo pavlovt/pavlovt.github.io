@@ -11,6 +11,8 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **`ng add @angular/ssr`** cannot read a project whose builders have other names. Add `@angular/ssr` first, then `ng add @re-runes/angular`.
 - **`ng add` cannot read an `angular.json` with comments or trailing commas.** Remove them, or set the builders by hand.
 - **`ng add` changes the builders of every project** in the workspace. A project without runes builds as before.
+- **`ng add` adds `provideRunesServer()` only to a config that it recognises**: a file with a call of `provideServerRendering(`, which is the `server` entry of the build or a file that it imports, up to two steps away. Otherwise it changes no file and prints the two lines to add. A custom server (`express` with `renderApplication` and its own providers) is in that case.
+- **The warning of a server with no request guard** is for development only, comes once, a moment after the first rune file has loaded, and is not shown under Vitest or Jest, where a test without a DOM looks like a server.
 - **Builder options are checked against the Angular version that re-runes was built with.** An option added in a later 22.x is refused until the next re-runes release.
 - **A mistake in a file** fails the build with its message. In a build that compiles in a worker it shows as the TypeScript error described above; where the builder reads the file itself, it reports the mistake with its location and code frame.
 - **Type errors and the debugger show the compiled text.** The transform makes a source map, but no source map reaches TypeScript: the hook reads a file as a string, and TypeScript does not use the input source map of a file that its host reads (an inline `//# sourceMappingURL` in that string is not chained into the map that it emits, and stays in the output as a second comment). Edits are inline, so lines mostly match.
@@ -18,7 +20,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 
 ## Not available
 
-- **`$inspect.trace`** is a compile error. `$effect.tracking()` works: it is `true` while a `$derived`, an effect or a template reads it, and `false` in a constructor, an event handler and inside `untrack`.
+- **`$inspect.trace`** is a compile error, and stays one. It says which value made an effect run. In Angular a number or a string in `$state` is a native signal, which has no name and no public way to ask what changed, so a trace could name only the objects and arrays, and would say nothing for the others. Use `$inspect(a, b)`, which logs each value that you name. `$effect.tracking()` works: it is `true` while a `$derived`, an effect or a template reads it, and `false` in a constructor, an event handler and inside `untrack`.
 - **Redux DevTools** shows an object or an array made by `$state`, not a class instance (its fields are signals). `entryState` works.
 - **No ESLint plugin.**
 
