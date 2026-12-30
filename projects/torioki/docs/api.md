@@ -12,7 +12,13 @@
 | `memoryStore({ max })` | The store in memory. See [Stores](stores.md). |
 | `cacheInfo(response)` | `cached`, `stale` and `storedAt` of a `Response` that `api.fetch` gave. |
 
-The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`, `ReadyOptions`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent`, `ServerEvent` and those of the hooks are exported too, and those of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf`, `Method` and `Params`.
+The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`, `ReadyOptions`, `Kept`, `Known`, `Dehydrated`, `Store`, `Invalidation`, `ClientEvent` and `ServerEvent` are exported too. The others are:
+
+- of the hooks: `RequestHook`, `ResponseHook`, `ErrorHook` and `UnauthorizedHook`;
+- of the options: `FetchInput`, `FetchOptions`, `HeadersSource`, `Query`, `Params`, `Fetch`, `Retry`, `RetryOptions`, `CacheSetting`, `ParseOptions` and `ResponseType`;
+- of what is kept: `Entry`, `CacheInfo`, `Place` (of `api.keyOf`), `Whereabouts` (of `api.where`), `StoreFill` (of a store's `claim`) and `Listener` (of `api.subscribe`);
+- of an error: `ErrorKind`;
+- of a client that knows its API: `TypedClient`, `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf`, `PathsOf` and `Method`.
 
 ## The client
 
@@ -24,7 +30,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`,
 | `api.raw(url, options?)` | `{ data, status, statusText, headers, url, ok, cached, stale, response }` |
 | `api.send(call, options?)` | The parsed body of a call that another typed client made, such as `request()` of [Hino's](hino.md#typed-calls-in-a-query), typed by it. The options are over those of the call, with the headers and the query joined. |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
-| `api.invalidate(target?, { writeId }?)` | Drops a path, `{ exact }`, `{ tags }`, a list of them, or everything. With the `writeId` of an event, less what [that write of the client](streams.md#a-write-of-your-own) dropped itself. |
+| `api.invalidate(target?, { writeId }?)` | Drops a path and everything below it, `{ under }`, `{ exact }`, `{ tags }`, a list of them, or everything. `{ under: '/todos' }` is the same as `'/todos'`. With the `writeId` of an event, less what [that write of the client](streams.md#a-write-of-your-own) dropped itself. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
 | `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
@@ -84,6 +90,8 @@ Every other option goes to `fetch`.
 | `bind(api)` | `query`, `action` and `stream` of one client, called without it: `export const { query, action, stream, resource } = bind(api)`. See [re-runes](re-runes.md#query-action-and-stream). |
 | `resource(source, options?)` of `bind(api)` | The `resource` of re-runes with no fetcher: the source gives the call, and a write through the client is shown. See [re-runes](re-runes.md#resource-bound-to-the-client). |
 
+The types `Bind`, `Bound`, `BoundQuery`, `BoundAction`, `BoundStream` and `ResourceCall` are exported too, with the types of a query and of a stream.
+
 ## torioki/react
 
 | Export | What it is |
@@ -120,6 +128,8 @@ The type `RequestClientOptions` is exported too. Its `actionDrops: true` tells t
 | `pageClient(api, url)` | The client of a page, in the root layout: `api` in the browser, one of the render's own on the server. |
 | `useClient()` | That client, in a component below the layout. |
 
+The type `LoadEvent` is exported too: what `eventClient` needs of the event.
+
 ## torioki/vue
 
 | Export | What it is |
@@ -136,9 +146,19 @@ The types `Torioki` and `ToriokiOptions` are exported too, with the types of a q
 
 | Export | What it is |
 |---|---|
-| default | The module, for `modules` of `nuxt.config`. Its option `client` names the file of the app's client, `~/torioki`. See [Nuxt](nuxt.md). |
+| default | The module, for `modules` of `nuxt.config`. See [Nuxt](nuxt.md). |
 
-`torioki/nuxt/runtime` has `toriokiPlugin(given)`, the plugin that the module adds, and the type `ToriokiApp` of the app's file. The type `ModuleOptions` is exported too.
+Its options, under `torioki` in `nuxt.config`:
+
+| Option | Default | What it does |
+|---|---|---|
+| `client` | `~/torioki` | The file of the app whose default export is the client. |
+| `status` | `false` | The page has the [status of a query that was refused](nuxt.md#what-happens-on-a-server). |
+| `cookies` | `true` | A cookie that the API sets for the visitor while a page is rendered is on the answer of the page. |
+
+The type `ModuleOptions` is exported too.
+
+`torioki/nuxt/runtime` has `toriokiPlugin(given, { status, cookies })`, the plugin that the module adds. `given` is what the app's file exports, of the type `ToriokiApp`, and the options are of the type `PluginOptions`.
 
 ## torioki/angular
 
@@ -147,7 +167,7 @@ The types `Torioki` and `ToriokiOptions` are exported too, with the types of a q
 | `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
 | `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
 | `stream(api, open, options?)` | An answer that comes in parts. `options` are `initial`, `reduce` and `injector`. See [Angular](angular.md#an-answer-that-comes-in-parts). |
-| `provideTorioki({ client, server? })` | The providers that give the app its client, and on a server one for each request. |
+| `provideTorioki({ client, server?, status?, cookies? })` | The providers that give the app its client, and on a server one for each request. `status: true` gives the page the status of a query that was refused, and `cookies: false` keeps a cookie that the API sets while a page is rendered off the answer of the page. See [Angular](angular.md#on-a-server). |
 | `injectClient(api?)` | The client of the providers, in an injection context. |
 
 The types are `ToriokiOptions`, `ToriokiServerOptions`, `InjectorOption`, `CreateQuery`, `CreateAction`, `CreateStream` and those of a query and of a stream. See [Angular](angular.md).
@@ -170,6 +190,8 @@ See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `Browse
 | `pathsSource(document, { name, prefix })` | The TypeScript file of that object, as the `torioki paths` command writes it. |
 | `pathsIn(source)` | The paths that a file written by `pathsSource` has. |
 
+The types are `OpenApiDocument`, `PathGroup`, `GroupOptions` and `SourceOptions`.
+
 ## torioki/reactive
 
 | Export | What it is |
@@ -177,8 +199,9 @@ See [In the browser](browser.md). The types are `IndexedDBStoreOptions`, `Browse
 | `createQuery(createSubscriber, page?)` | Makes `query` for a framework. See [Another framework](reactive.md). `page`, of the type `PageOf`, is for an entry that renders on a server with the client that fetched: it says that a query shows only what is handed over. |
 | `createAction(createSubscriber)` | Makes `action` for a framework. |
 | `createStream(createSubscriber)` | Makes `stream` for a framework: an answer that comes in parts. See [Calling a model](ai.md#a-stream-in-a-component). |
+| `createBind(query, action, stream, resource)` | Makes [`bind`](re-runes.md#query-action-and-stream) for an entry, of its `query`, `action` and `stream`, and of a function that makes the `resource` of a client. |
 | `createHookQuery(api, source, options?)` | A query for a framework that runs a component again as a whole: `subscribe`, `snapshot` and `go`. See [Another framework](reactive.md#a-framework-with-hooks). |
 | `createHookAction(api, write)` | The state of a write, followed the same way. |
 | `createHookStream(api, open, options?)` | A stream, followed the same way: `subscribe`, `snapshot()`, `run`, `stop` and `reset`. |
 
-The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction`, `Snapshot`, `Stream`, `StreamOptions`, `StreamResult`, `OpenStream`, `CreateStream`, `HookStream`, `CreateHookStream` and `StreamSnapshot` are exported too.
+The types `CreateSubscriber`, `CreateQuery`, `Query`, `QueryOptions`, `SelectOptions`, `NewValue`, `QuerySource`, `TypedSource`, `QueryCall`, `Action`, `CreateAction`, `HookQuery`, `HookAction`, `Snapshot`, `Stream`, `StreamOptions`, `StreamResult`, `OpenStream`, `CreateStream`, `HookStream`, `CreateHookStream`, `StreamSnapshot`, `Bind`, `Bound`, `BoundQuery`, `BoundAction`, `BoundStream` and `ResourceCall` are exported too.

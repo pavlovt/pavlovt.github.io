@@ -46,7 +46,7 @@ The data is what was parsed, not a reactive object: to change it, use `set` or `
 ## When it fetches
 
 - **When something reads it**: a template, a `computed` or a watcher of a component or of an [effect scope](https://vuejs.org/api/reactivity-advanced.html#effectscope). A query that nobody reads makes no request, and neither does a read in an event handler.
-- **While a reader is there.** Also the component or scope that made the query counts, from the first read. When the last one is gone, the query stops and its request is aborted.
+- **While a reader is there.** Also the component or scope that made the query counts, from the first read. When the last one is gone, the query stops and its request is aborted. A component that `<KeepAlive>` keeps and does not show is no reader: its query stops, and starts again when the component is shown. For a query that has to go on, make it in a store or in an effect scope of its own.
 - **When the source gives something else**, or **when its answer is dropped** by a write.
 
 A query made in a store of Pinia, or in an `effectScope`, lives as long as that scope.
@@ -112,7 +112,7 @@ const answer = stream(
 - **The messages of a conversation are your own state**, and only a whole answer is one of them: `const result = await answer.run(message)`, then `if (result.end === 'done')` add `result.value` to the list. A run that was stopped, replaced by a newer one or cut gives what had come, and says so.
 - **A route says a failure in the middle with an event**, because its status went out with the headers: Hino's `@Sse()` sends one named `error`, with the problem as JSON, and ends the stream as any other. So `reduce` throws for it, as above: the run has failed, `error` has what was thrown, and `current` keeps what came. Without that the event is taken for a part.
 
-Make it in `setup`, as a query: its request is aborted when the component goes, also when nothing has read it. One that a module makes is aborted when the last component that reads it goes. Give the signal to the call: aborting it is what closes the connection. [Calling a model](ai.md#a-stream-in-a-component) says what it does in each case.
+Make it in `setup`, as a query: its request is aborted when the component goes, also when nothing has read it, and not when `<KeepAlive>` only takes the component off the page. One that a module makes is aborted when the last component that reads it goes. Give the signal to the call: aborting it is what closes the connection. [Calling a model](ai.md#a-stream-in-a-component) says what it does in each case.
 
 ## Signing out
 

@@ -32,7 +32,7 @@ for await (const { event, data } of readEvents(body)) {
 | `retry` | the last wait the server asked for, in milliseconds, if any |
 
 - Comments and events with no `data` are skipped.
-- Leaving the loop closes the connection.
+- Leaving the loop closes the connection. So does `return()` on its iterator, also while it waits for the next part.
 - An abort is thrown as it is, at the next read: events that had already arrived are still given first, so check your signal where that matters. A connection that is lost on the way throws a `ToriokiError` of kind `'network'`.
 - It also takes a `Response`, as `api.fetch` gives. A `Response` of `api.fetch` is not checked for an error status.
 
@@ -79,7 +79,7 @@ followChanges(api, '/changes', {
 - **A gap drops everything it speaks of.** An event may have been missed while it was away, so after every new connection all of `drops` of all who follow is dropped. The first connection drops nothing: a change in the moment between a page's first answers and the feed opening is not seen.
 - **`204` ends it**, as for an `EventSource`. What `dropAtEnd` asks for is dropped then, also when it is the first answer.
 - **Only `text/event-stream` is followed.** Another answer, such as the page of an app at a wrong path, is logged and drops nothing; it is asked for again.
-- **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header.
+- **The call is one of the client**, so its `baseURL`, headers, hooks and cookies are sent. `request` adds options of the call, such as a header. Its `headers` may be a function: it is asked for each connection, so a token that was renewed is sent.
 - **Where there is no page**, as on a server, it does nothing. A script reads the feed with `readEvents`.
 - **Each tab that follows holds one connection.** Over HTTP/1.1 a browser has six to one server.
 

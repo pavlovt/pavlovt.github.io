@@ -49,15 +49,15 @@ They go in `cache`, on the client or on a call. The call's option is used in pla
 | `staleIfError` | `false` | Give a stale answer when the request fails. |
 | `tags` | none | Names for [`api.invalidate({ tags })`](invalidation.md#tags). |
 | `vary` | none | Header names whose values are part of the key, such as `accept-language`. |
-| `mode` | none | One of `fetch`'s strings (`'no-store'`, `'reload'`, `'no-cache'`, `'force-cache'`), for a call that needs it together with other options. |
+| `mode` | none | One of `fetch`'s strings (`'no-store'`, `'reload'`, `'no-cache'`, `'force-cache'`, `'only-if-cached'`), for a call that needs it together with other options. |
 | `scope` | none | Whose data this is. See [Caching on a server](server.md). |
-| `key` | none | A function `(request) => string` in place of the built-in key. |
+| `key` | none | A function `(request) => string` in place of the built-in key. A call for which it gives nothing is not cached. |
 | `store` | memory | Where answers are kept. Client only. See [Stores](stores.md). |
 | `shared` | `true` outside a browser | Whether the store is read for more than one user. Client only. |
 | `namespace` | `'torioki'` | Begins every key. Client only. |
 | `maxBodySize` | `2_000_000` | A longer text is not kept, nor read whole. In characters. Client only. |
 
-If the answer depends on a header, name the header in `vary`. The key does not have it otherwise:
+If the answer depends on a header, name the header in `vary`. The key does not have it otherwise, also when the server names the header in the `Vary` of its answer:
 
 ```ts
 await api('/news', {
@@ -118,19 +118,23 @@ api.cache.enabled = false // for everything, until you set it back
 const plain = createClient({ cache: false }) // for a client
 ```
 
-`cache` also takes the strings of `fetch`: `'reload'` asks the server and stores the answer, `'no-store'` skips the cache, `'no-cache'` always asks whether the kept answer is still right, and `'force-cache'` gives what is kept whatever its age.
+`cache` also takes the strings of `fetch`: `'reload'` asks the server and stores the answer, `'no-store'` skips the cache, `'no-cache'` always asks whether the kept answer is still right, and `'force-cache'` gives what is kept whatever its age. `'only-if-cached'` does the same and never asks: with nothing kept the answer is a `504`, as HTTP has it, so `api()` throws and `api.fetch()` gives that `Response`.
+
+A client made with `cache: false` stays off, whatever a call says.
 
 ## What is kept
 
 All of these have to hold:
 
 - the status is 200 to 299, and not 206;
-- the body is text: JSON, `text/*` or XML. Images and other binary answers pass through, and so do event streams;
+- the body is text: JSON, `text/*` or XML, in UTF-8. Images and other binary answers pass through, and so do event streams and text that names another `charset`;
 - the text is not longer than `maxBodySize`;
-- the server did not say `Cache-Control: no-store`;
+- the server did not say `Cache-Control: no-store`, nor `Vary: *`;
 - where the store is shared, the answer has no `Set-Cookie` and no `Cache-Control: private`.
 
-The last two are also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are written over those of what is kept, as the cache of a browser does: so it has the new `ETag` and the new `Cache-Control`.
+Nothing is kept for longer than 24 days, whatever the `staleTime` and the `gcTime`.
+
+What the headers say, the last two of that list, is also read from a `304 Not Modified`. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a `304` are written over those of what is kept, as the cache of a browser does: so it has the new `ETag` and the new `Cache-Control`.
 
 ## Let the server say for how long
 

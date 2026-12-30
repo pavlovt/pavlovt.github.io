@@ -90,7 +90,7 @@ export function TodoList() {
 
 Write the call in the page as the query has it: a call is known by its URL, its query and its body. The client of the request is not the client of the provider, so nothing else joins the two.
 
-- **A call that fails is not handed over.** Catch what the page can do without, such as a `401` of a visitor who is not signed in.
+- **Of a call that fails only [a status that stays](server-rendering.md#a-failure-is-handed-over-as-its-status) is handed over**, such as a `404`. After any other failure the browser asks again. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
 - **`<Hydrate>` can be in a layout and in a page.** Each gives what the client of the request knew when it was rendered.
 - **A page that Next.js brings again**, after a link to it was followed, comes with new answers, and the queries that are shown take them.
 - **A part of the address is the visitor's.** Check a `params` value before it becomes a part of a path: the call is made with their cookies.
@@ -147,7 +147,7 @@ export async function add(state: State, form: FormData) {
 
 And `useActionDrops` of `torioki/next/client` drops the same in the browser when the action has ended:
 
-```tsx no-check file=app/add-form.tsx
+```tsx file=app/add-form.tsx
 'use client'
 
 import { useActionState } from 'react'
@@ -161,7 +161,7 @@ export function AddForm() {
 ```
 
 - **It works for an action that leads to another page** too, as with `redirect()`: the form goes while it is pending, and the drop is made then. An action that is called by hand is followed by `await takeActionDrops(api)`.
-- **It is every drop of the action**: of each write by the rules of [`invalidates`](invalidation.md), also of a library that was given `serverApi().fetch`, and of `serverApi().invalidate()`. A sign-in is a drop of everything: `await serverApi().invalidate()`.
+- **It is every drop of the action**: of each write by the rules of [`invalidates`](invalidation.md), also of a library that was given `serverApi().fetch`, and of `serverApi().invalidate()`. Where an action has several clients with `actionDrops`, also with another `baseURL` or `namespace`, it is the drops of all of them. A sign-in is a drop of everything: `await serverApi().invalidate()`.
 - **It goes in a cookie** of the answer to the action, which ends after a minute: only the answer to that visitor has it. A page that takes longer than that to render after the action does not hear of the drop. It has the paths and the names of `tags`, and nothing of an answer, so give a tag no name that the visitor must not read. The page's own scripts have to read it, so it is not `HttpOnly`. What is too long for a cookie is a drop of everything, and so are the drops of an action that follows many others within that minute.
 - **Next.js renders the page again** after an action that sets a cookie, as after `revalidatePath`. That is why it is not on by default.
 - **Next.js also forgets the pages it has prefetched**, as after any action that sets a cookie: the links that are on screen are prefetched again after each such action. On a page with many links this is many more requests, and more calls of the API by the pages that are prefetched. Turn it on where an action's drops matter more than that, or give those links `prefetch={false}`.

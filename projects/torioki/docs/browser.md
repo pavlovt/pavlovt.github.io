@@ -29,7 +29,9 @@ await api.post('/sign-out')
 await api.invalidate()
 ```
 
-`api.invalidate()` with no path drops everything of the client. The store has `clear()` too, which empties the whole database.
+`api.invalidate()` with no path drops everything of the client. After it the store still has the addresses of recent calls, with their query and their `scope`, for about a day, so that a request from before the sign-out writes nothing. The store has `clear()` too, which empties the whole database, those addresses with it. `clear()` alone does not empty what the client remembers, and tells no other tab: call it after `api.invalidate()`.
+
+An answer whose lifetime has ended is not given, and a later write removes it from the disk.
 
 A visitor who never signs out leaves what was kept for the next one, and a session in a cookie does not tell their keys apart. So give the client the id of the user as [its `scope`](cache.md), or keep sensitive answers out of the store with `cache: false`.
 

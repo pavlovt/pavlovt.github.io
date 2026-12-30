@@ -165,7 +165,7 @@ The options are in two places. What belongs to the call is in the call, as a que
 |---|---|---|
 | Its answers are kept | by the call, in the resource, and in torioki's cache | in torioki's cache only |
 | A write of your own | `set()`, `update()`, `begin()` with `for`, groups | `set()`, and `change()` with a rollback |
-| Only on its page | `when` | `stop()` and `start()` |
+| Only on its page | `when` | `stop()`, and `refetch()` or `load()` to go on |
 | On a server | `load()`, `dehydrate()` and `hydrate` | the framework's own entry |
 | Also has | `keepPrevious`, `max`, `refetchOnFocus` | `stale`, `storedAt`, `select`, `refetchInterval` |
 | A client that knows its API | the type is named, or carried by the call | typed by the path |
@@ -183,7 +183,7 @@ Both hear a write. Take `resource` when you know re-runes' and want its writes a
 
 With the client of a module, which visitors share, a bound resource keeps nothing on a server: `load()` gives the answer to the one who asked, `current` stays `initial`, there is no `error`, and `dehydrate()` gives nothing, whatever is called on it: `set()`, `update()` and `refetch()` change nothing that is shown. A resource of a module would otherwise keep one visitor's answer for the next. A credential of the visitor belongs in the call, in its `headers`, as [on every server](server.md).
 
-With a client of one visitor (`cache: { shared: false }`), made for the request with its resource, it is the resource of re-runes: `load()` keeps the answer, `dehydrate()` gives it to the page, and `hydrate` takes it in the browser.
+With a client of one visitor (`cache: { shared: false }`), made for the request with its resource, it is the resource of re-runes: `load()` keeps the answer, `dehydrate()` gives it to the page, and `hydrate` takes it in the browser. A resource with `hydrate` asks for nothing at its first read, and hears a write and `api.set` as any other.
 
 ### With a fetcher of your own
 

@@ -25,7 +25,7 @@ api.hydrate(answers)
 
 In SvelteKit, [`torioki/sveltekit`](sveltekit.md) does the first two and keeps the client of the page. In React, [`<ToriokiProvider>` and `<Hydrate>`](react.md#on-a-server) do the last two, and in Next.js [`torioki/next`](next.md) has the client of a request for them. In Vue, [`createTorioki`](vue.md#on-a-server) gives each app a client of its own, and the queries of a `setup` are waited for; the answers are handed over by hand. In Nuxt, [`torioki/nuxt`](nuxt.md) does all of it, and in Angular [`provideTorioki`](angular.md#on-a-server).
 
-**A cookie that the API sets while a page is rendered does not reach the browser.** So do not renew a session there: renew it before the page is rendered, as in a middleware, or give the client of the request `onUnauthorized: false`. With refresh tokens that change at each use, the browser would keep a used one.
+**A cookie that the API sets while a page is rendered does not reach the browser by itself.** In [Nuxt](nuxt.md#what-happens-on-a-server) and [Angular](angular.md#on-a-server) torioki puts it on the answer of the page, for a call to the site's own origin with the visitor's own cookie, unless `cookies: false` turns that off. SvelteKit does so for a route of the app that is called through `event.fetch`, as `eventClient` does. Everywhere else it is lost. So do not renew a session there: renew it before the page is rendered, as in a middleware, or give the client of the request `onUnauthorized: false`. With refresh tokens that change at each use, the browser would keep a used one.
 
 ## What the client knows
 

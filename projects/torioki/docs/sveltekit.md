@@ -47,7 +47,7 @@ Calls of one client that ask the same at the same time share one request, and it
 A visitor writes the parameters of a route. Check one before it goes into a path: `..` in it would call another
 route, with the visitor's cookies.
 
-A call that fails is not handed over. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
+Of a call that fails only [a status that stays](server-rendering.md#a-failure-is-handed-over-as-its-status) is handed over, such as a `404`. After any other failure the browser asks again. Catch what the page can do without, such as a `401` of a visitor who is not signed in.
 
 ## The page
 

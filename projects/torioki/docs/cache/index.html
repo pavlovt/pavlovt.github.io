@@ -217,7 +217,7 @@
 <tr>
 <td><code>mode</code></td>
 <td>none</td>
-<td>One of <code>fetch</code>&#39;s strings (<code>&#39;no-store&#39;</code>, <code>&#39;reload&#39;</code>, <code>&#39;no-cache&#39;</code>, <code>&#39;force-cache&#39;</code>), for a call that needs it together with other options.</td>
+<td>One of <code>fetch</code>&#39;s strings (<code>&#39;no-store&#39;</code>, <code>&#39;reload&#39;</code>, <code>&#39;no-cache&#39;</code>, <code>&#39;force-cache&#39;</code>, <code>&#39;only-if-cached&#39;</code>), for a call that needs it together with other options.</td>
 </tr>
 <tr>
 <td><code>scope</code></td>
@@ -227,7 +227,7 @@
 <tr>
 <td><code>key</code></td>
 <td>none</td>
-<td>A function <code>(request) =&gt; string</code> in place of the built-in key.</td>
+<td>A function <code>(request) =&gt; string</code> in place of the built-in key. A call for which it gives nothing is not cached.</td>
 </tr>
 <tr>
 <td><code>store</code></td>
@@ -250,7 +250,7 @@
 <td>A longer text is not kept, nor read whole. In characters. Client only.</td>
 </tr>
 </tbody></table></div>
-<p>If the answer depends on a header, name the header in <code>vary</code>. The key does not have it otherwise:</p>
+<p>If the answer depends on a header, name the header in <code>vary</code>. The key does not have it otherwise, also when the server names the header in the <code>Vary</code> of its answer:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> api</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/news'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, {</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  headers: { </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'accept-language'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'bg'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> },</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  cache: { staleTime: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">60_000</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, vary: [</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'accept-language'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">] },</span></span>
@@ -291,17 +291,19 @@
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">await</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> api</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/users'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { cache: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">false</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// for this call</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">api.cache.enabled </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> false</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D"> // for everything, until you set it back</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> plain</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#6F42C1, #B392F0);--shiki-light:#6F42C1;--shiki-dark:#B392F0"> createClient</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">({ cache: </span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">false</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }) </span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D">// for a client</span></span></code></pre>
-<p><code>cache</code> also takes the strings of <code>fetch</code>: <code>&#39;reload&#39;</code> asks the server and stores the answer, <code>&#39;no-store&#39;</code> skips the cache, <code>&#39;no-cache&#39;</code> always asks whether the kept answer is still right, and <code>&#39;force-cache&#39;</code> gives what is kept whatever its age.</p>
+<p><code>cache</code> also takes the strings of <code>fetch</code>: <code>&#39;reload&#39;</code> asks the server and stores the answer, <code>&#39;no-store&#39;</code> skips the cache, <code>&#39;no-cache&#39;</code> always asks whether the kept answer is still right, and <code>&#39;force-cache&#39;</code> gives what is kept whatever its age. <code>&#39;only-if-cached&#39;</code> does the same and never asks: with nothing kept the answer is a <code>504</code>, as HTTP has it, so <code>api()</code> throws and <code>api.fetch()</code> gives that <code>Response</code>.</p>
+<p>A client made with <code>cache: false</code> stays off, whatever a call says.</p>
 <h2 id="what-is-kept">What is kept</h2>
 <p>All of these have to hold:</p>
 <ul>
 <li>the status is 200 to 299, and not 206;</li>
-<li>the body is text: JSON, <code>text/*</code> or XML. Images and other binary answers pass through, and so do event streams;</li>
+<li>the body is text: JSON, <code>text/*</code> or XML, in UTF-8. Images and other binary answers pass through, and so do event streams and text that names another <code>charset</code>;</li>
 <li>the text is not longer than <code>maxBodySize</code>;</li>
-<li>the server did not say <code>Cache-Control: no-store</code>;</li>
+<li>the server did not say <code>Cache-Control: no-store</code>, nor <code>Vary: *</code>;</li>
 <li>where the store is shared, the answer has no <code>Set-Cookie</code> and no <code>Cache-Control: private</code>.</li>
 </ul>
-<p>The last two are also read from a <code>304 Not Modified</code>. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a <code>304</code> are written over those of what is kept, as the cache of a browser does: so it has the new <code>ETag</code> and the new <code>Cache-Control</code>.</p>
+<p>Nothing is kept for longer than 24 days, whatever the <code>staleTime</code> and the <code>gcTime</code>.</p>
+<p>What the headers say, the last two of that list, is also read from a <code>304 Not Modified</code>. When it has one of them, the kept answer is given for that call and then removed, and a call that waited for the same request makes its own. The other headers of a <code>304</code> are written over those of what is kept, as the cache of a browser does: so it has the new <code>ETag</code> and the new <code>Cache-Control</code>.</p>
 <h2 id="let-the-server-say-for-how-long">Let the server say for how long</h2>
 <p>By default <code>staleTime</code> says for how long an answer is fresh, and the server&#39;s <code>max-age</code> is not read. With <code>followMaxAge</code> the server says it:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { createClient } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'torioki'</span></span>

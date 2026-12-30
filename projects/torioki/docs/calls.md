@@ -16,7 +16,7 @@ await api.head('/users')
 
 ## Defaults and one call
 
-The options of a client and of a call are the same. A call's option wins over the client's. Headers, the query and hooks are merged.
+The options of a client and of a call are the same. A call's option wins over the client's. Headers, the query and hooks are merged. A client made with `cache: false` is the exception: its cache stays off, whatever a call says.
 
 ```ts
 const api = createClient({
@@ -44,7 +44,7 @@ A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://hos
 
 A full URL, one with a scheme, is used as it is, and it gets the headers of the client too. A client that has a credential in its headers is therefore for one API.
 
-`query` is added to the URL. `undefined` and `null` are left out, and an array repeats the name:
+`query` is added to the URL. `undefined` and `null` are left out, an array repeats the name, a date is its ISO text and a plain object is JSON:
 
 ```ts
 await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undefined } })
@@ -82,7 +82,7 @@ await api('/public', { headers: { authorization: null } })
 
 ## The body
 
-A plain object or an array is sent as JSON with `content-type: application/json`. What `fetch` takes, such as `FormData`, a `Blob`, a string or a stream, is sent as it is.
+A plain object or an array is sent as JSON with `content-type: application/json`. What `fetch` takes, such as `FormData`, a `Blob`, a string or a stream, is sent as it is. An instance of a class is sent as JSON when it has a `toJSON()`. Any other one, such as a `Map`, is refused with a `TypeError`: `fetch` would send the text `[object Object]` for it.
 
 A plain object with a `File` or a `Blob` in it is sent as `multipart/form-data`. The fields have the names of the object; a list is one field several times, a date is its ISO text and a nested object is JSON in its field. Hino's client makes the same form.
 

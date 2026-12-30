@@ -1,6 +1,6 @@
 # Versions
 
-torioki follows [semantic versioning](https://semver.org). The [changelog](changelog.md) has each release.
+torioki follows [semantic versioning](https://semver.org). The [changelog](https://pavlovt.github.io/projects/torioki/docs/changelog/) has each release.
 
 ## Before 1.0
 
@@ -8,7 +8,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "torioki": "~0.28.0" } }
+{ "dependencies": { "torioki": "~0.29.0" } }
 ```
 
 A fix is made for the last version only.

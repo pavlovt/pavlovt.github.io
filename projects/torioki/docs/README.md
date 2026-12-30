@@ -35,7 +35,7 @@ New here? Read [Getting started](getting-started.md), then [How the cache works]
 - [Server rendering](server-rendering.md): `dehydrate()` and `hydrate()`, and what a query does on a server.
 - [Hino](hino.md): the cache under Hino's typed client, and Hino's stores.
 - [OpenAPI](openapi.md): a client that knows its API from an OpenAPI document, and its paths in one place.
-- [re-runes](re-runes.md): `query` and `action` for rune files in React, Vue and Angular, and torioki as the fetcher of `resource`.
+- [re-runes](re-runes.md): `query`, `action` and `stream` for rune files in React, Vue and Angular, and `bind`, which gives them and a `resource` for one client.
 - [Another framework](reactive.md): `createQuery` of `torioki/reactive`.
 
 ## With language models
