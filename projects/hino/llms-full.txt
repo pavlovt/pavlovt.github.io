@@ -282,8 +282,8 @@ GraphQL, and its front end is SvelteKit with pages in BraceML.
 | [outbox](https://pavlovt.github.io/projects/hino/examples/outbox.md) | An order whose receipt job and event are stored in its transaction and sent after the commit, and a consumer that does a message once though it comes twice. | PostgreSQL with the migrations applied, and `DATABASE_URL`. Set `REDIS_URL` for a queue that outlives the process. | [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
 | [orders](https://pavlovt.github.io/projects/hino/examples/orders.md) | Products, customers and orders with lines: a list with filters and a cursor, an order with its relations in one query, an order placed in a transaction with its job in the outbox, a cached read and a rate limit for each customer. | `JWT_SECRET` (32 characters or more). The database is in memory; with `DATABASE_URL` it is PostgreSQL with the migrations applied. Set `REDIS_URL` for several processes. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md), [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md), [Cache](https://pavlovt.github.io/projects/hino/docs/cache.md) |
 | [sqlite](https://pavlovt.github.io/projects/hino/examples/sqlite.md) | Workshops and bookings on SQLite: a transaction that gives the last seat once, a version against lost edits, pages by cursor, a job in the outbox, and what a transaction that waits does to the rest. | Node 22.16, 24 or Bun. The database is in memory; with `DATABASE_FILE` it is that file, with the migrations applied. | [Repositories](https://pavlovt.github.io/projects/hino/docs/repositories/#sqlite), [Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
-| [kysely](https://pavlovt.github.io/projects/hino/examples/kysely.md) | The same app as drizzle on Kysely: a provider for the connection, a transaction that methods share, and `databaseErrors()` of `hinojs/postgres`. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Kysely and Prisma](https://pavlovt.github.io/projects/hino/docs/orms.md) |
-| [prisma](https://pavlovt.github.io/projects/hino/examples/prisma.md) | The same app as drizzle on Prisma 7: a provider for the client, an interactive transaction, and a mapper for Prisma's error codes. | `prisma generate`, PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Kysely and Prisma](https://pavlovt.github.io/projects/hino/docs/orms.md) |
+| [kysely](https://pavlovt.github.io/projects/hino/examples/kysely.md) | The same app as drizzle on Kysely: a provider for the connection, a transaction that methods share, and `databaseErrors()` of `hinojs/postgres`. | PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md) |
+| [prisma](https://pavlovt.github.io/projects/hino/examples/prisma.md) | The same app as drizzle on Prisma 7: a provider for the client, an interactive transaction, and a mapper for Prisma's error codes. | `prisma generate`, PostgreSQL with the migrations applied, and `DATABASE_URL`. | [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md) |
 
 Each of the first five has its tables in `schema.ts`, the connection in `database.ts`, a
 `drizzle.config.ts` and a `migrations` folder. Their tests run on PGlite, PostgreSQL in
@@ -503,7 +503,7 @@ An example that uses GraphQL, its guards, subscriptions and typed queries togeth
 | Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
 | Retries, timeouts, circuit breakers | [yes](https://pavlovt.github.io/projects/hino/docs/resilience.md) | `@nestjs/resilience` | `@fastify/circuit-breaker` | library | library |
 | Mail, file storage, translations | yes | `@nestjs/mail`, `@nestjs/storage`, `@nestjs/i18n` | library | library | library |
-| Database | Drizzle, a [repository layer](https://pavlovt.github.io/projects/hino/docs/repositories.md) for PostgreSQL and SQLite (experimental) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
+| Database | Drizzle, a [repository layer](https://pavlovt.github.io/projects/hino/docs/repositories.md) for PostgreSQL and SQLite (experimental); guides for [Kysely, Prisma, Mongoose and the MongoDB driver](https://pavlovt.github.io/projects/hino/docs/orms.md) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
 | Kafka, RabbitMQ, NATS, gRPC | library | `@nestjs/microservices` | `@fastify/kafka` | library | library |
 | Durable workflows | library | `@nestjs/workflows` | library | library | library |
 | Tools for AI agents (MCP) | yes | `@nestjs/mcp` | library | library | `@hono/mcp` |
@@ -681,7 +681,7 @@ beside it, which the guide names.
 | `hinojs/drizzle/node-sqlite` | `nodeSqlite()`, the SQLite of Node | [database](https://pavlovt.github.io/projects/hino/docs/database.md) |
 | `hinojs/drizzle/zod` | `pageQuery()`, `pageOf()` | [repositories](https://pavlovt.github.io/projects/hino/docs/repositories.md) |
 | `hinojs/drizzle/factory` | `factory()` for rows of tests | [testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
-| `hinojs/postgres` | `databaseErrors()` for PostgreSQL without Drizzle: Kysely, `pg` | [Kysely and Prisma](https://pavlovt.github.io/projects/hino/docs/orms.md) |
+| `hinojs/postgres` | `databaseErrors()` for PostgreSQL without Drizzle: Kysely, `pg` | [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md) |
 | `hinojs/outbox` | `outbox()`, jobs and events stored with the data | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
 | `hinojs/queue` | `queues()`, `createQueue()`, `@Consume()` | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
 | `hinojs/queue/bullmq` | `bullmq()`, queues in Redis | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
@@ -1089,7 +1089,8 @@ class UserService {
 
 `Database`, the tables in `schema.ts`, route schemas made from the tables, migrations with
 Drizzle Kit and tests on an in-memory PostgreSQL are in [Database](https://pavlovt.github.io/projects/hino/docs/database.md) and
-`examples/drizzle`.
+`examples/drizzle`. An application on Kysely, Prisma or MongoDB has the same provider:
+[Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md).
 
 For the methods a Nest repository has, a service extends a base class for its table. It
 comes from `defineDatabase()` in the application's own `database.ts`, not from a
@@ -1216,7 +1217,7 @@ does not get the arguments. In a mutation it runs again for each field of `Mutat
 | `createApplicationContext()`, `nest-commander`, `@Command()`, the Nest REPL | `runTask()`, `runCommands()`, `command()` and `consoleCommand` from `hinojs/tasks`; do not call `createApp` and `process.exit` in a script of your own ([Tasks](https://pavlovt.github.io/projects/hino/docs/tasks.md)) |
 | `queue.add()` after `dataSource.transaction()`, an outbox entity with a cron job | `outbox.add(queue, payload)`, `outbox.emit(event, payload)` inside `this.transaction()`, with `private outbox = inject(Outbox)` and the plugin `outbox({ database: Database, table })` from `hinojs/outbox`. Outside a transaction it rejects. A message may come twice, with the same `job.id` ([Outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md)) |
 | a Redis lock around a `@Cron()` method, `@nestjs/microservices` with the Redis transport for events | `@Cron(expression, { lock: true })` with `redisLock(redis)`, or `lock: 'exclusive'` with the `locks()` plugin too when a run may take longer than the period, and `EventBus.broadcast()` with `redisTransport(redis)` ([More than one instance](https://pavlovt.github.io/projects/hino/docs/instances.md)) |
-| `@nestjs/typeorm`, `@nestjs/mongoose`, a Prisma module | one provider that holds the connection ([Database](https://pavlovt.github.io/projects/hino/docs/database.md)) |
+| `@nestjs/typeorm`, `@nestjs/mongoose`, a Prisma module | one provider that holds the connection ([Database](https://pavlovt.github.io/projects/hino/docs/database.md); [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md)). No TypeORM entities in the Hino package: they need `experimentalDecorators` ([Coming from Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest/#typeorm-while-both-apps-run)) |
 | `@nestjs/swagger` | the `openapi()` plugin from `hinojs/openapi` ([OpenAPI](https://pavlovt.github.io/projects/hino/docs/openapi.md)) |
 | `@nestjs/terminus` | a `checkHealth()` method on a provider, and `health: { live, ready }` ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle.md)) |
 | `new Logger(MyService.name)`, `nestjs-pino` | `inject(Logger).child({ part: 'my-service' })`, `logger.forRequest(c)`, `createApp({ accessLog: true })` ([Lifecycle](https://pavlovt.github.io/projects/hino/docs/lifecycle/#logging)) |
@@ -1412,8 +1413,9 @@ route whose check was in a middleware that you did not move. See [Guards](https:
 - **Count the connections.** Two apps are two pools. Together they must stay below the limit of the
   database. If both use the same driver, give both the same pool.
 - **A transaction cannot cross the two apps.** Move together what is written together.
-- **Keep your data layer if you like it.** A database is one provider in Hino, and Prisma, TypeORM, Kysely
-  or plain `pg` can be behind it. See [Database](https://pavlovt.github.io/projects/hino/docs/database/#other-databases).
+- **Keep your data layer if you like it.** A database is one provider in Hino, and Prisma, Kysely, Mongoose
+  or plain `pg` can be behind it. See [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md). TypeORM's entities with decorators
+  cannot be compiled with Hino: see [Coming from Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest/#typeorm-while-both-apps-run).
 
 ## Background work
 
@@ -1632,6 +1634,71 @@ export async function startOldApp() {
 
 That is for the Express adapter. With the Fastify adapter, use `getInstance().routing`. A Nest gateway listens
 on a server of its own making, so a gateway needs a port of its own until it has moved.
+
+### TypeORM while both apps run
+
+TypeORM's entity classes need `experimentalDecorators` and `emitDecoratorMetadata`, and Hino needs both off.
+TypeORM in the Hino package is not supported. The entities stay in `apps/old`, and nothing of `apps/api` or
+`packages/*` imports their source. Compiled with Hino's settings they give `TS1240`, and `TypeError: Cannot read
+properties of undefined (reading 'constructor')` at the start. `apps/old` is built with `tsc`, or another
+compiler that writes the decorator metadata. `tsx` does not write it: an entity whose column has no `type` then
+fails with `ColumnTypeUndefinedError`.
+
+The new routes read the same database through a second, small client, here [Drizzle](https://pavlovt.github.io/projects/hino/docs/database.md). Declare
+only the tables and the columns that the moved routes use:
+
+```ts
+// apps/api/src/database.ts
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  createConfig,
+  type HealthIndicator,
+  Injectable,
+  inject,
+  Logger,
+  type OnApplicationShutdown,
+} from 'hinojs'
+import { Pool } from 'pg'
+import { z } from 'zod'
+
+// The names that TypeORM gave: the table of `class User` is "user", a column has the property's name.
+export const users = pgTable('user', {
+  id: integer().primaryKey(),
+  email: text().notNull(),
+  displayName: text().notNull(),
+  deletedAt: timestamp(), // @DeleteDateColumn()
+})
+
+export const Env = createConfig(z.object({ DATABASE_URL: z.url() }), { name: 'environment' })
+
+@Injectable()
+export class Database implements HealthIndicator, OnApplicationShutdown {
+  private pool = new Pool({ connectionString: inject(Env).DATABASE_URL, max: 5 })
+  readonly db = drizzle({ client: this.pool })
+
+  constructor() {
+    const logger = inject(Logger)
+    this.pool.on('error', ({ message }) => logger.warn('Database connection lost', { message }))
+  }
+
+  async checkHealth() {
+    await this.pool.query('select 1')
+  }
+
+  async onApplicationShutdown() {
+    await this.pool.end()
+  }
+}
+```
+
+- **TypeORM keeps the schema** until the last table has moved: run no migration of Drizzle Kit before that.
+- **What TypeORM does in the application does not happen here.** A row that `softDelete()` marked is still
+  returned, so filter with `isNull(users.deletedAt)`. A write of the new client runs no subscriber, listener or
+  transformer of TypeORM, and does not raise a `@VersionColumn()` or set an `@UpdateDateColumn()`. Move the
+  writes of a table after you have found all of these.
+- **It is a second pool**, so count its connections: see [Plan a migration](https://pavlovt.github.io/projects/hino/docs/migrating/#the-database). A
+  transaction cannot cross the two clients.
 
 ### In which order
 
@@ -3320,7 +3387,7 @@ const app = await createApp({ controllers, mapError: [billingErrors, databaseErr
 ```
 
 The errors of Hino's own functions have mappers too: `databaseErrors()` for
-[the database](https://pavlovt.github.io/projects/hino/docs/repositories.md), also without Drizzle from [`hinojs/postgres`](https://pavlovt.github.io/projects/hino/docs/orms/#errors), and
+[the database](https://pavlovt.github.io/projects/hino/docs/repositories.md), also without Drizzle from [`hinojs/postgres`](https://pavlovt.github.io/projects/hino/docs/orms/#errors-with-kysely), and
 `resilienceErrors()` for
 [a timeout and an open circuit](https://pavlovt.github.io/projects/hino/docs/resilience/#in-a-request).
 
@@ -6281,7 +6348,7 @@ provider is a fake.
 The same shop has a front end in [React](https://github.com/pavlovt/hino/tree/main/integrations/store-react),
 [Vue](https://github.com/pavlovt/hino/tree/main/integrations/store-vue) and
 [Angular](https://github.com/pavlovt/hino/tree/main/integrations/store-angular), on the same `store-api`, with
-[re-runes](https://pavlovt.github.io/projects/re-runes/) (0.16.0). The documents of the queries are one package,
+[re-runes](https://pavlovt.github.io/projects/re-runes/) (0.19.0). The documents of the queries are one package,
 [`store-documents`](https://github.com/pavlovt/hino/tree/main/integrations/store-documents), with gql.tada. These front
 ends fetch in the browser, and one process serves the built app and the API. The SvelteKit one does its calls on the
 server, so it also works without JavaScript, which these do not.
@@ -9335,6 +9402,10 @@ asked goes to the browser with the page, so it does not ask again. The typed cli
 `fetch`, and its `request()` gives a call that torioki's `query` takes as it is (Hino 0.62.0 or newer). The tracker with
 SvelteKit uses SvelteKit's own `fetch`.
 
+With `writeId`, a write of a page loads what the page shows once: the event of the change stream has the id of that write,
+and drops nothing a second time. A write of a Next.js server action is the server's and has no such id, so there the
+browser asks twice.
+
 Two rules keep one user's answer away from another. On the server, use only the client of the present request, which
 `requestClient` of `torioki/next`, the module `torioki/nuxt` and `provideTorioki` of `torioki/angular` make. A client that
 a module exports serves every visitor, so give it no cookie there. And drop the kept answers when somebody signs in or out.
@@ -9469,7 +9540,7 @@ actions call it in the same process, and client components call it over HTTP, al
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/nextjs), which was made with Next.js 16
-and the App Router and torioki 0.26.0. Its `README` one folder up says how to start it.
+and the App Router and torioki 0.31.1. Its `README` one folder up says how to start it.
 
 ## Set up
 
@@ -9483,7 +9554,7 @@ Add the package with the API to the web app:
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
-    "torioki": "^0.26.0"
+    "torioki": "^0.31.1"
   }
 }
 ```
@@ -9747,7 +9818,8 @@ export function ActionForm({ action, submit, resets = false, children }) {
 
 **A server action writes on the server, so the client of the browser does not know.** So a form of a page that
 keeps answers drops them when its action has ended, also when the action led to another page. The live stream would tell
-it too, but not when it is down. The form has this inside:
+it too, but not when it is down. And it does: the write was the server's, so the event has no id of the browser, and
+drops the answers once more. The form has this inside:
 
 ```tsx no-check
 import { useFormStatus } from 'react-dom'
@@ -9826,12 +9898,23 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: '/((?!api/|_next/static/|_next/image).*)' }
+export const config = {
+  matcher: [
+    {
+      source: '/((?!api/|_next/static/|_next/image).*)',
+      missing: [{ type: 'header', key: 'next-router-prefetch', value: '1' }],
+    },
+  ],
+}
 ```
 
 - **The price is one more read of the session for each page** of somebody who is signed in. Any route of yours that reads
   the session will do in place of `/api/me`.
-- **Leave the prefetches in the `matcher`.** Next.js can render for one too, and that would renew the session unseen.
+- **The `missing` condition leaves out what a link loads ahead.** For a page that reads cookies, with no `loading.js`
+  and without Partial Prefetching, Next.js renders nothing for such a request, so nothing renews there, and the proxy
+  would only read the session once for each link on the screen. With a `loading.js` or Partial Prefetching, remove the
+  condition: the layout is then rendered ahead, and that would renew the session unseen. A full prefetch
+  (`prefetch={true}`) does not have the header, and passes through the proxy.
 - **Keep the `cache-control` line.** The `matcher` also takes static pages, the files of `public/` and the icons, whose
   answers any cache may keep. With a cookie in it, such an answer would hand one person's session to others.
 - **A host may run the proxy apart from the pages.** The API then starts a second time there, so it needs a database that
@@ -10202,12 +10285,12 @@ same process. In the browser, the same typed client sends requests over HTTP.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
-[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and torioki 0.26.0.
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and torioki 0.31.1.
 The `README` one folder up says how to start it.
 
 ## Set up
 
-Add the package with the API as `"tracker-api": "workspace:*"`, and `"torioki": "^0.26.0"`. The configuration needs
+Add the package with the API as `"tracker-api": "workspace:*"`, and `"torioki": "^0.31.1"`. The configuration needs
 nothing for Hino, and the module of torioki:
 
 ```ts no-check
@@ -10540,7 +10623,7 @@ cache, makes them in both places.
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/angular), which was made with Angular 22,
-`@angular/ssr` and torioki 0.26.0. The `README` one folder up says how to start it.
+`@angular/ssr` and torioki 0.31.1. The `README` one folder up says how to start it.
 
 ## Set up
 
@@ -10555,7 +10638,7 @@ Add the package with the API, torioki and Hono's server for Node to the web app:
     "@hono/node-server": "^2.2.0",
     "@electric-sql/pglite": "^0.6.4",
     "@angular/ssr": "^22.3.2",
-    "torioki": "^0.26.0"
+    "torioki": "^0.31.1"
   }
 }
 ```
@@ -13318,7 +13401,8 @@ again are in [Concurrency](https://pavlovt.github.io/projects/hino/docs/concurre
 
 ## Other ORMs
 
-Kysely and Prisma are in [Kysely and Prisma](https://pavlovt.github.io/projects/hino/docs/orms.md).
+Kysely, Prisma, Mongoose and the MongoDB driver are in [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md). For TypeORM
+entities of an application that is moving, see [Coming from Nest](https://pavlovt.github.io/projects/hino/docs/coming-from-nest/#typeorm-while-both-apps-run).
 
 ## Other databases
 
@@ -13363,7 +13447,7 @@ In `drizzle-orm` 0.45 and `drizzle-kit` 0.31, three things differ from this guid
 
 ---
 
-# Database: Kysely and Prisma
+# Database: Kysely, Prisma and MongoDB
 
 URL: https://pavlovt.github.io/projects/hino/docs/orms.md
 
@@ -13371,7 +13455,7 @@ Hino has no database module, and it needs none: a database is one provider. So a
 on any ORM works. This guide shows where [Kysely](https://kysely.dev) and
 [Prisma](https://www.prisma.io/orm) go, on PostgreSQL. Each has a tested app:
 [kysely](https://pavlovt.github.io/projects/hino/examples/kysely.md) and [prisma](https://pavlovt.github.io/projects/hino/examples/prisma.md). For Drizzle
-see [Database](https://pavlovt.github.io/projects/hino/docs/database.md).
+see [Database](https://pavlovt.github.io/projects/hino/docs/database.md). For MongoDB see [Mongoose and the MongoDB driver](https://pavlovt.github.io/projects/hino/docs/orms/#mongoose-and-the-mongodb-driver).
 
 ## What is not there
 
@@ -13408,7 +13492,7 @@ export interface Tables {
 }
 ```
 
-### The `Database` provider
+### The `Database` provider with Kysely
 
 ```ts
 // database.ts
@@ -13456,7 +13540,7 @@ export class Database implements HealthIndicator, OnApplicationShutdown {
 - `onApplicationShutdown()` ends the pool on `app.close()`, after the requests in flight have
   finished.
 
-### Transactions
+### Transactions with Kysely
 
 A method that must be able to take part in a caller's transaction takes the database as an
 argument. A `Transaction` of Kysely is a `Kysely`, so one type is enough.
@@ -13485,7 +13569,7 @@ class UserService {
 The tables give no schemas for the routes. Write them with zod, and leave `password_hash` out of
 the response schema.
 
-### Errors
+### Errors with Kysely
 
 Kysely passes the errors of `pg` on, with PostgreSQL's codes. `databaseErrors()` of
 `hinojs/postgres` reads them. It imports no ORM and no driver.
@@ -13519,7 +13603,7 @@ Kysely has a migrator of its own, in `kysely/migration`. The example keeps the
 Do not migrate in `onApplicationBootstrap` of the real provider: several instances that start
 together would each try.
 
-### Testing
+### Testing with Kysely
 
 A test replaces `Database` with one on PGlite, PostgreSQL in memory, and applies the same
 migrations. No server is needed, also not in CI.
@@ -13632,7 +13716,7 @@ before the type check, the tests and the build, in CI and in the image:
 `prisma migrate dev --name add_notes` writes a migration, and `prisma migrate deploy` applies
 the committed ones, in a step that runs before the new version starts.
 
-### The `Database` provider
+### The `Database` provider with Prisma
 
 ```ts
 // database.ts
@@ -13676,7 +13760,7 @@ export class Database implements HealthIndicator, OnApplicationShutdown {
 It is created at boot and connects on the first query. `$disconnect()` ends the pool on
 `app.close()`. It is a class for the two hooks, and so that a test can replace it.
 
-### Transactions
+### Transactions with Prisma
 
 A method that must be able to take part in a caller's transaction takes a
 `Prisma.TransactionClient`. The client itself is one too.
@@ -13702,7 +13786,7 @@ class UserService {
 }
 ```
 
-### Errors
+### Errors with Prisma
 
 Prisma has error codes of its own, so `databaseErrors()` does not answer them. Write the mapper.
 With `@prisma/adapter-pg`, the name of the constraint and PostgreSQL's code are in
@@ -13769,7 +13853,7 @@ the mapper does not know stays a `500` without detail. The example has the mappe
 `{ increment: 1 }` on a full integer column, where the client is not at fault. The mapper does not
 tell the two apart, as `databaseErrors()` does.
 
-### Testing
+### Testing with Prisma
 
 `@prisma/adapter-pg` connects only to a server. PGlite is PostgreSQL in memory, and `PGLiteSocketServer` gives
 it a port. So a test runs the real `Database` with another `DATABASE_URL`, and needs no
@@ -13803,6 +13887,137 @@ await client.close()
 
 PGlite has one connection, and the server runs the queries of all others through it in turn. A
 test of locks or of transactions that run at once needs a PostgreSQL server.
+
+## Mongoose and the MongoDB driver
+
+A connection to MongoDB is a provider too. This part is written for [Mongoose](https://mongoosejs.com) 9 and
+the [MongoDB driver](https://www.mongodb.com/docs/drivers/node/current/). Hino has no example app and no tests
+of its own for them. `Repository`, `paginate` and the [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) are for SQL databases.
+
+```powershell
+pnpm add mongoose
+```
+
+### The `Database` provider with Mongoose
+
+```ts no-check
+// database.ts
+import {
+  createConfig,
+  type HealthIndicator,
+  Injectable,
+  inject,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from 'hinojs'
+import { createConnection, type InferSchemaType, Schema } from 'mongoose'
+import { z } from 'zod'
+
+export const Env = createConfig(z.object({ MONGODB_URL: z.url() }), { name: 'environment' })
+
+const userSchema = new Schema({
+  email: { type: String, required: true, unique: true },
+  name: { type: String, required: true },
+})
+
+@Injectable()
+export class Database implements HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown {
+  private url = inject(Env).MONGODB_URL
+  private logger = inject(Logger)
+  readonly connection = createConnection()
+  readonly users = this.connection.model<InferSchemaType<typeof userSchema>>('User', userSchema)
+
+  async onApplicationBootstrap() {
+    this.connection.on('disconnected', () => this.logger.warn('Database connection lost'))
+    await this.connection.openUri(this.url, { serverSelectionTimeoutMS: 5000 })
+  }
+
+  async checkHealth() {
+    await this.connection.getClient().db().command({ ping: 1 })
+  }
+
+  async onApplicationShutdown() {
+    await this.connection.close()
+  }
+}
+```
+
+- The connection is opened at boot, so a database that cannot be reached stops the boot. Without this,
+  Mongoose holds back the queries of a model until there is a connection.
+- A connection of its own, and models made on it, keep a test apart from the global `mongoose.connect()`.
+- `onApplicationShutdown()` closes the connection on `app.close()`, after the requests in flight have finished.
+- `@Schema()` and `@Prop()` of `@nestjs/mongoose` are decorators for Nest's settings. Write the schema with
+  `new Schema()`.
+
+### The MongoDB driver
+
+Without Mongoose the provider holds a `MongoClient`. Mongoose 9 brings version 7 of the driver. Version 8,
+installed by itself, needs Node 22.24 or later.
+
+```ts no-check
+import { MongoClient } from 'mongodb'
+
+@Injectable()
+export class Database implements HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown {
+  readonly client = new MongoClient(inject(Env).MONGODB_URL, { serverSelectionTimeoutMS: 5000 })
+  readonly db = this.client.db() // the database that the URL names
+
+  async onApplicationBootstrap() {
+    await this.client.connect()
+  }
+
+  async checkHealth() {
+    await this.db.command({ ping: 1 })
+  }
+
+  async onApplicationShutdown() {
+    await this.client.close()
+  }
+}
+```
+
+### Errors with MongoDB
+
+`databaseErrors()` reads PostgreSQL's codes, not MongoDB's. A duplicate of a unique index is the code `11000`,
+and a [mapper](https://pavlovt.github.io/projects/hino/docs/errors/#errors-of-your-own) of your own answers it:
+
+```ts no-check
+import { ConflictException, type ErrorMapper } from 'hinojs'
+import { mongo } from 'mongoose' // with the driver alone: MongoServerError from 'mongodb'
+
+const mongoErrors: ErrorMapper = (error) =>
+  error instanceof mongo.MongoServerError && error.code === 11000
+    ? new ConflictException('That email is already registered')
+    : undefined
+
+const app = await createApp({ controllers: [UserController], mapError: mongoErrors })
+```
+
+An id that is not an `ObjectId` makes a query of Mongoose throw, which is a `500`. Check it in the route's
+schema: `z.string().regex(/^[0-9a-f]{24}$/)`.
+
+### Testing with MongoDB
+
+[`mongodb-memory-server`](https://github.com/typegoose/mongodb-memory-server) starts a real `mongod` for a
+test. It downloads the program the first time. The test runs the real `Database` with another URL:
+
+```ts no-check
+import { createTestApp } from 'hinojs/testing'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+
+const mongo = await MongoMemoryServer.create()
+const app = await createTestApp({
+  controllers: [UserController],
+  overrides: [{ provide: Env, useValue: { MONGODB_URL: mongo.getUri('app') } }],
+})
+
+// after the test
+await app.close()
+await mongo.stop()
+```
+
+A transaction needs a replica set: `MongoMemoryReplSet` of the same package.
 
 ---
 

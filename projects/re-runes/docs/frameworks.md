@@ -84,3 +84,17 @@ It holds for every package: a name, or a scope and a name, and then `/re-runes` 
 ## How the three are tested
 
 Each package has unit tests of the compiler and of the runtime, and each has an example app (`examples/next` and `examples/vite`, `examples/vue`, `examples/angular`) that runs in a browser against the development server and a production build. React is the oldest and has the most use. Vue and Angular are newer and have had far less use: read [Vue limits](vue-limits.md) and [Angular limits](angular-limits.md) before relying on them.
+
+## Larger apps
+
+Two apps in the repository of [Hino](https://pavlovt.github.io/projects/hino/) keep their state in rune files that React, Vue and Angular share. [How to run them](https://github.com/pavlovt/hino/tree/main/integrations).
+
+| To see | App |
+|---|---|
+| A store: the rune files of all three frameworks, with `resource` over GraphQL | [store-client](https://github.com/pavlovt/hino/tree/main/integrations/store-client) |
+| The store in each framework | [store-react](https://github.com/pavlovt/hino/tree/main/integrations/store-react), [store-vue](https://github.com/pavlovt/hino/tree/main/integrations/store-vue), [store-angular](https://github.com/pavlovt/hino/tree/main/integrations/store-angular) |
+| A task tracker: rune files that read with torioki's `query`, tested under the three frameworks | [tracker-client](https://github.com/pavlovt/hino/tree/main/integrations/tracker-client) |
+| The whole tracker in React, with React Compiler | [react](https://github.com/pavlovt/hino/tree/main/integrations/react) |
+| The same rune files in Vue and in Angular without zone.js | [tracker-vue](https://github.com/pavlovt/hino/tree/main/integrations/tracker-vue), [tracker-angular](https://github.com/pavlovt/hino/tree/main/integrations/tracker-angular) |
+
+The guide for the tracker is [React, Vue and Angular with re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/).

@@ -121,7 +121,7 @@
 <p>Database</p>
 <ul>
 <li><a href="../database/">Drizzle and Drizzle Kit</a></li>
-<li><a href="../orms/">Kysely and Prisma</a></li>
+<li><a href="../orms/">Kysely, Prisma and MongoDB</a></li>
 <li><a href="../repositories/">Repositories</a></li>
 <li><a href="../concurrency/">Concurrency</a></li>
 <li><a href="../batching/">Batching</a></li>
@@ -246,7 +246,7 @@
 <p>Database</p>
 <ul>
 <li><a href="../database/">Drizzle and Drizzle Kit</a></li>
-<li><a href="../orms/">Kysely and Prisma</a></li>
+<li><a href="../orms/">Kysely, Prisma and MongoDB</a></li>
 <li><a href="../repositories/">Repositories</a></li>
 <li><a href="../concurrency/">Concurrency</a></li>
 <li><a href="../batching/">Batching</a></li>
@@ -313,7 +313,7 @@ actions call it in the same process, and client components call it over HTTP, al
 <p>Read <a href="../web-frameworks/">Web frameworks</a> first: it explains the parts and why the API is a package of its own.
 The code here is from the
 <a href="https://github.com/pavlovt/hino/tree/main/integrations/nextjs">example app</a>, which was made with Next.js 16
-and the App Router and torioki 0.26.0. Its <code>README</code> one folder up says how to start it.</p>
+and the App Router and torioki 0.31.1. Its <code>README</code> one folder up says how to start it.</p>
 <nav class="docs-contents" aria-labelledby="on-this-page">
 <p id="on-this-page">On this page</p>
 <ul>
@@ -338,7 +338,7 @@ and the App Router and torioki 0.26.0. Its <code>README</code> one folder up say
 <span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">    "react"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"^19.3.1"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
 <span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">    "react-dom"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"^19.3.1"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
 <span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">    "server-only"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"^0.0.1"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
-<span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">    "torioki"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"^0.26.0"</span></span>
+<span class="line"><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF">    "torioki"</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">"^0.31.1"</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  }</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <p>Next.js puts server code into bundles. Tell it to leave out Hino and the libraries of the API:</p>
@@ -536,7 +536,8 @@ message to the form:</p>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <p><strong>A server action writes on the server, so the client of the browser does not know.</strong> So a form of a page that
 keeps answers drops them when its action has ended, also when the action led to another page. The live stream would tell
-it too, but not when it is down. The form has this inside:</p>
+it too, but not when it is down. And it does: the write was the server&#39;s, so the event has no id of the browser, and
+drops the answers once more. The form has this inside:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { useFormStatus } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'react-dom'</span></span>
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { CHANGING } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'tracker-api/client'</span><span style="color:light-dark(#6A737D, #6A737D);--shiki-light:#6A737D;--shiki-dark:#6A737D"> // ['/api/projects', '/api/tasks']</span></span>
 <span class="line"></span>
@@ -595,11 +596,22 @@ days after the sign-in. So read the session before the page is rendered, in the 
 <span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">  return</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> response</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span>
 <span class="line"></span>
-<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> config</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { matcher: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/((?!api/|_next/static/|_next/image).*)'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span></span></code></pre>
+<span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> config</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  matcher: [</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      source: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'/((?!api/|_next/static/|_next/image).*)'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">      missing: [{ type: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'header'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, key: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'next-router-prefetch'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, value: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'1'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  ],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
 <ul>
 <li><strong>The price is one more read of the session for each page</strong> of somebody who is signed in. Any route of yours that reads
 the session will do in place of <code>/api/me</code>.</li>
-<li><strong>Leave the prefetches in the <code>matcher</code>.</strong> Next.js can render for one too, and that would renew the session unseen.</li>
+<li><strong>The <code>missing</code> condition leaves out what a link loads ahead.</strong> For a page that reads cookies, with no <code>loading.js</code>
+and without Partial Prefetching, Next.js renders nothing for such a request, so nothing renews there, and the proxy
+would only read the session once for each link on the screen. With a <code>loading.js</code> or Partial Prefetching, remove the
+condition: the layout is then rendered ahead, and that would renew the session unseen. A full prefetch
+(<code>prefetch={true}</code>) does not have the header, and passes through the proxy.</li>
 <li><strong>Keep the <code>cache-control</code> line.</strong> The <code>matcher</code> also takes static pages, the files of <code>public/</code> and the icons, whose
 answers any cache may keep. With a cookie in it, such an answer would hand one person&#39;s session to others.</li>
 <li><strong>A host may run the proxy apart from the pages.</strong> The API then starts a second time there, so it needs a database that

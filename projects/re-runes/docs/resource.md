@@ -893,6 +893,8 @@ The two work together in one app. Use `resource` for the lists that follow a fil
 
 To see both in one place, [the online shop, twice](shop-comparison.md) is the same app built with each, with the same browser tests: [`examples/shop-resource`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource) and [`examples/shop-tanstack`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-tanstack). The first is also built for [Vue](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [Angular](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular).
 
+[re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/), a guide of Hino, shows an app with React, Vue and Angular on one set of rune files that reads with torioki's `query` and keeps who is signed in with `resource`.
+
 ## `resource` and TanStack Query compared
 
 | | `resource` | TanStack Query |

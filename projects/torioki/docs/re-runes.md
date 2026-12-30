@@ -202,6 +202,8 @@ The options are in two places. What belongs to the call is in the call, as a que
 
 Both hear a write. Take `resource` when you know re-runes' and want its writes and its server rendering, and `query` for the rest of the table.
 
+For an app that uses both, with a Hino API and one set of rune files for React, Vue and Angular, see [re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/) in Hino's docs: which reads are a `query`, and why one is a `resource`.
+
 - **A call is plain data.** It is the key of its answer in the resource: a string for the URL, and objects, lists, strings, numbers and booleans beside it. A `URL` object, a `Headers` object, a function or a `signal` in a call throws where the source gives it, with a message that names the resource. Write `String(url)`, and headers as an object.
 - **The type of an answer** is the one you name, `resource<Todo[]>(…)`, or the one that the call carries: a call of [Hino's client](hino.md), `resource(() => client.todos.list.request())`, is typed by its controller. A client that knows its API from [OpenAPI](openapi.md) does not give a resource the type by its path: name it, or use `query`.
 - **A resource does not know who asked.** It keeps an answer by the call alone. When the user changes in a tab that stays open, call `clear()` on the resources of the old one, or put them in a `resourceGroup` and clear that: see [Data that belongs to a user](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user). A query needs none of it.

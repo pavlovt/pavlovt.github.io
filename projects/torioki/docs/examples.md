@@ -35,3 +35,8 @@ One task tracker with sign-in, projects, a board and live changes, in the reposi
 | Next.js with Server Components, Server Actions and `useQuery` | [nextjs](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nextjs) |
 | Nuxt with the `torioki/nuxt` module and Hino's typed calls in `query` | [nuxt](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/nuxt) |
 | Angular with server rendering and sign-in by a cookie | [angular](https://github.com/pavlovt/hino/tree/53ea7ab/integrations/angular) |
+| React in the browser, with re-runes: every read a `query` in a rune file, with React Compiler | [react](https://github.com/pavlovt/hino/tree/main/integrations/react) |
+| One set of rune files for React, Vue and Angular, through `torioki/re-runes` | [tracker-client](https://github.com/pavlovt/hino/tree/main/integrations/tracker-client) |
+| The same rune files in Vue and in Angular without zone.js | [tracker-vue](https://github.com/pavlovt/hino/tree/main/integrations/tracker-vue), [tracker-angular](https://github.com/pavlovt/hino/tree/main/integrations/tracker-angular) |
+
+The guide for the last three is [React, Vue and Angular with re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/).
