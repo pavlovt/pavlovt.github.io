@@ -285,6 +285,26 @@ def ccdv_art(accent, vol):
     return "\n".join(p), (cx, cy)
 
 
+# Engineering with Models and Agents: a long waveform with its middle lit, and a routing fork to three model sizes
+def dev_listening_art(accent, light="#ffe2a8"):
+    cx, cy = 800, 860
+    p = [f'<linearGradient id="seg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{accent}"/></linearGradient>']
+    for r in range(700, 1500, 90):
+        p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{accent}" stroke-width="1.5" opacity="{max(.05, .3 - (r - 700) / 3000):.2f}"/>')
+    n = 27
+    for i in range(n):
+        t = (i - (n - 1) / 2) / ((n - 1) / 2)
+        h = 90 + 620 * math.exp(-3.2 * t * t) * (0.62 + 0.38 * math.cos(i * 1.9))
+        x = 150 + i * 50
+        lit = abs(t) < .42
+        p.append(f'<rect x="{x - 13}" y="{cy - h / 2:.0f}" width="26" height="{h:.0f}" rx="13" fill="{"url(#seg)" if lit else "#4a4e5c"}" opacity="{1 if lit else .75}"/>')
+    for dx, r, on in ((-330, 34, False), (0, 52, True), (330, 74, False)):
+        p.append(f'<path d="M{cx} 250 C{cx} 330 {cx + dx} 300 {cx + dx} 380" fill="none" stroke="{light if on else DIM}" stroke-width="8"/>')
+        p.append(f'<circle cx="{cx + dx}" cy="{400 + r}" r="{r}" fill="{BG}" stroke="{light if on else "#4a4e5c"}" stroke-width="12"/>')
+    p.append(f'<circle cx="{cx}" cy="230" r="22" fill="#fff"/>')
+    return "\n".join(p), (cx, cy)
+
+
 # BraceML: nested braces, each pair one level of markup, over faint template code
 def braceml_art(accent):
     cx, cy = 800, 820
@@ -785,6 +805,7 @@ def build(only=()):
         ("ccdv-f-vol1", lambda a: ccdv_art(a, 1), CCDV, "STUDY HANDBOOK · VOLUME I", "CCDV-F", "A Study Handbook", "Claude Certified Developer – Foundations", {"note": NOTE, "size2": 130}),
         ("ccdv-f-vol2", lambda a: ccdv_art(a, 2), CCDV, "STUDY HANDBOOK · VOLUME II", "CCDV-F", "Depth in the Heavy Domains", "Claude Certified Developer – Foundations", {"note": NOTE, "size2": 112}),
         ("ccdv-f-vol3", lambda a: ccdv_art(a, 3), CCDV, "STUDY HANDBOOK · VOLUME III", "CCDV-F", "Twelve Advanced Mock Exams", "Claude Certified Developer – Foundations", {"note": NOTE, "size2": 112}),
+        ("engineering-with-models-and-agents", dev_listening_art, "#f5a524", "DEVELOPER HANDBOOK · FOR LISTENING", "Models &amp; Agents", "A Developer's Listening Handbook", "Engineering with models, agents and tools", {"note": "Independent handbook. Not affiliated with any AI provider.", "size1": 176, "size2": 96}),
         ("braceml", braceml_art, "#3ddc97", "A BRACE-BASED TEMPLATE LANGUAGE", "BraceML", "No closing tags", "Compiles to HTML, Svelte 5 and React", {"size2": 150}),
         ("brace-cms", brace_cms_art, BRACE_CMS, "A SMALL HEADLESS CMS", "brace-cms", "One process, one file", "A TypeScript model, a REST API and an admin", {"size2": 150}),
         ("brace-auth", brace_auth_art, BRACE_AUTH, "SIGN-IN FOR HONO APPS", "brace-auth", "Sign-in, kept small", "Passwords, two-factor, passkeys and providers", {"size2": 150}),
