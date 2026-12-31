@@ -22,4 +22,5 @@ Phases 1 and 2 are live and checked (2026-12-31). Compared on 20 queries in Hino
 page for 14; Pagefind ranks better for plain words (`inject()`, `websocket`, `queue retry`), search.js is
 exact for code (`$state`: 5 results against 23 pages that only have "state"; `onError`: 3 against 8).
 Recommendation, for Todor to decide: keep search.js inside a project and Pagefind for all projects.
-The header button is not on the non-docs pages of the SvelteKit project sites. Phase 3 waits for its gate.
+The pages of braceml, brace-cms and qa-gard outside their documentation have their own search button, marked
+data-site-search, which search.js opens (0.4.1). Phase 3 waits for its gate.
