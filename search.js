@@ -1,36 +1,52 @@
-// Search for the documentation of every project. It runs in the browser: the pages are those the
-// documentation's own navigation links to, fetched when the search is first opened. No index is built
-// and no page generator has to change. The user site's pages load it from theme.js; a project site
-// loads it with <script src="/search.js" defer></script>.
+// Search for the documentation of every project, and for the site as a whole.
+//
+// Inside one project's documentation it runs in the browser with no index: the pages are those the
+// documentation's own navigation links to, fetched when the search is first opened. That search
+// looks in titles, headings, text or code, for whole words and with the case matched.
+//
+// A search over all projects reads an index instead, which Pagefind builds when a site is deployed:
+// this site's, in /pagefind/ (scripts/build-site.mjs), and one in each project site that is deployed
+// from its own repository. Only the parts of an index that a query needs are downloaded. A project
+// whose index cannot be read is left out, and without this site's index the pages are fetched as
+// they are inside one project.
+//
+// The user site's pages load it from theme.js; a project site loads it with
+// <script src="/search.js" defer></script>. A page outside every documentation, such as the home
+// page, gets a button in the header, and searches all projects.
 (() => {
   if (window.docsSearch) return;
   window.docsSearch = true;
 
-  // Every page that loads the search also gets the list of its subtitles, from contents.js.
-  const contents = document.createElement('script');
-  contents.src = new URL('contents.js', document.currentScript.src).href;
-  document.head.append(contents);
-
-  // Where each project's documentation starts.
+  // Where each project's documentation starts. A project site that is deployed from its own
+  // repository has its own search index, in the folder that "index" names.
   const SITES = [
-    { name: 'brace-auth', base: '/brace-auth/', start: '/brace-auth/' },
-    { name: 'brace-cms', base: '/brace-cms/', start: '/brace-cms/docs/getting-started/' },
-    { name: 'braceml', base: '/braceml/', start: '/braceml/docs/' },
+    { name: 'brace-auth', base: '/brace-auth/', start: '/brace-auth/', index: '/brace-auth/pagefind/' },
+    { name: 'brace-cms', base: '/brace-cms/', start: '/brace-cms/docs/getting-started/', index: '/brace-cms/pagefind/' },
+    { name: 'braceml', base: '/braceml/', start: '/braceml/docs/', index: '/braceml/pagefind/' },
     { name: 'Hino', base: '/projects/hino/docs/', start: '/projects/hino/docs/' },
-    { name: 'Kvesto', base: '/kvesto/', start: '/kvesto/' },
-    { name: 'novel-review', base: '/novel-review/', start: '/novel-review/' },
-    { name: 'qa-gard', base: '/qa-gard/', start: '/qa-gard/docs/getting-started/' },
+    { name: 'Kvesto', base: '/kvesto/', start: '/kvesto/', index: '/kvesto/pagefind/' },
+    { name: 'novel-review', base: '/novel-review/', start: '/novel-review/', index: '/novel-review/pagefind/' },
+    { name: 'qa-gard', base: '/qa-gard/', start: '/qa-gard/docs/getting-started/', index: '/qa-gard/pagefind/' },
     { name: 're-runes', base: '/projects/re-runes/docs/', start: '/projects/re-runes/docs/' },
     { name: 'torioki', base: '/projects/torioki/docs/', start: '/projects/torioki/docs/' },
   ];
+  // This site's own index: its pages, and the documentation of the projects that have no "index".
+  const INDEX = '/pagefind/';
 
   // Every documentation has its navigation in .docs-side, as Hino's does.
   const findNav = (doc) => doc.querySelector('.docs-side');
 
   // Which documentation this is. A project site may also serve its pages in another language, under
   // /bg/ for example; those are searched as the English ones, which hold the text of the documentation.
+  // A page outside every documentation has none, and searches all of them.
   const here = SITES.find((site) => location.pathname.startsWith(site.base));
-  if (!here) return;
+
+  // A page of a documentation also gets the list of its subtitles, from contents.js.
+  if (here || findNav(document)) {
+    const contents = document.createElement('script');
+    contents.src = new URL('contents.js', document.currentScript.src).href;
+    document.head.append(contents);
+  }
 
   const DEFAULTS = {
     scope: 'project',
@@ -257,6 +273,82 @@
     return part.id || fragment ? `${part.path}#${part.id}${fragment}` : part.path;
   }
 
+  // ---------------------------------------------------------------- all projects
+
+  /** Whether the search is over all projects: asked for, or the page is in no documentation. */
+  const everywhere = () => !here || options.scope === 'all';
+
+  let engine;
+  // The project indexes that broke the search when they were added: left out from then on.
+  const unreadable = new Set();
+  /** Pagefind with the index of this site and of every project site that has one. Loaded once. */
+  function pagefind() {
+    engine ??= (async () => {
+      const { createInstance } = await import(`${INDEX}pagefind.js`);
+      const others = SITES.filter((site) => site.index);
+      // Asked for first: Pagefind does not say when an index it is given is not there.
+      const there = await Promise.all(
+        others.map((site) => fetch(`${site.index}pagefind-entry.json`).then((entry) => entry.ok, () => false)),
+      );
+      // An index that is there and cannot be read whole leaves the search broken, so the search is
+      // made again without it.
+      for (;;) {
+        const found = createInstance({ excerptLength: 24 });
+        await found.init();
+        let broken = false;
+        for (const site of others.filter((site, i) => there[i] && !unreadable.has(site.name))) {
+          try {
+            await found.mergeIndex(site.index.replace(/\/$/, ''), { mergeFilter: { project: site.name } });
+            await found.filters();
+          } catch {
+            unreadable.add(site.name);
+            broken = true;
+            break;
+          }
+        }
+        if (broken) continue;
+        const names = Object.keys((await found.filters()).project ?? {});
+        return { found, names, missed: there.filter((ok) => !ok).length + unreadable.size };
+      }
+    })();
+    // A failed load is tried again the next time.
+    engine.catch(() => (engine = undefined));
+    return engine;
+  }
+
+  /** An excerpt of Pagefind's, which marks what matched with <mark>, as nodes: nothing of it is read as HTML. */
+  function excerpt(html) {
+    const out = document.createDocumentFragment();
+    for (const node of new DOMParser().parseFromString(html, 'text/html').body.childNodes) {
+      out.append(node.nodeName === 'MARK' ? el('mark', {}, node.textContent) : node.textContent);
+    }
+    return out;
+  }
+
+  /** The project of a page that was found. A page of a project site's own index does not carry its name. */
+  const projectOf = (page) =>
+    page.filters?.project?.[0] ?? SITES.find((site) => site.index && page.url.startsWith(site.base))?.name ?? '';
+
+  /** The results of a search over all projects: a few parts of each of the first pages. */
+  async function searchAll(query, project) {
+    const { found, names, missed } = await pagefind();
+    if (!query.trim()) return { names, missed, total: 0, shown: [] };
+    // The index has words without the $ of a rune, and finds nothing for a word with one.
+    const answer = await found.search(query.replaceAll('$', ' '), project ? { filters: { project } } : {});
+    const pages = await Promise.all(answer.results.slice(0, 12).map((result) => result.data()));
+    const shown = pages.flatMap((page) => {
+      const title = page.meta?.title ?? page.url;
+      const subs = page.sub_results?.length ? page.sub_results : [{ title, url: page.url, excerpt: page.excerpt }];
+      return subs.slice(0, 3).map((sub) => ({
+        url: sub.url,
+        where: [projectOf(page), sub.title !== title ? title : ''].filter(Boolean).join(' › '),
+        title: sub.title || title,
+        excerpt: sub.excerpt,
+      }));
+    });
+    return { names, missed, total: answer.results.length, pages: pages.length, shown };
+  }
+
   // ---------------------------------------------------------------- the window
 
   const STYLE = `
@@ -315,6 +407,11 @@
     const box = el('input', { type: 'radio', name: `docs-search-${name}`, value, checked: options[name] === value });
     box.addEventListener('change', () => {
       options[name] = value;
+      // The scope decides which choices there are. The others stay as they are, with the focus.
+      if (name === 'scope') {
+        fillOptions();
+        panel.querySelector('input[name="docs-search-scope"]:checked')?.focus();
+      }
       changed();
     });
     return el('label', {}, box, label);
@@ -331,13 +428,23 @@
   const section = el('select');
   section.addEventListener('change', () => run());
   const sectionLabel = el('label', {}, 'Section', section);
+  const project = el('select', {}, el('option', { value: '' }, 'All projects'));
+  project.addEventListener('change', () => run());
+  const projectLabel = el('label', {}, 'Project', project);
   const reset = el('button', { type: 'button' }, 'Reset');
   const panel = el('div', { className: 'docs-search-options' });
   const advanced = el('details', {}, el('summary', {}, 'Advanced search'), panel);
 
+  // A search over all projects reads an index, which knows words and not where on a page they are:
+  // what to look in, whole words and the case are choices of the search inside one project.
   function fillOptions() {
+    const scope = here ? [set('Search in', radio('scope', 'project', 'This project'), radio('scope', 'all', 'All projects'))] : [];
+    if (everywhere()) {
+      panel.replaceChildren(...scope, projectLabel, el('p', {}, 'Put a phrase in "quotes".'));
+      return;
+    }
     panel.replaceChildren(
-      set('Search in', radio('scope', 'project', 'This project'), radio('scope', 'all', 'All projects')),
+      ...scope,
       set('Match', radio('match', 'all', 'All words'), radio('match', 'any', 'Any word'), radio('match', 'phrase', 'Exact phrase')),
       set('Look in', check('title', 'Titles'), check('heading', 'Headings'), check('text', 'Text'), check('code', 'Code')),
       check('whole', 'Whole words'),
@@ -350,6 +457,7 @@
   reset.addEventListener('click', () => {
     options = { ...DEFAULTS };
     section.value = '';
+    project.value = '';
     fillOptions();
     changed();
   });
@@ -364,6 +472,49 @@
     run();
   }
 
+  const WHAT = here ? 'Search the documentation' : 'Search all projects';
+  input.placeholder = WHAT;
+  input.setAttribute('aria-label', WHAT);
+  dialog.setAttribute('aria-label', WHAT);
+
+  /** Shows a search over all projects. False if the index could not be read. */
+  async function runAll(mine) {
+    if (!engine) status.textContent = 'Reading the index…';
+    const query = input.value;
+    let answer;
+    try {
+      answer = await searchAll(query, project.value);
+    } catch {
+      return false;
+    }
+    if (mine !== latest) return true;
+    const was = project.value;
+    project.replaceChildren(el('option', { value: '' }, 'All projects'), ...answer.names.map((name) => el('option', { value: name }, name)));
+    project.value = answer.names.includes(was) ? was : '';
+    results.replaceChildren(
+      ...answer.shown.map((one) => {
+        const link = el(
+          'a',
+          { href: one.url },
+          el('small', {}, one.where),
+          el('strong', {}, one.title),
+          el('span', { className: 'text' }, excerpt(one.excerpt)),
+        );
+        link.addEventListener('click', () => dialog.close());
+        return el('li', {}, link);
+      }),
+    );
+    results.scrollTop = 0;
+    choose(0);
+    const count = !query.trim()
+      ? 'Type to search all projects.'
+      : answer.total > answer.pages
+        ? `The first ${answer.pages} of ${answer.total} pages`
+        : `${answer.total} ${answer.total === 1 ? 'page' : 'pages'}`;
+    status.textContent = answer.missed ? `${count} · ${answer.missed} ${answer.missed === 1 ? 'project' : 'projects'} could not be read` : count;
+    return true;
+  }
+
   let latest = 0;
   let chosen = 0;
   function choose(to) {
@@ -376,8 +527,11 @@
 
   async function run() {
     const mine = ++latest;
-    const sites = options.scope === 'all' ? SITES : [here];
-    sectionLabel.hidden = options.scope === 'all';
+    // Without the index, all projects are read as one is: page by page.
+    if (everywhere() && (await runAll(mine))) return;
+    if (mine !== latest) return;
+    const sites = everywhere() ? SITES : [here];
+    sectionLabel.hidden = everywhere();
     if (!sites.every((site) => indexes.has(site.name))) status.textContent = 'Reading the documentation…';
     const built = await Promise.allSettled(sites.map(index));
     if (mine !== latest) return;
@@ -385,7 +539,7 @@
     const unread = built.length - read.length + read.reduce((sum, b) => sum + b.missed, 0);
     const all = read.flatMap((b) => b.parts);
 
-    if (options.scope === 'project') {
+    if (!everywhere()) {
       const groups = [...new Set(all.map((part) => part.group).filter(Boolean))];
       const was = section.value;
       section.replaceChildren(el('option', { value: '' }, 'All sections'), ...groups.map((g) => el('option', { value: g }, g)));
@@ -393,12 +547,23 @@
       sectionLabel.hidden = !groups.length;
     }
 
+    // Over all projects the choices of one project's search are not shown, so they do not count.
+    const chosenOptions = options;
+    if (everywhere()) options = { ...DEFAULTS, scope: options.scope };
+    try {
+      show(all, unread);
+    } finally {
+      options = chosenOptions;
+    }
+  }
+
+  function show(all, unread) {
     const query = input.value;
-    const { found, terms } = search(all, query, options.scope === 'project' ? section.value : '');
+    const { found, terms } = search(all, query, everywhere() ? '' : section.value);
     const shown = found.slice(0, 40);
     results.replaceChildren(
       ...shown.map(({ part }) => {
-        const where = [options.scope === 'all' ? part.site : '', part.group, part.heading ? part.title : '']
+        const where = [everywhere() ? part.site : '', part.group, part.heading ? part.title : '']
           .filter(Boolean)
           .join(' › ');
         const { field, text } = snippet(part, terms);
@@ -416,7 +581,7 @@
     results.scrollTop = 0;
     choose(0);
     const count = !query.trim()
-      ? options.scope === 'all'
+      ? everywhere()
         ? 'Type to search the documentation of all projects.'
         : `Type to search the ${here.name} documentation.`
       : found.length > shown.length
@@ -482,12 +647,31 @@
     return button;
   }
 
+  /** The button of a page that has no documentation navigation: in the header, before the theme's. */
+  function headerOpener() {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>';
+    const button = el('button', { type: 'button', className: 'theme-toggle site-search-open', title: `Search (${mac ? '⌘ K' : 'Ctrl K'})` }, icon);
+    button.setAttribute('aria-label', 'Search all projects');
+    button.addEventListener('click', open);
+    return button;
+  }
+
   // Above the navigation's first title. Where the navigation is hidden, on a narrow window, a second
   // button stands in. Project sites change pages without reloading and make their pages themselves,
   // so they keep empty places for the two buttons, and the buttons are put back when gone.
   function attach() {
+    if (!dialog.isConnected) document.body.append(dialog);
     const current = findNav(document);
-    if (!current) return;
+    const toggle = document.querySelector('.site-header .theme-toggle:not(.site-search-open)');
+    const inHeader = document.querySelector('.site-search-open');
+    if (!current) {
+      if (toggle && !inHeader) toggle.before(headerOpener());
+      return;
+    }
+    inHeader?.remove();
     let narrow = current.parentElement.querySelector(':scope > .docs-search-narrow');
     if (!narrow) {
       narrow = el('div', { className: 'docs-search-narrow' });
@@ -496,7 +680,6 @@
     for (const place of [current.querySelector(':scope > .docs-search-slot') ?? current, narrow]) {
       if (!place.querySelector('.docs-search-open')) place.prepend(opener());
     }
-    if (!dialog.isConnected) document.body.append(dialog);
   }
   let pending;
   new MutationObserver(() => {
@@ -512,7 +695,8 @@
   addEventListener('keydown', (event) => {
     const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
     if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing)) {
-      if (!findNav(document)) return;
+      // A page of a project site outside its documentation has no search.
+      if (here && !findNav(document)) return;
       event.preventDefault();
       open();
     }

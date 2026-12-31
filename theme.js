@@ -28,9 +28,10 @@ addEventListener('storage', (event) => {
   if (event.key === 'color-scheme' || event.key === null) apply(readStored());
 });
 
-// Documentation pages get the search of search.js. It is loaded from here, so that
-// no page generator has to know about it.
-if (document.querySelector('.docs-side')) {
+// Every page gets the search of search.js: inside a documentation its box above the navigation,
+// elsewhere a button in the header. It is loaded from here, so that no page generator has to
+// know about it.
+{
   const search = document.createElement('script');
   search.src = new URL('search.js', document.currentScript.src).href;
   document.head.append(search);

@@ -1,0 +1,24 @@
+# Notes: search, AI-readable docs (started 2026-12-31)
+
+Goal: the plan "Search, AI-readable docs and chatbot plan for pavlovt.github.io". Phase 1 (llms.txt and
+Markdown docs) and Phase 2 (Pagefind site-wide search) are being built. Phase 3 (chatbot) is gated: decide
+about April 2027, and recheck the model price then.
+
+## Decisions
+
+- Pages: pavlovt.github.io, brace-auth and novel-review move from the legacy branch build to an Actions
+  workflow (Todor agreed, 2026-12-31). The search index is built there, never committed.
+- Generated pages (Hino, re-runes, torioki) are changed in each project's `scripts/website.mjs`, not here.
+- Every docs page has `<link rel="alternate" type="text/markdown">` to its `.md` copy and
+  `<link rel="describedby">` to its project's llms.txt. The copy of `/x/page/` is `/x/page.md`.
+- brace-cms and braceml keep their reference sheet in llms.txt and get the page index appended.
+- The search button is added by a shared script loaded from `theme.js`, not by editing every header.
+- Search covers the books' landing pages only: the book text is not on the site.
+- This file must not be published: leave it out of the Pages artifact.
+
+## Next step
+
+Phases 1 and 2 are live (2026-12-31). Left: compare Pagefind with search.js on 20 real queries and
+decide whether it replaces the search inside one project (it finds nothing for `$state` unless the
+`$` is dropped, and cannot look in code only). The header button is not on the non-docs pages of
+the SvelteKit project sites. Phase 3 waits for its gate.
