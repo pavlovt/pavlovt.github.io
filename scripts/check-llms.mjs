@@ -48,8 +48,10 @@ async function get(url, wantText = false) {
 }
 
 /** The Markdown links of a text: [name](url). Relative ones are resolved against the file's URL. */
-function linksOf(text, base) {
+function linksOf(whole, base) {
   const found = new Map()
+  // A link inside code is an example of a link, not one to follow.
+  const text = whole.replace(/^ *(`{3,}|~{3,})[\s\S]*?^ *\1/gm, '').replace(/(`+)(?:(?!\1)[^\n])+\1/g, '')
   for (const [, name, href] of text.matchAll(/\[([^\]]+)\]\((\S+?)\)/g)) {
     if (/^(mailto:|#)/.test(href)) continue
     const url = new URL(href, base)
