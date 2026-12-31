@@ -333,7 +333,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.65.0 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.66.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -363,10 +363,11 @@ in a small service, less to read.
 
 **Can you depend on a young project?** For something that many people will maintain for years,
 the answer for Hino is probably no today: there is no 1.0, no support policy, and little to find when you
-search for an error.
+search for an error. [Stability](https://pavlovt.github.io/projects/hino/docs/stability.md) says which entries are experimental and what is
+promised from 1.0 on.
 
-**Where does it run?** Hino is tested on Node, Bun, Deno and AWS Lambda, not all of it on each:
-see [runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md). It also runs on [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md), which was tried
+**Where does it run?** Hino is tested on Node, Bun and Deno, not all of it on each, and its Lambda
+handler in AWS's runtime interface emulator, not on AWS: see [runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes.md). It also runs on [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md), which was tried
 on `workerd`, Cloudflare's runtime, and not deployed to a real account. Plain Hono is still the
 better choice there when the size of the bundle or the start time counts, or when the Worker is one
 route: Hino adds code that is loaded and an app that is made at the first request.
@@ -500,7 +501,7 @@ An example that uses GraphQL, its guards, subscriptions and typed queries togeth
 | Schedules | yes | `@nestjs/schedule` | `@fastify/schedule` | library | library |
 | Events in the process | yes | `@nestjs/event-emitter` | library | library | `@hono/event-emitter` |
 | Cache for services | yes | `@nestjs/cache-manager` | `@fastify/caching` | library | library |
-| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
+| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite with Drizzle, for PostgreSQL also with Kysely or Prisma (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
 | Retries, timeouts, circuit breakers | [yes](https://pavlovt.github.io/projects/hino/docs/resilience.md) | `@nestjs/resilience` | `@fastify/circuit-breaker` | library | library |
 | Mail, file storage, translations | yes | `@nestjs/mail`, `@nestjs/storage`, `@nestjs/i18n` | library | library | library |
 | Database | Drizzle, a [repository layer](https://pavlovt.github.io/projects/hino/docs/repositories.md) for PostgreSQL and SQLite (experimental); guides for [Kysely, Prisma, Mongoose and the MongoDB driver](https://pavlovt.github.io/projects/hino/docs/orms.md) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
@@ -512,7 +513,7 @@ An example that uses GraphQL, its guards, subscriptions and typed queries togeth
 
 | | Hino | NestJS | Fastify | Express | Hono |
 |---|---|---|---|---|---|
-| Runtimes | Node 22.12 and newer; also tested on [Bun, Deno and AWS Lambda](https://pavlovt.github.io/projects/hino/docs/runtimes.md) and [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md) | Node; it [can run on a Worker](https://docs.nestjs.com/faq/cloudflare-workers), not officially supported | Node, and [serverless platforms](https://fastify.dev/docs/latest/Guides/Serverless/) | Node | [every JavaScript runtime](https://hono.dev/docs/) |
+| Runtimes | Node 22.12 and newer; also tried on [Bun, Deno and Lambda's emulator](https://pavlovt.github.io/projects/hino/docs/runtimes.md), and on [Cloudflare's `workerd`](https://pavlovt.github.io/projects/hino/docs/cloudflare.md), not deployed | Node; it [can run on a Worker](https://docs.nestjs.com/faq/cloudflare-workers), not officially supported | Node, and [serverless platforms](https://fastify.dev/docs/latest/Guides/Serverless/) | Node | [every JavaScript runtime](https://hono.dev/docs/) |
 | Test without a port | `app.request()` | `app.inject()` on the Node and Fastify adapters; Supertest on Express | `inject()` | library | `app.request()` |
 | Replace a service in a test | yes | `@nestjs/testing` | by hand | by hand | by hand |
 | OpenTelemetry | yes | [general instrumentation](https://docs.nestjs.com/observability/opentelemetry), or its own service Observe | `@fastify/otel` | library | `@hono/otel` |
@@ -683,6 +684,9 @@ beside it, which the guide names.
 | `hinojs/drizzle/factory` | `factory()` for rows of tests | [testing](https://pavlovt.github.io/projects/hino/docs/testing.md) |
 | `hinojs/postgres` | `databaseErrors()` for PostgreSQL without Drizzle: Kysely, `pg` | [Kysely, Prisma and MongoDB](https://pavlovt.github.io/projects/hino/docs/orms.md) |
 | `hinojs/outbox` | `outbox()`, jobs and events stored with the data | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md) |
+| `hinojs/outbox/kysely` | `kyselyOutbox()`, the outbox with Kysely | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma) |
+| `hinojs/outbox/prisma` | `prismaOutbox()`, the outbox with Prisma | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma) |
+| `hinojs/outbox/sql` | `sqlOutbox()`, for any client of PostgreSQL | [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#another-client) |
 | `hinojs/queue` | `queues()`, `createQueue()`, `@Consume()` | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
 | `hinojs/queue/bullmq` | `bullmq()`, queues in Redis | [queues](https://pavlovt.github.io/projects/hino/docs/queues.md) |
 | `hinojs/schedule` | `schedule()`, `@Cron()`, `@Interval()` | [jobs](https://pavlovt.github.io/projects/hino/docs/jobs.md) |
@@ -1285,6 +1289,7 @@ the database usually takes most of the time of a request. [Benchmarks](https://p
 Two things to know before you start:
 
 - Hino is before 1.0. A minor version may break something, and the changelog says what.
+  [Stability](https://pavlovt.github.io/projects/hino/docs/stability.md) says which entries are experimental, and how a name is retired.
 - [What Hino does not have](https://pavlovt.github.io/projects/hino/docs/comparison/#what-hino-does-not-have) lists what is missing. Look there for
   what your app needs, such as microservice transports or Socket.IO, before you move the first route.
 
@@ -4428,8 +4433,8 @@ class UserController {
 
 ## Schema libraries
 
-The JSON Schema comes from the schema library itself, through Standard JSON Schema. Zod 4
-supports it. For a library that does not, pass a converter:
+The JSON Schema comes from the schema library itself, through Standard JSON Schema. Zod 4.2
+and later support it. For a library that does not, pass a converter:
 
 ```ts
 import { toJsonSchema } from '@valibot/to-json-schema'
@@ -6822,7 +6827,7 @@ const message = await client.beta.messages.toolRunner({
 - two tools with the same name,
 - a name used in two of `params`, `query` and `body`,
 - a `params`, `query` or `body` schema that is not an object with named fields,
-- a schema that cannot be turned into JSON Schema, with the library's reason (Zod 4 makes
+- a schema that cannot be turned into JSON Schema, with the library's reason (Zod 4.2 makes
   JSON Schema, though not for a date or a transform; for a library that makes none, pass
   `toJsonSchema`),
 - `@Tool()` on a stream (`@Sse()`), on a page (`@Render()`), on `@All()` or on a path with `*`.
@@ -9082,7 +9087,8 @@ the exact size in bytes and the content type.
   key. Sign a new key for each upload, and keep `expiresIn` short.
 - The headers that the signature does not name. A client can add `Content-Encoding` (`get` then
   refuses the file) or `Cache-Control`, which the store keeps. Headers that begin with `x-amz-`
-  are refused unless they are signed, by AWS and by the servers that this is tested with.
+  are refused unless they are signed: by AWS, as its documentation says, and by the servers that this
+  is tested with. It was not tried on AWS S3 or on the S3 endpoint of Cloudflare R2.
 - That an upload happened at all. Ask before you rely on it:
 
 ```ts
@@ -10633,7 +10639,7 @@ Add the package with the API, torioki and Hono's server for Node to the web app:
 {
   "dependencies": {
     "tracker-api": "workspace:*",
-    "hinojs": "^0.65.0",
+    "hinojs": "^0.66.0",
     "hono": "^5.0.6",
     "@hono/node-server": "^2.2.0",
     "@electric-sql/pglite": "^0.6.4",
@@ -12400,7 +12406,7 @@ every option, every plugin of better-auth and every inferred type stays.
 pnpm add better-auth @better-auth/drizzle-adapter
 ```
 
-`better-auth` is an optional peer dependency of Hino, `>=1.7.0 <2.0.0`. This was written and
+`better-auth` is an optional peer dependency of Hino, `>=1.7.3 <2.0.0`. This was written and
 tested with better-auth 1.7.31. Read [Authentication](https://pavlovt.github.io/projects/hino/docs/auth.md) first: this page is about
 what better-auth adds to it.
 
@@ -13463,8 +13469,11 @@ see [Database](https://pavlovt.github.io/projects/hino/docs/database.md). For Mo
 
 - no `Repository` base class, and no transaction that services find without an argument,
 - no `paginate`: write the cursor or the page in your query,
-- no factory for test rows, and no `memoryDatabase`,
-- no [outbox](https://pavlovt.github.io/projects/hino/docs/outbox.md): `hinojs/outbox` works with Drizzle only.
+- no factory for test rows, and no `memoryDatabase`.
+
+The [outbox](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma), which stores a job or an event with the data it is about,
+is there for both: `kyselyOutbox()` of `hinojs/outbox/kysely` and `prismaOutbox()` of
+`hinojs/outbox/prisma`.
 
 The rest of Hino does not know which ORM you use. The [cache](https://pavlovt.github.io/projects/hino/docs/cache.md), the
 [locks](https://pavlovt.github.io/projects/hino/docs/locks.md), the [rate limits](https://pavlovt.github.io/projects/hino/docs/rate-limiting.md) and the [idempotency keys](https://pavlovt.github.io/projects/hino/docs/idempotency.md)
@@ -16042,8 +16051,12 @@ order that was rolled back.
 With `this.afterCommit(() => this.queues.add(...))` one gap is left: when the process dies after
 the commit and before the job has reached Redis, or when Redis is down at that moment, the order is
 there and the job is lost. `hinojs/outbox` closes the gap. It works with the transactions of
-[`hinojs/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), so it is for PostgreSQL and for [SQLite](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite), and
-experimental as that is.
+[`hinojs/drizzle`](https://pavlovt.github.io/projects/hino/docs/repositories.md), so it is for PostgreSQL and for [SQLite](https://pavlovt.github.io/projects/hino/docs/outbox/#on-sqlite), and over
+[Kysely, Prisma](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma) or [another client](https://pavlovt.github.io/projects/hino/docs/outbox/#another-client) of PostgreSQL. It is
+experimental, as `hinojs/drizzle` is.
+
+What this part says up to [Kysely and Prisma](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma) is for Drizzle. The messages, the
+sending, the failures and the table are the same everywhere.
 
 ## Setting it up
 
@@ -16081,6 +16094,27 @@ const app = await createApp({
 
 `queues()` is needed for jobs and `events()` for events. With the queue in memory a job is safe
 until it is sent, and lost with the process after that: use [BullMQ](https://pavlovt.github.io/projects/hino/docs/queues/#bullmq).
+
+### Without Drizzle
+
+An application on [Kysely or Prisma](https://pavlovt.github.io/projects/hino/docs/outbox/#kysely-and-prisma) makes the table with a migration of its own,
+with this SQL. It is what Drizzle Kit writes for `outboxTable()`:
+
+```sql
+create table outbox_messages (
+  id bigint primary key generated always as identity,
+  message_id text not null,
+  kind text not null,
+  name text not null,
+  payload text,
+  options text not null,
+  attempts integer not null default 0,
+  tried boolean not null default false,
+  created_at timestamptz not null default now(),
+  due_at timestamptz not null default now()
+);
+create index outbox_messages_kind_tried_due_at_id_index on outbox_messages (kind, tried, due_at, id);
+```
 
 ## Writing a message
 
@@ -16225,6 +16259,134 @@ for the one before. Two transactions are sent as they commit, which is not the o
 
 When order matters, do not rely on the message. Let it carry the id, and let the consumer read the row
 as it is now; or let it carry a version, and refuse an older one than the row has.
+
+## Kysely and Prisma
+
+Without Drizzle the application tells the outbox which transaction a message belongs to, for no
+client of those says it by itself. The entries are `hinojs/outbox/kysely` and
+`hinojs/outbox/prisma`, and they import no Drizzle. PostgreSQL 13 or later only. The table is made
+with [the SQL above](https://pavlovt.github.io/projects/hino/docs/outbox/#without-drizzle), and the start of the app fails when it is not there.
+
+```ts
+import { createApp } from 'hinojs'
+import { events } from 'hinojs/events'
+import { kyselyOutbox } from 'hinojs/outbox/kysely'
+import { queues } from 'hinojs/queue'
+import { bullmq } from 'hinojs/queue/bullmq'
+
+const app = await createApp({
+  controllers,
+  plugins: [
+    queues({ adapter: bullmq({ connection: { host: 'localhost', port: 6379 } }) }),
+    events(),
+    kyselyOutbox({ db: (get) => get(Database).db }),
+  ],
+})
+```
+
+`prismaOutbox({ db: (get) => get(Database).db })` of `hinojs/outbox/prisma` is the same, with the
+application's `PrismaClient`. Both take `table` (default `outbox_messages`) and `maxAttempts`.
+`Outbox` and `testOutbox` come from the same entry, not from `hinojs/outbox`, which needs Drizzle.
+
+### In your own transaction
+
+`outbox.in(tx)` has `add`, `emit` and `broadcast`. `tx` is what the client hands to the code of its
+transaction: the `trx` of Kysely's `db.transaction().execute()`, or the `tx` of Prisma's interactive
+`$transaction()`.
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Outbox } from 'hinojs/outbox/kysely'
+import type { Transaction } from 'kysely'
+import { Database } from './database.js'
+import type { Tables } from './schema.js'
+
+@Injectable()
+export class UserService {
+  private db = inject(Database).db
+  private outbox = inject(Outbox)
+
+  register(input: { email: string; name: string }) {
+    return this.db.transaction().execute(async (trx: Transaction<Tables>) => {
+      const user = await trx.insertInto('users').values(input).returning('id').executeTakeFirstOrThrow()
+      await this.outbox.in(trx).add(Welcome, { userId: user.id })
+      return user
+    })
+  }
+}
+```
+
+- **The message is written when you call it**, on the connection of `tx`, and it is there after the
+  commit and not at all after a rollback. A call for a transaction that is over, or that is none,
+  is refused, and writes nothing.
+- **`await` each call.** A call that nobody awaits may come after the commit. It is then refused, so
+  the data is stored without its message. [`transaction()`](https://pavlovt.github.io/projects/hino/docs/outbox/#transaction) waits for it.
+- **Savepoints count**, also those that you open in SQL: a rolled back one takes its messages with it.
+  With Kysely's controlled transaction, and with a `$transaction()` inside one of Prisma's, pass the
+  object that they give. Also within `transaction()`, `await` a call with such an object.
+- **It is sent right after the commit**, though the outbox is not told of it: it looks after 5 ms,
+  10 ms and so on. A transaction that runs on for seconds after the call is found at the next look
+  of every five seconds.
+- **It costs one query more**, `select pg_current_xact_id()`, which makes sure that the message goes
+  into the transaction that you are in.
+
+### `transaction()`
+
+`outbox.transaction(work, options)` is the client's own transaction, with what Drizzle's outbox does:
+it waits for every message, also one that was not awaited, it fails when one could not be written,
+and it sends at the commit at once. The `tx` it gives is that of the client, for your queries and
+for `outbox.in(tx)`.
+
+```ts
+import { inject, Injectable } from 'hinojs'
+import { Outbox } from 'hinojs/outbox/kysely'
+import type { Transaction } from 'kysely'
+import type { Tables } from './schema.js'
+
+@Injectable()
+export class RegistrationService {
+  private outbox = inject(Outbox)
+
+  register(input: { email: string; name: string }) {
+    return this.outbox.transaction(async (trx: Transaction<Tables>) => {
+      const user = await trx.insertInto('users').values(input).returning('id').executeTakeFirstOrThrow()
+      await this.outbox.in(trx).add(Welcome, { userId: user.id })
+      return user
+    })
+  }
+}
+```
+
+`options` are `{ isolationLevel }` for Kysely, and what `$transaction()` takes for Prisma
+(`timeout`, `maxWait`, `isolationLevel`). A `transaction()` inside another is a transaction of its
+own, and not a part of the first: it commits by itself.
+
+`add()`, `emit()` and `broadcast()` without `in()` reject. `messages()` and `retry()` run by
+themselves and not in your transaction, and `flush()` has to be called outside of one.
+
+## Another client
+
+For any other ORM or driver of PostgreSQL, `sqlOutbox()` of `hinojs/outbox/sql` takes three
+functions:
+
+```ts
+import { sqlOutbox } from 'hinojs/outbox/sql'
+
+sqlOutbox({
+  connect: (get) => ({
+    // One statement with `$1`, `$2`, on any connection of the pool, committed by itself.
+    run: (text, values) => get(Database).query(text, values),
+    // One statement in the transaction `tx`. It has to reject once `tx` is over.
+    runIn: (tx: Tx, text, values) => tx.query(text, values),
+    // A transaction: resolves after the commit, and rejects after a rollback.
+    transaction: (work) => get(Database).transaction(work),
+  }),
+})
+```
+
+`tx` has to be an object of its own for each transaction (a nested one may give the same one again),
+and `runIn` must not run a statement after the transaction is over. A connection that goes back to
+the pool and serves the next transaction as the same object would let a late call join that one.
 
 ## On SQLite
 
@@ -19603,7 +19765,7 @@ Workers has its own page: [Cloudflare Workers](https://pavlovt.github.io/project
 | `hinojs/events` | yes | yes | yes | limit: in the request |
 | `hinojs/queue`, in memory | yes | yes | yes | no consumers |
 | `hinojs/queue/bullmq` | yes | yes | yes | no consumers |
-| `hinojs/outbox` | yes | loads | loads | no relay |
+| `hinojs/outbox` | yes | yes, on PostgreSQL | yes, on PostgreSQL | no relay |
 | `hinojs/cache` | yes | yes | yes | not tried; memory is per instance |
 | `hinojs/lock` | yes | yes | yes | not tried; memory is per instance |
 | `hinojs/resilience` | yes | yes | yes | not tried |
@@ -19611,7 +19773,7 @@ Workers has its own page: [Cloudflare Workers](https://pavlovt.github.io/project
 | `hinojs/rate-limit` | yes | yes, in memory | yes, in memory | not tried; memory is per instance |
 | `hinojs/idempotency` | yes | yes, in memory | yes, in memory | not tried; memory is per instance |
 | `hinojs/storage`: memory and disk | yes | yes | yes | not tried |
-| `hinojs/storage/s3` | yes | loads | loads | not tried |
+| `hinojs/storage/s3` | yes | yes, on RustFS | yes, on RustFS | not tried |
 | `hinojs/upload` and forms | yes | yes | yes | not tried |
 | `hinojs/openapi` | yes | yes | yes | not tried |
 | `hinojs/mcp` | yes | yes | yes | not tried |
@@ -19633,7 +19795,8 @@ Workers has its own page: [Cloudflare Workers](https://pavlovt.github.io/project
 | `hinojs/vite` | yes | loads | loads | not tried |
 
 With Redis, the check used the BullMQ adapter and the Redis stores of `cache`, `lock` and
-`events` on Node, Bun and Deno.
+`events` on Node, Bun and Deno. The outbox ran there on PostgreSQL 17, and `s3Storage()` against
+RustFS 1.1.0, not against AWS S3. Last run on 2026-12-31, with Hino 0.65.0.
 
 The examples on this page import `options` from the file of your app, a function that
 returns what `createApp()` takes.
@@ -20577,6 +20740,74 @@ limits and no prices were seen. Cold start time was not measured.
 
 ---
 
+# Stability: what is stable and what is experimental
+
+URL: https://pavlovt.github.io/projects/hino/docs/stability.md
+
+Hino is before 1.0, so a minor version may break something, and the changelog says what. This page says
+which entries of the package are meant to stay as they are, which may still change and why, how a name is
+retired, and which versions get fixes.
+
+## The entries
+
+**Stable** means that the entry is finished as far as its guide describes it: a change that breaks an
+application is avoided, and when one is needed it follows [the rule below](https://pavlovt.github.io/projects/hino/docs/stability/#how-a-name-is-retired).
+
+**Experimental** means that the entry works and is tested, and that it may change in any minor version
+without the old name staying. The table gives the reason and what would make the entry stable.
+
+| Entry | Status | Why, and what would make it stable |
+|---|---|---|
+| `hinojs` | stable | |
+| `hinojs/node`, `hinojs/testing`, `hinojs/tasks`, `hinojs/vite` | stable | |
+| `hinojs/schedule`, `hinojs/events`, `hinojs/queue`, `hinojs/queue/bullmq` | stable | |
+| `hinojs/cache`, `hinojs/lock`, `hinojs/rate-limit`, `hinojs/idempotency`, `hinojs/resilience`, `hinojs/loader` | stable | |
+| `hinojs/upload`, `hinojs/storage`, `hinojs/storage/s3` | stable | |
+| `hinojs/openapi`, `hinojs/mcp`, `hinojs/client`, `hinojs/client/manifest`, `hinojs/graphql` | stable | |
+| `hinojs/auth`, `hinojs/auth/jwt`, `hinojs/better-auth`, `hinojs/brace-auth` | stable | |
+| `hinojs/webhooks`, `hinojs/ws`, `hinojs/mail`, `hinojs/mail/smtp`, `hinojs/i18n`, `hinojs/otel`, `hinojs/braceml` | stable | |
+| `hinojs/cloudflare`, `hinojs/cloudflare/objects` | stable | Tested on `workerd`, the runtime of Workers, and not on a deployed Worker: see [Cloudflare Workers](https://pavlovt.github.io/projects/hino/docs/cloudflare.md). |
+| `hinojs/postgres` | stable | |
+| `hinojs/drizzle`, `hinojs/drizzle/sqlite`, `hinojs/drizzle/node-sqlite`, `hinojs/drizzle/factory`, `hinojs/drizzle/zod` | experimental | Drizzle 1.0 is a release candidate, and its API may still change under these entries. Stable once Drizzle 1.0 is released and the tests pass on it. |
+| `hinojs/outbox` | experimental | It is built on `hinojs/drizzle`. Stable with it. |
+| `hinojs/outbox/kysely`, `hinojs/outbox/prisma`, `hinojs/outbox/sql` | experimental | New in 0.66.0, and no application has used them yet. Stable after a time of use without a change of their API. |
+
+An entry can be stable on Node and still be untried on another runtime. The table of
+[Other runtimes](https://pavlovt.github.io/projects/hino/docs/runtimes/#what-works) says for each entry what ran on Bun, on Deno and on AWS Lambda,
+and "not tried" there means what it says: the entry may work, and nothing promises it. Nothing ran on an
+Azure host, on a deployed Cloudflare Worker, or against S3 of AWS or R2 of Cloudflare.
+
+What a peer has to be is in the `peerDependencies` of the package: each has a lowest version that the tests
+pass on, and ends at the newest major version that was tested. A new major version of a peer comes with a
+minor version of Hino.
+
+## How a name is retired
+
+From 1.0 on:
+
+1. The old name stays for at least one minor version. It is marked `@deprecated`, with the new name, so
+   that an editor shows it, and the changelog has a line under "Deprecated".
+2. It is removed in the next major version, with a line under "Removed".
+
+Before 1.0 a minor version may remove a name, and the changelog says so under "Changed" or "Removed".
+`pnpm check:api` in Hino's CI compares the public types of every entry with a record in `api/`, and fails
+when an export is removed or narrowed without such a line.
+
+Deprecated now: `testDatabase()` and `TestDatabaseOptions` of `hinojs/drizzle`, the old names of
+`memoryDatabase()` and `MemoryDatabaseOptions`. They are removed before 1.0.
+
+An experimental entry is outside of this rule until it is stable.
+
+## Which versions get fixes
+
+Before 1.0, a fix goes into a new version, and older versions are not patched.
+
+After 1.0: the last minor version of the current major version gets fixes, and the last minor version of
+the major version before it gets security fixes for six months after the new one came out.
+[`SECURITY.md`](https://github.com/pavlovt/hino/blob/main/SECURITY.md) says how to report a problem.
+
+---
+
 # Build tools
 
 URL: https://pavlovt.github.io/projects/hino/docs/build-tools.md
@@ -20590,7 +20821,7 @@ compile it. The repository runs one decorated class under each of these on every
 | Tool | Works | What to set |
 |---|---|---|
 | `tsc`, TypeScript 5.2 and later, including 7 | yes | `target` below `ESNext`; `lib` with `ESNext.Decorators` |
-| esbuild 0.21 and later | yes | `target` below `esnext` |
+| esbuild 0.21.5 and later | yes | `target` below `esnext` |
 | tsx | yes | nothing |
 | SWC | yes | `jsc.transform.decoratorVersion: "2023-11"` |
 | Vitest 5, Vite 8 | with a plugin | `decorators()` from `hinojs/vite` |
@@ -21691,6 +21922,40 @@ and what makes a measurement count.
 URL: https://pavlovt.github.io/projects/hino/docs/changelog.md
 
 On npm from 0.47.0 on. The versions before it mark the state of the repository.
+
+## 0.66.0
+
+2026-12-31
+
+Added:
+
+- The outbox without Drizzle in the application (experimental): `kyselyOutbox()` of `hinojs/outbox/kysely`,
+  `prismaOutbox()` of `hinojs/outbox/prisma`, and `sqlOutbox()` of `hinojs/outbox/sql` for any other client of
+  PostgreSQL. A message joins the application's own transaction with `outbox.in(tx)`, and `outbox.transaction()`
+  is the client's transaction that waits for its messages and sends them at once. None of the three entries imports
+  `drizzle-orm`. `kysely` and `@prisma/client` are new optional peers. The table is that of `outboxTable()`, with its
+  SQL in [`docs/outbox.md`](https://pavlovt.github.io/projects/hino/docs/outbox/#without-drizzle). The examples of Kysely and Prisma use it.
+- `Outbox` has `in(tx)` and `transaction()`. With `hinojs/drizzle` both reject, for the outbox knows the transaction.
+- [`docs/stability.md`](https://pavlovt.github.io/projects/hino/docs/stability.md): which entries are stable and which experimental, how a name is retired,
+  and which versions get fixes.
+
+Changed:
+
+- `Outbox` of `hinojs/outbox`, and so the `Mailer` that sends through it, runs its statements as SQL text through Drizzle, the same statements as for every
+  client, and no longer with Drizzle's query builder. Claiming, retrying, giving up and sending are as they were, and
+  so is the table. A test that counts or fails the queries of an outbox with a spy on `db.delete()`, `db.update()`
+  or `db.select()` has to spy on `db.execute()` (PostgreSQL) or `db.all()` (SQLite) instead.
+- Every peer range has an upper bound, at the newest major version that the tests install: `@braceml/html`
+  `<1.0.0`, `@electric-sql/pglite` `<1.0.0`, `@hono/node-server` `<3.0.0`, `@hono/swagger-ui` `<1.0.0`,
+  `@libsql/client` `<1.0.0`, `@modelcontextprotocol/sdk` `<2.0.0`, `bullmq` `<7.0.0`, `croner` `<12.0.0`,
+  `drizzle-orm` `<2.0.0`, `esbuild` `<1.0.0`, `kysely` `<1.0.0`, `@prisma/client` `<8.0.0`, `nodemailer` `<12.0.0`, `ws` `<9.0.0` and `zod` `<5.0.0`.
+  A new major version of a peer comes with a minor version of Hino, after its tests pass.
+- Some lowest versions were too low and are raised. An application below one of them has to update it:
+  `@hono/node-server` `>=2.1.12` (`serveApp()` and sockets), `better-auth` `>=1.7.3` (a sign-in after a sign-up),
+  `bullmq` `>=5.59.0` (the headers of a job, and the rule of a job id), `croner` `>=10.0.0` (`W` in a cron
+  expression), `esbuild` `>=0.21.5` (the metadata of inherited decorators) and `zod` `>=4.2.0` (JSON Schema for
+  OpenAPI and MCP).
+- `pnpm check:lowest` and a job of CI run the tests with every peer at its lowest version.
 
 ## 0.65.0
 
@@ -31395,16 +31660,17 @@ test('a test runs a job by name instead of waiting for the clock', async () => {
 
 # Example: kysely
 
-Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods share, and the database's errors as HTTP errors with databaseErrors() of hinojs/postgres.
+Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods share, a job that is stored in that transaction with kyselyOutbox(), and the database's errors as HTTP errors with databaseErrors() of hinojs/postgres.
 
 ## examples/kysely/app.ts
 
 ```ts
 /**
  * Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods
- * share, and the database's errors as HTTP errors with `databaseErrors()` of `hinojs/postgres`.
+ * share, a job that is stored in that transaction with `kyselyOutbox()`, and the database's errors as
+ * HTTP errors with `databaseErrors()` of `hinojs/postgres`.
  *
- * Guide: docs/orms.md
+ * Guides: docs/orms.md, and docs/outbox.md for the outbox.
  *
  * Not like Nest: no database module and no `@InjectRepository()`. `Database` in database.ts is
  * an ordinary provider, and a service takes `inject(Database).db`. There is no `Repository` and
@@ -31420,12 +31686,15 @@ import {
   Injectable,
   type Input,
   inject,
+  Logger,
   NotFoundException,
   Post,
   Public,
 } from 'hinojs'
 import { auth, callerKey, SignedIn } from 'hinojs/auth'
+import { kyselyOutbox, Outbox } from 'hinojs/outbox/kysely'
 import { databaseErrors } from 'hinojs/postgres'
+import { Consume, createQueue, type JobContext, queues } from 'hinojs/queue'
 import type { Context } from 'hono'
 import type { Kysely } from 'kysely'
 import { jsonArrayFrom } from 'kysely/helpers/postgres'
@@ -31451,11 +31720,26 @@ function hash(password: string) {
   return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`
 }
 
+// Sent after the commit, by the outbox. In memory here: with BullMQ it outlasts the process.
+export const Welcome = createQueue('welcome', z.object({ userId: z.number() }), { attempts: 5 })
+
+@Injectable()
+export class WelcomeMail {
+  private logger = inject(Logger)
+
+  // In place of a mail: see the example mail.
+  @Consume(Welcome)
+  send({ userId }: { userId: number }, { id }: JobContext) {
+    this.logger.info('Welcome', { userId, id })
+  }
+}
+
 @Injectable()
 export class UserService {
   private db = inject(Database).db
+  private outbox = inject(Outbox)
 
-  // A transaction: the user and the first note are stored together, or neither is.
+  // A transaction: the user, the first note and the job that welcomes them are stored together, or none is.
   create({ password, ...input }: { email: string; name: string; password: string }) {
     return this.db.transaction().execute(async (trx) => {
       const user = await trx
@@ -31464,6 +31748,8 @@ export class UserService {
         .returningAll()
         .executeTakeFirstOrThrow()
       await this.addNote(user.id, `Welcome, ${user.name}`, trx)
+      // Not `queues.add()`: the job is a row of the same transaction, and sent once that has committed.
+      await this.outbox.in(trx).add(Welcome, { userId: user.id })
       return user
     })
   }
@@ -31542,7 +31828,8 @@ export class UserController {
 
 export const options = {
   controllers: [UserController],
-  plugins: [signIn()],
+  providers: [WelcomeMail],
+  plugins: [signIn(), queues(), kyselyOutbox({ db: (get) => get(Database).db })],
   guards: [SignedIn],
   requireGuards: true,
   health: true,
@@ -31570,10 +31857,11 @@ await listen(await buildApp(), { port: 3000 })
 import { PGlite } from '@electric-sql/pglite'
 import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hinojs'
 import { signedInAs } from 'hinojs/auth'
+import { Outbox, testOutbox } from 'hinojs/outbox/kysely'
 import { createTestApp } from 'hinojs/testing'
 import { Kysely, PGliteDialect, sql } from 'kysely'
 import { expect, test, vi } from 'vitest'
-import { options } from './app.js'
+import { options, WelcomeMail } from './app.js'
 import { Database } from './database.js'
 import { migrate } from './migrations.js'
 import type { Tables } from './schema.js'
@@ -31601,8 +31889,9 @@ class TestDatabase implements HealthIndicator, OnApplicationBootstrap, OnApplica
 // The tests are signed in as one user, unless they say otherwise.
 const asAda = signedInAs('ada@example.com')
 
-const testApp = () =>
-  createTestApp({ ...options, overrides: [asAda, { provide: Database, useClass: TestDatabase }] })
+const database = { provide: Database, useClass: TestDatabase }
+// `testOutbox()` writes the messages and does not send them until `flush()`.
+const testApp = () => createTestApp({ ...options, overrides: [asAda, database, testOutbox()] })
 
 const post = (body: unknown) => ({
   method: 'POST',
@@ -31656,6 +31945,32 @@ test('a refused second write takes the first one with it', async () => {
   expect(retry.status).toBe(201)
   expect(await retry.json()).toMatchObject({ id: 3 })
   await app.close()
+})
+
+test('a new user gets a job, stored with the data and sent after the commit', async () => {
+  const app = await testApp()
+  const box = app.get(Outbox)
+
+  await app.request('/users', post(ada))
+  expect(await box.messages()).toMatchObject([{ kind: 'job', name: 'welcome', payload: { userId: 1 } }])
+  // A request that is refused leaves no message behind, for its transaction is rolled back.
+  expect((await app.request('/users', post(ada))).status).toBe(409)
+  expect(await box.messages()).toHaveLength(1)
+
+  await box.flush()
+  expect(await box.messages()).toEqual([])
+  await app.close()
+})
+
+test('without testOutbox() the job reaches its consumer by itself', async () => {
+  // The consumer is taken at boot, so the spy is there before it.
+  const mail = vi.spyOn(WelcomeMail.prototype, 'send')
+  const app = await createTestApp({ ...options, overrides: [asAda, database] })
+
+  await app.request('/users', post(ada))
+  await vi.waitFor(() => expect(mail).toHaveBeenCalledWith({ userId: 1 }, expect.anything()))
+  await app.close()
+  mail.mockRestore()
 })
 
 test('without DATABASE_URL the real provider stops the boot', async () => {
@@ -31749,7 +32064,7 @@ await db.destroy()
 
 ```ts
 // The migrations, in the order of their names. A migration that was applied anywhere is not edited.
-import type { Kysely } from 'kysely'
+import { type Kysely, sql } from 'kysely'
 import { type Migration, type MigrationProvider, Migrator } from 'kysely/migration'
 
 const migrations: Record<string, Migration> = {
@@ -31772,6 +32087,28 @@ const migrations: Record<string, Migration> = {
         )
         .addColumn('text', 'text', (column) => column.notNull())
         .execute()
+    },
+  },
+  // The table of the outbox, with the SQL of docs/outbox.md.
+  '002_outbox': {
+    async up(db: Kysely<any>) {
+      await sql`
+        create table outbox_messages (
+          id bigint primary key generated always as identity,
+          message_id text not null,
+          kind text not null,
+          name text not null,
+          payload text,
+          options text not null,
+          attempts integer not null default 0,
+          tried boolean not null default false,
+          created_at timestamptz not null default now(),
+          due_at timestamptz not null default now()
+        )
+      `.execute(db)
+      await sql`
+        create index outbox_messages_kind_tried_due_at_id_index on outbox_messages (kind, tried, due_at, id)
+      `.execute(db)
     },
   },
 }
@@ -34843,16 +35180,17 @@ test('a controller that is @Audited does not start without the plugin', async ()
 
 # Example: prisma
 
-Database: Prisma on PostgreSQL: a provider for the client, a transaction that methods share, and the database's errors as HTTP errors, by Prisma's own codes.
+Database: Prisma on PostgreSQL: a provider for the client, a transaction that methods share, a job that is stored in that transaction with prismaOutbox(), and the database's errors as HTTP errors, by Prisma's own codes.
 
 ## examples/prisma/app.ts
 
 ```ts
 /**
  * Database: Prisma on PostgreSQL: a provider for the client, a transaction that methods share,
- * and the database's errors as HTTP errors, by Prisma's own codes.
+ * a job that is stored in that transaction with `prismaOutbox()`, and the database's errors as
+ * HTTP errors, by Prisma's own codes.
  *
- * Guide: docs/orms.md
+ * Guides: docs/orms.md, and docs/outbox.md for the outbox.
  *
  * Not like Nest: no `PrismaModule`. `Database` in database.ts is an ordinary provider, and a
  * service takes `inject(Database).db`. There is no `Repository` and no `paginate`: those are of
@@ -34868,11 +35206,14 @@ import {
   Injectable,
   type Input,
   inject,
+  Logger,
   NotFoundException,
   Post,
   Public,
 } from 'hinojs'
 import { auth, callerKey, SignedIn } from 'hinojs/auth'
+import { Outbox, prismaOutbox } from 'hinojs/outbox/prisma'
+import { Consume, createQueue, type JobContext, queues } from 'hinojs/queue'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { Database } from './database.js'
@@ -34897,15 +35238,33 @@ function hash(password: string) {
   return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`
 }
 
+// Sent after the commit, by the outbox. In memory here: with BullMQ it outlasts the process.
+export const Welcome = createQueue('welcome', z.object({ userId: z.number() }), { attempts: 5 })
+
+@Injectable()
+export class WelcomeMail {
+  private logger = inject(Logger)
+
+  // In place of a mail: see the example mail.
+  @Consume(Welcome)
+  send({ userId }: { userId: number }, { id }: JobContext) {
+    this.logger.info('Welcome', { userId, id })
+  }
+}
+
 @Injectable()
 export class UserService {
   private db = inject(Database).db
+  private outbox = inject(Outbox)
 
-  // A transaction: the user and the first note are stored together, or neither is.
+  // A transaction: the user, the first note and the job that welcomes them are stored together, or none is.
+  // `outbox.transaction()` is the client's own `$transaction()`, which also sends the job at its commit.
   create({ password, ...input }: { email: string; name: string; password: string }) {
-    return this.db.$transaction(async (tx) => {
+    return this.outbox.transaction(async (tx: Prisma.TransactionClient) => {
       const user = await tx.user.create({ data: { ...input, passwordHash: hash(password) } })
       await this.addNote(user.id, `Welcome, ${user.name}`, tx)
+      // Not `queues.add()`: the job is a row of the same transaction.
+      await this.outbox.in(tx).add(Welcome, { userId: user.id })
       return user
     })
   }
@@ -34967,7 +35326,8 @@ export class UserController {
 
 export const options = {
   controllers: [UserController],
-  plugins: [signIn()],
+  providers: [WelcomeMail],
+  plugins: [signIn(), queues(), prismaOutbox({ db: (get) => get(Database).db })],
   guards: [SignedIn],
   requireGuards: true,
   health: true,
@@ -34997,9 +35357,10 @@ import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
 import { signedInAs } from 'hinojs/auth'
+import { Outbox, testOutbox } from 'hinojs/outbox/prisma'
 import { createTestApp } from 'hinojs/testing'
 import { expect, test, vi } from 'vitest'
-import { options } from './app.js'
+import { options, WelcomeMail } from './app.js'
 import { Database, Env } from './database.js'
 import { prismaErrors } from './errors.js'
 
@@ -35032,11 +35393,12 @@ async function testDatabase() {
 // The tests are signed in as one user, unless they say otherwise.
 const asAda = signedInAs('ada@example.com')
 
-async function testApp() {
+// `testOutbox()` writes the messages and does not send them until `flush()`.
+async function testApp(overrides: ReturnType<typeof testOutbox>[] = [testOutbox()]) {
   const database = await testDatabase()
   const app = await createTestApp({
     ...options,
-    overrides: [asAda, { provide: Env, useValue: { DATABASE_URL: database.url } }],
+    overrides: [asAda, { provide: Env, useValue: { DATABASE_URL: database.url } }, ...overrides],
   })
   return {
     app,
@@ -35117,6 +35479,34 @@ test('a raw query that is refused is answered as a model query is', async () => 
     message: 'That email is already registered',
   })
   await close()
+})
+
+test('a new user gets a job, stored with the data and sent after the commit', async () => {
+  const { app, close } = await testApp()
+  const box = app.get(Outbox)
+
+  await app.request('/users', post(ada))
+  expect(await box.messages()).toMatchObject([{ kind: 'job', name: 'welcome', payload: { userId: 1 } }])
+  // A request that is refused leaves no message behind, for its transaction is rolled back.
+  expect((await app.request('/users', post(ada))).status).toBe(409)
+  expect(await box.messages()).toHaveLength(1)
+
+  await box.flush()
+  expect(await box.messages()).toEqual([])
+  await close()
+})
+
+test('without testOutbox() the job reaches its consumer by itself', async () => {
+  // The consumer is taken at boot, so the spy is there before it.
+  const mail = vi.spyOn(WelcomeMail.prototype, 'send')
+  const { app, close } = await testApp([])
+
+  await app.request('/users', post(ada))
+  await vi.waitFor(() => expect(mail).toHaveBeenCalledWith({ userId: 1 }, expect.anything()), {
+    timeout: 7_000,
+  })
+  await close()
+  mail.mockRestore()
 })
 
 test('without DATABASE_URL the app does not boot', async () => {

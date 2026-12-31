@@ -1,15 +1,16 @@
 # Example: kysely
 
-Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods share, and the database's errors as HTTP errors with databaseErrors() of hinojs/postgres.
+Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods share, a job that is stored in that transaction with kyselyOutbox(), and the database's errors as HTTP errors with databaseErrors() of hinojs/postgres.
 
 ## examples/kysely/app.ts
 
 ```ts
 /**
  * Database: Kysely on PostgreSQL: a provider for the connection, a transaction that methods
- * share, and the database's errors as HTTP errors with `databaseErrors()` of `hinojs/postgres`.
+ * share, a job that is stored in that transaction with `kyselyOutbox()`, and the database's errors as
+ * HTTP errors with `databaseErrors()` of `hinojs/postgres`.
  *
- * Guide: docs/orms.md
+ * Guides: docs/orms.md, and docs/outbox.md for the outbox.
  *
  * Not like Nest: no database module and no `@InjectRepository()`. `Database` in database.ts is
  * an ordinary provider, and a service takes `inject(Database).db`. There is no `Repository` and
@@ -25,12 +26,15 @@ import {
   Injectable,
   type Input,
   inject,
+  Logger,
   NotFoundException,
   Post,
   Public,
 } from 'hinojs'
 import { auth, callerKey, SignedIn } from 'hinojs/auth'
+import { kyselyOutbox, Outbox } from 'hinojs/outbox/kysely'
 import { databaseErrors } from 'hinojs/postgres'
+import { Consume, createQueue, type JobContext, queues } from 'hinojs/queue'
 import type { Context } from 'hono'
 import type { Kysely } from 'kysely'
 import { jsonArrayFrom } from 'kysely/helpers/postgres'
@@ -56,11 +60,26 @@ function hash(password: string) {
   return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`
 }
 
+// Sent after the commit, by the outbox. In memory here: with BullMQ it outlasts the process.
+export const Welcome = createQueue('welcome', z.object({ userId: z.number() }), { attempts: 5 })
+
+@Injectable()
+export class WelcomeMail {
+  private logger = inject(Logger)
+
+  // In place of a mail: see the example mail.
+  @Consume(Welcome)
+  send({ userId }: { userId: number }, { id }: JobContext) {
+    this.logger.info('Welcome', { userId, id })
+  }
+}
+
 @Injectable()
 export class UserService {
   private db = inject(Database).db
+  private outbox = inject(Outbox)
 
-  // A transaction: the user and the first note are stored together, or neither is.
+  // A transaction: the user, the first note and the job that welcomes them are stored together, or none is.
   create({ password, ...input }: { email: string; name: string; password: string }) {
     return this.db.transaction().execute(async (trx) => {
       const user = await trx
@@ -69,6 +88,8 @@ export class UserService {
         .returningAll()
         .executeTakeFirstOrThrow()
       await this.addNote(user.id, `Welcome, ${user.name}`, trx)
+      // Not `queues.add()`: the job is a row of the same transaction, and sent once that has committed.
+      await this.outbox.in(trx).add(Welcome, { userId: user.id })
       return user
     })
   }
@@ -147,7 +168,8 @@ export class UserController {
 
 export const options = {
   controllers: [UserController],
-  plugins: [signIn()],
+  providers: [WelcomeMail],
+  plugins: [signIn(), queues(), kyselyOutbox({ db: (get) => get(Database).db })],
   guards: [SignedIn],
   requireGuards: true,
   health: true,
@@ -175,10 +197,11 @@ await listen(await buildApp(), { port: 3000 })
 import { PGlite } from '@electric-sql/pglite'
 import type { HealthIndicator, OnApplicationBootstrap, OnApplicationShutdown } from 'hinojs'
 import { signedInAs } from 'hinojs/auth'
+import { Outbox, testOutbox } from 'hinojs/outbox/kysely'
 import { createTestApp } from 'hinojs/testing'
 import { Kysely, PGliteDialect, sql } from 'kysely'
 import { expect, test, vi } from 'vitest'
-import { options } from './app.js'
+import { options, WelcomeMail } from './app.js'
 import { Database } from './database.js'
 import { migrate } from './migrations.js'
 import type { Tables } from './schema.js'
@@ -206,8 +229,9 @@ class TestDatabase implements HealthIndicator, OnApplicationBootstrap, OnApplica
 // The tests are signed in as one user, unless they say otherwise.
 const asAda = signedInAs('ada@example.com')
 
-const testApp = () =>
-  createTestApp({ ...options, overrides: [asAda, { provide: Database, useClass: TestDatabase }] })
+const database = { provide: Database, useClass: TestDatabase }
+// `testOutbox()` writes the messages and does not send them until `flush()`.
+const testApp = () => createTestApp({ ...options, overrides: [asAda, database, testOutbox()] })
 
 const post = (body: unknown) => ({
   method: 'POST',
@@ -261,6 +285,32 @@ test('a refused second write takes the first one with it', async () => {
   expect(retry.status).toBe(201)
   expect(await retry.json()).toMatchObject({ id: 3 })
   await app.close()
+})
+
+test('a new user gets a job, stored with the data and sent after the commit', async () => {
+  const app = await testApp()
+  const box = app.get(Outbox)
+
+  await app.request('/users', post(ada))
+  expect(await box.messages()).toMatchObject([{ kind: 'job', name: 'welcome', payload: { userId: 1 } }])
+  // A request that is refused leaves no message behind, for its transaction is rolled back.
+  expect((await app.request('/users', post(ada))).status).toBe(409)
+  expect(await box.messages()).toHaveLength(1)
+
+  await box.flush()
+  expect(await box.messages()).toEqual([])
+  await app.close()
+})
+
+test('without testOutbox() the job reaches its consumer by itself', async () => {
+  // The consumer is taken at boot, so the spy is there before it.
+  const mail = vi.spyOn(WelcomeMail.prototype, 'send')
+  const app = await createTestApp({ ...options, overrides: [asAda, database] })
+
+  await app.request('/users', post(ada))
+  await vi.waitFor(() => expect(mail).toHaveBeenCalledWith({ userId: 1 }, expect.anything()))
+  await app.close()
+  mail.mockRestore()
 })
 
 test('without DATABASE_URL the real provider stops the boot', async () => {
@@ -354,7 +404,7 @@ await db.destroy()
 
 ```ts
 // The migrations, in the order of their names. A migration that was applied anywhere is not edited.
-import type { Kysely } from 'kysely'
+import { type Kysely, sql } from 'kysely'
 import { type Migration, type MigrationProvider, Migrator } from 'kysely/migration'
 
 const migrations: Record<string, Migration> = {
@@ -377,6 +427,28 @@ const migrations: Record<string, Migration> = {
         )
         .addColumn('text', 'text', (column) => column.notNull())
         .execute()
+    },
+  },
+  // The table of the outbox, with the SQL of docs/outbox.md.
+  '002_outbox': {
+    async up(db: Kysely<any>) {
+      await sql`
+        create table outbox_messages (
+          id bigint primary key generated always as identity,
+          message_id text not null,
+          kind text not null,
+          name text not null,
+          payload text,
+          options text not null,
+          attempts integer not null default 0,
+          tried boolean not null default false,
+          created_at timestamptz not null default now(),
+          due_at timestamptz not null default now()
+        )
+      `.execute(db)
+      await sql`
+        create index outbox_messages_kind_tried_due_at_id_index on outbox_messages (kind, tried, due_at, id)
+      `.execute(db)
     },
   },
 }

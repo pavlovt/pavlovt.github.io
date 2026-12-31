@@ -7,7 +7,7 @@ out of date, please [open an issue](https://github.com/pavlovt/hino/issues).
 
 | | Version compared | First on npm | Downloads in a week | Runtime dependencies |
 |---|---|---|---:|---:|
-| Hino | 0.65.0 | 2026 | new | 1, and Hono as a peer |
+| Hino | 0.66.0 | 2026 | new | 1, and Hono as a peer |
 | NestJS (`@nestjs/core`) | 12.7.6 | 2017 | 23.9 million | 6, and its peers |
 | Fastify | 5.12.10 | 2016 | 24.7 million | 15 |
 | Express | 5.3.0 | 2010 | 204.7 million | 28 |
@@ -37,10 +37,11 @@ in a small service, less to read.
 
 **Can you depend on a young project?** For something that many people will maintain for years,
 the answer for Hino is probably no today: there is no 1.0, no support policy, and little to find when you
-search for an error.
+search for an error. [Stability](stability.md) says which entries are experimental and what is
+promised from 1.0 on.
 
-**Where does it run?** Hino is tested on Node, Bun, Deno and AWS Lambda, not all of it on each:
-see [runtimes](runtimes.md). It also runs on [Cloudflare Workers](cloudflare.md), which was tried
+**Where does it run?** Hino is tested on Node, Bun and Deno, not all of it on each, and its Lambda
+handler in AWS's runtime interface emulator, not on AWS: see [runtimes](runtimes.md). It also runs on [Cloudflare Workers](cloudflare.md), which was tried
 on `workerd`, Cloudflare's runtime, and not deployed to a real account. Plain Hono is still the
 better choice there when the size of the bundle or the start time counts, or when the Worker is one
 route: Hino adds code that is loaded and an app that is made at the first request.
@@ -174,7 +175,7 @@ An example that uses GraphQL, its guards, subscriptions and typed queries togeth
 | Schedules | yes | `@nestjs/schedule` | `@fastify/schedule` | library | library |
 | Events in the process | yes | `@nestjs/event-emitter` | library | library | `@hono/event-emitter` |
 | Cache for services | yes | `@nestjs/cache-manager` | `@fastify/caching` | library | library |
-| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
+| Outbox, locks, idempotency keys | yes; the outbox for PostgreSQL and SQLite with Drizzle, for PostgreSQL also with Kysely or Prisma (experimental) | `@nestjs/outbox`, `@nestjs/locks`, `@nestjs/idempotency` | library | library | library |
 | Retries, timeouts, circuit breakers | [yes](resilience.md) | `@nestjs/resilience` | `@fastify/circuit-breaker` | library | library |
 | Mail, file storage, translations | yes | `@nestjs/mail`, `@nestjs/storage`, `@nestjs/i18n` | library | library | library |
 | Database | Drizzle, a [repository layer](repositories.md) for PostgreSQL and SQLite (experimental); guides for [Kysely, Prisma, Mongoose and the MongoDB driver](orms.md) | Drizzle, TypeORM, Sequelize, Mongoose | plugins for PostgreSQL, MySQL, MongoDB, Redis | library | library |
@@ -186,7 +187,7 @@ An example that uses GraphQL, its guards, subscriptions and typed queries togeth
 
 | | Hino | NestJS | Fastify | Express | Hono |
 |---|---|---|---|---|---|
-| Runtimes | Node 22.12 and newer; also tested on [Bun, Deno and AWS Lambda](runtimes.md) and [Cloudflare Workers](cloudflare.md) | Node; it [can run on a Worker](https://docs.nestjs.com/faq/cloudflare-workers), not officially supported | Node, and [serverless platforms](https://fastify.dev/docs/latest/Guides/Serverless/) | Node | [every JavaScript runtime](https://hono.dev/docs/) |
+| Runtimes | Node 22.12 and newer; also tried on [Bun, Deno and Lambda's emulator](runtimes.md), and on [Cloudflare's `workerd`](cloudflare.md), not deployed | Node; it [can run on a Worker](https://docs.nestjs.com/faq/cloudflare-workers), not officially supported | Node, and [serverless platforms](https://fastify.dev/docs/latest/Guides/Serverless/) | Node | [every JavaScript runtime](https://hono.dev/docs/) |
 | Test without a port | `app.request()` | `app.inject()` on the Node and Fastify adapters; Supertest on Express | `inject()` | library | `app.request()` |
 | Replace a service in a test | yes | `@nestjs/testing` | by hand | by hand | by hand |
 | OpenTelemetry | yes | [general instrumentation](https://docs.nestjs.com/observability/opentelemetry), or its own service Observe | `@fastify/otel` | library | `@hono/otel` |

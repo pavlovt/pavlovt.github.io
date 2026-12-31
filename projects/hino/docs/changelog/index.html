@@ -160,6 +160,7 @@
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
 <li><a href="../cloudflare/">Cloudflare Workers</a></li>
+<li><a href="../stability/">Stability</a></li>
 </ul>
 </details>
 <details class="docs-group" open>
@@ -285,6 +286,7 @@
 <li><a href="../instances/">More than one instance</a></li>
 <li><a href="../runtimes/">Other runtimes</a></li>
 <li><a href="../cloudflare/">Cloudflare Workers</a></li>
+<li><a href="../stability/">Stability</a></li>
 </ul>
 </details>
 <details class="docs-group" open>
@@ -308,6 +310,38 @@
 <nav class="docs-path" aria-label="Category"><a href="../#reference">Reference</a></nav>
 <h1 id="changelog">Changelog</h1>
 <p>On npm from 0.47.0 on. The versions before it mark the state of the repository.</p>
+<h2 id="0660">0.66.0</h2>
+<p>2026-12-31</p>
+<p>Added:</p>
+<ul>
+<li>The outbox without Drizzle in the application (experimental): <code>kyselyOutbox()</code> of <code>hinojs/outbox/kysely</code>,
+<code>prismaOutbox()</code> of <code>hinojs/outbox/prisma</code>, and <code>sqlOutbox()</code> of <code>hinojs/outbox/sql</code> for any other client of
+PostgreSQL. A message joins the application&#39;s own transaction with <code>outbox.in(tx)</code>, and <code>outbox.transaction()</code>
+is the client&#39;s transaction that waits for its messages and sends them at once. None of the three entries imports
+<code>drizzle-orm</code>. <code>kysely</code> and <code>@prisma/client</code> are new optional peers. The table is that of <code>outboxTable()</code>, with its
+SQL in <a href="../outbox/#without-drizzle"><code>docs/outbox.md</code></a>. The examples of Kysely and Prisma use it.</li>
+<li><code>Outbox</code> has <code>in(tx)</code> and <code>transaction()</code>. With <code>hinojs/drizzle</code> both reject, for the outbox knows the transaction.</li>
+<li><a href="../stability/"><code>docs/stability.md</code></a>: which entries are stable and which experimental, how a name is retired,
+and which versions get fixes.</li>
+</ul>
+<p>Changed:</p>
+<ul>
+<li><code>Outbox</code> of <code>hinojs/outbox</code>, and so the <code>Mailer</code> that sends through it, runs its statements as SQL text through Drizzle, the same statements as for every
+client, and no longer with Drizzle&#39;s query builder. Claiming, retrying, giving up and sending are as they were, and
+so is the table. A test that counts or fails the queries of an outbox with a spy on <code>db.delete()</code>, <code>db.update()</code>
+or <code>db.select()</code> has to spy on <code>db.execute()</code> (PostgreSQL) or <code>db.all()</code> (SQLite) instead.</li>
+<li>Every peer range has an upper bound, at the newest major version that the tests install: <code>@braceml/html</code>
+<code>&lt;1.0.0</code>, <code>@electric-sql/pglite</code> <code>&lt;1.0.0</code>, <code>@hono/node-server</code> <code>&lt;3.0.0</code>, <code>@hono/swagger-ui</code> <code>&lt;1.0.0</code>,
+<code>@libsql/client</code> <code>&lt;1.0.0</code>, <code>@modelcontextprotocol/sdk</code> <code>&lt;2.0.0</code>, <code>bullmq</code> <code>&lt;7.0.0</code>, <code>croner</code> <code>&lt;12.0.0</code>,
+<code>drizzle-orm</code> <code>&lt;2.0.0</code>, <code>esbuild</code> <code>&lt;1.0.0</code>, <code>kysely</code> <code>&lt;1.0.0</code>, <code>@prisma/client</code> <code>&lt;8.0.0</code>, <code>nodemailer</code> <code>&lt;12.0.0</code>, <code>ws</code> <code>&lt;9.0.0</code> and <code>zod</code> <code>&lt;5.0.0</code>.
+A new major version of a peer comes with a minor version of Hino, after its tests pass.</li>
+<li>Some lowest versions were too low and are raised. An application below one of them has to update it:
+<code>@hono/node-server</code> <code>&gt;=2.1.12</code> (<code>serveApp()</code> and sockets), <code>better-auth</code> <code>&gt;=1.7.3</code> (a sign-in after a sign-up),
+<code>bullmq</code> <code>&gt;=5.59.0</code> (the headers of a job, and the rule of a job id), <code>croner</code> <code>&gt;=10.0.0</code> (<code>W</code> in a cron
+expression), <code>esbuild</code> <code>&gt;=0.21.5</code> (the metadata of inherited decorators) and <code>zod</code> <code>&gt;=4.2.0</code> (JSON Schema for
+OpenAPI and MCP).</li>
+<li><code>pnpm check:lowest</code> and a job of CI run the tests with every peer at its lowest version.</li>
+</ul>
 <h2 id="0650">0.65.0</h2>
 <p>2026-12-30</p>
 <p>Added:</p>

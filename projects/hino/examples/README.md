@@ -153,8 +153,8 @@ npx tsx examples/controllers/main.ts
 | use the database, outbox, cache and rate limit together              | [orders](orders.md)           |
 | use SQLite, with repositories and the outbox, without a server       | [sqlite](sqlite.md)              |
 | give the last seat to one of two who ask at the same time            | [sqlite](sqlite.md)              |
-| use Kysely: a provider, a transaction, PostgreSQL's errors           | [kysely](kysely.md)              |
-| use Prisma: a provider, a transaction, Prisma's error codes          | [prisma](prisma.md)              |
+| use Kysely: a provider, a transaction, the outbox, the errors        | [kysely](kysely.md)              |
+| use Prisma: a provider, a transaction, the outbox, the errors        | [prisma](prisma.md)              |
 
 ### Work outside a request
 
