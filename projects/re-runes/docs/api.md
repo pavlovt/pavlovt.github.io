@@ -72,7 +72,7 @@ The `react-server` form of this entry has the same names.
 
 ### `@re-runes/react/reactivity`, `@re-runes/vue/reactivity`, `@re-runes/angular/reactivity`
 
-See [reactivity](reactivity.md) and [`resource`](resource.md). `bindResource`, `fetchClient` and `HttpError` are in [With an HTTP client](resource.md#with-an-http-client). `Persisted`, `Resource`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
+See [reactivity](reactivity.md) and [`resource`](resource.md). `bindResource`, `fetchClient` and `HttpError` are in [With an HTTP client](resource.md#with-an-http-client). `pages` is in [A list that grows](resource.md#a-list-that-grows-pages), and `keyed` in [A resource for each key](resource.md#a-resource-for-each-key-keyed). `Persisted`, `Resource`, `Pages`, `ResourceGroup` and `SearchParam` are what `persisted`, `resource`, `pages`, `resourceGroup`, `searchParam` and `entryState` give; making one with `new`, and testing with `instanceof`, are not promised.
 
 - `ReactiveMap`
 - `ReactiveSet`
@@ -83,11 +83,15 @@ See [reactivity](reactivity.md) and [`resource`](resource.md). `bindResource`, `
 - `ReactiveValue`
 - `Persisted`
 - `Resource`
+- `Pages`
 - `ResourceGroup`
 - `SearchParam`
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `pages`
+- `bindPages`
+- `keyed`
 - `bindResource`
 - `fetchClient`
 - `HttpError`
@@ -98,6 +102,11 @@ See [reactivity](reactivity.md) and [`resource`](resource.md). `bindResource`, `
 - type `ResourceOptions`
 - type `ResourceClient`
 - type `BoundResource`
+- type `BoundPages`
+- type `PagesOptions`
+- type `PageContext`
+- type `Keyed`
+- type `KeyedOptions`
 - type `FetchCall`
 - type `FetchClientOptions`
 - type `ResourceContext`
@@ -169,6 +178,9 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `persisted`
 - `resource`
 - `resourceGroup`
+- `pages`
+- `bindPages`
+- `keyed`
 - `bindResource`
 - `fetchClient`
 - `HttpError`
@@ -176,11 +188,17 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `entryState`
 - `createSubscriber`
 - type `BoundResource`
+- type `BoundPages`
+- type `PagesOptions`
+- type `PageContext`
+- type `Keyed`
+- type `KeyedOptions`
 - type `FetchCall`
 - type `FetchClientOptions`
 - type `Persisted`
 - type `PersistedOptions`
 - type `Resource`
+- type `Pages`
 - type `ResourceContext`
 - type `ResourceDehydrated`
 - type `ResourceLoadOptions`
@@ -337,7 +355,7 @@ What a server build imports.
 - `moduleWait`
 - `moduleResume`
 
-Own use: `batch`, `getAbortSignal`, `untrack`, `lifetime`, `deep`
+Own use: `batch`, `getAbortSignal`, `untrack`, `lifetime`, `forEver`, `deep`
 
 ## Internal
 

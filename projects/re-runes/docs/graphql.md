@@ -334,6 +334,6 @@ A mutation can fail in a part too. If an order was placed and its payment failed
 
 - **There is no cache by object.** An answer is kept for its variables, whole. The same product in a list and on its own page is two copies, and a mutation that changes one does not change the other: that is what the groups are for. An app in which many queries show the same objects, and must agree without being told, is better served by a client that normalizes (Apollo Client, urql with Graphcache, Relay).
 - **Nothing checks that a group is complete.** A resource that should have named a group and did not shows an old answer, with no error.
-- **A list that grows as you scroll** has no support: a resource keeps each page as an answer of its own. Show one page at a time, or use [TanStack Query](tanstack-query.md), whose `useInfiniteQuery` takes the same `send`.
+- **A list that grows as you scroll** is [`pages`](resource.md#a-list-that-grows-pages): `next` gives the end cursor of a page, and the fetcher sends it with the variables. The refetch of such a list sends one query for each page that is shown.
 - **Server rendering with GraphQL has not been tried.** `load()`, `dehydrate()` and `hydrate` do not know what the fetcher does, so [the way for any resource](resource.md#server-rendering) should work, but the example renders in the browser only.
 - **Requests are not batched or merged.** Two resources send two queries. If a page needs both at once, write one query.

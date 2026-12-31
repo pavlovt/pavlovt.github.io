@@ -490,7 +490,105 @@ export const page = resource(
 );
 ```
 
-For a list that grows as you scroll, and that loads one page after another, use [TanStack Query](tanstack-query.md).
+### A list that grows: `pages`
+
+For a list that shows more as you scroll, or behind a "more" button, `pages` asks for one page after another and keeps them together. `current` is the pages so far, and `more()` asks for the next one.
+
+```ts file=feed.rune.ts
+import { $state } from '@re-runes/react';
+import { pages } from '@re-runes/react/reactivity';
+import type { Todo } from './api';
+
+interface TodoPage {
+  items: Todo[];
+  nextCursor?: string;
+}
+
+export const search = $state({ text: '' });
+
+export const feed = pages(
+  () => search.text,
+  async (text, { cursor, signal }): Promise<TodoPage> => {
+    const query = new URLSearchParams({ q: text, ...(cursor && { cursor }) });
+    return (await fetch(`/api/todos?${query}`, { signal })).json();
+  },
+  // The cursor of the page after `last`, or `undefined` when there is none.
+  { next: (last: TodoPage) => last.nextCursor },
+);
+
+export const remove = (id: number) =>
+  feed.update((all) => all.map((page) => ({ ...page, items: page.items.filter((todo) => todo.id !== id) })));
+```
+
+```tsx file=feed.tsx
+import { feed } from './feed.rune';
+
+export function Feed() {
+  if (feed.error && !feed.current) return <p>Could not load the list.</p>;
+  return (
+    <>
+      <ul>
+        {feed.current?.flatMap((page) => page.items).map((todo) => (
+          <li key={todo.id}>{todo.title}</li>
+        ))}
+      </ul>
+      {feed.hasMore && (
+        <button disabled={feed.loadingMore} onClick={() => void feed.more()}>
+          {feed.loadingMore ? 'loading' : 'more'}
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+It is a resource whose answer is the list of pages, so every option and member on this page is there. What it adds:
+
+| Name | What it is |
+|---|---|
+| `next(last, source, pages)` | An option, and required. It gives the cursor of the page after `last`, or `undefined` at the end. `pages` is the list up to `last`, for an API that takes an offset and gives bare arrays: `(last, _, pages) => (last.length === 20 ? pages.flat().length : undefined)`. The fetcher gets it as `cursor`, which is `undefined` for the first page. A cursor is whatever your server needs: a string, or a page number. It runs on each read of `hasMore`, so it only computes. |
+| `all` | An option. With `true` every request reads to the end, and `more()` does nothing. |
+| `more()` | Asks for the next page and adds it. A second call while it runs joins the first. It does nothing while `hasMore` is `false`, and never rejects. |
+| `hasMore` | The list has a page after it. |
+| `loadingMore` | A request that `more()` started is running. `loading` is `true` then too, so the first load is `current === undefined && loading`. |
+
+- **Each source value keeps its own list**, with as many pages as it had. When you go back to an earlier search, its pages show at once.
+- **A refetch asks for every page that is shown**, in order, each with the cursor of the new page before it, and shows them together at the end. So `refetch()`, `invalidate()` and a stale start cost one request for each page. If the list has become shorter, it stops early.
+- **`more()` on a list that was invalidated, or while the list is asked for,** asks for the whole list and one page more, so old and new pages are never mixed. A `refetch()`, an `invalidate()` or a `load()` while `more()` runs does the same, and the promise of `more()` ends with that request.
+- **`update()` and `set()` are given all the pages.** An `update()` made while `more()` runs stays when the page comes. A `set()` drops that page.
+- **When `more()` fails**, `error` is set and the pages stay. The next `more()` asks for the same page.
+- **A state that the source gives is copied**, so that a later page is asked for with the values that the first page was asked for with.
+- **On a server** `load()` asks for the first page (or all of them with `all`), `dehydrate()` gives every page that is kept, and in the browser `more()` goes on from the last.
+
+With an [HTTP client](#with-an-http-client), `bindPages(client)` gives a `pages` with no fetcher. The cursor is then the call of the next page, and one constant says where the cursor goes in your API:
+
+```ts file=http-pages.ts
+import { bindPages, fetchClient, type FetchCall } from '@re-runes/react/reactivity';
+
+export const pages = bindPages(fetchClient({ baseURL: '/api' }));
+
+export interface Paged<T> {
+  items: T[];
+  nextCursor?: string;
+}
+
+/** Where the cursor of this API goes. `first` is the call that the source gave. */
+export const CURSOR = {
+  next: (last: Paged<unknown>, first: string | FetchCall): FetchCall | undefined => {
+    if (!last.nextCursor) return undefined;
+    const call = typeof first === 'string' ? { url: first } : first;
+    return { ...call, query: { ...call.query, cursor: last.nextCursor } };
+  },
+};
+```
+
+```ts file=messages.rune.ts
+import { CURSOR, pages, type Paged } from './http-pages';
+
+export const messages = pages<Paged<{ id: number; text: string }>>(() => ({ url: '/messages', query: { limit: 20 } }), CURSOR);
+```
+
+There is no window of pages and no page before the first. For those, and for a list of which only the last pages are asked for again, use [TanStack Query](tanstack-query.md).
 
 ### Waiting until the user stops typing
 
@@ -560,6 +658,59 @@ export function SearchPage() {
 ```
 
 The timer runs while the component is shown, and stops with it. To have the search in the address bar too, assign a [`searchParam`](reactivity.md#state-in-the-url-searchparam) in the timer in place of `#asked`.
+
+## A resource for each key: `keyed`
+
+A resource has one source value at a time. When a component needs the data of a prop, or two components show two ids at once, make one resource for each id. `keyed` keeps them:
+
+```ts file=user.rune.ts
+import { keyed, resource } from '@re-runes/react/reactivity';
+
+export interface User {
+  id: string;
+  name: string;
+}
+
+export const userOf = keyed((id: string) =>
+  resource(async ({ signal }) => (await (await fetch(`/api/users/${id}`, { signal })).json()) as User, { staleTime: 60_000 }),
+);
+
+export async function rename(id: string, name: string) {
+  await fetch(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+  // Only if somebody asked for this user: a write makes no resource.
+  userOf.get(id)?.update((user) => ({ ...user, name }));
+}
+```
+
+```tsx file=user-name.tsx
+import { userOf } from './user.rune';
+
+export function UserName({ id }: { id: string }) {
+  const user = userOf.of(id);
+  return <b>{user.current?.name ?? (user.loading ? '…' : 'unknown')}</b>;
+}
+
+/** It is no hook, so it may be called on a condition, and in a hook of your own. */
+export function useUserName(id: string | undefined) {
+  return id === undefined ? undefined : userOf.of(id).current?.name;
+}
+```
+
+| Name | What it does |
+|---|---|
+| `of(key)` | The resource of a key. It is made the first time, and the same one is given after that. It may be called while a component renders. |
+| `get(key)` | The resource of a key if it was made, or `undefined`. For a write or an event that should make none. |
+| `values()` | Every resource that is kept, for a write that reaches them all. |
+
+- **Two components with one key share one request.** A list of a hundred comments by ten people asks for ten.
+- **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys.
+- **The key is plain data**, as a source value is: `of({ space, page })` needs no joined string, and the order of the properties does not matter.
+- **What the function makes is any resource**: `resource`, `pages`, or one of an [HTTP client](#with-an-http-client). The options are the same for every key. What differs between two reads belongs in the key.
+- **`max`** (the second argument, `keyed(make, { max: 200 })`, default `50`) is how many resources that nothing uses are kept. The least recently asked for goes first. One that is read, that has a request running, or that was asked for within the last second is in use: it is never dropped and does not count, so a page can show more than `max` and pushes out nothing by that.
+- **To ask for several at once** use `load()`: `await Promise.all(ids.map((id) => userOf.of(id).load()))` gives each its own answer. One shared resource whose source you move from id to id gives the last answer to every caller.
+- **At sign-out**, give each resource a [group](#data-that-belongs-to-a-user) in the function. `group.clear()` then reaches all of them.
+- **On a server nothing is kept.** `of(key)` makes a new resource at each call there, so that no visitor sees the data of another, and a component shows its fallback until the browser asks.
+- **In Vue and Angular** the resources belong to no component, and nothing says when the last reader of one has gone. So one that was read is never dropped, and development warns when there are more than `max` of them. There, a component often needs no family: make the resource in the component, with the prop in its source.
 
 ## Errors and retries
 
@@ -775,7 +926,7 @@ export const open = resource(() => listTasks({ done: false }));
 
 ### torioki
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource`, beside its own `query`, `action` and `stream`:
+[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource` and a `pages` that is built on `bindPages`, beside its own `query`, `action` and `stream`:
 
 ```ts file=torioki-http.ts
 import { createClient } from 'torioki';
@@ -830,7 +981,7 @@ export const prices = resource(({ signal }) => fetch('/api/prices', { signal }).
 - **It runs while [`when`](#only-on-its-page-when) gives `false` too.** What it marks old then is asked for when `when` holds again.
 - **It never runs on a server.**
 - **What it throws is written to the console**, and the resource goes on with what it has.
-- A client of `bindResource` may have a `follow(old, shown)` of its own: `old()` marks the answers of a resource old, and `shown()` gives the call that it shows now. That is all a client with a cache needs to implement.
+- A client of `bindResource` or `bindPages` may have a `follow(old, shown)` of its own: `old()` marks the answers of a resource old, and `shown()` gives the call that it shows now (for a list of pages, the call of the first). That is all a client with a cache needs to implement.
 
 ## Lifetime and the frameworks
 
@@ -883,7 +1034,7 @@ Use it when:
 
 [TanStack Query](tanstack-query.md) works beside runes too, and is the one for what neither has:
 
-- **Infinite and paged queries** that load one page after another and keep them together (`useInfiniteQuery`).
+- **A window of pages**, and pages before the first (`maxPages` and `fetchPreviousPage` of `useInfiniteQuery`). A list that grows at its end is [`pages`](#a-list-that-grows-pages).
 - **Suspense and transitions**, with `useSuspenseQuery`.
 - **Offline support**, with writes that wait for the network.
 - **Prefetching on the server with a cache for each request** for modules that are shared, with `dehydrate` and `HydrationBoundary`. A resource is made for the request instead.
@@ -901,13 +1052,13 @@ To see both in one place, [the online shop, twice](shop-comparison.md) is the sa
 |---|---|---|
 | Setup | None | A client and a provider |
 | Cache key | The value of the source, as JSON | An array that you write |
-| Sharing | Share the resource: one in a rune file is shared by every component | By key, from anywhere |
+| Sharing | Share the resource: one in a rune file is shared by every component, and [`keyed`](#a-resource-for-each-key-keyed) has one for each key | By key, from anywhere |
 | Loading states | `loading` and `error` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
 | Mutations | A plain async function with `set`, `update` and `invalidate` | `useMutation` with its own state and rollback helpers |
 | Invalidating several | A group that each resource names | By the start of the key |
 | Server rendering | `load()`, `dehydrate()` and `hydrate`, for a resource made per request | A client for each request, `dehydrate` and `HydrationBoundary` |
 | Retries | By hand | An option, three retries with exponential backoff |
-| Infinite and paged | By hand, with the page in the source | `useInfiniteQuery` |
+| Infinite and paged | [`pages`](#a-list-that-grows-pages), or the page in the source | `useInfiniteQuery`, also with a window of pages |
 | Devtools | None of its own | A panel of its own |
 | Frameworks | React, Vue and Angular, with the same code | One adapter for each (`@tanstack/react-query`, `@tanstack/vue-query`, `@tanstack/angular-query-experimental`); `@re-runes/react/query` for a query read like state in React |
 
