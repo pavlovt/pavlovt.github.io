@@ -18,7 +18,8 @@ about April 2027, and recheck the model price then.
 
 ## Next step
 
-Phases 1 and 2 are live (2026-12-31). Left: compare Pagefind with search.js on 20 real queries and
-decide whether it replaces the search inside one project (it finds nothing for `$state` unless the
-`$` is dropped, and cannot look in code only). The header button is not on the non-docs pages of
-the SvelteKit project sites. Phase 3 waits for its gate.
+Phases 1 and 2 are live and checked (2026-12-31). Compared on 20 queries in Hino's docs: the same first
+page for 14; Pagefind ranks better for plain words (`inject()`, `websocket`, `queue retry`), search.js is
+exact for code (`$state`: 5 results against 23 pages that only have "state"; `onError`: 3 against 8).
+Recommendation, for Todor to decide: keep search.js inside a project and Pagefind for all projects.
+The header button is not on the non-docs pages of the SvelteKit project sites. Phase 3 waits for its gate.
