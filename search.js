@@ -692,11 +692,18 @@
   if (document.readyState === 'complete') attach();
   else addEventListener('load', attach);
 
+  // A project site's own pages, outside its documentation, have their own header and their own button
+  // in it, which they mark with data-site-search: the page makes the button, and a click on it opens this.
+  const ownButton = () => document.querySelector('[data-site-search]');
+  addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-site-search]')) open();
+  });
+
   addEventListener('keydown', (event) => {
     const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
     if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing)) {
-      // A page of a project site outside its documentation has no search.
-      if (here && !findNav(document)) return;
+      // A page of a project site outside its documentation has a search only if it has a button for it.
+      if (here && !findNav(document) && !ownButton()) return;
       event.preventDefault();
       open();
     }
