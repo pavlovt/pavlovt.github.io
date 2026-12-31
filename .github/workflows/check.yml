@@ -1,0 +1,25 @@
+name: Check
+
+# Checks that every link of every llms.txt resolves: the root /llms.txt, the llms.txt of each project
+# that it links to, and the Markdown pages those link to. See scripts/check-llms.mjs.
+# The project sites are deployed from their own repositories, so the check also runs once a week.
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  llms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node scripts/check-llms.mjs --local
