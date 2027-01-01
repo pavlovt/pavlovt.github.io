@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Streaming, Caching, and Batching · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Streaming with server-sent events, prompt caching with cache breakpoints and TTL, and the Message Batches API, with when to use each one.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/streaming-caching-and-batching/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/streaming-caching-and-batching.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Streaming, Caching, and Batching · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Streaming with server-sent events, prompt caching with cache breakpoints and TTL, and the Message Batches API, with when to use each one.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/streaming-caching-and-batching/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/" aria-current="page">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/" aria-current="page">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="streaming-caching-and-batching">Streaming, Caching, and Batching</h1>
+<p>Three mechanisms determine whether a Claude integration is pleasant or painful to run at scale. Streaming governs perceived latency and whether long generations survive the network. Prompt caching governs cost and time-to-first-token on prompts with a large stable prefix. Batching governs throughput and unit economics for work that nobody is waiting on.</p>
+<p>They are orthogonal to the model’s capabilities and almost entirely a property of your integration layer. An engineer who understands all three can usually halve the cost of a working prototype without touching a prompt.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#why-stream-at-all">Why Stream at All</a></li>
+<li><a href="#the-sse-event-sequence">The SSE Event Sequence</a></li>
+<li><a href="#delta-types">Delta Types</a></li>
+<li><a href="#usage-accounting-in-a-stream">Usage Accounting in a Stream</a></li>
+<li><a href="#accumulating-a-stream-by-hand">Accumulating a Stream by Hand</a></li>
+<li><a href="#errors-in-the-middle-of-a-stream">Errors in the Middle of a Stream</a></li>
+<li><a href="#prompt-caching-what-it-is">Prompt Caching: What It Is</a></li>
+<li><a href="#marking-a-cache-breakpoint">Marking a Cache Breakpoint</a></li>
+<li><a href="#caching-a-growing-conversation">Caching a Growing Conversation</a></li>
+<li><a href="#what-is-cacheable-and-the-prefix-rule">What Is Cacheable, and the Prefix Rule</a></li>
+<li><a href="#minimum-cacheable-length">Minimum Cacheable Length</a></li>
+<li><a href="#reading-the-usage-object">Reading the Usage Object</a></li>
+<li><a href="#ttl-semantics-and-mixing">TTL Semantics and Mixing</a></li>
+<li><a href="#what-invalidates-a-cache">What Invalidates a Cache</a></li>
+<li><a href="#the-lookback-window">The Lookback Window</a></li>
+<li><a href="#concurrency-and-pre-warming">Concurrency and Pre-Warming</a></li>
+<li><a href="#scoping-and-privacy">Scoping and Privacy</a></li>
+<li><a href="#the-message-batches-api">The Message Batches API</a></li>
+<li><a href="#choosing-among-the-three">Choosing Among the Three</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="why-stream-at-all">Why Stream at All</h2>
+<p>Set <code>"stream": true</code> and the response arrives as server-sent events instead of one JSON document. You get three distinct benefits, and only the first is about user experience.</p>
+<p><strong>Perceived latency.</strong> Time-to-first-token is a fraction of time-to-last-token. For a 2,000-token answer, the user sees text in under a second rather than after thirty seconds.</p>
+<p><strong>Connection survival.</strong> This is the operational reason, and it is not optional at scale. A non-streaming request holds an idle HTTP connection for the full generation. Load balancers, proxies, and NAT devices drop idle connections. For requests that may run beyond roughly ten minutes, the documentation directs you to streaming or the Batches API, and the SDKs validate that a non-streaming Messages request is not <em>expected</em> to exceed a ten-minute timeout. The SDK also sets a TCP keep-alive socket option. A large <code>max_tokens</code> on a non-streaming call is the canonical way to produce failures that return nothing at all — no HTTP status, no body, just a dead socket.</p>
+<p><strong>Incremental processing.</strong> You can act on partial output: render markdown progressively, start a downstream call on the first complete JSON key, or abort generation early when you have what you need.</p>
+<p>The cost is complexity. You now own event accumulation, mid-stream error handling, and the possibility of a partial result that no status code tells you about.</p>
+<h2 id="the-sse-event-sequence">The SSE Event Sequence</h2>
+<p>A stream is a sequence of named SSE events. Each has an <code>event:</code> line and a <code>data:</code> line whose JSON carries a matching <code>type</code>.</p>
+<p>The canonical order:</p>
+<ol type="1">
+<li><code>message_start</code> — a <code>Message</code> object with <code>content</code> empty. Carries initial <code>usage</code>.</li>
+<li>For each content block, in order:
+<ul>
+<li><code>content_block_start</code> — includes an <code>index</code> matching the block’s eventual position in <code>content</code>.</li>
+<li>one or more <code>content_block_delta</code> — incremental payload.</li>
+<li><code>content_block_stop</code>.</li>
+</ul></li>
+<li>One or more <code>message_delta</code> — top-level changes: <code>stop_reason</code>, <code>stop_sequence</code>, cumulative <code>usage</code>.</li>
+<li><code>message_stop</code> — the final event.</li>
+</ol>
+<p><code>ping</code> events may appear anywhere and carry no information; discard them. <code>error</code> events may also appear anywhere, including after a 200 has already been sent.</p>
+<p>An abbreviated real stream:</p>
+<pre><code>event: message_start
+data: {&quot;type&quot;:&quot;message_start&quot;,&quot;message&quot;:{&quot;id&quot;:&quot;msg_01...&quot;,&quot;type&quot;:&quot;message&quot;,&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:[],&quot;model&quot;:&quot;claude-sonnet-5-6&quot;,&quot;stop_reason&quot;:null,&quot;stop_sequence&quot;:null,&quot;usage&quot;:{&quot;input_tokens&quot;:25,&quot;output_tokens&quot;:1}}}
+
+event: content_block_start
+data: {&quot;type&quot;:&quot;content_block_start&quot;,&quot;index&quot;:0,&quot;content_block&quot;:{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;&quot;}}
+
+event: ping
+data: {&quot;type&quot;:&quot;ping&quot;}
+
+event: content_block_delta
+data: {&quot;type&quot;:&quot;content_block_delta&quot;,&quot;index&quot;:0,&quot;delta&quot;:{&quot;type&quot;:&quot;text_delta&quot;,&quot;text&quot;:&quot;Hello&quot;}}
+
+event: content_block_stop
+data: {&quot;type&quot;:&quot;content_block_stop&quot;,&quot;index&quot;:0}
+
+event: message_delta
+data: {&quot;type&quot;:&quot;message_delta&quot;,&quot;delta&quot;:{&quot;stop_reason&quot;:&quot;end_turn&quot;,&quot;stop_sequence&quot;:null},&quot;usage&quot;:{&quot;output_tokens&quot;:15}}
+
+event: message_stop
+data: {&quot;type&quot;:&quot;message_stop&quot;}</code></pre>
+<p>Note the <code>index</code>. This example has a single block, so every delta carries index 0. A response with several blocks (text, then a tool call, then more text) gives each block its own index, and the index on a delta tells you which block it extends. Route every delta to its accumulator by index; never assume a delta belongs to the block you most recently saw start.</p>
+<h2 id="delta-types">Delta Types</h2>
+<p><code>content_block_delta</code> always carries an <code>index</code> and a <code>delta</code> whose <code>type</code> tells you how to apply it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Delta type</th>
+<th style="text-align: left;">Payload field</th>
+<th style="text-align: left;">Applies to</th>
+<th style="text-align: left;">How to accumulate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>text_delta</code></td>
+<td style="text-align: left;"><code>text</code></td>
+<td style="text-align: left;"><code>text</code> blocks</td>
+<td style="text-align: left;">String concatenation.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>input_json_delta</code></td>
+<td style="text-align: left;"><code>partial_json</code></td>
+<td style="text-align: left;"><code>tool_use</code>, <code>server_tool_use</code></td>
+<td style="text-align: left;">Concatenate the <strong>string fragments</strong>, parse once at <code>content_block_stop</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>thinking_delta</code></td>
+<td style="text-align: left;"><code>thinking</code></td>
+<td style="text-align: left;"><code>thinking</code> blocks</td>
+<td style="text-align: left;">String concatenation.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>signature_delta</code></td>
+<td style="text-align: left;"><code>signature</code></td>
+<td style="text-align: left;"><code>thinking</code> blocks</td>
+<td style="text-align: left;">Store verbatim; it validates block integrity. Arrives just before <code>content_block_stop</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>input_json_delta</code> is the one that catches people. The deltas are fragments of a JSON <em>string</em> — <code>{"location": "San Fra</code> is a legitimate delta. You cannot parse each one. You concatenate, then parse once the block closes; the final <code>tool_use.input</code> is always an object. Current models tend to emit one complete key-and-value at a time, which means you may see noticeable pauses between these events while the model works. That is normal, not a stall.</p>
+<p>A thinking block opens with a <code>content_block_start</code> whose block is <code>{"type": "thinking", "thinking": "", "signature": ""}</code>. With <code>display: "summarized"</code>, <code>thinking_delta</code> events then stream the summary; a single <code>signature_delta</code> follows, and <code>content_block_stop</code> closes the block.</p>
+<p>Thinking blocks with <code>display: "omitted"</code>, the default on current models, are a special case: you receive a single <code>thinking_delta</code> with an empty string, then a <code>signature_delta</code>, then the block closes. Do not interpret the empty thinking text as a failure. With <code>display: "updates"</code> (beta), only progress-update blocks carry text in their <code>thinking_delta</code> events, and a pause of several seconds before one opens is normal. To reassemble complete blocks with their signatures, prefer the SDK's accumulator (<code>stream.get_final_message()</code> in Python) over concatenating deltas yourself.</p>
+<p>A <code>fallback</code> content block can arrive as a <code>content_block_start</code>/<code>content_block_stop</code> pair with no deltas between them. Handle zero-delta blocks gracefully.</p>
+<h2 id="usage-accounting-in-a-stream">Usage Accounting in a Stream</h2>
+<p>Usage is split across two points in the stream, and the semantics differ.</p>
+<ul>
+<li><code>message_start</code> carries initial <code>usage</code> — input tokens, cache fields, and an <code>output_tokens</code> value of 1 (a placeholder, not a real count).</li>
+<li><code>message_delta</code> carries <strong>cumulative</strong> usage. The last <code>message_delta</code> before <code>message_stop</code> holds the final figures.</li>
+</ul>
+<p>So if you are metering cost, read input tokens and cache fields from <code>message_start</code>, and take output tokens from the final <code>message_delta</code>. Summing <code>output_tokens</code> across <code>message_delta</code> events double-counts, because the values are cumulative rather than incremental.</p>
+<h2 id="accumulating-a-stream-by-hand">Accumulating a Stream by Hand</h2>
+<p>Writing an accumulator is instructive even if you then use the SDK helper, because it makes the index routing concrete.</p>
+<pre class="sourceCode python"><code>import json
+
+def accumulate(event_iter):
+    message = None
+    blocks = {}   # index -&gt; dict
+
+    for event in event_iter:
+        t = event.type
+
+        if t == &quot;message_start&quot;:
+            message = event.message.model_dump()
+            message[&quot;content&quot;] = []
+
+        elif t == &quot;content_block_start&quot;:
+            blocks[event.index] = {
+                &quot;block&quot;: event.content_block.model_dump(),
+                &quot;text&quot;: &quot;&quot;,
+                &quot;json&quot;: &quot;&quot;,
+            }
+
+        elif t == &quot;content_block_delta&quot;:
+            acc = blocks[event.index]
+            d = event.delta
+            if d.type == &quot;text_delta&quot;:
+                acc[&quot;text&quot;] += d.text
+            elif d.type == &quot;thinking_delta&quot;:
+                acc[&quot;text&quot;] += d.thinking
+            elif d.type == &quot;input_json_delta&quot;:
+                acc[&quot;json&quot;] += d.partial_json
+            elif d.type == &quot;signature_delta&quot;:
+                acc[&quot;block&quot;][&quot;signature&quot;] = d.signature
+
+        elif t == &quot;content_block_stop&quot;:
+            acc = blocks[event.index]
+            b = acc[&quot;block&quot;]
+            if b[&quot;type&quot;] in (&quot;text&quot;,):
+                b[&quot;text&quot;] = acc[&quot;text&quot;]
+            elif b[&quot;type&quot;] == &quot;thinking&quot;:
+                b[&quot;thinking&quot;] = acc[&quot;text&quot;]
+            elif b[&quot;type&quot;] in (&quot;tool_use&quot;, &quot;server_tool_use&quot;):
+                b[&quot;input&quot;] = json.loads(acc[&quot;json&quot;]) if acc[&quot;json&quot;] else {}
+
+        elif t == &quot;message_delta&quot;:
+            message.update(event.delta.model_dump())
+            message[&quot;usage&quot;].update(event.usage.model_dump(exclude_none=True))
+
+        elif t == &quot;message_stop&quot;:
+            message[&quot;content&quot;] = [blocks[i][&quot;block&quot;] for i in sorted(blocks)]
+            return message
+
+        # unknown event types: ignore, per the versioning policy
+    raise StreamTruncated(&quot;stream ended without message_stop&quot;)</code></pre>
+<p>Two things in that code are not incidental. The final <code>else</code> is absent on purpose — unknown event types must be ignored, because new ones can be added as a non-breaking change. And the function raises if the iterator ends without <code>message_stop</code>, because a stream that simply stops is the failure mode you must detect yourself.</p>
+<p>In practice, use the SDK:</p>
+<pre class="sourceCode python"><code>with client.messages.stream(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=16000,
+    messages=messages,
+) as stream:
+    for text in stream.text_stream:
+        print(text, end=&quot;&quot;, flush=True)
+    final = stream.get_final_message()</code></pre>
+<p><code>text_stream</code> yields only text chunks. <code>get_final_message()</code> returns a complete <code>Message</code> identical in shape to what <code>messages.create()</code> would have returned — which is the right tool when you need streaming purely for connection survival on a large <code>max_tokens</code> and do not care about incremental display. You can also iterate raw events with <code>for event in stream:</code> and branch on <code>event.type</code> yourself.</p>
+<h2 id="errors-in-the-middle-of-a-stream">Errors in the Middle of a Stream</h2>
+<p>This is the part that distinguishes a robust integration. <strong>Once the server has sent a 200 and begun streaming, HTTP-level error handling is over.</strong> Failures after that point arrive as <code>error</code> events inside the stream.</p>
+<pre><code>event: error
+data: {&quot;type&quot;:&quot;error&quot;,&quot;error&quot;:{&quot;type&quot;:&quot;overloaded_error&quot;,&quot;message&quot;:&quot;Overloaded&quot;}}</code></pre>
+<p>That <code>overloaded_error</code> would have been HTTP 529 on a non-streaming request. Because it arrives mid-stream, the SDK’s automatic retry logic does not apply — retries are keyed off HTTP status codes and connection failures, neither of which occurred.</p>
+<p>So your stream consumer needs three things your non-streaming consumer does not:</p>
+<ol type="1">
+<li><strong>An <code>error</code> event branch</strong> that surfaces the error type rather than silently ending the loop.</li>
+<li><strong>Truncation detection</strong> — a flag set only on <code>message_stop</code>, checked after the loop exits. A stream that ends without <code>message_stop</code> is incomplete, and nothing else will tell you.</li>
+<li><strong>A resumption or retry policy</strong> for partial output.</li>
+</ol>
+<p>For resumption, the current guidance depends on model generation. On older models you could capture the partial text and continue it as a prefilled assistant turn. On newer models, where prefill is restricted, the recommended approach is to send a new request containing a <strong>user</strong> message that includes the partial response and asks the model to continue from where it stopped.</p>
+<pre class="sourceCode python"><code>resume = [
+    *original_messages,
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;:
+        f&quot;Your previous response was interrupted and ended with:\n\n{partial}\n\n&quot;
+        &quot;Continue from exactly where you left off.&quot;},
+]</code></pre>
+<p>Tool use and thinking blocks cannot be partially recovered. If a stream dies mid-<code>tool_use</code>, you have an incomplete JSON fragment and no usable call; you must retry the turn. Only text blocks support resumption.</p>
+<h2 id="prompt-caching-what-it-is">Prompt Caching: What It Is</h2>
+<p>Before the model can write a single word of its answer, it has to read and process every token of the prompt. For a 100,000-token prompt that is a large amount of work, and it is repeated in full on every request, even when most of the prompt (the system prompt, the tool definitions, a reference document) is exactly the same as last time.</p>
+<p>Prompt caching lets the API keep the result of that processing for the beginning of a prompt and reuse it. You mark a point in the prompt; everything up to and including that point becomes a cache entry; later requests that start with exactly the same content, byte for byte, read the stored result instead of processing those tokens again. Only the part after the matching beginning (the new question, the latest turn) is processed fresh. The cache stores the model’s internal working state, not your text, and it never changes the answer: a cached request produces the same output it would have without caching.</p>
+<p>The economics are what make it mandatory for serious workloads:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Operation</th>
+<th style="text-align: left;">Cost relative to base input rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Normal uncached input</td>
+<td style="text-align: left;">1×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache write, 5-minute TTL</td>
+<td style="text-align: left;">1.25×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache write, 1-hour TTL</td>
+<td style="text-align: left;">2×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache read (hit)</td>
+<td style="text-align: left;">0.1×, and as low as 0.025×–0.05× on some models</td>
+</tr>
+</tbody>
+</table></div>
+<p>A cache read costs roughly a tenth of a fresh read. Write once at 1.25×, read ten times at 0.1×, and you have spent 2.25× instead of 11×. Cache hits also reduce latency — the prefix is not reprocessed — and, critically, <strong>cache reads do not count toward your input-tokens-per-minute rate limit</strong> on current models. That last property is how a workload with a 200,000-token shared context stays inside a 2,000,000 ITPM budget at meaningful concurrency: if the shared context counted, ten requests a minute would use the whole budget.</p>
+<h2 id="marking-a-cache-breakpoint">Marking a Cache Breakpoint</h2>
+<p>The explicit mechanism is a <code>cache_control</code> field on a content block:</p>
+<pre class="sourceCode python"><code>response = client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=2048,
+    system=[
+        {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: LEGAL_CORPUS,
+         &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}},
+    ],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: question}],
+)</code></pre>
+<p>Only <code>"ephemeral"</code> is supported as a cache type. Adding <code>"ttl": "1h"</code> selects the one-hour variant:</p>
+<pre class="sourceCode python"><code>&quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;, &quot;ttl&quot;: &quot;1h&quot;}</code></pre>
+<p><code>cache_control</code> can only sit on a content block, so whatever you mark must be in block-list form. <code>system</code> accepts a plain string, but a string has nowhere to carry the marker. The same applies to a message whose <code>content</code> is a string, as <code>question</code> is in the example above. To place a breakpoint inside <code>messages</code>, write that message's content as a list of blocks:</p>
+<pre class="sourceCode python"><code>messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: LONG_DOCUMENT,
+     &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}},
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: question},
+]}]</code></pre>
+<p>Here the document is cached and the question after it is not, so a new question against the same document still produces a hit. Tool definitions take the marker directly on the tool entry in <code>tools</code>.</p>
+<p>There is also an automatic mode: a top-level <code>cache_control</code> on the request, which places a breakpoint on the last cacheable block and moves it forward as the conversation grows. This is the easiest correct answer for an ordinary chat application. It consumes one of your breakpoint slots.</p>
+<pre class="sourceCode python"><code>response = client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=2048,
+    cache_control={&quot;type&quot;: &quot;ephemeral&quot;},   # automatic breakpoint
+    system=SYSTEM_PROMPT,
+    messages=history,
+)</code></pre>
+<p>Limits and interactions:</p>
+<ul>
+<li><strong>At most 4 explicit breakpoints</strong> per request. The four slots are shared across <code>tools</code>, <code>system</code>, and <code>messages</code>: a marker in any of them counts toward the same total. Automatic caching occupies one slot; if you already have 4 explicit ones, the request returns 400.</li>
+<li>The limit is <strong>per API call, not per conversation</strong>. Every call is built from scratch, so markers placed on earlier turns do not accumulate; you can place up to four again on each request.</li>
+<li>If the last block already carries explicit <code>cache_control</code> with the <strong>same</strong> TTL, automatic caching is a no-op. With a <strong>different</strong> TTL it is a 400.</li>
+<li>If the final block is not eligible, automatic caching walks backward to the nearest eligible block; if there is none, caching is skipped silently.</li>
+<li>Breakpoints themselves cost nothing. You pay only for tokens written, read, or left uncached.</li>
+</ul>
+<h2 id="caching-a-growing-conversation">Caching a Growing Conversation</h2>
+<p>A breakpoint caches everything before it plus the marked block itself, in <code>tools</code> → <code>system</code> → <code>messages</code> order. Put the marker on the last block of the latest message and the cached prefix is the whole request: tools, system prompt, every earlier message, and every earlier block in the same message.</p>
+<p>Because the API is stateless, each turn resends the full history, and the marker moves to the newest block:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Turn</th>
+<th style="text-align: left;">Request ends with</th>
+<th style="text-align: left;">Cache behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">system, user “Hi” <strong>(marker)</strong></td>
+<td style="text-align: left;">No entry exists yet: the whole prefix is a write.</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">system, user “Hi”, assistant “Hello!”, user “Explain X” <strong>(marker)</strong></td>
+<td style="text-align: left;">The prefix up to “Hi” matches turn 1’s entry and is read at the cache rate. Only the new blocks are processed and written as a new, longer entry.</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">...as turn 2, plus the next exchange <strong>(marker)</strong></td>
+<td style="text-align: left;">Turn 2’s entry is read; the new exchange is written.</td>
+</tr>
+</tbody>
+</table></div>
+<p>You do not need to keep the old marker on “Hi”. Matching is by content, not by marker position: on turn 2 the lookback (described below) walks back from the new marker and finds the entry turn 1 wrote. Two conditions keep this working:</p>
+<ul>
+<li><strong>The earlier history must stay byte-identical.</strong> Editing or reformatting an earlier message makes everything from that point onward a miss.</li>
+<li><strong>The new marker must stay within the lookback window</strong> of the last written entry. A turn that adds many blocks at once, such as a long run of tool calls in an agent loop, can outrun it; add a second breakpoint partway through the new blocks.</li>
+</ul>
+<h3 id="explicit-or-automatic">Explicit or Automatic?</h3>
+<p>For this common case the two modes produce the same result: one breakpoint on the last block, caching the entire request. The differences are in who places it.</p>
+<ul>
+<li><strong>Automatic mode</strong> is one top-level field. The API finds the last eligible block on every request, so you never touch your <code>messages</code> array to move a marker. It is the right default for an ordinary chat application.</li>
+<li><strong>Explicit markers</strong> put the placement in your hands, and you are responsible for choosing a cacheable block. Use them when you need breakpoints in the middle of a request: after the tool definitions, after the system prompt, or after a large document, so that a change to a later layer does not throw away the earlier ones.</li>
+</ul>
+<p>The two can be combined, within the four-slot limit and the TTL rule above.</p>
+<h2 id="what-is-cacheable-and-the-prefix-rule">What Is Cacheable, and the Prefix Rule</h2>
+<p>The cached prefix is assembled in a fixed order: <strong><code>tools</code> → <code>system</code> → <code>messages</code></strong>, up to and including the marked block.</p>
+<p>Cacheable:</p>
+<ul>
+<li>The entire <code>tools</code> array definition.</li>
+<li><code>system</code> content blocks.</li>
+<li><code>messages</code> content blocks: text in both user and assistant turns, images and documents in user turns, <code>tool_use</code> blocks, and <code>tool_result</code> blocks.</li>
+</ul>
+<p>Not cacheable:</p>
+<ul>
+<li>Thinking blocks cannot carry a <code>cache_control</code> marker themselves. They are still cached when they sit inside an earlier assistant turn that falls within a cached prefix, and they count as input tokens when read from it.</li>
+<li>Sub-content such as individual citations — mark the containing document block instead.</li>
+<li>Empty text blocks.</li>
+</ul>
+<p>The matching rule is unforgiving: the prefix must be <strong>100% byte-identical</strong>, across text and images alike. A changed whitespace character, a reordered JSON key in a tool definition, a re-encoded image — any of these is a miss.</p>
+<h2 id="minimum-cacheable-length">Minimum Cacheable Length</h2>
+<p>A prompt below the model’s minimum is simply processed without caching. <strong>No error is returned.</strong> This is the quietest way to pay for a feature you are not getting.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Minimum cacheable tokens</th>
+<th style="text-align: left;">Example model families</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">512</td>
+<td style="text-align: left;">Current-generation Opus, Sonnet, Haiku, Fable, Mythos (5.x series)</td>
+</tr>
+<tr>
+<td style="text-align: left;">1,024</td>
+<td style="text-align: left;">Several 4.x and 5.0-era Opus and Sonnet models</td>
+</tr>
+<tr>
+<td style="text-align: left;">2,048</td>
+<td style="text-align: left;">Certain Opus 4.7 and legacy Haiku models</td>
+</tr>
+<tr>
+<td style="text-align: left;">4,096</td>
+<td style="text-align: left;">Opus 4.5/4.6, Haiku 4.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exact thresholds are model-specific and change as models are released, so confirm the value for the model you deploy. The operationally important point is the diagnostic: if <code>usage.cache_creation_input_tokens</code> and <code>usage.cache_read_input_tokens</code> are both zero, your prompt was not cached, and the most common reason is that it fell below the minimum.</p>
+<h2 id="reading-the-usage-object">Reading the Usage Object</h2>
+<pre class="sourceCode json"><code>{
+  &quot;usage&quot;: {
+    &quot;input_tokens&quot;: 50,
+    &quot;cache_read_input_tokens&quot;: 100000,
+    &quot;cache_creation_input_tokens&quot;: 248,
+    &quot;output_tokens&quot;: 503,
+    &quot;cache_creation&quot;: {
+      &quot;ephemeral_5m_input_tokens&quot;: 148,
+      &quot;ephemeral_1h_input_tokens&quot;: 100
+    }
+  }
+}</code></pre>
+<p>The field that misleads everybody: <strong><code>input_tokens</code> counts only tokens after the last breakpoint.</strong> It is not total input. In the example above, total input is 100,298 tokens, not 50.</p>
+<pre><code>total_input = cache_read_input_tokens
+            + cache_creation_input_tokens
+            + input_tokens</code></pre>
+<p>Dashboards built on <code>input_tokens</code> alone will report a 200,000-token cached workload as a 50-token workload, and your cost model will be wrong by three orders of magnitude in the wrong direction (it will look too cheap, then the invoice arrives).</p>
+<p><code>cache_creation</code> breaks writes down by TTL, and its components sum to <code>cache_creation_input_tokens</code>.</p>
+<h2 id="ttl-semantics-and-mixing">TTL Semantics and Mixing</h2>
+<p>The 5-minute TTL is the default. The lifetime is measured <strong>from the start of the request</strong> that writes or reads the entry — generation time counts against it. Each use refreshes a 5-minute entry at no additional cost, so a steadily used cache stays warm indefinitely.</p>
+<p>The 1-hour TTL costs 2× to write instead of 1.25×, and is the right choice when reuse intervals fall between five minutes and an hour: periodic jobs, batch submissions, low-traffic endpoints.</p>
+<p>When mixing TTLs in one request, <strong>1-hour breakpoints must appear before 5-minute breakpoints</strong> in the prompt. Billing then follows a cascade, working from the start of the prompt: a cache read for everything up to the furthest point where an existing entry matched, a 1-hour write from there to the last 1-hour breakpoint, and a 5-minute write for the remainder up to the last breakpoint.</p>
+<p>For example, take a request with a 1-hour breakpoint at the end of a 50,000-token reference document and a 5-minute breakpoint at the end of the 10,000 tokens of conversation that follow it. On a cold cache nothing is read: the first 50,000 tokens are a 1-hour write and the next 10,000 a 5-minute write. Ten minutes later the 5-minute entry has expired but the 1-hour entry has not. Now the 50,000 document tokens are a cache read, there is no 1-hour write because the match already reaches the last 1-hour breakpoint, and the 10,000 conversation tokens are a 5-minute write again.</p>
+<p>There is no manual cache-clear operation. Entries expire through inactivity.</p>
+<h2 id="what-invalidates-a-cache">What Invalidates a Cache</h2>
+<p>Changes propagate downward through the <code>tools → system → messages</code> hierarchy. A change at one level invalidates that level and everything after it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Change</th>
+<th style="text-align: left;">Invalidates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Any tool definition — name, description, parameters</td>
+<td style="text-align: left;">Tools, system, and messages — everything</td>
+</tr>
+<tr>
+<td style="text-align: left;">Toggling web search or citations</td>
+<td style="text-align: left;">System and messages</td>
+</tr>
+<tr>
+<td style="text-align: left;">Switching <code>speed</code> between fast and standard</td>
+<td style="text-align: left;">System and messages</td>
+</tr>
+<tr>
+<td style="text-align: left;">Editing the top-level <code>system</code> text</td>
+<td style="text-align: left;">System and messages</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tool_choice</code></td>
+<td style="text-align: left;">Messages only</td>
+</tr>
+<tr>
+<td style="text-align: left;">Adding or removing images anywhere in the prompt</td>
+<td style="text-align: left;">Messages only</td>
+</tr>
+<tr>
+<td style="text-align: left;">Thinking configuration or effort level</td>
+<td style="text-align: left;">Messages only</td>
+</tr>
+<tr>
+<td style="text-align: left;">Appending a new user turn</td>
+<td style="text-align: left;">Nothing already cached; only the new content is processed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note the middle group. <code>tool_choice</code>, images, and thinking settings are not part of the system prompt, so they leave the tools and system entries intact and cost you only the message-level entries. Toggling web search or citations, by contrast, changes the system prompt the API builds for you, so it reaches one level higher.</p>
+<p>The asymmetry is the design guidance in disguise. Appending is cheap; editing anything early is catastrophic. So:</p>
+<ul>
+<li>Never put a timestamp, a request id, a user name, or a session token before a cache breakpoint. It guarantees a write-every-request, hit-never pattern — the worst of both worlds, paying 1.25× forever.</li>
+<li>Put the breakpoint on the last block that is identical across the requests you want to share.</li>
+<li>Keep tool definitions byte-stable. Serialize them from a constant, not from a dict whose key order can shift.</li>
+<li>Setting an effort level explicitly to the model’s default is equivalent to omitting it and does not invalidate.</li>
+<li>Where supported, add mid-conversation instructions as an appended <code>{"role": "system"}</code> message rather than editing the top-level <code>system</code> field, precisely so the cached prefix survives.</li>
+</ul>
+<h2 id="the-lookback-window">The Lookback Window</h2>
+<p>Cache <em>writes</em> happen only at a marked breakpoint, and each writes one entry, keyed by a hash of the whole prefix up to and including that block. Because the hash covers everything before the block, an entry can match only a request whose prefix is identical up to that point.</p>
+<p>Cache <em>reads</em> check the breakpoint’s own hash first. On a miss, the system walks backward, checking up to <strong>20 positions</strong> per breakpoint (the breakpoint itself counts as the first). A run of consecutive <code>tool_use</code> blocks, or of consecutive <code>tool_result</code> blocks, counts as a single position.</p>
+<p>This matters for growing conversations. If the breakpoint has drifted more than twenty positions past the last entry that was actually written, the lookback cannot reach it and you get a full miss on a conversation that should have been warm. The fix is to maintain a second, earlier breakpoint closer to the written entry, so there is something within range to find.</p>
+<p>For example, suppose the last request that wrote an entry had its marker at position 40, and the next request carries its marker at position 70 because the history has grown in between. The read checks position 70, then 69, and so on back to position 51. That is twenty positions, and the search stops there. The entry at position 40 is never reached, so the whole prefix is processed and written again at the write rate. A second breakpoint kept at position 40 would have been checked directly and would have hit.</p>
+<h2 id="concurrency-and-pre-warming">Concurrency and Pre-Warming</h2>
+<p>A cache entry becomes available only once the first response <strong>begins</strong>. Fire ten parallel requests with the same prefix from cold and you get ten writes and zero hits. For a fan-out pattern, send one request first, wait for it to start responding, then release the rest.</p>
+<p>You can also pre-warm deliberately with <code>max_tokens: 0</code>:</p>
+<pre class="sourceCode python"><code>client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=0,
+    system=[{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: BIG_PREFIX,
+             &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;, &quot;ttl&quot;: &quot;1h&quot;}}],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;warmup&quot;}],
+)</code></pre>
+<p>The response has empty <code>content</code>, <code>stop_reason: "max_tokens"</code>, and a populated <code>usage</code>. No output tokens are billed. Constraints: the warm-up must use the same thinking and effort configuration as your real requests, it cannot combine <code>max_tokens: 0</code> with streaming, extended thinking, structured output format, or a forced <code>tool_choice</code>, and it is <strong>not permitted inside Message Batches requests</strong>.</p>
+<h2 id="scoping-and-privacy">Scoping and Privacy</h2>
+<p>Caches are isolated at the organization level, always — no cross-organization sharing. On the Claude API and some partner platforms, isolation is additionally per-Workspace. Caching has no effect on output: responses are identical with or without it. Raw prompt text is not stored; the cached representation lives in memory and is deleted after its TTL.</p>
+<h2 id="the-message-batches-api">The Message Batches API</h2>
+<p>Batching inverts the latency/cost tradeoff. You submit many requests at once, poll, and collect results later. In exchange you pay <strong>50% of standard pricing</strong> on all batch usage.</p>
+<h3 id="why-the-batches-api-exists">Why the Batches API Exists</h3>
+<p>A large share of real Claude traffic has no one waiting on any individual answer: classifying a million support tickets, summarizing a document archive, running an evaluation suite, generating labels or synthetic data, re-processing a corpus after a prompt change. Pushing that work through the synchronous Messages API has three costs:</p>
+<ul>
+<li><strong>Price.</strong> You pay interactive rates for non-interactive work.</li>
+<li><strong>Rate-limit contention.</strong> A backfill running at full speed consumes the same ITPM/OTPM budget as your production traffic, and can starve it.</li>
+<li><strong>Plumbing.</strong> You have to build and operate your own concurrency control, throttling, backoff, and retry layer to push tens of thousands of requests through without tripping 429s.</li>
+</ul>
+<p>The Batches API trades latency for all three. The discount is 50% on input and output tokens and <strong>stacks with prompt caching</strong>. Batches draw on their own rate limits rather than your live per-minute limits, so bulk work does not compete with production. Anthropic does the scheduling, so your client code shrinks to create, poll, and collect.</p>
+<p>The lifecycle in one line: <strong>create</strong> the batch with a list of <code>{custom_id, params}</code> items → <strong>poll</strong> until <code>processing_status</code> is <code>ended</code> → <strong>retrieve</strong> the results file and join on <code>custom_id</code>. Each <code>params</code> object is an ordinary non-streaming Messages API request body.</p>
+<pre class="sourceCode python"><code>from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+from anthropic.types.messages.batch_create_params import Request
+
+batch = client.messages.batches.create(requests=[
+    Request(
+        custom_id=f&quot;doc-{doc.id}&quot;,
+        params=MessageCreateParamsNonStreaming(
+            model=&quot;claude-sonnet-5-6&quot;,
+            max_tokens=1024,
+            system=CLASSIFIER_PROMPT,
+            messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: doc.text}],
+        ),
+    )
+    for doc in documents
+])</code></pre>
+<p><code>custom_id</code> is required, must match <code>^[a-zA-Z0-9_-]{1,64}$</code>, and must be unique within the batch. It is the only way to correlate results, because <strong>result order is not guaranteed</strong>.</p>
+<h3 id="the-batch-object">The Batch Object</h3>
+<pre class="sourceCode json"><code>{
+  &quot;id&quot;: &quot;msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d&quot;,
+  &quot;type&quot;: &quot;message_batch&quot;,
+  &quot;processing_status&quot;: &quot;in_progress&quot;,
+  &quot;request_counts&quot;: {
+    &quot;processing&quot;: 2, &quot;succeeded&quot;: 0, &quot;errored&quot;: 0,
+    &quot;canceled&quot;: 0, &quot;expired&quot;: 0
+  },
+  &quot;created_at&quot;: &quot;2026-09-24T18:37:24.100435Z&quot;,
+  &quot;ended_at&quot;: null,
+  &quot;expires_at&quot;: &quot;2026-09-25T18:37:24.100435Z&quot;,
+  &quot;cancel_initiated_at&quot;: null,
+  &quot;results_url&quot;: null
+}</code></pre>
+<p><code>processing_status</code> has three values:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>in_progress</code></td>
+<td style="text-align: left;">Set at creation; work is underway.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>canceling</code></td>
+<td style="text-align: left;">Cancellation requested, not yet complete.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ended</code></td>
+<td style="text-align: left;">All requests finished and results are ready. A canceled batch also ends here.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note there is no separate <code>completed</code> or <code>failed</code> terminal state — poll for <code>ended</code>, then inspect <code>request_counts</code> and the per-result types.</p>
+<h3 id="timing-and-expiration">Timing and Expiration</h3>
+<ul>
+<li>Most batches finish in <strong>under an hour</strong>.</li>
+<li>Results become available when all requests complete, or after <strong>24 hours</strong>, whichever comes first.</li>
+<li>Requests not processed within 24 hours <strong>expire</strong> and are not billed.</li>
+<li>Results remain downloadable for <strong>29 days</strong> from <code>created_at</code>. After that the batch metadata is still viewable but results are gone.</li>
+</ul>
+<p>Under heavy demand processing can slow, which raises the share of expirations. Build for it: an <code>expired</code> result is a normal outcome to resubmit, not an exception.</p>
+<p>Two consequences of these timings are easy to miss. First, “most batches finish within an hour” is an observation, not a service level: the only guarantee is the 24-hour window, so a job with a harder deadline than that does not belong in a batch. Second, the 29-day retention is the end of the results, not just the batch: persist what you need as soon as the batch ends, because there is no way to regenerate expired results except by paying for the requests again.</p>
+<p>Cancellation is coarse. You can cancel a batch, but you cannot modify one: there is no way to add, remove, or edit individual requests after creation. Cancellation is also not instantaneous — the batch passes through <code>canceling</code>, requests already being processed may still complete, and those come back as <code>succeeded</code> and are <strong>billed</strong>. Only requests that had not yet reached the model come back as <code>canceled</code>.</p>
+<h3 id="result-types">Result Types</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Result type</th>
+<th style="text-align: left;">Billed</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>succeeded</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;"><code>result.message</code> holds a normal <code>Message</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>errored</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Invalid request or server error; <code>result.error</code> holds the standard error shape.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>canceled</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Canceled before reaching the model.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>expired</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">The 24-hour window closed before the request reached the model.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A crucial operational detail: <strong>request params are validated asynchronously</strong>, and validation errors appear only after the whole batch has ended. Submit 100,000 malformed requests and you learn about it an hour later. Always smoke-test one request against the synchronous Messages API before submitting the batch.</p>
+<h3 id="retrieving-results">Retrieving Results</h3>
+<p>Results come back as <code>.jsonl</code> from <code>results_url</code>, one JSON object per line. Stream them rather than buffering — a 100,000-request batch is not something you want in memory.</p>
+<pre class="sourceCode python"><code>for result in client.messages.batches.results(batch.id):
+    outcome = result.result
+    match outcome.type:
+        case &quot;succeeded&quot;:
+            store(result.custom_id, outcome.message)
+        case &quot;errored&quot;:
+            if outcome.error.error.type == &quot;invalid_request_error&quot;:
+                quarantine(result.custom_id)   # fix the request; retrying is pointless
+            else:
+                resubmit(result.custom_id)     # server-side; safe to retry
+        case &quot;expired&quot; | &quot;canceled&quot;:
+            resubmit(result.custom_id)</code></pre>
+<p>The branch on <code>invalid_request_error</code> versus everything else is the one piece of logic that matters. A validation error will fail identically forever; a server error will probably succeed on retry. Treating them the same means either an infinite retry loop or silently dropped work.</p>
+<h3 id="limits-and-compatibility">Limits and Compatibility</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Constraint</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Max requests per batch</td>
+<td style="text-align: left;">100,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">Max batch payload</td>
+<td style="text-align: left;">256 MB (413 <code>request_too_large</code> above it)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Visibility</td>
+<td style="text-align: left;">Workspace-scoped</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retention</td>
+<td style="text-align: left;">29 days from creation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Supported inside batches: all active models, vision, tool use including server tools, system prompts, multi-turn conversations, extended thinking, prompt caching, and mixed request types in one batch. Not supported, returning a validation error: <code>stream: true</code> (results are one file), fast-mode speed tuning, and <code>max_tokens: 0</code>.</p>
+<p>Batch rate limits are separate: a shared RPM budget across endpoints, plus a cap on how many batch requests may sit in the processing queue, both tiered. A request counts against the queue limit until the model has processed it.</p>
+<p>Caching inside batches is best-effort, since you cannot control execution order. The useful pattern is to send one request with a <strong>1-hour</strong> breakpoint on the shared prefix synchronously, wait for it to complete, then submit the batch — which is also why <code>max_tokens: 0</code> pre-warming is disallowed inside a batch: the entry would likely expire before the dependent requests ran.</p>
+<h3 id="when-to-batch-and-when-not-to">When to Batch, and When Not To</h3>
+<p>Batching is the right tool when no human or downstream system is waiting on the individual answer and the job is large enough for the savings to matter:</p>
+<ul>
+<li><strong>Bulk offline processing:</strong> classification, extraction, translation, tagging, moderation backfills.</li>
+<li><strong>Evaluations and benchmarking:</strong> thousands of prompts against one model, or the same prompts against several. One batch can mix models and parameters, since each request carries its own <code>params</code>.</li>
+<li><strong>Scheduled pipelines:</strong> nightly enrichment, report generation, re-processing a dataset after a prompt change.</li>
+<li><strong>Workloads with a large shared prefix</strong> — the same system prompt and reference document for every item — where the batch discount and cache reads compound, subject to the best-effort caching caveat above.</li>
+</ul>
+<p>It is the wrong tool in four situations:</p>
+<ul>
+<li><strong>Interactive or latency-sensitive work.</strong> Chat, autocomplete, and user-facing agents cannot tolerate an unpredictable completion time.</li>
+<li><strong>Dependent multi-step work.</strong> Each batch request is one independent Messages call. A request may carry a multi-turn conversation history, but nothing in a batch can feed one request's output into another. An agentic tool-use loop, or a pipeline where step <em>N</em>+1 needs step <em>N</em>'s answer, would need a new batch per step, and the latency compounds with every step.</li>
+<li><strong>Small jobs.</strong> For a few dozen requests, the polling and result-handling code costs more engineering than the discount saves.</li>
+<li><strong>Deadlines shorter than 24 hours</strong> that must be met, as discussed under timing.</li>
+</ul>
+<h3 id="limitations-at-a-glance">Limitations at a Glance</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Limitation</th>
+<th style="text-align: left;">Consequence for your code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">100,000 requests / 256 MB</td>
+<td style="text-align: left;">Split larger jobs across several batches.</td>
+</tr>
+<tr>
+<td style="text-align: left;">24-hour window</td>
+<td style="text-align: left;">Detect <code>expired</code> results and resubmit them; they are not billed.</td>
+</tr>
+<tr>
+<td style="text-align: left;">No result ordering</td>
+<td style="text-align: left;">Join on <code>custom_id</code> only; make it unique and meaningful.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Per-request outcomes</td>
+<td style="text-align: left;">A batch can end with any mix of result types; handle each one.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Asynchronous validation</td>
+<td style="text-align: left;">Smoke-test one request synchronously before submitting.</td>
+</tr>
+<tr>
+<td style="text-align: left;">No streaming, fast mode, or <code>max_tokens: 0</code></td>
+<td style="text-align: left;">These return validation errors inside a batch.</td>
+</tr>
+<tr>
+<td style="text-align: left;">No modification after creation</td>
+<td style="text-align: left;">Cancel and resubmit; in-flight requests may still complete and be billed.</td>
+</tr>
+<tr>
+<td style="text-align: left;">29-day retention</td>
+<td style="text-align: left;">Persist results promptly; expired results cannot be recovered.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Best-effort caching</td>
+<td style="text-align: left;">Warm the shared prefix synchronously with a 1-hour TTL first.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="choosing-among-the-three">Choosing Among the Three</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Dimension</th>
+<th style="text-align: left;">Streaming</th>
+<th style="text-align: left;">Non-streaming</th>
+<th style="text-align: left;">Batching</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Latency</td>
+<td style="text-align: left;">Lowest perceived</td>
+<td style="text-align: left;">Full generation wait</td>
+<td style="text-align: left;">Minutes to 24 hours</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">50% of standard</td>
+</tr>
+<tr>
+<td style="text-align: left;">Long generations</td>
+<td style="text-align: left;">Safe</td>
+<td style="text-align: left;">Risky past ~10 min</td>
+<td style="text-align: left;">Safe</td>
+</tr>
+<tr>
+<td style="text-align: left;">Partial failure</td>
+<td style="text-align: left;">Mid-stream <code>error</code> events</td>
+<td style="text-align: left;">HTTP status</td>
+<td style="text-align: left;">Per-request result type</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retry</td>
+<td style="text-align: left;">Manual for mid-stream faults</td>
+<td style="text-align: left;">SDK automatic</td>
+<td style="text-align: left;">Per-<code>custom_id</code> resubmission</td>
+</tr>
+<tr>
+<td style="text-align: left;">Throughput shape</td>
+<td style="text-align: left;">One conversation at a time</td>
+<td style="text-align: left;">One at a time</td>
+<td style="text-align: left;">Up to 100k per submission</td>
+</tr>
+<tr>
+<td style="text-align: left;">Caching</td>
+<td style="text-align: left;">Full control</td>
+<td style="text-align: left;">Full control</td>
+<td style="text-align: left;">Best-effort; warm separately</td>
+</tr>
+</tbody>
+</table></div>
+<p>The decision is usually straightforward. A human is waiting: stream. No human is waiting and the work is divisible: batch, and take the 50%. A human is waiting <em>and</em> the generation is enormous: stream, and reconsider whether a human should be waiting.</p>
+<p>The one combination that does not exist is streaming inside a batch. They are opposite answers to the same question, and <code>stream: true</code> in a batch request is a validation error.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q4.1</strong> You set <code>max_tokens: 64000</code> on a non-streaming request. Most calls succeed, but roughly one in twenty fails after several minutes with a connection reset and no HTTP status. What is the correct fix?</p>
+<p>A. Lower <code>max_tokens</code> until the failures stop. B. Increase the client-side timeout to 30 minutes. C. Use streaming (optionally with <code>get_final_message()</code>) or the Batches API for long generations. D. Add a retry wrapper that resends on connection reset.</p>
+<p><strong>Q4.2</strong> While consuming a stream, you parse each <code>input_json_delta</code> payload with <code>json.loads</code> as it arrives and get constant parse errors. Why?</p>
+<p>A. Each delta is a fragment of a JSON string; you must concatenate all of them and parse at <code>content_block_stop</code>. B. <code>input_json_delta</code> payloads are base64-encoded. C. Tool inputs stream as <code>text_delta</code>, not <code>input_json_delta</code>. D. You must set <code>eager_input_streaming: false</code> to get parseable deltas.</p>
+<p><strong>Q4.3</strong> Your streaming metering code sums <code>usage.output_tokens</code> across every <code>message_delta</code> event. Reported output tokens are far higher than your invoice. Why?</p>
+<p>A. <code>message_delta</code> reports tokens including cache writes. B. <code>usage</code> in <code>message_delta</code> is cumulative, not incremental, so summing double-counts. C. Only <code>message_start</code> carries valid output token counts. D. Streaming bills output tokens at a discounted rate.</p>
+<p><strong>Q4.4</strong> Mid-stream your consumer receives <code>{"type":"error","error":{"type":"overloaded_error",...}}</code>. Your SDK’s <code>max_retries=3</code> does not retry. Why not?</p>
+<p>A. <code>overloaded_error</code> is never retryable. B. The error arrived after <code>message_stop</code>, which closes the retry window. C. Retries are disabled automatically whenever <code>stream=True</code>. D. The HTTP response was already 200, so status-based retry logic never engages; mid-stream errors are yours to handle.</p>
+<p><strong>Q4.5</strong> A streaming consumer sometimes writes truncated answers to your database. No exception is raised and no <code>error</code> event is seen. What is the missing safeguard?</p>
+<p>A. Check that <code>stop_reason</code> is <code>end_turn</code> in <code>message_start</code>. B. Verify <code>content_block_stop</code> arrived for index 0. C. Track whether <code>message_stop</code> was received, and treat a stream that ends without it as incomplete. D. Compare accumulated text length against <code>max_tokens</code>.</p>
+<p><strong>Q4.6</strong> You add <code>cache_control</code> to a 300-token system prompt. <code>usage</code> reports zero for both cache fields on every call, and no error appears. What is happening?</p>
+<p>A. The prompt is below the model’s minimum cacheable length, so caching is skipped silently. B. The breakpoint was placed on a non-cacheable block type. C. You need a beta header to enable prompt caching. D. Cache fields only populate on the second and later requests.</p>
+<p><strong>Q4.7</strong> Your system prompt is structured as: <code>[current timestamp]</code>, then a 40,000-token policy document marked with <code>cache_control</code>. You pay cache-write costs on every request and never get a hit. Why?</p>
+<p>A. 40,000 tokens exceeds the maximum cacheable prefix size. B. Only the <code>messages</code> array supports caching, not <code>system</code>. C. The default 5-minute TTL is too short for the request interval. D. The timestamp precedes the breakpoint, so the prefix differs every request and can never match.</p>
+<p><strong>Q4.8</strong> A dashboard built on <code>usage.input_tokens</code> reports your document-QA service averaging 60 input tokens per request. You know each request includes a 180,000-token cached document. Which statement is correct?</p>
+<p>A. The dashboard is right; cached tokens are not input tokens. B. <code>input_tokens</code> counts only tokens after the last breakpoint; total input is <code>cache_read + cache_creation + input_tokens</code>. C. <code>input_tokens</code> excludes the system prompt, which holds the document. D. Cached documents are billed as output tokens.</p>
+<p><strong>Q4.9</strong> Your conversational agent caches a stable tool array plus system prompt. After you add a description to one tool definition, costs spike. What was invalidated?</p>
+<p>A. Only the tools portion of the cache. B. Nothing — descriptions are metadata and do not affect the cache. C. Tools, system, and messages — a change at the tools level invalidates everything after it. D. Only requests that actually invoke the changed tool.</p>
+<p><strong>Q4.10</strong> You fan out 20 parallel requests sharing a 150,000-token prefix from a cold cache. You expected 1 write and 19 hits; you got 20 writes. Why?</p>
+<p>A. A cache entry only becomes available once the first response has begun, so simultaneous cold requests all write. B. Parallel requests are load-balanced to different cache shards. C. Explicit breakpoints are not shared across concurrent requests. D. The 5-minute TTL expired between requests.</p>
+<p><strong>Q4.11</strong> You run a nightly job against a 100,000-token reference corpus, with roughly 20 minutes between calls. Which caching configuration is most appropriate?</p>
+<p>A. Default 5-minute ephemeral caching. B. A 1-hour TTL breakpoint on the corpus. C. No caching; the interval is too long for any benefit. D. Four breakpoints spread evenly through the corpus with the default TTL.</p>
+<p><strong>Q4.12</strong> You submit a 50,000-request batch. An hour later <code>processing_status</code> is <code>ended</code> and <code>request_counts.errored</code> is 50,000. Every error is <code>invalid_request_error</code>. What process change would have caught this?</p>
+<p>A. Setting a lower per-batch request count. B. Adding <code>stream: true</code> to surface validation errors incrementally. C. Polling more frequently so errors surface sooner. D. Validating one representative request against the synchronous Messages API before submitting, since batch params are validated asynchronously.</p>
+<p><strong>Q4.13</strong> Your batch result processor matches results to inputs by array position. Occasionally records are attributed to the wrong document. What is wrong?</p>
+<p>A. Batch result order is not guaranteed; you must match on <code>custom_id</code>. B. Results are paginated and you are missing a page. C. <code>errored</code> results are omitted from the file, shifting indices. D. The <code>.jsonl</code> file is sorted by token count.</p>
+<p><strong>Q4.14</strong> A batch of 80,000 requests returns with 61,000 <code>succeeded</code> and 19,000 <code>expired</code>. What does this mean and what are you billed?</p>
+<p>A. The expired requests failed validation and are billed at 50%. B. Expired means results were deleted after 29 days; they are billed in full. C. The 24-hour window closed before those requests reached the model; expired requests are not billed and can be resubmitted. D. The batch exceeded 256 MB, so the remainder was dropped and billed.</p>
+<p><strong>Q4.15</strong> You want 50% cost savings and incremental token display for the same workload. What should you do?</p>
+<p>A. Set both <code>stream: true</code> and submit via the Batches API. B. Choose one — <code>stream: true</code> is a validation error in a batch request, so pick based on whether a human is waiting. C. Use the Batches API and consume <code>results_url</code> as a stream of SSE events. D. Use streaming and apply the batch discount by setting <code>service_tier: "batch"</code>.</p>
+<nav class="turns"><a href="../the-messages-api/">← The Messages API</a><a href="../structured-output-multimodal-input-and-failure-handling/">Next: Structured Output, Multimodal Input, and Failure Handling</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

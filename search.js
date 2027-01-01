@@ -23,6 +23,12 @@
     { name: 'brace-auth', base: '/brace-auth/', start: '/brace-auth/', index: '/brace-auth/pagefind/' },
     { name: 'brace-cms', base: '/brace-cms/', start: '/brace-cms/docs/getting-started/', index: '/brace-cms/pagefind/' },
     { name: 'braceml', base: '/braceml/', start: '/braceml/docs/', index: '/braceml/pagefind/' },
+    // The books of the CCDV-F Handbook: each book is searched by itself, as its chapters are long.
+    { name: 'CCDV-F Handbook, Volume I', base: '/projects/ccdv-f-handbook/handbook/', start: '/projects/ccdv-f-handbook/handbook/' },
+    { name: 'CCDV-F Handbook, Volume II', base: '/projects/ccdv-f-handbook/volume-2/', start: '/projects/ccdv-f-handbook/volume-2/' },
+    { name: 'CCDV-F Mock Exams', base: '/projects/ccdv-f-handbook/mock-exams/', start: '/projects/ccdv-f-handbook/mock-exams/' },
+    { name: 'CCDV-F Listening Edition', base: '/projects/ccdv-f-handbook/listening-edition/', start: '/projects/ccdv-f-handbook/listening-edition/' },
+    { name: 'Engineering with Models and Agents', base: '/projects/ccdv-f-handbook/engineering-with-models-and-agents/', start: '/projects/ccdv-f-handbook/engineering-with-models-and-agents/' },
     { name: 'Hino', base: '/projects/hino/docs/', start: '/projects/hino/docs/' },
     { name: 'Kvesto', base: '/kvesto/', start: '/kvesto/', index: '/kvesto/pagefind/' },
     { name: 'novel-review', base: '/novel-review/', start: '/novel-review/', index: '/novel-review/pagefind/' },

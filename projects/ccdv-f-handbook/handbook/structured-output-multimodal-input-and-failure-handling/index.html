@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Structured Output, Multimodal Input, and Failure Handling · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Structured JSON output and schemas, image and PDF input, citations, the Files API, API errors, 429 rate limits, retries and overload handling.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/structured-output-multimodal-input-and-failure-handling/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/structured-output-multimodal-input-and-failure-handling.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Structured Output, Multimodal Input, and Failure Handling · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Structured JSON output and schemas, image and PDF input, citations, the Files API, API errors, 429 rate limits, retries and overload handling.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/structured-output-multimodal-input-and-failure-handling/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/" aria-current="page">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/" aria-current="page">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="structured-output-multimodal-input-and-failure-handling">Structured Output, Multimodal Input, and Failure Handling</h1>
+<p>The previous chapters covered how to call the API and how to make those calls fast and cheap. This one covers the three places where integrations actually break in production: getting output your code can parse, getting non-text input in correctly, and responding sensibly when something goes wrong. The unifying theme is the distinction drawn in the final section — a failure at the integration layer versus one at the model layer. Almost every bad on-call hour with an LLM integration starts with someone misclassifying one as the other.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#why-just-ask-for-json-fails">Why “Just Ask for JSON” Fails</a></li>
+<li><a href="#constrained-structured-output">Constrained Structured Output</a></li>
+<li><a href="#tool-use-as-a-structured-output-mechanism">Tool Use as a Structured Output Mechanism</a></li>
+<li><a href="#prefill-and-why-it-is-mostly-historical">Prefill, and Why It Is Mostly Historical</a></li>
+<li><a href="#schema-design-guidance">Schema Design Guidance</a></li>
+<li><a href="#vision-image-input">Vision: Image Input</a></li>
+<li><a href="#document-and-pdf-input">Document and PDF Input</a></li>
+<li><a href="#citations">Citations</a></li>
+<li><a href="#the-files-api">The Files API</a></li>
+<li><a href="#the-error-taxonomy">The Error Taxonomy</a></li>
+<li><a href="#integration-layer-versus-model-layer-failures">Integration-Layer Versus Model-Layer Failures</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="why-just-ask-for-json-fails">Why “Just Ask for JSON” Fails</h2>
+<p>The naive approach is a prompt that says “respond only with JSON matching this shape.” It works most of the time, which is exactly what makes it dangerous. The failure modes are conversational preamble (“Here’s the JSON you requested:”), markdown fencing, trailing commentary after the closing brace, schema drift (a renamed field, a string where you expected a number, an enum value outside your enum), and truncation when <code>stop_reason</code> is <code>max_tokens</code> and the object lands half-written.</p>
+<p>A regex that strips fences and finds the outermost braces handles maybe 97% of cases. The remaining 3% becomes a retry loop, and retry loops on a non-deterministic generator are a cost and latency problem that scales with traffic. The right move is a mechanism that constrains generation rather than requesting a format.</p>
+<h2 id="constrained-structured-output">Constrained Structured Output</h2>
+<p>The API supports schema-constrained JSON via <code>output_config.format</code>. Rather than asking the model to produce JSON, the decoder is constrained so that only schema-valid tokens can be emitted.</p>
+<pre class="sourceCode python"><code>response = client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=1024,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: email_body}],
+    output_config={
+        &quot;format&quot;: {
+            &quot;type&quot;: &quot;json_schema&quot;,
+            &quot;schema&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;name&quot;:           {&quot;type&quot;: &quot;string&quot;},
+                    &quot;email&quot;:          {&quot;type&quot;: &quot;string&quot;, &quot;format&quot;: &quot;email&quot;},
+                    &quot;plan_interest&quot;:  {&quot;type&quot;: &quot;string&quot;},
+                    &quot;demo_requested&quot;: {&quot;type&quot;: &quot;boolean&quot;},
+                },
+                &quot;required&quot;: [&quot;name&quot;, &quot;email&quot;, &quot;plan_interest&quot;, &quot;demo_requested&quot;],
+                &quot;additionalProperties&quot;: False,
+            },
+        }
+    },
+)
+payload = json.loads(next(b.text for b in response.content if b.type == &quot;text&quot;))</code></pre>
+<p>The JSON arrives in a normal <code>text</code> content block. There is no new block type.</p>
+<p>With the SDK, <code>messages.parse()</code> wraps the whole round trip — it transforms a Pydantic model into a schema, sends it, validates the response, and hands back a typed object in <code>parsed_output</code>:</p>
+<pre class="sourceCode python"><code>from pydantic import BaseModel
+
+class ContactInfo(BaseModel):
+    name: str
+    email: str
+    plan_interest: str
+    demo_requested: bool
+
+response = client.messages.parse(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=1024,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: email_body}],
+    output_format=ContactInfo,
+)
+contact = response.parsed_output   # a ContactInfo instance</code></pre>
+<h3 id="the-supported-schema-subset">The Supported Schema Subset</h3>
+<p>Constrained decoding compiles your schema into a grammar, which means the schema language is a subset of JSON Schema, not all of it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Feature</th>
+<th style="text-align: left;">Supported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Types</td>
+<td style="text-align: left;"><code>object</code>, <code>array</code>, <code>string</code>, <code>integer</code>, <code>number</code>, <code>boolean</code>, <code>null</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>enum</code></td>
+<td style="text-align: left;">Yes, with string, number, boolean, or null members only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>const</code>, <code>anyOf</code>, <code>allOf</code></td>
+<td style="text-align: left;">Yes (<code>allOf</code> combined with <code>$ref</code> is not)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>$ref</code>, <code>$def</code>, <code>definitions</code></td>
+<td style="text-align: left;">Internal references only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>default</code></td>
+<td style="text-align: left;">Yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>required</code></td>
+<td style="text-align: left;">Yes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>additionalProperties</code></td>
+<td style="text-align: left;"><strong>Must be <code>false</code></strong> on objects</td>
+</tr>
+<tr>
+<td style="text-align: left;">String <code>format</code></td>
+<td style="text-align: left;"><code>date-time</code>, <code>time</code>, <code>date</code>, <code>duration</code>, <code>email</code>, <code>hostname</code>, <code>uri</code>, <code>ipv4</code>, <code>ipv6</code>, <code>uuid</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>minItems</code></td>
+<td style="text-align: left;">Only values 0 and 1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pattern</code></td>
+<td style="text-align: left;">Basic regex: quantifiers, character classes, groups</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not supported, and a <strong>400</strong> if you send them: recursive schemas, complex types inside enums, external <code>$ref</code> (anything resolving over HTTP), numeric constraints (<code>minimum</code>, <code>maximum</code>, <code>multipleOf</code>), <code>oneOf</code> and <code>not</code>, array constraints beyond <code>minItems</code> 0/1, <code>additionalProperties</code> set to anything but <code>false</code>, and advanced regex features — backreferences, lookahead/lookbehind, word boundaries, large <code>{n,m}</code> ranges. String length constraints (<code>minLength</code>, <code>maxLength</code>) are a separate trap: the API accepts them but does not enforce them, so check lengths in your own code.</p>
+<p>The SDK softens this. Its transformation step strips unsupported constraints, appends them to the field’s description so the model still sees the intent, forces <code>additionalProperties: false</code>, filters <code>format</code> values to the supported set, and — if the helper validates — checks the response against your <em>original</em> schema including the stripped constraints. A field declared <code>minimum: 100</code> is therefore sent as a plain integer with <code>{minimum: 100}</code> in its description, enforced client-side after the fact. <code>transform_schema()</code> runs that transformation without sending anything.</p>
+<h3 id="complexity-limits">Complexity Limits</h3>
+<p>Constrained decoding has hard ceilings. They apply to every schema the API compiles into a grammar in a single request: the <code>output_config.format</code> schema, if there is one, and the <code>input_schema</code> of every tool marked <code>strict: true</code> (strict tools are covered in the next section). On Opus 5.6, Sonnet 5.6 and Fable 5.2 the only explicit limit is 256 strict tools per request. Claude 5.5 and earlier models, Haiku 5.5 included, have the tighter limits below. The first counts tool definitions; the other two count fields, summed across all of those schemas rather than per schema:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Limit</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Strict tools per request</td>
+<td style="text-align: left;">20 tool definitions (non-strict tools do not count)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Optional parameters, total</td>
+<td style="text-align: left;">24 (anything not in <code>required</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Union-type parameters, total</td>
+<td style="text-align: left;">16 (<code>anyOf</code>, or type arrays like <code>["string","null"]</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Required fields do not count toward the optional-parameter limit, but a required field whose type is a union (<code>anyOf</code>, or a type array such as <code>["string","null"]</code>) still counts toward the union-type limit; a Pydantic <code>Optional[str] = None</code> field is both optional and a union, so it counts against both. The budgets are shared, so 20 strict tools with two optional fields each is within the tool limit but spends 40 optional parameters against a budget of 24, and the request fails; a single strict tool with 24 optional fields is fine.</p>
+<p>Beyond these there is an internal grammar-size cap that produces a 400 reading <em>“Schema is too complex for compilation.”</em>, plus a 180-second compilation timeout as a backstop.</p>
+<p>The remedies, in order of preference: mark only the critical tools <code>strict</code>; make parameters required and have the model supply explicit defaults rather than omitting them; flatten deeply nested optional structures; split the work across requests or sub-agents. The second cuts against instinct — <code>Optional[str]</code> everywhere is good defensive typing and bad schema design here, because each optional field spends part of a budget of 24.</p>
+<h3 id="latency-caching-and-interactions">Latency, Caching, and Interactions</h3>
+<ul>
+<li>The <strong>first</strong> use of a schema pays grammar compilation latency. Compiled grammars are cached 24 hours from last use, and invalidated by a change to the schema <em>structure</em> or the set of tools — changing only <code>name</code> or <code>description</code> does <strong>not</strong> invalidate.</li>
+<li>Constrained output adds a system prompt describing the format, which adds input tokens.</li>
+<li>Changing <code>output_config.format</code> <strong>invalidates the prompt cache</strong> for that thread. Do not vary the schema per request on a cached workload.</li>
+<li>Incompatible with citations (400 if both are enabled) and with message prefilling. Compatible with batching, streaming, and token counting.</li>
+<li>The <code>output_config.format</code> grammar applies only to the model’s direct output — not to tool arguments (constrain those with <code>strict: true</code> on the tool), tool results, or thinking. The constraint is applied only while the final answer is being written. Thinking and tool calls that come before it in the same response are generated without it, so the model can reason freely and still emit constrained final output.</li>
+</ul>
+<h3 id="failure-modes-that-still-exist">Failure Modes That Still Exist</h3>
+<p>Constrained decoding guarantees syntactic validity, not that you get a result.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Case</th>
+<th style="text-align: left;">Signal</th>
+<th style="text-align: left;">Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Refusal</td>
+<td style="text-align: left;"><code>stop_reason: "refusal"</code>, HTTP 200, billed</td>
+<td style="text-align: left;">The refusal text can override schema compliance. Check <code>stop_reason</code> before parsing.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Truncation</td>
+<td style="text-align: left;"><code>stop_reason: "max_tokens"</code></td>
+<td style="text-align: left;">Output may be incomplete and invalid. Retry with a higher <code>max_tokens</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Enum casing</td>
+<td style="text-align: left;">None — completes normally</td>
+<td style="text-align: left;">The model may alter capitalization of enum or const values. Compare case-insensitively; never define enum values that differ only by case.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Newer models add one more case. On Opus 5.6 and Sonnet 5.6, a rare response that does not match your schema ends with <code>stop_reason: "schema_enforcement_failed"</code> (Amazon Bedrock returns an error instead). Discard it and retry. The same models reject schema keywords that are not part of JSON Schema, such as <code>nullable</code>, with a 400.</p>
+<p>One specific trap: asking for the model’s step-by-step reasoning inside a constrained schema can trigger a reasoning-extraction refusal. Request a short explanation field instead of a reasoning trace.</p>
+<p>For HIPAA-regulated work, structured outputs are HIPAA eligible, but the schema itself is cached for up to 24 hours, so <strong>PHI must never appear in property names, enum values, const values, or regex patterns</strong> — only in message content.</p>
+<h2 id="tool-use-as-a-structured-output-mechanism">Tool Use as a Structured Output Mechanism</h2>
+<p>Before constrained output existed, the standard technique for reliable JSON was to define a tool whose <code>input_schema</code> was your target shape, force the model to call it, and read the arguments without ever executing anything. It remains relevant: it works on older models that lack constrained output, it is how you get structured <em>tool arguments</em> rather than a structured final answer, and a large amount of existing code does it. One version caveat: forcing a tool (<code>tool_choice</code> of <code>any</code> or <code>tool</code>) returns a 400 on Fable 5.2, Mythos 5.2, Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1, so the example below targets Haiku 5.5. On those eight models, use <code>output_config.format</code>, or keep <code>tool_choice</code> at <code>auto</code> with a <code>strict: true</code> tool and tell the model in the prompt to call it.</p>
+<pre class="sourceCode python"><code>tools = [{
+    &quot;name&quot;: &quot;record_ticket&quot;,
+    &quot;description&quot;: &quot;Record a classified support ticket.&quot;,
+    &quot;strict&quot;: True,
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;severity&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;low&quot;, &quot;medium&quot;, &quot;high&quot;]},
+            &quot;component&quot;: {&quot;type&quot;: &quot;string&quot;},
+            &quot;summary&quot;: {&quot;type&quot;: &quot;string&quot;},
+        },
+        &quot;required&quot;: [&quot;severity&quot;, &quot;component&quot;, &quot;summary&quot;],
+        &quot;additionalProperties&quot;: False,
+    },
+}]
+
+response = client.messages.create(
+    model=&quot;claude-haiku-5-5&quot;,         # forced tool_choice is rejected on Sonnet 5.6
+    max_tokens=1024,
+    tools=tools,
+    tool_choice={&quot;type&quot;: &quot;tool&quot;, &quot;name&quot;: &quot;record_ticket&quot;},
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: ticket_text}],
+)
+
+block = next(b for b in response.content if b.type == &quot;tool_use&quot;)
+ticket = block.input      # already a dict</code></pre>
+<p>Forcing the call means <code>stop_reason</code> is <code>tool_use</code> and the block’s <code>input</code> is already a parsed object — no string parsing at all. Adding <code>strict: true</code> applies the same schema guarantee to the arguments.</p>
+<p><code>tool_choice</code> options:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>{"type": "auto"}</code></td>
+<td style="text-align: left;">Default. The model decides whether to call a tool.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "any"}</code></td>
+<td style="text-align: left;">Must call some tool, model’s choice which.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "tool", "name": "X"}</code></td>
+<td style="text-align: left;">Must call tool X.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "none"}</code></td>
+<td style="text-align: left;">Tool calls disabled.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Any of these also accepts <code>disable_parallel_tool_use: true</code> to limit the model to one call per turn.</p>
+<p>Which mechanism to use:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Need</th>
+<th style="text-align: left;">Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">A structured <strong>final answer</strong> to the user</td>
+<td style="text-align: left;"><code>output_config.format</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Schema-valid <strong>tool arguments</strong></td>
+<td style="text-align: left;"><code>strict: true</code> on the tool</td>
+</tr>
+<tr>
+<td style="text-align: left;">Both in one request</td>
+<td style="text-align: left;">Both; they compose</td>
+</tr>
+<tr>
+<td style="text-align: left;">Structured output on a model without <code>output_config</code> support</td>
+<td style="text-align: left;">Forced tool call</td>
+</tr>
+<tr>
+<td style="text-align: left;">Structured output alongside citations</td>
+<td style="text-align: left;">Cited <code>field: value</code> lines, parsed in code (see Citations)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="prefill-and-why-it-is-mostly-historical">Prefill, and Why It Is Mostly Historical</h2>
+<p>Prefill means ending <code>messages</code> with a partial <code>assistant</code> turn, which the model continues:</p>
+<pre class="sourceCode python"><code>messages=[
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is Latin for ant? (A) Apoidea (B) Rhopalocera (C) Formicidae&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;The answer is (&quot;},
+]</code></pre>
+<p>It was the classic trick for suppressing preamble and forcing a format — prefill <code>{</code> and the model has no room for “Here’s your JSON.”</p>
+<p><strong>Prefilling is not supported on newer models and returns a 400.</strong> The documented replacements are structured outputs or system prompt instructions. It is also explicitly incompatible with <code>output_config.format</code>, so even where prefill works you cannot combine the two. Know the technique for migration work; do not reach for it in new code.</p>
+<h2 id="schema-design-guidance">Schema Design Guidance</h2>
+<p>Independent of mechanism, schema shape affects output quality, because the schema is part of what the model reads.</p>
+<ul>
+<li><strong>Name fields the way a human would.</strong> <code>shipping_address_line_1</code> outperforms <code>addr1</code>; names are semantic signal, not just keys.</li>
+<li><strong>Use <code>description</code> liberally.</strong> It is the only place for nuance a type cannot express: units, timezone, format, what “unknown” looks like.</li>
+<li><strong>Prefer <code>enum</code> to free strings</strong> wherever the value space is closed.</li>
+<li><strong>Prefer required fields with explicit sentinels</strong> over optional ones. <code>{"status": "unknown"}</code> beats a missing key, and optionals are a scarce budget.</li>
+<li><strong>Keep nesting shallow</strong>, and avoid enum members distinguished only by case.</li>
+</ul>
+<h2 id="vision-image-input">Vision: Image Input</h2>
+<p>Images are <code>image</code> content blocks inside a user message, with one of three source types.</p>
+<pre class="sourceCode python"><code># base64
+{&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {
+    &quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/png&quot;, &quot;data&quot;: b64_string}}
+
+# URL
+{&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {
+    &quot;type&quot;: &quot;url&quot;, &quot;url&quot;: &quot;https://example.com/chart.png&quot;}}
+
+# Files API reference
+{&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;file&quot;, &quot;file_id&quot;: &quot;file_011CN...&quot;}}</code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Source</th>
+<th style="text-align: left;">When to use</th>
+<th style="text-align: left;">Caveats</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>base64</code></td>
+<td style="text-align: left;">One-off images, images you generate locally</td>
+<td style="text-align: left;">Inflates payload ~33%; resent on every turn of a conversation; the only option on some partner platforms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>url</code></td>
+<td style="text-align: left;">Publicly reachable images</td>
+<td style="text-align: left;">The fetch must succeed from Anthropic’s side; no auth</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>file</code></td>
+<td style="text-align: left;">Images reused across turns or runs</td>
+<td style="text-align: left;">Requires an upload first; workspace-scoped</td>
+</tr>
+</tbody>
+</table></div>
+<p>The base64 caveat deserves emphasis. Every turn resends the entire history, so a 4 MB base64 image is re-uploaded on each call. For agentic or multi-turn image work, the Files API is the correct design: upload once, reference by id.</p>
+<h3 id="formats-and-limits">Formats and Limits</h3>
+<p>Supported media types: <code>image/jpeg</code>, <code>image/png</code>, <code>image/gif</code> (first frame only — animation is ignored), <code>image/webp</code>.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Limit</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Max dimensions</td>
+<td style="text-align: left;">8000 × 8000 px</td>
+</tr>
+<tr>
+<td style="text-align: left;">Max size per image (base64)</td>
+<td style="text-align: left;">10 MB on the Claude API; 5 MB on some partner platforms</td>
+</tr>
+<tr>
+<td style="text-align: left;">Max images per request</td>
+<td style="text-align: left;">100 on 200k-context models; 600 on others</td>
+</tr>
+<tr>
+<td style="text-align: left;">Max images per claude.ai message</td>
+<td style="text-align: left;">20</td>
+</tr>
+<tr>
+<td style="text-align: left;">Request size</td>
+<td style="text-align: left;">32 MB for the Messages API</td>
+</tr>
+</tbody>
+</table></div>
+<p>A conditional rule bites in batch-image workloads: if a request contains <strong>more than 20 images</strong>, every image must have <strong>neither dimension above 3000 px</strong> — a count that includes images from earlier turns and images inside <code>tool_result</code> content. Violating it returns an <code>invalid_request_error</code> referring to many-image requests. So “send 50 screenshots” can require downscaling to 3000 px first, even though the per-image limit is 8000 px.</p>
+<h3 id="resolution-tiers-and-token-cost">Resolution Tiers and Token Cost</h3>
+<p>Images are tokenized as patches, with each 28×28 pixel patch costing one visual token:</p>
+<pre><code>tokens = ceil(width / 28) * ceil(height / 28)</code></pre>
+<p>A 1000×1000 image is therefore 36 × 36 = 1,296 tokens.</p>
+<p>Images that exceed the model’s maximum long edge <em>or</em> its maximum visual-token count are <strong>downscaled</strong> before processing, preserving aspect ratio, until both limits are met. There are two tiers:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Tier</th>
+<th style="text-align: left;">Models</th>
+<th style="text-align: left;">Max long edge</th>
+<th style="text-align: left;">Max visual tokens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Standard</td>
+<td style="text-align: left;">Most models</td>
+<td style="text-align: left;">1568 px</td>
+<td style="text-align: left;">~1568</td>
+</tr>
+<tr>
+<td style="text-align: left;">High-resolution</td>
+<td style="text-align: left;">Newest models</td>
+<td style="text-align: left;">2576 px</td>
+<td style="text-align: left;">~4784</td>
+</tr>
+</tbody>
+</table></div>
+<p>High-resolution handling is automatic on supporting models and needs no beta header. It can cost roughly 3× the tokens of standard-tier processing for the same source image — a material cost difference arising purely from a model change, with no code change.</p>
+<p>Consequences of downscaling:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">Standard tier</th>
+<th style="text-align: left;">High-res tier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1000 × 1000</td>
+<td style="text-align: left;">unchanged, 1296 tokens</td>
+<td style="text-align: left;">unchanged, 1296 tokens</td>
+</tr>
+<tr>
+<td style="text-align: left;">1920 × 1080</td>
+<td style="text-align: left;">1456 × 819, ~1560 tokens</td>
+<td style="text-align: left;">unchanged, ~2691 tokens</td>
+</tr>
+<tr>
+<td style="text-align: left;">3840 × 2160</td>
+<td style="text-align: left;">1456 × 819, ~1560 tokens</td>
+<td style="text-align: left;">2576 × 1449, ~4784 tokens</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note why the 1920 × 1080 image ends up 1456 px wide on the standard tier, below the 1568-px long-edge limit. At 1568 × 882 it would need 56 × 32 = 1,792 tokens, over the ~1568-token cap, so the token limit is the one that binds and the image shrinks further. For wide or tall images the token cap, not the long edge, usually decides the final size.</p>
+<p>Uploading a 4K screenshot to a standard-tier model buys you nothing: it is downscaled to about 1456 px wide, so you paid the bandwidth and got 1456-px detail. Pre-resize to the tier’s limit for identical results at a fraction of the payload.</p>
+<p>To have an oversized image <strong>rejected</strong> rather than silently downscaled — when coordinate accuracy matters, for instance — set <code>"oversized_image": "error"</code> in the image block’s <code>transformations</code> field. One exception runs the other way: images returned as <code>tool_result</code> to the computer-use and browser-use tools are rejected rather than downscaled when over the limits, so resize those yourself.</p>
+<h3 id="practical-guidance">Practical Guidance</h3>
+<ul>
+<li>Place images <strong>before</strong> text in the user turn. Other orderings work, but image-then-question is the documented preference.</li>
+<li>Label multiple images with short text blocks (<code>Image 1:</code>, <code>Image 2:</code>) and refer to them by label.</li>
+<li>In multi-turn work, add new images in later user turns; earlier ones stay in history without re-upload if you used the Files API.</li>
+<li>Images under about 200 px may be misinterpreted, and heavy JPEG compression can make text unreadable — inspect what you actually send, not the original.</li>
+<li>The model will not identify people by name, counts and coordinates are approximate, and it is unsuited to diagnostic medical imaging.</li>
+</ul>
+<h2 id="document-and-pdf-input">Document and PDF Input</h2>
+<p>PDFs go in <code>document</code> content blocks.</p>
+<pre class="sourceCode python"><code>{&quot;type&quot;: &quot;document&quot;,
+ &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;application/pdf&quot;, &quot;data&quot;: pdf_b64},
+ &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}}</code></pre>
+<p>Source types mirror images: <code>base64</code>, <code>url</code>, and <code>file</code> (a Files API id). Any document block also accepts <code>title</code>, <code>context</code>, and <code>citations: {"enabled": true}</code>, described under Citations below.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Limit</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Max request size</td>
+<td style="text-align: left;">32 MB (the whole payload, including everything else)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Max pages per request</td>
+<td style="text-align: left;">600, or 100 when the context window is under 1M tokens</td>
+</tr>
+<tr>
+<td style="text-align: left;">Format</td>
+<td style="text-align: left;">Standard, unencrypted, no password</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tokenization model is what people underestimate. <strong>Each page is processed twice</strong>: rendered as an image, <em>and</em> with its extracted text supplied alongside. Cost is text (roughly 1,500–3,000 tokens per page, depending on density) plus the standard visual-token calculation for each page image.</p>
+<p>A 200-page report is therefore a 300,000–600,000 token input before page images. Dense PDFs routinely exhaust the context window well below the 600-page ceiling. Mitigations: split the document, downsample embedded images, or pre-extract text if you do not need visual layout. Token counting against a base64 copy prices a specific file.</p>
+<p>PDFs are cacheable — put <code>cache_control</code> on the document block, the standard pattern for repeated queries against one document. They also work in batches.</p>
+<p>Plain-text documents (<code>.txt</code>, <code>.csv</code>, <code>.md</code>) can be sent as <code>document</code> blocks, uploaded to the Files API with MIME type <code>text/plain</code>. Binary office formats (<code>.xlsx</code>, <code>.docx</code>) are <strong>not</strong> supported in document blocks; convert them to text, or to PDF when images matter.</p>
+<h2 id="citations">Citations</h2>
+<p>Citations tie each claim in Claude’s answer to the exact passage of your document that supports it. You switch them on per document, and the answer comes back split into text blocks, each carrying pointers into your sources. The point is that the answer becomes checkable: your application can show the quoted sentence next to each statement, link to the page it came from, or flag a claim that arrives with no source. Asking the model in the prompt to “quote your sources” gives no such guarantee, because the quotes can be paraphrased or invented. With the citations feature, the API takes the quoted text from your document itself, so every pointer is valid.</p>
+<p>Enable them with <code>citations: {"enabled": true}</code> on the document block:</p>
+<pre class="sourceCode python"><code>response = client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=1024,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+        {&quot;type&quot;: &quot;document&quot;,
+         &quot;source&quot;: {&quot;type&quot;: &quot;text&quot;, &quot;media_type&quot;: &quot;text/plain&quot;,
+                    &quot;data&quot;: &quot;The grass is green. The sky is blue.&quot;},
+         &quot;title&quot;: &quot;Style Guide&quot;,
+         &quot;context&quot;: &quot;Internal document, revised March 2026.&quot;,
+         &quot;citations&quot;: {&quot;enabled&quot;: True}},
+        {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What colour is the grass?&quot;},
+    ]}],
+)</code></pre>
+<p>The reply is several <code>text</code> blocks. Plain connecting text has no <code>citations</code> field; a block that states something from the document carries a list of the passages behind it:</p>
+<pre class="sourceCode json"><code>&quot;content&quot;: [
+  {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;According to the guide, &quot;},
+  {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;the grass is green&quot;,
+   &quot;citations&quot;: [{
+     &quot;type&quot;: &quot;char_location&quot;,
+     &quot;cited_text&quot;: &quot;The grass is green. &quot;,
+     &quot;document_index&quot;: 0,
+     &quot;document_title&quot;: &quot;Style Guide&quot;,
+     &quot;start_char_index&quot;: 0,
+     &quot;end_char_index&quot;: 20
+   }]},
+  {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;.&quot;}
+]</code></pre>
+<p>To show the answer, join the <code>text</code> fields in order; to show its sources, read the <code>citations</code> on each block. <code>document_index</code> says which document the passage came from, counting every document block in the request from 0 across all messages. The location fields depend on the document type:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Document type</th>
+<th style="text-align: left;">How the API splits it</th>
+<th style="text-align: left;">Citation <code>type</code> and location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Plain text</td>
+<td style="text-align: left;">Into sentences</td>
+<td style="text-align: left;"><code>char_location</code>: character range, 0-indexed, end exclusive</td>
+</tr>
+<tr>
+<td style="text-align: left;">PDF</td>
+<td style="text-align: left;">Extracted text, into sentences</td>
+<td style="text-align: left;"><code>page_location</code>: page range, 1-indexed, end exclusive</td>
+</tr>
+<tr>
+<td style="text-align: left;">Custom content (<code>source.type</code> <code>content</code>)</td>
+<td style="text-align: left;">Not at all: each text block you supply is one citable unit</td>
+<td style="text-align: left;"><code>content_block_location</code>: block range, 0-indexed, end exclusive</td>
+</tr>
+</tbody>
+</table></div>
+<p>The split sets the smallest piece Claude can cite. Sentence splitting suits prose; for bullet lists, transcripts or retrieved chunks that should be cited whole, put each piece in its own block of a custom content document, or each chunk in its own plain text document.</p>
+<p>Rules worth knowing:</p>
+<ul>
+<li><strong>All or none.</strong> A request cannot mix documents with citations enabled and documents without them.</li>
+<li><strong>Only text is citable.</strong> Claude cannot cite images, so a scanned PDF with no text layer produces no citations.</li>
+<li><strong><code>title</code> and <code>context</code> are never cited.</strong> Both are passed to the model; <code>context</code> is the place for document metadata, as text or stringified JSON.</li>
+<li><strong>Cost.</strong> Input grows slightly, from the added system prompt and the splitting. <code>cited_text</code> does not count toward output tokens, nor toward input tokens when you send the reply back on a later turn.</li>
+<li><strong>Streaming.</strong> Each citation arrives as a <code>citations_delta</code> inside a <code>content_block_delta</code> event and is appended to the current text block’s <code>citations</code> list.</li>
+<li><strong>Compatibility.</strong> Citations work with prompt caching, token counting and batches. Turning them on or off changes the system prompt the API builds, which invalidates the cache from the system level down (Chapter 4). On API version <code>2026-10-21</code>, a text block that still carries <code>citations</code> is rejected in a <code>user</code> message, so strip them before passing one call’s answer to another as input (Chapter 3).</li>
+</ul>
+<h3 id="citations-and-structured-output">Citations and Structured Output</h3>
+<p>Citations cannot be combined with <code>output_config.format</code> (or the deprecated <code>output_format</code>): a request that enables citations on any document or search result and also sets a schema returns a 400. The two want different shapes of reply. Citations come back interleaved with many text blocks; a schema forces the whole answer into one JSON string.</p>
+<p>A forced tool call does not get around this. Citations are returned on text blocks, and a forced call makes the reply open with the <code>tool_use</code> block, so its arguments come back with no sources attached. Forcing is also rejected outright on the newest models (see the caveat under Tool Use as a Structured Output Mechanism).</p>
+<p>The documented way to get structured data <em>with</em> a citation for each value is to ask for one line per field and build the object yourself:</p>
+<pre><code>Extract these fields from the document: grass_color, sky_color.
+Answer with one line per field in the form &quot;field: value&quot;, and cite the
+document for each line. After the colon, write only the value, with no
+explanation or quotation.</code></pre>
+<p>The reply arrives as text blocks such as <code>"grass_color: "</code>, then <code>"green"</code> with its citation, then <code>"\nsky_color: "</code>, then <code>"blue"</code> with its own. To parse it: join the blocks into lines, attach each block’s citations to the line that contains its text, split each line at its first colon, ignore names that are not your fields, and <strong>check that every field has a value and at least one citation</strong>, since the API guarantees neither. Avoid prompts that demand “only a JSON object”: the request succeeds, but the reply may carry few or no citations.</p>
+<p>When the downstream consumer needs schema-guaranteed JSON, split the work into two calls: one with citations that produces the cited answer, and one with <code>output_config.format</code> and no citations that turns it into the object.</p>
+<h2 id="the-files-api">The Files API</h2>
+<p>The Files API exists, is out of beta, and needs no beta header. (The legacy <code>files-api-2025-04-14</code> header still works but yields older response shapes.)</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Operation</th>
+<th style="text-align: left;">Method and path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Upload</td>
+<td style="text-align: left;"><code>POST /v1/files</code> (multipart; optional <code>expires_in_seconds</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">List</td>
+<td style="text-align: left;"><code>GET /v1/files</code> (paginated; <code>limit</code> default 20, max 1000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Metadata</td>
+<td style="text-align: left;"><code>GET /v1/files/{file_id}</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Download</td>
+<td style="text-align: left;"><code>GET /v1/files/{file_id}/content</code> (only when <code>downloadable: true</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Delete</td>
+<td style="text-align: left;"><code>DELETE /v1/files/{file_id}</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre class="sourceCode python"><code>up = client.files.upload(
+    file=(&quot;report.pdf&quot;, open(&quot;report.pdf&quot;, &quot;rb&quot;), &quot;application/pdf&quot;),
+)
+# up.id -&gt; &quot;file_011CNha8iCJcU1wXNR6q4V8w&quot;</code></pre>
+<p>The file object:</p>
+<pre class="sourceCode json"><code>{
+  &quot;id&quot;: &quot;file_011CNha8iCJcU1wXNR6q4V8w&quot;,
+  &quot;type&quot;: &quot;file&quot;,
+  &quot;filename&quot;: &quot;report.pdf&quot;,
+  &quot;mime_type&quot;: &quot;application/pdf&quot;,
+  &quot;size_bytes&quot;: 1024000,
+  &quot;created_at&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+  &quot;downloadable&quot;: false,
+  &quot;expires_at&quot;: null
+}</code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Property</th>
+<th style="text-align: left;">Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Max file size</td>
+<td style="text-align: left;">500 MB (413 above it)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Total storage</td>
+<td style="text-align: left;">1 TB per organization</td>
+</tr>
+<tr>
+<td style="text-align: left;">Rate limit</td>
+<td style="text-align: left;">~500 file operations per minute, shared across all file endpoints</td>
+</tr>
+<tr>
+<td style="text-align: left;">Persistence</td>
+<td style="text-align: left;">Until deleted or <code>expires_at</code>; <code>expires_in_seconds</code> ranges from 3,600 to 7,776,000 (1 hour to 90 days) and cannot be changed after upload</td>
+</tr>
+<tr>
+<td style="text-align: left;">Immutability</td>
+<td style="text-align: left;">Files cannot be modified or renamed; upload a new one and delete the old</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>downloadable</code></td>
+<td style="text-align: left;"><code>false</code> for files you upload; <code>true</code> only for files produced by skills or code execution</td>
+</tr>
+<tr>
+<td style="text-align: left;">Billing</td>
+<td style="text-align: left;">All file operations are free; content is billed as input tokens when used in a Messages request</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <code>file_id</code> is accepted by <code>document</code> blocks (PDF, plain text), <code>image</code> blocks (JPEG, PNG, GIF, WebP), and <code>container_upload</code> blocks (datasets for the code execution tool).</p>
+<p><strong>The security property matters more than the limits.</strong> Uploaded files are shared across the entire <strong>workspace</strong> — not scoped to a user, conversation, or session. Any API key with workspace access can reference any file id in it. So never accept a <code>file_id</code> from an end user or untrusted source, keep the user-to-file mapping on your own server, and for hard multi-tenant isolation use one workspace per tenant.</p>
+<p>Expiration is not a deletion guarantee. After <code>expires_at</code>, downloads 404 and Messages requests referencing the file fail before inference, but metadata stays readable for up to 30 days and content may be briefly retained for safety review.</p>
+<h2 id="the-error-taxonomy">The Error Taxonomy</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;"><code>error.type</code></th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Retry?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">400</td>
+<td style="text-align: left;"><code>invalid_request_error</code></td>
+<td style="text-align: left;">Malformed or invalid request. Also returned when a spend limit <em>you</em> configured is hit.</td>
+<td style="text-align: left;">No — fix the request</td>
+</tr>
+<tr>
+<td style="text-align: left;">401</td>
+<td style="text-align: left;"><code>authentication_error</code></td>
+<td style="text-align: left;">API key malformed, revoked, or expired</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr>
+<td style="text-align: left;">402</td>
+<td style="text-align: left;"><code>billing_error</code></td>
+<td style="text-align: left;">Billing or payment problem</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr>
+<td style="text-align: left;">403</td>
+<td style="text-align: left;"><code>permission_error</code></td>
+<td style="text-align: left;">Key lacks permission for the resource</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr>
+<td style="text-align: left;">404</td>
+<td style="text-align: left;"><code>not_found_error</code></td>
+<td style="text-align: left;">Resource not found; check path and ids</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr>
+<td style="text-align: left;">409</td>
+<td style="text-align: left;"><code>conflict_error</code></td>
+<td style="text-align: left;">Conflicts with the resource’s current state</td>
+<td style="text-align: left;">Yes, after resolving</td>
+</tr>
+<tr>
+<td style="text-align: left;">413</td>
+<td style="text-align: left;"><code>request_too_large</code></td>
+<td style="text-align: left;">Payload over the endpoint maximum</td>
+<td style="text-align: left;">No — shrink it</td>
+</tr>
+<tr>
+<td style="text-align: left;">429</td>
+<td style="text-align: left;"><code>rate_limit_error</code></td>
+<td style="text-align: left;">Rate limit, or a spend cap</td>
+<td style="text-align: left;">Conditionally — see below</td>
+</tr>
+<tr>
+<td style="text-align: left;">500</td>
+<td style="text-align: left;"><code>api_error</code></td>
+<td style="text-align: left;">Unexpected internal error</td>
+<td style="text-align: left;">Yes, with backoff</td>
+</tr>
+<tr>
+<td style="text-align: left;">504</td>
+<td style="text-align: left;"><code>timeout_error</code></td>
+<td style="text-align: left;">Timed out during processing</td>
+<td style="text-align: left;">Yes; consider streaming</td>
+</tr>
+<tr>
+<td style="text-align: left;">529</td>
+<td style="text-align: left;"><code>overloaded_error</code></td>
+<td style="text-align: left;">API temporarily overloaded across users</td>
+<td style="text-align: left;">Yes, with backoff</td>
+</tr>
+</tbody>
+</table></div>
+<p>Error bodies have a consistent shape:</p>
+<pre class="sourceCode json"><code>{
+  &quot;type&quot;: &quot;error&quot;,
+  &quot;error&quot;: {&quot;type&quot;: &quot;not_found_error&quot;, &quot;message&quot;: &quot;...&quot;},
+  &quot;request_id&quot;: &quot;req_011CSHoEeqs5C35K2UUqR7Fy&quot;
+}</code></pre>
+<p>Request size limits determine when you get a 413: 32 MB for Messages and token counting, 256 MB for Batches, 500 MB for Files. On the direct API a 413 is returned at the edge, before the request reaches application servers, so you get no detail about which part was too large.</p>
+<h3 id="the-two-kinds-of-429">The Two Kinds of 429</h3>
+<p>This distinction is the one most likely to cost you an outage.</p>
+<p><strong>A rate-limit 429</strong> usually carries a <code>retry-after</code> header. Wait that long and retry; the condition clears.</p>
+<p><strong>A spend-cap 429</strong> carries <strong>no <code>retry-after</code></strong>, and retrying will fail until access resumes — at 00:00 UTC on the first of the next month, or when the tier is raised. The body distinguishes it:</p>
+<pre class="sourceCode json"><code>{
+  &quot;type&quot;: &quot;error&quot;,
+  &quot;error&quot;: {
+    &quot;type&quot;: &quot;rate_limit_error&quot;,
+    &quot;message&quot;: &quot;You have reached your API usage limits...&quot;,
+    &quot;details&quot;: { &quot;error_code&quot;: &quot;enforced_spend_limit_reached&quot; }
+  }
+}</code></pre>
+<p>Check <code>error.details.error_code == "enforced_spend_limit_reached"</code>. A retry loop that does not check it becomes an infinite loop running for days.</p>
+<p>Confusingly, a spend limit <em>you</em> configured yourself returns <strong>400 <code>invalid_request_error</code></strong> rather than 429. There is also an acceleration limit: a sharp rise in organization-wide usage can produce 429s even below your nominal ceiling, so ramp traffic gradually rather than going from zero to peak.</p>
+<h3 id="rate-limit-headers">Rate Limit Headers</h3>
+<p>Limits are enforced per model class on three axes — <strong>RPM</strong> (requests per minute), <strong>ITPM</strong> (input tokens per minute), <strong>OTPM</strong> (output tokens per minute) — using a token bucket that replenishes continuously rather than resetting on a boundary. That is why a burst can trigger a limit even when your per-minute average is comfortable: 60 RPM may be enforced closer to 1 per second.</p>
+<p>Headers on every response:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Header</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>retry-after</code></td>
+<td style="text-align: left;">Seconds to wait. Not always present.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-ratelimit-requests-limit</code> / <code>-remaining</code> / <code>-reset</code></td>
+<td style="text-align: left;">Request budget; reset is RFC 3339</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-ratelimit-tokens-limit</code> / <code>-remaining</code> / <code>-reset</code></td>
+<td style="text-align: left;">Most restrictive token limit in effect</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-ratelimit-input-tokens-limit</code> / <code>-remaining</code> / <code>-reset</code></td>
+<td style="text-align: left;">Input token budget</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-ratelimit-output-tokens-limit</code> / <code>-remaining</code> / <code>-reset</code></td>
+<td style="text-align: left;">Output token budget</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-priority-input-tokens-*</code> / <code>-output-tokens-*</code></td>
+<td style="text-align: left;">Priority Tier only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-workspace-id</code></td>
+<td style="text-align: left;">Which workspace the request counted against</td>
+</tr>
+</tbody>
+</table></div>
+<p>Remaining-token values are rounded to the nearest thousand, so do not build fine-grained admission control on them. Still, reading <code>-remaining</code> and shedding load proactively is far cheaper than absorbing 429s.</p>
+<p>Two interactions are worth memorizing:</p>
+<ul>
+<li><strong>Cache reads do not count toward ITPM</strong> on current models. Only <code>input_tokens</code> (post-breakpoint) and <code>cache_creation_input_tokens</code> do. This is why caching raises effective throughput, not just lowers cost.</li>
+<li><strong><code>max_tokens</code> does not count toward OTPM.</strong> Only tokens actually generated do. A generous <code>max_tokens</code> carries no rate-limit cost.</li>
+</ul>
+<h3 id="retry-strategy">Retry Strategy</h3>
+<p>The SDKs retry automatically: <code>max_retries=2</code> by default, exponential backoff, honoring <code>retry-after</code>, on connection errors, 408, 409, 429, and any 5xx. For most applications, raising that to 3–5 is the entire retry strategy you need.</p>
+<p>When you implement it yourself, the required elements are exponential backoff <strong>and jitter</strong>. Backoff alone, applied to a fleet that all failed at the same instant, produces a synchronized retry wave that re-overloads the service at every doubling — the thundering herd. Jitter decorrelates them.</p>
+<pre class="sourceCode python"><code>import random, time, anthropic
+
+RETRYABLE = (408, 409, 429, 500, 502, 503, 504, 529)
+
+def call_with_backoff(fn, *, attempts=5, base=1.0, cap=60.0):
+    for n in range(attempts):
+        try:
+            return fn()
+        except anthropic.APIStatusError as e:
+            if e.status_code not in RETRYABLE:
+                raise                            # 400/401/403/404/413: never retry
+            if e.status_code == 429:
+                body = e.body if isinstance(e.body, dict) else {}
+                code = body.get(&quot;error&quot;, {}).get(&quot;details&quot;, {}).get(&quot;error_code&quot;)
+                if code == &quot;enforced_spend_limit_reached&quot;:
+                    raise                        # retrying cannot help
+            if n == attempts - 1:
+                raise
+            hinted = e.response.headers.get(&quot;retry-after&quot;)
+            if hinted:
+                delay = float(hinted)
+            else:
+                delay = min(cap, base * 2 ** n)
+                delay = random.uniform(delay / 2, delay)   # full-ish jitter
+            time.sleep(delay)
+        except anthropic.APIConnectionError:
+            if n == attempts - 1:
+                raise
+            time.sleep(min(cap, base * 2 ** n) * random.random())</code></pre>
+<p>The structural rules there are what to carry away: never retry a 4xx that is not 408/409/429, prefer a server-supplied <code>retry-after</code> over your own computed delay, add jitter whenever you compute your own, cap the delay, and treat the spend-cap 429 as terminal.</p>
+<h3 id="idempotency">Idempotency</h3>
+<p>There is no idempotency-key header on the Messages API. Nothing you send makes a retry safe at the protocol level.</p>
+<p>The consequence is concrete: if a request times out after the server began processing, a retry is a <strong>second billed generation</strong>, and in a system with side effects (sending an email, writing a row, acting on a classification) it can double-apply them. You must handle this at your layer — derive your own deduplication key from the request content and record it before calling, make downstream side effects idempotent against that identifier, and log the <code>request-id</code> on every attempt so you can later determine whether a generation actually occurred.</p>
+<p>For bulk work, the Batches API sidesteps the problem: <code>custom_id</code> gives exactly-once correlation, and resubmitting an <code>expired</code> or <code>errored</code> id is unambiguous.</p>
+<h3 id="handling-overload-specifically">Handling Overload Specifically</h3>
+<p>A 529 <code>overloaded_error</code> is a capacity signal across all users, not a problem with your request. The correct response is backoff with jitter plus, at scale, a circuit breaker: after N consecutive 529s, stop sending for a cooling period rather than piling on.</p>
+<p>Remember from Chapter 4 that in a streaming request, overload arrives as an <code>error</code> event inside a 200 response. That handler is separate code from your HTTP error handler, and it must exist.</p>
+<h2 id="integration-layer-versus-model-layer-failures">Integration-Layer Versus Model-Layer Failures</h2>
+<p>The final skill is diagnostic. Two failure classes look similar in a log and require entirely different responses.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: left;">Integration-layer failure</th>
+<th style="text-align: left;">Model-layer failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP status</td>
+<td style="text-align: left;">Non-200 (or a connection fault)</td>
+<td style="text-align: left;"><strong>200</strong></td>
+</tr>
+<tr>
+<td>Where it surfaces</td>
+<td style="text-align: left;">Your HTTP client</td>
+<td style="text-align: left;">Your parsing or business logic</td>
+</tr>
+<tr>
+<td>Primary signal</td>
+<td style="text-align: left;"><code>error.type</code></td>
+<td style="text-align: left;"><code>stop_reason</code>, content shape</td>
+</tr>
+<tr>
+<td>Example</td>
+<td style="text-align: left;">429, 413, 401, 400 on a malformed schema</td>
+<td style="text-align: left;"><code>max_tokens</code> truncation, <code>refusal</code>, a hallucinated field value, an enum case mismatch</td>
+</tr>
+<tr>
+<td>Fix</td>
+<td style="text-align: left;">Retry, backoff, resize, fix credentials, fix the request</td>
+<td style="text-align: left;">Change the prompt, raise <code>max_tokens</code>, tighten the schema, add validation</td>
+</tr>
+<tr>
+<td>Retrying helps?</td>
+<td style="text-align: left;">Often</td>
+<td style="text-align: left;">Rarely — the same input usually produces the same class of output</td>
+</tr>
+</tbody>
+</table></div>
+<p>The diagnostic rule is simple and worth stating as a rule: <strong>HTTP 200 with <code>stop_reason</code> anything other than <code>end_turn</code> or <code>tool_use</code> is a model-layer event, and your error handler probably ignores it.</strong></p>
+<p>A worked example. A JSON extraction pipeline starts failing with parse errors, and retries succeed on the second attempt roughly half the time. That pattern <em>looks</em> like a flaky integration. It is not: the cause is <code>stop_reason: "max_tokens"</code> on long inputs, and retries “succeed” only when the second generation happens to be more concise. Adding retries raised cost and fixed nothing. The real fix is raised limits and a <code>stop_reason</code> assertion before parsing.</p>
+<p>A second example runs the other way. An image pipeline returns 400 on 5% of requests, and the temptation is to blame moderation at the model layer. The cause is the 32 MB request limit being breached by base64-expanded images in long histories — an integration-layer sizing problem, fixed by the Files API, not by prompt changes.</p>
+<p>The instrumentation that makes the distinction cheap is small: log <code>request_id</code>, <code>stop_reason</code>, and <code>usage</code> on every success, and <code>error.type</code> plus <code>request_id</code> on every failure. Alert on the rate of non-<code>end_turn</code> stop reasons as a metric separate from your HTTP error rate. Those two time series are the whole diagnosis.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q5.1</strong> Your extraction service prompts “Reply with only JSON.” Parse failures occur on about 2% of calls — usually markdown fences or a leading sentence. You have added a regex to strip both. What is the best next step?</p>
+<p>A. Add more regex cases and a two-attempt retry loop. B. Move the format instruction from the user message into the system prompt. C. Lower temperature to 0 to make the format deterministic. D. Use <code>output_config.format</code> with a JSON Schema so generation is constrained to valid output.</p>
+<p><strong>Q5.2</strong> You send a schema containing <code>{"type": "integer", "minimum": 1, "maximum": 100}</code> directly to <code>output_config.format</code> without the SDK helper. What happens?</p>
+<p>A. The constraint is enforced during decoding. B. A 400 error, because numeric constraints are not in the supported schema subset. C. The constraint is ignored silently and a plain integer is produced. D. The value is clamped into range before being returned.</p>
+<p><strong>Q5.3</strong> Your constrained-output request intermittently returns text that is not valid against your schema. <code>stop_reason</code> on those responses is <code>refusal</code>. What is the correct interpretation?</p>
+<p>A. The refusal message can override schema compliance; check <code>stop_reason</code> before parsing, and you are still billed. B. A bug — constrained decoding guarantees schema validity unconditionally. C. The schema failed to compile and was dropped. D. The response was truncated and should be retried with a higher <code>max_tokens</code>.</p>
+<p><strong>Q5.4</strong> You define 30 tools, all with <code>strict: true</code>, in one request to Claude Haiku 5.5. You get a 400 about schema complexity. Which change is most directly aligned with the documented guidance?</p>
+<p>A. Replace <code>anyOf</code> unions with free-form strings everywhere. B. Split the schemas across four cache breakpoints. C. Mark only the critical tools <code>strict</code> and leave the rest non-strict, since non-strict tools do not count toward the limit. D. Raise the compilation timeout above 180 seconds.</p>
+<p><strong>Q5.5</strong> You want structured JSON output on a request that also has citations enabled. The request returns 400. What should you do?</p>
+<p>A. Add the <code>structured-outputs-2025-11-13</code> beta header. B. Citations are incompatible with <code>output_config.format</code>; drop the schema, ask for one <code>field: value</code> line per field, and parse the cited text blocks in your code. C. Move the schema into the system prompt as text. D. Disable <code>additionalProperties: false</code> to reduce conflict.</p>
+<p><strong>Q5.6</strong> Legacy code ends <code>messages</code> with <code>{"role": "assistant", "content": "{"}</code> to force JSON. After a model upgrade it returns 400. Why, and what replaces it?</p>
+<p>A. The opening brace must be escaped; escape it and the code works. B. Prefill now requires <code>tool_choice: {"type":"none"}</code>. C. Assistant turns must be arrays of blocks on newer models; wrap it in a text block. D. Prefilling is unsupported on newer models; use structured outputs or system prompt instructions.</p>
+<p><strong>Q5.7</strong> Your agent sends a 3840×2160 screenshot on every turn to a standard-tier model. Latency and cost are high and detail is no better than expected. What is happening?</p>
+<p>A. The image is downscaled to roughly 1456 px wide before processing; you are paying to upload detail that is discarded. B. The model rejects images above 1568 px, so it is processing a cached fallback. C. 4K images are billed at a 3× multiplier. D. Screenshots must be PNG to avoid re-encoding cost.</p>
+<p><strong>Q5.8</strong> A document-review conversation attaches one 6 MB base64 image in the first turn. By turn six, requests fail with 413. Why?</p>
+<p>A. The per-image size limit is 5 MB on the Claude API. B. Images expire after five turns and must be re-uploaded. C. Each turn resends the full history, so the base64 image is retransmitted every time until the 32 MB request limit is exceeded; use the Files API. D. The 413 comes from the Files API storage quota.</p>
+<p><strong>Q5.9</strong> You need to send 45 product photos in one request for comparison. Each is 4500×3000 px, well under the 8000 px per-image limit. The request returns <code>invalid_request_error</code>. Why?</p>
+<p>A. The maximum is 20 images per request on the API. B. A request with more than 20 images requires every image to have no dimension above 3000 px. C. Only <code>file</code> sources are allowed above 20 images. D. Product photos must be sent as <code>document</code> blocks.</p>
+<p><strong>Q5.10</strong> You want to price a 180-page PDF before sending it. Which statement about its tokenization is correct?</p>
+<p>A. Only extracted text is tokenized, at roughly 1,500–3,000 tokens per page. B. PDF pages are free below the 600-page limit. C. PDFs are billed per page at a flat document-processing rate. D. Each page is tokenized twice — extracted text plus a rendered page image — so cost is the sum of both.</p>
+<p><strong>Q5.11</strong> Your multi-tenant application lets clients pass a <code>file_id</code> in an API call that your backend forwards to Claude. A security reviewer flags this. Why?</p>
+<p>A. Files are shared across the entire workspace, so any valid id lets one tenant read another tenant’s file; keep the user-to-file mapping server-side. B. <code>file_id</code> values expire and will 404 unpredictably. C. <code>file_id</code> cannot be used in <code>document</code> blocks, only <code>image</code> blocks. D. Forwarding a <code>file_id</code> triggers a 403 unless a beta header is present.</p>
+<p><strong>Q5.12</strong> Your retry wrapper treats all 429s identically with exponential backoff. One morning it retries continuously for nine hours without a single success. What did it fail to check?</p>
+<p>A. The <code>anthropic-ratelimit-tokens-remaining</code> header. B. That <code>retry-after</code> was under 60 seconds. C. <code>error.details.error_code == "enforced_spend_limit_reached"</code>, which indicates a spend cap that retrying cannot clear. D. Whether the model id was still valid.</p>
+<p><strong>Q5.13</strong> A fleet of 200 workers all receives 529 at the same moment. Your retry logic uses pure exponential backoff with no jitter. What happens?</p>
+<p>A. Nothing problematic; backoff resolves it. B. All 200 retry simultaneously at each doubling, re-overloading the service — a thundering herd. Add jitter and a circuit breaker. C. The SDK deduplicates identical concurrent retries. D. 529s are not retryable, so all requests fail permanently.</p>
+<p><strong>Q5.14</strong> A request times out client-side after the server began processing. Your code retries, and a downstream email is sent twice. What is the correct mitigation?</p>
+<p>A. There is no API-level idempotency key; derive your own dedup key, make side effects idempotent, and log <code>request-id</code> per attempt. B. Send an <code>Idempotency-Key</code> header on the Messages API. C. Set <code>max_retries=0</code> so timeouts never retry. D. Use <code>metadata.user_id</code> as an idempotency key.</p>
+<p><strong>Q5.15</strong> Your pipeline shows intermittent JSON parse errors. HTTP status is 200 on every call, and your HTTP error rate dashboard is flat. Where should you look first?</p>
+<p>A. The <code>anthropic-version</code> header, which may be stale. B. The prompt cache, which may be serving a stale response. C. The TLS configuration of your HTTP client. D. <code>stop_reason</code> — a value of <code>max_tokens</code> or <code>refusal</code> on a 200 response is a model-layer failure your error handler ignores.</p>
+<nav class="turns"><a href="../streaming-caching-and-batching/">← Streaming, Caching, and Batching</a><a href="../choosing-and-optimizing-a-model/">Next: Choosing and Optimizing a Model</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

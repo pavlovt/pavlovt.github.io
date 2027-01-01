@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Integration Architecture in Production · CCDV-F Handbook, Volume II · pavlovt</title>
+<meta name="description" content="Claude API integration in production: deadlines, circuit breaking, prompt caching break-even, batch vs streaming, rate limits and cost attribution.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/integration-architecture-in-production/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/integration-architecture-in-production.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Integration Architecture in Production · CCDV-F Handbook, Volume II · pavlovt">
+<meta property="og:description" content="Claude API integration in production: deadlines, circuit breaking, prompt caching break-even, batch vs streaming, rate limits and cost attribution.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/integration-architecture-in-production/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol2.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/" aria-current="page">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/" aria-current="page">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Volume II: Depth in the Heavy Domains</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="integration-architecture-in-production">Integration Architecture in Production</h1>
+<p>Volume I taught you the shape of a request. This chapter is about the fifty thousand of them your service will send tomorrow afternoon, and about the fact that the difference between a working integration and a profitable one is almost entirely arithmetic you have not yet done.</p>
+<p>Everything here assumes you know what a content block is, why <code>max_tokens</code> is mandatory, and what a cache breakpoint looks like in JSON. Instead we treat the API as one dependency among many and ask what we would ask of any such dependency: what does it cost per unit of work, how does it fail, how do I bound its blast radius, and how do I prove to finance which product line is burning the money.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#the-request-layer-as-a-product-surface">1.1 The request layer as a product surface</a></li>
+<li><a href="#the-economics-of-prompt-caching-worked-out">1.2 The economics of prompt caching, worked out</a></li>
+<li><a href="#choosing-streaming-synchronous-or-batch">1.3 Choosing streaming, synchronous, or batch</a></li>
+<li><a href="#rate-limit-engineering">1.4 Rate-limit engineering</a></li>
+<li><a href="#partial-failure-in-a-fan-out">1.5 Partial failure in a fan-out</a></li>
+<li><a href="#cost-attribution">1.6 Cost attribution</a></li>
+<li><a href="#end-to-end-a-document-processing-pipeline">1.7 End to end: a document-processing pipeline</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="the-request-layer-as-a-product-surface">1.1 The request layer as a product surface</h2>
+<p>A production integration has exactly one place where HTTP happens. If <code>grep</code> for <code>messages.create</code> returns more than one hit outside the client module, you have no request layer — only a scattering of call sites, each with its own timeout, retry behaviour and logging. The wrapper is not boilerplate; it is where five cross-cutting concerns are decided once:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Concern</th>
+<th style="text-align: left;">Decided in the wrapper</th>
+<th style="text-align: left;">Consequence of leaving it to call sites</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Deadline</td>
+<td style="text-align: left;">One budget per logical operation, propagated</td>
+<td style="text-align: left;">Tail latency becomes unbounded; a slow model call holds a web worker for ten minutes</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retry</td>
+<td style="text-align: left;">One policy, aware of status semantics</td>
+<td style="text-align: left;">Each site reinvents backoff; 429s get hammered</td>
+</tr>
+<tr>
+<td style="text-align: left;">Circuit breaking</td>
+<td style="text-align: left;">One shared state per model</td>
+<td style="text-align: left;">Breakers that never trip because each site sees only its own slice of traffic</td>
+</tr>
+<tr>
+<td style="text-align: left;">Observability</td>
+<td style="text-align: left;">Uniform span and log schema</td>
+<td style="text-align: left;">Incidents become archaeology</td>
+</tr>
+<tr>
+<td style="text-align: left;">Redaction</td>
+<td style="text-align: left;">Content never reaches the log sink</td>
+<td style="text-align: left;">A privacy incident, eventually and inevitably</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="deadlines-not-timeouts">Deadlines, not timeouts</h3>
+<p>A timeout is a per-call number; a deadline is an absolute instant that travels with the operation. The distinction matters because one user-facing request may make three model calls, and three ten-second timeouts do not add up to a ten-second experience.</p>
+<p>The API pushes in the same direction: non-streaming requests are validated against a ten-minute ceiling, and the SDKs refuse one whose expected generation time would exceed it. Anything that could plausibly run long belongs on the streaming endpoint or in a batch, not behind a hopeful socket timeout. For direct HTTP integrations, TCP keep-alive is not optional — idle intermediaries drop connections that produce no bytes for minutes, and you then see a transport failure with no response body and no request ID to take to support.</p>
+<h3 id="structured-logging-that-does-not-log-user-content">Structured logging that does not log user content</h3>
+<p>The rule is simple to state and widely violated: the log record describes the request, never its contents. You want the metadata that reconstructs a timeline and reconciles a bill, plus the one identifier that lets Anthropic find the request on their side — the <code>request-id</code> response header, surfaced as <code>message._request_id</code> in the Python and TypeScript SDKs and present as <code>request_id</code> in every error body. Log it unconditionally, on success and on failure. An incident report without it is a guess.</p>
+<pre class="sourceCode python"><code>from __future__ import annotations
+
+import hashlib
+import logging
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+import anthropic
+
+log = logging.getLogger(&quot;llm.client&quot;)
+
+SAFE_USAGE_FIELDS = (
+    &quot;input_tokens&quot;,
+    &quot;output_tokens&quot;,
+    &quot;cache_creation_input_tokens&quot;,
+    &quot;cache_read_input_tokens&quot;,
+)
+
+
+def content_fingerprint(obj: Any) -&gt; str:
+    &quot;&quot;&quot;A stable, non-reversible handle for a prompt, for correlating
+    identical requests across logs without storing the text.&quot;&quot;&quot;
+    payload = repr(obj).encode(&quot;utf-8&quot;, &quot;replace&quot;)
+    return hashlib.blake2b(payload, digest_size=8).hexdigest()
+
+
+@dataclass(slots=True)
+class CallRecord:
+    op: str
+    tenant: str
+    feature: str
+    model: str
+    attempt: int
+    trace_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    request_id: str | None = None
+    status: str = &quot;pending&quot;
+    error_type: str | None = None
+    latency_ms: int | None = None
+    usage: dict[str, int] = field(default_factory=dict)
+    prompt_fp: str | None = None
+
+    def emit(self) -&gt; None:
+        # Note what is absent: no message text, no system prompt, no tool
+        # arguments, no tool results. Only shapes, counts and identifiers.
+        log.info(&quot;llm_call&quot;, extra={&quot;llm&quot;: self.__dict__})</code></pre>
+<p>The fingerprint is the part worth copying. During a cache-miss investigation you need to know whether two requests were byte-identical, from the logs, without a replay harness. Hash the prefix separately from the tail: a prefix fingerprint that changes between consecutive turns is your cache bug, visible in a <code>GROUP BY</code>.</p>
+<h3 id="circuit-breaking-on-the-right-signal">Circuit breaking on the right signal</h3>
+<p>A circuit breaker is a switch in your client that protects a struggling dependency, and your own service, from a pile-up of doomed requests. While things are healthy it is <em>closed</em> and requests flow. When failures cross a threshold within a short window, it <em>opens</em>: for a cooling-off period every call fails fast in your own code, without being sent. Then it lets a single trial request through (<em>half-open</em>); if that succeeds it closes again, and if not it stays open for another period.</p>
+<p>The design question is which failures count. A breaker that counts all failures equally is worse than no breaker. A 400 from a malformed tool schema is a deterministic bug in one code path, and tripping on it takes down every other feature sharing the model. The signal you want is <em>capacity</em> failure: 529, 500, connection resets, read timeouts. Rate limiting is a third category — a 429 means <em>slow down</em>, a scheduling instruction rather than a health signal, and belongs in the limiter.</p>
+<pre class="sourceCode python"><code>import threading
+
+
+class ModelBreaker:
+    &quot;&quot;&quot;One breaker per (model, service tier). Trips on capacity failures only.&quot;&quot;&quot;
+
+    CAPACITY = {&quot;overloaded_error&quot;, &quot;api_error&quot;, &quot;timeout_error&quot;, &quot;connection_error&quot;}
+
+    def __init__(self, threshold: int = 20, window_s: float = 30.0, cool_s: float = 15.0):
+        self._lock = threading.Lock()
+        self._failures: list[float] = []
+        self._opened_at: float | None = None
+        self.threshold = threshold
+        self.window_s = window_s
+        self.cool_s = cool_s
+
+    def allow(self) -&gt; bool:
+        with self._lock:
+            if self._opened_at is None:
+                return True
+            if time.monotonic() - self._opened_at &gt;= self.cool_s:
+                # Half-open: let one probe through, keep the breaker armed.
+                self._opened_at = time.monotonic()
+                self._failures.clear()
+                return True
+            return False
+
+    def record(self, error_type: str | None) -&gt; None:
+        now = time.monotonic()
+        with self._lock:
+            if error_type is None:
+                self._failures.clear()
+                self._opened_at = None
+                return
+            if error_type not in self.CAPACITY:
+                return  # deterministic errors do not indicate capacity loss
+            self._failures = [t for t in self._failures if now - t &lt; self.window_s]
+            self._failures.append(now)
+            if len(self._failures) &gt;= self.threshold and self._opened_at is None:
+                self._opened_at = now
+                log.warning(&quot;breaker_open&quot;, extra={&quot;failures&quot;: len(self._failures)})</code></pre>
+<p>Note what the breaker does <em>not</em> do: a 429 does not count toward opening it, and neither does a 400. Those two decisions are the whole design.</p>
+<h3 id="concurrency-and-connection-pooling">Concurrency and connection pooling</h3>
+<p>The SDK clients are built on pooled HTTP clients and are safe to share; constructing one per request pays TLS handshake and connection setup every call. Create the client once per process, size the pool to your intended in-flight concurrency plus headroom, and gate concurrency with a semaphore you own rather than letting the pool queue for you — a pool that queues silently converts a rate-limit problem into a latency problem, which is harder to diagnose.</p>
+<p>The right in-flight number is not “as many as the pool allows”. Each streaming request holds a connection for the full generation duration, so concurrency and OTPM interact: a hundred concurrent streams at 40 tokens per second is 100 × 40 × 60 = 240,000 OTPM. Compute that product before you tune the pool.</p>
+<h2 id="the-economics-of-prompt-caching-worked-out">1.2 The economics of prompt caching, worked out</h2>
+<p>Volume I told you what a breakpoint is. It did not tell you when writing one loses money. Let <em>P</em> be the base input price per token for your model; the current multipliers are:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Operation</th>
+<th style="text-align: left;">Multiplier on <em>P</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Five-minute cache write</td>
+<td style="text-align: left;">1.25×</td>
+</tr>
+<tr>
+<td style="text-align: left;">One-hour cache write</td>
+<td style="text-align: left;">2.00×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache read, most models</td>
+<td style="text-align: left;">0.10×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache read, Opus 5.6 and Sonnet 5.6</td>
+<td style="text-align: left;">0.05×</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache read, Fable 5.2</td>
+<td style="text-align: left;">0.025×</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="break-even-in-number-of-requests">Break-even in number of requests</h3>
+<p>Caching is a trade. The first request that writes the cache pays <em>more</em> than an uncached request (the write multiplier), and every later request that reads it pays much <em>less</em>. Break-even is the point where the savings on the reads have paid back the extra cost of the write. Below it, caching loses money; above it, every further hit is profit.</p>
+<p>Suppose a prefix of <em>T</em> tokens is reused by <em>N</em> requests, and every request after the first hits the cache. Write <em>w</em> for the write multiplier and <em>r</em> for the read multiplier.</p>
+<ul>
+<li>Uncached cost: <em>N · T · P</em></li>
+<li>Cached cost: <em>T · w · P + (N − 1) · T · r · P</em></li>
+</ul>
+<p>Setting them equal and solving for <em>N</em>:</p>
+<blockquote>
+<p><em>N*</em> = (<em>w</em> − <em>r</em>) / (1 − <em>r</em>)</p>
+</blockquote>
+<p>On Opus 5.6 with a five-minute TTL (<em>w</em> = 1.25, <em>r</em> = 0.05) that is <em>N*</em> ≈ 1.26. Break-even falls between the first and second request, so <strong>two requests are already cheaper than two uncached ones</strong>: 1.25 + 0.05 = 1.30 units against 2.00. One request alone — a write with no read — costs 1.25 units against 1.00, a flat 25% penalty for nothing.</p>
+<p>With the one-hour TTL (<em>w</em> = 2.00, <em>r</em> = 0.05), <em>N*</em> ≈ 2.05, just past the second request. Two requests cost 2.00 + 0.05 = 2.05 units against 2.00: still a loss, by 2.5%. Three cost 2.00 + 0.10 = 2.10 against 3.00, a 30% saving. The documented summary — a five-minute write pays off after one read, a one-hour write after two — falls straight out of the algebra.</p>
+<h3 id="break-even-in-hit-rate">Break-even in hit rate</h3>
+<p>The more useful form asks: given that a fraction <em>h</em> of my requests hit and the remaining (1 − <em>h</em>) have to re-write the prefix, am I ahead? Expected cost per request, in units of <em>P · T</em>:</p>
+<blockquote>
+<p><em>h · r</em> + (1 − <em>h</em>) · <em>w</em></p>
+</blockquote>
+<p>Setting that below 1 and solving:</p>
+<blockquote>
+<p><em>h*</em> = (<em>w</em> − 1) / (<em>w</em> − <em>r</em>)</p>
+</blockquote>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">TTL</th>
+<th style="text-align: left;"><em>w</em></th>
+<th style="text-align: left;"><em>r</em></th>
+<th style="text-align: left;">Break-even hit rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Opus 5.6 / Sonnet 5.6</td>
+<td style="text-align: left;">5m</td>
+<td style="text-align: left;">1.25</td>
+<td style="text-align: left;">0.05</td>
+<td style="text-align: left;">20.8%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6 / Sonnet 5.6</td>
+<td style="text-align: left;">1h</td>
+<td style="text-align: left;">2.00</td>
+<td style="text-align: left;">0.05</td>
+<td style="text-align: left;">51.3%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fable 5.2</td>
+<td style="text-align: left;">5m</td>
+<td style="text-align: left;">1.25</td>
+<td style="text-align: left;">0.025</td>
+<td style="text-align: left;">20.4%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fable 5.2</td>
+<td style="text-align: left;">1h</td>
+<td style="text-align: left;">2.00</td>
+<td style="text-align: left;">0.025</td>
+<td style="text-align: left;">50.6%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku 5.5, Sonnet 5, Opus 5</td>
+<td style="text-align: left;">5m</td>
+<td style="text-align: left;">1.25</td>
+<td style="text-align: left;">0.10</td>
+<td style="text-align: left;">21.7%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku 5.5, Sonnet 5, Opus 5</td>
+<td style="text-align: left;">1h</td>
+<td style="text-align: left;">2.00</td>
+<td style="text-align: left;">0.10</td>
+<td style="text-align: left;">52.6%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two conclusions. The five-minute threshold is low enough that you should cache almost any stable prefix over the minimum length: one hit in five pays for the misses. The one-hour threshold, by contrast, is a <em>majority</em> requirement — extended TTL is for workloads where you have positive reason to expect most requests to land on the entry, not a generic upgrade. And since the read multiplier barely moves the threshold (20.4% to 21.7% across the whole range), the write multiplier dominates: TTL choice matters far more than model choice when deciding <em>whether</em> to cache.</p>
+<h3 id="a-worked-conversation">A worked conversation</h3>
+<p>Sonnet 5.6, input at $2.00/MTok. A support assistant carries a 40,000-token stable prefix and a conversation growing by roughly 300 tokens per turn. Twelve turns, all within five minutes.</p>
+<p>Uncached input tokens: Σ(40,000 + 300<em>k</em>) for <em>k</em> = 1…12 = 480,000 + 23,400 = <strong>503,400 tokens</strong>, or <strong>$1.0068</strong>.</p>
+<p>Cached, with one breakpoint at the end of the 40,000-token prefix:</p>
+<ul>
+<li>Turn 1: write 40,000 at 1.25× → 50,000 billable-equivalent tokens, plus 300 uncached. (An equivalent token is one token billed at the base input price, so 40,000 tokens at 1.25× cost the same as 50,000 plain input tokens. Converting every category to this unit lets you add them up.)</li>
+<li>Turns 2–12: read 40,000 at 0.05× → 2,000 equivalent each, 22,000 in total, plus 23,100 uncached tail tokens. (The <em>tail</em> is the conversation after the cached prefix. On turn <em>k</em> it is 300<em>k</em> tokens, and because the breakpoint sits at the end of the prefix, all of it is billed at the plain input rate: 300 × (2 + 3 + … + 12) = 23,100.)</li>
+<li>Total: 50,000 + 22,000 + 23,400 = <strong>95,400 equivalent tokens</strong>, or <strong>$0.1908</strong>.</li>
+</ul>
+<p>An <strong>81% reduction in input spend</strong>. Notice where the remaining cost sits: 23,400 of the 95,400 equivalent tokens — a quarter of the bill — is the growing uncached tail. A second breakpoint, advanced every few turns, converts most of that into reads, and is usually the highest-return change available once the first breakpoint exists.</p>
+<h3 id="the-haiku-5.5-cliff">The Haiku 5.5 cliff</h3>
+<p>Haiku 5.5 is the one current model priced by prompt length, and the discontinuity is brutal. At or below 100,000 prompt tokens, input is $0.10/MTok and a cache read $0.01/MTok. Above it, input is $0.50/MTok and a read $0.05/MTok — a flat <strong>5× step</strong> applied to the whole request, with no proration. A 99,000-token prompt costs <strong>$0.0099</strong>; a 101,000-token prompt costs <strong>$0.0505</strong>. Two per cent more input, 5.1× the price.</p>
+<p>The trap is that <em>prompt length for tiering includes cache reads</em>. A 150,000-token cached corpus on Haiku 5.5 reads at $0.05/MTok, not $0.01/MTok, because the request is over the threshold. Compare honestly against Sonnet 5.6 at that point: $0.0075 against $0.015 — still cheaper, but the gap you were counting on (10× on cache reads below the threshold, 20× on fresh input) has become 2×, against a considerably stronger model. Workloads just under the threshold should be <em>engineered</em> to stay there; workloads comfortably above it should be re-benchmarked against Sonnet.</p>
+<p>Haiku is also the family where the ITPM footnote must be checked generation by generation: Haiku 3.5 counted cache reads toward ITPM, and that exception has historically been Haiku-specific. Read the current table rather than assuming.</p>
+<h3 id="cache-hierarchy-and-the-privacy-boundary-in-multi-tenant-systems">Cache hierarchy and the privacy boundary in multi-tenant systems</h3>
+<p>Caches are never shared across organizations, and on the Claude API they are isolated per <em>workspace</em>. That single fact determines your multi-tenant architecture. A sensible hierarchy has three layers, ordered from most stable to least:</p>
+<ol type="1">
+<li><strong>Global prefix</strong> — product system prompt, tool definitions, output conventions. Identical for every tenant. One breakpoint.</li>
+<li><strong>Tenant prefix</strong> — tenant policy, glossary, schema, brand voice. Identical across that tenant’s requests. One breakpoint.</li>
+<li><strong>Session prefix</strong> — the retrieved documents or case file for this conversation. One breakpoint, re-cut as the session grows.</li>
+</ol>
+<p>That leaves a fourth breakpoint for the sliding history window. The ordering is not cosmetic: matching is prefix-based, so the least stable content must come last, and an invalidation at any level invalidates everything after it. The documented order is tools, then system, then messages — so a change to the tool list discards the tenant and session layers too.</p>
+<p>The privacy question is sharper than it looks. Caching requires a 100% identical prefix including images, and entries hold key-value representations and hashes in memory, never raw prompts. That is a strong guarantee <em>given correct scoping</em>, and scoping is the part you own. The rule to enforce in code: <strong>a cache breakpoint must never sit after content belonging to more than one tenant.</strong> If your prefix assembly can interleave tenants, the bug is in the assembly, and caching merely makes it cheaper to repeat.</p>
+<p>Where regulatory isolation is required rather than merely desirable, use separate workspaces per tenant and accept the consequence: the global prefix is cached once per workspace, not once globally. With a 6,000-token global prefix and 400 tenants, that is 6,000 × 400 × 1.25 = 3,000,000 equivalent tokens per cold start — $6.00 on Sonnet 5.6, or $24.00 on Fable 5.2 at $8/MTok.</p>
+<h3 id="pre-warming-concurrency-and-the-ordering-constraint">Pre-warming, concurrency, and the ordering constraint</h3>
+<p>A cache entry becomes available only once the first response has begun. Fan out fifty requests simultaneously against a cold prefix and you will pay fifty writes, not one write and forty-nine reads. On a 200,000-token prefix on Opus 5.6 at $4/MTok that error costs 50 × 200,000 × 1.25 × $4/MTok = <strong>$50.00</strong>. Done in order, the same work costs one write at $1.00 plus forty-nine reads at 200,000 × 0.05 × $4/MTok = $0.04 each, $2.96 in total. That is a seventeenfold overrun caused entirely by scheduling.</p>
+<p>The fix is a serialisation point: issue one request, wait until its response starts, release the rest. Pre-warming formalises this. Send <code>max_tokens: 0</code> with a breakpoint on the shared prefix; the response returns empty content, <code>stop_reason: "max_tokens"</code> and a populated usage block, billing the write plus zero output tokens. Three constraints bite:</p>
+<ul>
+<li>The breakpoint must be on the shared block, not the placeholder user message. Automatic top-level caching puts it on the placeholder, so it cannot pre-warm.</li>
+<li>Thinking and effort configuration must match the real requests exactly, since both are rendered into the prompt.</li>
+<li><code>max_tokens: 0</code> is rejected with streaming, extended thinking, <code>output_config.format</code>, <code>tool_choice</code> of <code>tool</code> or <code>any</code>, and inside Message Batches.</li>
+</ul>
+<p>That last exclusion is why batch pre-warming takes a different shape: submit one ordinary request carrying the shared prefix with a one-hour breakpoint, wait for it to complete, then submit the batch.</p>
+<pre class="sourceCode python"><code>class PrefixWarmer:
+    &quot;&quot;&quot;Serialise the first write, then release the fan-out.&quot;&quot;&quot;
+
+    def __init__(self, client: anthropic.Anthropic, model: str):
+        self._client = client
+        self._model = model
+        self._done: dict[str, threading.Event] = {}
+        self._lock = threading.Lock()
+
+    def ensure(self, key: str, prefix_blocks: list[dict], ttl: str = &quot;1h&quot;) -&gt; None:
+        with self._lock:
+            event = self._done.get(key)
+            if event is None:
+                event = self._done[key] = threading.Event()
+                owner = True
+            else:
+                owner = False
+        if not owner:
+            event.wait(timeout=120)
+            return
+        try:
+            blocks = [dict(b) for b in prefix_blocks]
+            blocks[-1][&quot;cache_control&quot;] = {&quot;type&quot;: &quot;ephemeral&quot;, &quot;ttl&quot;: ttl}
+            self._client.messages.create(
+                model=self._model,
+                max_tokens=0,            # rejected with streaming/thinking/format
+                system=blocks,
+                messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;warm&quot;}],
+            )
+        finally:
+            event.set()</code></pre>
+<h3 id="what-stacks-with-what">What stacks with what</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Combination</th>
+<th style="text-align: left;">Stacks?</th>
+<th style="text-align: left;">Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Caching × Batch (50% off)</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Both discounts apply; hits are best-effort because batch order is arbitrary</td>
+</tr>
+<tr>
+<td style="text-align: left;">Caching × long-context pricing</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">On Haiku 5.5 cache reads count toward the 100K threshold</td>
+</tr>
+<tr>
+<td style="text-align: left;">Caching × data residency (<code>inference_geo: "us"</code>)</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">1.1× applies to writes and reads too</td>
+</tr>
+<tr>
+<td style="text-align: left;">Caching × fast mode</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Fast mode is not available with batches</td>
+</tr>
+<tr>
+<td style="text-align: left;">Batch × fast mode</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Mutually exclusive</td>
+</tr>
+<tr>
+<td style="text-align: left;">Batch × streaming</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;"><code>stream: true</code> is rejected in a batch</td>
+</tr>
+<tr>
+<td style="text-align: left;">Batch × <code>max_tokens: 0</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Pre-warm outside the batch</td>
+</tr>
+<tr>
+<td style="text-align: left;">Caching × <code>output_config.format</code> change</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Changing the format invalidates the thread’s prompt cache</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row catches people: structured output injects an extra system prompt describing the format, so the schema is part of the cached prefix. Switching schemas mid-conversation to “just get one more field” throws away every cached token in the thread.</p>
+<h2 id="choosing-streaming-synchronous-or-batch">1.3 Choosing streaming, synchronous, or batch</h2>
+<p>This is a latency-budget decision, not a taste decision. The three modes differ in what they bound.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: left;">Synchronous</th>
+<th style="text-align: left;">Streaming</th>
+<th style="text-align: left;">Batch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bounds</td>
+<td style="text-align: left;">Total time to full answer</td>
+<td style="text-align: left;">Time to <em>first</em> token</td>
+<td style="text-align: left;">Throughput, not latency</td>
+</tr>
+<tr>
+<td>Practical ceiling</td>
+<td style="text-align: left;">10 minutes; SDK rejects longer</td>
+<td style="text-align: left;">None in practice</td>
+<td style="text-align: left;">24 hours, then expiry</td>
+</tr>
+<tr>
+<td>Price</td>
+<td style="text-align: left;">1×</td>
+<td style="text-align: left;">1×</td>
+<td style="text-align: left;">0.5×</td>
+</tr>
+<tr>
+<td>Partial output on failure</td>
+<td style="text-align: left;">None</td>
+<td style="text-align: left;">Everything before the break</td>
+<td style="text-align: left;">Per-request results</td>
+</tr>
+<tr>
+<td>Mid-flight errors</td>
+<td style="text-align: left;">HTTP status</td>
+<td style="text-align: left;">SSE <code>error</code> event after HTTP 200</td>
+<td style="text-align: left;">Per-request <code>errored</code> result</td>
+</tr>
+<tr>
+<td>Suits</td>
+<td style="text-align: left;">Short, bounded, machine-consumed</td>
+<td style="text-align: left;">Human-facing, long generations</td>
+<td style="text-align: left;">Backfills, evals, bulk extraction</td>
+</tr>
+</tbody>
+</table></div>
+<p>A decision table that holds up under review:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Latency budget</th>
+<th style="text-align: left;">Output size</th>
+<th style="text-align: left;">Human waiting?</th>
+<th style="text-align: left;">Choose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">&lt; 2 s</td>
+<td style="text-align: left;">small</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: left;">Synchronous, low effort, small model</td>
+</tr>
+<tr>
+<td style="text-align: left;">&lt; 2 s to first token, minutes to last</td>
+<td style="text-align: left;">large</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: left;"><strong>Streaming</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">&lt; 30 s</td>
+<td style="text-align: left;">small/medium</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">Synchronous</td>
+</tr>
+<tr>
+<td style="text-align: left;">&lt; 10 min</td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">Synchronous if well inside the ceiling, else streaming</td>
+</tr>
+<tr>
+<td style="text-align: left;">&gt; 10 min single request</td>
+<td style="text-align: left;">very large</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;"><strong>Streaming</strong> with <code>get_final_message()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Hours, many items</td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;"><strong>Batch</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Hours, many items, must be cheapest</td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;"><strong>Batch</strong> + 1h cache on the shared prefix</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two refinements. Streaming is the correct answer for <em>long single generations even when nobody is watching</em>, because it is the only mode that keeps bytes flowing and so avoids idle-connection drops; <code>client.messages.stream(...)</code> with <code>stream.get_final_message()</code> returns a complete <code>Message</code> with none of the incremental handling. And batch is not merely cheaper — it draws on capacity outside your standard pool, with its own limits of 100,000 requests or 256 MB per batch, so moving a backfill into a batch is simultaneously a 50% discount and a way to stop it starving interactive traffic.</p>
+<h2 id="rate-limit-engineering">1.4 Rate-limit engineering</h2>
+<p>Three limits apply per model class: RPM, ITPM, OTPM. All are enforced with a token bucket that replenishes <em>continuously</em>, not a counter that resets on the minute. Picture a bucket with a fixed capacity that is topped up at a steady trickle. Each request takes its cost out of the bucket; if there is not enough left, the request is rejected with a 429 until the trickle has refilled it. A limit of 60 RPM therefore means “about one request’s worth of capacity arrives every second,” not “60 requests are handed out at the start of each minute.” Four consequences follow, and most client-side limiters get at least two wrong.</p>
+<p><strong>A per-minute average does not protect you.</strong> Capacity is refilled smoothly, so 60 RPM behaves much like one request per second. Firing all sixty at the top of the minute will 429 even though your minutely average is exactly at the limit. A limiter must shape the instantaneous rate, not the minutely total.</p>
+<p><strong>Ramping matters.</strong> Acceleration limits can produce 429s when usage climbs sharply even below the nominal ceiling. A deploy taking a service from 0 to 4,000 RPM in one step is, to the platform, a different event from the same service drifting there over ten minutes. Build a warm-up into your autoscaling.</p>
+<p><strong>ITPM is cache-aware.</strong> This is the single highest-leverage fact in the whole chapter. Input is accounted as:</p>
+<blockquote>
+<p>total input = <code>cache_read_input_tokens</code> + <code>cache_creation_input_tokens</code> + <code>input_tokens</code></p>
+</blockquote>
+<p>but <strong>cache writes count toward ITPM and cache reads generally do not</strong> (Haiku 3.5 being the documented exception). So a 200,000-token cached document plus a fifty-token question reports <code>input_tokens: 50</code> and consumes essentially nothing from your ITPM bucket on a hit. The documented arithmetic: with a 2,000,000 ITPM limit and an 80% hit rate, you can push roughly 10,000,000 input tokens per minute — 2M uncached plus 8M cached.</p>
+<p>That turns caching from a cost optimisation into a <em>capacity</em> optimisation: your effective throughput ceiling is a function of your hit rate. A hit-rate regression does not only raise the bill, it can take you from comfortable to rate-limited with no change in traffic. Alert on hit rate as a capacity metric.</p>
+<p><strong>OTPM is not derived from <code>max_tokens</code>.</strong> Output is metered in real time, counting only tokens actually generated. Raising <code>max_tokens</code> from 4,096 to 64,000 carries no rate-limit penalty whatsoever. ITPM, by contrast, is <em>estimated</em> at request start and reconciled during the request against actual input. People routinely get this backwards and cripple their own output quality by shaving <code>max_tokens</code> to protect a limit that <code>max_tokens</code> does not touch.</p>
+<h3 id="the-headers-and-the-limiter">The headers, and the limiter</h3>
+<p>Every response carries the current state of your buckets:</p>
+<pre><code>anthropic-ratelimit-requests-limit / -remaining / -reset
+anthropic-ratelimit-input-tokens-limit / -remaining / -reset
+anthropic-ratelimit-output-tokens-limit / -remaining / -reset
+anthropic-ratelimit-tokens-limit / -remaining / -reset</code></pre>
+<p>Remaining counts are rounded to the nearest thousand, <code>-reset</code> values are RFC 3339 timestamps, and the undifferentiated <code>anthropic-ratelimit-tokens-*</code> triple reports whichever limit is currently <em>most restrictive</em> — workspace values if a workspace limit binds, otherwise the combined input-plus-output total. Treat it as a summary, not a fourth limit. <code>anthropic-workspace-id</code> names the workspace charged, which matters when debugging attribution.</p>
+<p>A limiter that does not thrash has four properties: continuous-rate shaping rather than a windowed counter; reserve-then-reconcile around each call; <code>retry-after</code> treated as authoritative; and self-degrading target rate on repeated 429s instead of retrying into the wall.</p>
+<pre class="sourceCode python"><code>import math
+import random
+
+
+class AdaptiveBucket:
+    &quot;&quot;&quot;Continuous-replenishment shaper with header feedback.
+
+    One instance per (model, limiter kind). Reserve before the call,
+    reconcile after. Never busy-waits; callers sleep on the returned delay.
+    &quot;&quot;&quot;
+
+    def __init__(self, rate_per_s: float, burst: float):
+        self._lock = threading.Lock()
+        self.nominal_rate = rate_per_s
+        self.rate = rate_per_s
+        self.burst = burst
+        self._tokens = burst
+        self._last = time.monotonic()
+        self._penalty_until = 0.0
+
+    def _refill_locked(self, now: float) -&gt; None:
+        self._tokens = min(self.burst, self._tokens + (now - self._last) * self.rate)
+        self._last = now
+
+    def acquire(self, cost: float) -&gt; float:
+        &quot;&quot;&quot;Returns seconds the caller must wait before proceeding.&quot;&quot;&quot;
+        with self._lock:
+            now = time.monotonic()
+            self._refill_locked(now)
+            if now &lt; self._penalty_until:
+                return self._penalty_until - now
+            if self._tokens &gt;= cost:
+                self._tokens -= cost
+                return 0.0
+            deficit = cost - self._tokens
+            self._tokens = 0.0
+            return deficit / self.rate
+
+    def reconcile(self, estimated: float, actual: float) -&gt; None:
+        &quot;&quot;&quot;Give back over-reservation, charge under-reservation.&quot;&quot;&quot;
+        with self._lock:
+            self._refill_locked(time.monotonic())
+            self._tokens = max(0.0, min(self.burst, self._tokens + (estimated - actual)))
+
+    def observe_headers(self, headers: dict[str, str], key: str) -&gt; None:
+        &quot;&quot;&quot;Re-anchor to the server&#39;s view. Headers are rounded to 1000,
+        so treat them as a floor, not a precise count.&quot;&quot;&quot;
+        limit = headers.get(f&quot;anthropic-ratelimit-{key}-limit&quot;)
+        remaining = headers.get(f&quot;anthropic-ratelimit-{key}-remaining&quot;)
+        if not (limit and remaining):
+            return
+        with self._lock:
+            self._refill_locked(time.monotonic())
+            self._tokens = min(self._tokens, float(remaining))
+            self.burst = max(self.burst, float(limit) / 60.0)
+
+    def throttle(self, retry_after_s: float | None) -&gt; None:
+        &quot;&quot;&quot;Called on 429. Halve the target rate and respect retry-after.&quot;&quot;&quot;
+        with self._lock:
+            self.rate = max(self.nominal_rate * 0.1, self.rate * 0.5)
+            wait = retry_after_s if retry_after_s is not None else 1.0
+            self._penalty_until = time.monotonic() + wait + random.uniform(0, 0.25 * wait)
+            self._tokens = 0.0
+            self._last = time.monotonic()
+
+    def recover(self) -&gt; None:
+        &quot;&quot;&quot;Called on sustained success. Additive increase.&quot;&quot;&quot;
+        with self._lock:
+            if self.rate &lt; self.nominal_rate:
+                self.rate = min(self.nominal_rate, self.rate + self.nominal_rate * 0.05)</code></pre>
+<p>Multiplicative decrease on 429, additive increase on success: the same control law that keeps TCP from collapsing, for the same reason. A limiter that restores full rate the instant one request succeeds will oscillate between saturation and starvation, which is worse than running 30% below the limit all day.</p>
+<p>One more subtlety. Because ITPM ignores cache reads, the cost you reserve from the input bucket is <strong>not</strong> your prompt’s token count — it is the uncached tail plus any write you expect to perform. Reserving the full prefix every time throttles you to a fraction of your real capacity:</p>
+<pre class="sourceCode python"><code>def itpm_cost(prefix_tokens: int, tail_tokens: int, expect_hit: bool) -&gt; int:
+    # Cache reads generally do not draw down ITPM; writes do.
+    return tail_tokens if expect_hit else prefix_tokens + tail_tokens</code></pre>
+<p>Spend-cap 429s are a different animal and must not be retried. They arrive with error type <code>rate_limit_error</code> but carry <code>error.details.error_code == "enforced_spend_limit_reached"</code>, have no <code>retry-after</code>, and keep failing until the month rolls over or the tier is raised. Branch on that field before any backoff loop, or SDK automatic retries will burn budget on requests that cannot succeed. A <em>user-set</em> spend limit is different again, arriving as a 400 <code>invalid_request_error</code>.</p>
+<h2 id="partial-failure-in-a-fan-out">1.5 Partial failure in a fan-out</h2>
+<p>A fan-out is one logical operation split into many independent model calls that run in parallel: extracting fields from 100 invoices, or asking 45 questions of one contract. Some of those calls will fail while the rest succeed, and the question is what the operation as a whole should then do. A fan-out over <em>n</em> items is the most common production shape and the most commonly mishandled, because “retry the failures” is not a policy. Four rules.</p>
+<p><strong>Classify before you retry.</strong> A 400 on item 37 will 400 forever. Retrying it consumes capacity that successful items need and delays the whole operation. Partition outcomes into <em>permanent</em>, <em>transient</em>, and <em>throttled</em>, and treat only the last two as retryable — with different backoff, since a throttled item is waiting on a bucket and a transient one is waiting on a server.</p>
+<p><strong>Fail the operation on a budget, not on the first error.</strong> Define success as a threshold and make it explicit in the contract. “94 of 100 succeeded” is legitimate for document extraction and catastrophic for financial reconciliation; the helper cannot know which, so it must be told.</p>
+<p><strong>Retries share the concurrency budget.</strong> A retry wave running at full concurrency alongside first attempts converts a partial outage into a self-inflicted thundering herd. Retries belong in the same semaphore, ideally at lower priority.</p>
+<p><strong>Preserve per-item identity across attempts.</strong> Results come back out of order in both a fan-out and a batch; match by a stable <code>custom_id</code>, never by position. In a batch that id must be unique and match <code>^[a-zA-Z0-9_-]{1,64}$</code>, and results arrive as JSON Lines in arbitrary order.</p>
+<pre class="sourceCode python"><code>from concurrent.futures import ThreadPoolExecutor, as_completed
+
+PERMANENT = {&quot;invalid_request_error&quot;, &quot;authentication_error&quot;, &quot;permission_error&quot;,
+             &quot;not_found_error&quot;, &quot;request_too_large&quot;, &quot;billing_error&quot;}
+
+
+@dataclass
+class ItemResult:
+    custom_id: str
+    value: Any = None
+    error_type: str | None = None
+    attempts: int = 0
+    request_id: str | None = None
+
+    @property
+    def ok(self) -&gt; bool:
+        return self.error_type is None
+
+
+def fan_out(items, call, *, concurrency=8, max_attempts=3,
+            min_success_fraction=1.0) -&gt; tuple[list[ItemResult], bool]:
+    results: dict[str, ItemResult] = {i.custom_id: ItemResult(i.custom_id) for i in items}
+    pending = list(items)
+
+    for attempt in range(1, max_attempts + 1):
+        if not pending:
+            break
+        retry: list = []
+        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+            futures = {pool.submit(call, item): item for item in pending}
+            for fut in as_completed(futures):
+                item = futures[fut]
+                rec = results[item.custom_id]
+                rec.attempts = attempt
+                try:
+                    rec.value, rec.request_id = fut.result()
+                    rec.error_type = None
+                except anthropic.APIStatusError as exc:
+                    rec.error_type = (exc.body or {}).get(&quot;error&quot;, {}).get(&quot;type&quot;, &quot;api_error&quot;)
+                    rec.request_id = getattr(exc, &quot;request_id&quot;, None)
+                    if rec.error_type not in PERMANENT:
+                        retry.append(item)
+                except Exception:
+                    rec.error_type = &quot;connection_error&quot;
+                    retry.append(item)
+        pending = retry
+        if pending:
+            time.sleep(min(30.0, 2 ** attempt) * (0.5 + random.random()))
+
+    succeeded = sum(1 for r in results.values() if r.ok)
+    accepted = succeeded &gt;= math.ceil(min_success_fraction * len(items))
+    return list(results.values()), accepted</code></pre>
+<p>In the batch equivalent the taxonomy appears as result types: <code>succeeded</code>, <code>errored</code>, <code>canceled</code>, <code>expired</code>, of which only <code>succeeded</code> is billed. Within <code>errored</code>, an <code>invalid_request_error</code> means the body must be fixed before resubmission; anything else is safe to resend as-is. Because each <code>params</code> object is validated asynchronously, a malformed request is not rejected at submission — you find it twenty minutes later in the results file, which is an excellent argument for validating locally before submitting 100,000 of them.</p>
+<h2 id="cost-attribution">1.6 Cost attribution</h2>
+<p>“What did this feature cost last month” is a question your finance team will ask and your logs will answer badly unless you design for it. There are three mechanisms, and only two of them are billing mechanisms.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Mechanism</th>
+<th style="text-align: left;">Granularity</th>
+<th style="text-align: left;">Authoritative for billing?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Workspaces</td>
+<td style="text-align: left;">Per workspace, with per-workspace rate and spend limits</td>
+<td style="text-align: left;"><strong>Yes</strong> — group the Cost API by <code>workspace_id</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">API keys</td>
+<td style="text-align: left;">Per key</td>
+<td style="text-align: left;"><strong>Yes</strong> for usage — group the Usage API by <code>api_key_id</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>metadata.user_id</code></td>
+<td style="text-align: left;">Per end user</td>
+<td style="text-align: left;"><strong>No</strong> — abuse detection only</td>
+</tr>
+</tbody>
+</table></div>
+<p>The third row is the one that catches people. <code>metadata.user_id</code> is an opaque external identifier, capped at 512 characters, explicitly documented as being for abuse detection, and explicitly documented as something that must not contain names, e-mail addresses or phone numbers. It is not a billing dimension and does not appear in the Usage or Cost reports. If you need per-user cost, you compute it yourself from response <code>usage</code> objects.</p>
+<p>The practical architecture, then:</p>
+<ul>
+<li><strong>Tenant</strong> → workspace. You get real isolation, real per-tenant rate limits, cache isolation, and authoritative cost reporting grouped by <code>workspace_id</code>. Note that usage attributed to the <em>default</em> workspace reports <code>workspace_id: null</code>.</li>
+<li><strong>Feature</strong> → API key within the workspace. The Usage API groups by <code>api_key_id</code>, so one key per feature gives you a feature breakdown for free. Console playground usage reports <code>api_key_id: null</code>, since it is not tied to a key.</li>
+<li><strong>User and request</strong> → your own ledger, written from the response <code>usage</code> object at the moment of the call.</li>
+</ul>
+<p>The ledger needs care because the <code>usage</code> object holds five billable quantities at different prices, so summing tokens is meaningless. Price each category separately:</p>
+<pre class="sourceCode python"><code>PRICES = {  # USD per token
+    &quot;claude-opus-5-6&quot;:   {&quot;in&quot;: 4e-6,   &quot;out&quot;: 20e-6,  &quot;w5m&quot;: 5e-6,     &quot;w1h&quot;: 8e-6,    &quot;read&quot;: 0.20e-6},
+    &quot;claude-sonnet-5-6&quot;: {&quot;in&quot;: 2e-6,   &quot;out&quot;: 10e-6,  &quot;w5m&quot;: 2.5e-6,   &quot;w1h&quot;: 4e-6,    &quot;read&quot;: 0.10e-6},
+    &quot;claude-fable-5-2&quot;:  {&quot;in&quot;: 8e-6,   &quot;out&quot;: 40e-6,  &quot;w5m&quot;: 10e-6,    &quot;w1h&quot;: 16e-6,   &quot;read&quot;: 0.20e-6},
+    &quot;claude-haiku-5-5&quot;:  {&quot;in&quot;: 0.10e-6, &quot;out&quot;: 0.50e-6, &quot;w5m&quot;: 0.125e-6, &quot;w1h&quot;: 0.20e-6, &quot;read&quot;: 0.01e-6},
+}
+HAIKU_LONG = {&quot;in&quot;: 0.50e-6, &quot;out&quot;: 2.50e-6, &quot;w5m&quot;: 0.625e-6, &quot;w1h&quot;: 1.00e-6, &quot;read&quot;: 0.05e-6}
+
+
+def price_usage(model: str, usage, *, batch: bool = False, geo_us: bool = False) -&gt; float:
+    reads = getattr(usage, &quot;cache_read_input_tokens&quot;, 0) or 0
+    creation = getattr(usage, &quot;cache_creation&quot;, None)
+    w5 = getattr(creation, &quot;ephemeral_5m_input_tokens&quot;, 0) if creation else 0
+    w1 = getattr(creation, &quot;ephemeral_1h_input_tokens&quot;, 0) if creation else 0
+    if not creation:
+        w5 = getattr(usage, &quot;cache_creation_input_tokens&quot;, 0) or 0
+    plain = usage.input_tokens
+
+    p = PRICES[model]
+    if model == &quot;claude-haiku-5-5&quot; and (plain + reads + w5 + w1) &gt; 100_000:
+        p = HAIKU_LONG  # the whole request steps up, cache reads included
+
+    total = (plain * p[&quot;in&quot;] + usage.output_tokens * p[&quot;out&quot;]
+             + w5 * p[&quot;w5m&quot;] + w1 * p[&quot;w1h&quot;] + reads * p[&quot;read&quot;])
+    if batch:
+        total *= 0.5
+    if geo_us:
+        total *= 1.1
+    return total</code></pre>
+<p>Three details there are easy to get wrong and expensive to get wrong: the two write TTLs are priced differently and reported separately under <code>cache_creation</code>; the Haiku threshold is evaluated on <em>total</em> input including cache reads; and the batch discount and residency multiplier apply to the whole total, not to selected categories.</p>
+<p>Reconcile against the Cost API monthly. Data typically appears within about five minutes — daily granularity for cost, down to one-minute buckets for usage — so a nightly job is practical. A persistent discrepancy is nearly always one of three things: streaming usage read from the wrong event, retried requests counted once instead of twice, or a <code>cache_creation</code> sub-field ignored.</p>
+<h2 id="end-to-end-a-document-processing-pipeline">1.7 End to end: a document-processing pipeline</h2>
+<p>The whole chapter in one system. A legal-tech product ingests contract bundles of 60 to 400 pages and produces, per contract, a structured summary plus answers to 45 standing diligence questions. Roughly 800 bundles a day, arriving unevenly. Results are promised within four hours; one interactive “ask this contract a question” feature promises first token in under two seconds.</p>
+<p><strong>Stage 1 — Ingest.</strong> PDFs go to the Files API once and are referenced by ID thereafter, so the bytes upload once rather than on all 45 questions. Token-count the assembled prefix before committing to a model; the result decides stage 2.</p>
+<p><strong>Stage 2 — Routing.</strong> A per-bundle decision, not a global one.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Bundle prefix size</th>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">&lt; 90,000 tokens</td>
+<td style="text-align: left;">Haiku 5.5, <code>effort: "medium"</code></td>
+<td style="text-align: left;">Comfortably under the 100K cliff; $0.10/MTok</td>
+</tr>
+<tr>
+<td style="text-align: left;">90,000–110,000</td>
+<td style="text-align: left;">Sonnet 5.6</td>
+<td style="text-align: left;">Too close to the cliff to risk a 5× step on a mis-estimate</td>
+</tr>
+<tr>
+<td style="text-align: left;">&gt; 110,000 tokens</td>
+<td style="text-align: left;">Sonnet 5.6, Opus 5.6 for flagged bundles</td>
+<td style="text-align: left;">1M window, flat pricing</td>
+</tr>
+</tbody>
+</table></div>
+<p>The middle row is the interesting one: a bundle estimated at 97,000 tokens whose true count is 101,000 costs 5× what you projected. The margin exists because estimates are estimates.</p>
+<p><strong>Stage 3 — Warm, then fan out.</strong> Each bundle needs 46 requests over the same document prefix: the structured summary and the 45 questions. The summary request goes first, as an ordinary synchronous call with a one-hour breakpoint on the document prefix, so it produces the summary and warms the cache at the same time. Once it completes, the 45 questions go as a batch. One hour rather than five minutes because break-even is a 51% hit rate and we expect 45 of 46 to hit, while arbitrary batch ordering makes a five-minute window genuinely risky.</p>
+<p>Arithmetic for one 200,000-token bundle on Sonnet 5.6:</p>
+<ul>
+<li>Naive, no cache, no batch: 46 × 200,000 × $2/MTok = <strong>$18.40</strong></li>
+<li>One-hour cache, no batch: (200,000 × 2.0 + 45 × 200,000 × 0.05) × $2/MTok = (400,000 + 450,000) × $2/MTok = <strong>$1.70</strong></li>
+<li>One-hour cache plus batch: the warming write is synchronous, so it stays at full price (400,000 × $2/MTok = $0.80), and only the 45 batched reads are halved (450,000 × $2/MTok × 0.5 = $0.45), for <strong>$1.25</strong></li>
+</ul>
+<p>About a 14.7× reduction, of which 10.8× is caching and a further 1.36× is batching (the batch discount applies only to the reads, because the write happened outside the batch). Across 800 bundles a day that is $14,720 against $1,000 — $5.4 million a year against $365,000, running every day. The arithmetic is not an optional appendix.</p>
+<p><strong>Stage 4 — Interactive path.</strong> The same cached prefix serves the interactive feature, but synchronously and streamed, because a human is waiting. Two consequences: the interactive path must never warm a cold prefix, since it would pay a 200,000-token write while the user waits; and it must use the <em>same</em> model, effort, tool list and <code>output_config.format</code> as the batch path, or it misses. Against a cold bundle, serve uncached and warm asynchronously — paying 1× once beats making the user wait for a write.</p>
+<p><strong>Stage 5 — Rate-limit shaping.</strong> Batch submissions draw on batch limits; interactive traffic draws on standard ITPM and OTPM, so keep two limiters. The interactive one reserves only the uncached tail against ITPM, which is what makes a 200,000-token interactive prefix affordable in capacity terms at all.</p>
+<p><strong>Stage 6 — Accounting.</strong> Each tenant is a workspace; the batch pipeline and the interactive feature hold separate API keys inside it. Every response’s <code>usage</code> is priced by the function above into a ledger keyed by tenant, feature, bundle and request ID, reconciled nightly against the Cost API grouped by <code>workspace_id</code>.</p>
+<p><strong>Stage 7 — The metrics that matter.</strong> Not request count and p99. These:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Why</th>
+<th style="text-align: left;">Alert on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Cache hit rate, by prefix layer</td>
+<td style="text-align: left;">Drives both cost and effective ITPM</td>
+<td style="text-align: left;">10-point drop week over week</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cache_miss_reason</code> distribution</td>
+<td style="text-align: left;">Names the regression</td>
+<td style="text-align: left;">Any <code>system_changed</code> or <code>tools_changed</code> appearing</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost per bundle</td>
+<td style="text-align: left;">Catches routing regressions</td>
+<td style="text-align: left;">1.5× the trailing median</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku requests over 100K tokens</td>
+<td style="text-align: left;">Silent 5×</td>
+<td style="text-align: left;">Any sustained non-zero rate</td>
+</tr>
+<tr>
+<td style="text-align: left;">ITPM headroom from headers</td>
+<td style="text-align: left;">Capacity</td>
+<td style="text-align: left;">Remaining below 20% of limit</td>
+</tr>
+<tr>
+<td style="text-align: left;">429 rate split by spend-cap vs. rate</td>
+<td style="text-align: left;">Different responses entirely</td>
+<td style="text-align: left;">Any spend-cap 429 at all</td>
+</tr>
+</tbody>
+</table></div>
+<p>That <code>cache_miss_reason</code> row deserves a note, being the newest and most useful debugging surface here. Pass <code>diagnostics: {"previous_message_id": &lt;previous response id&gt;}</code> on each turn and the API compares request fingerprints and names <em>where</em> two consecutive requests diverged: <code>model_changed</code>, <code>system_changed</code>, <code>tools_changed</code>, <code>messages_changed</code>, or the two non-answers <code>previous_message_not_found</code> and <code>unavailable</code>. The <code>*_changed</code> variants carry <code>cache_missed_input_tokens</code>, an estimate of lost cacheable prefix derived from byte lengths — a magnitude, not a billing figure. Only the <em>earliest</em> divergence is reported, so fix them one at a time. Combine it with <code>usage.cache_read_input_tokens</code>: diagnostics answers “did my request change?”, usage answers “did the cache hit?”, and only together do they distinguish a prefix-assembly bug from an expired entry.</p>
+<p>Every individual decision above is unremarkable. What makes the pipeline work is that each one was made with a number attached — a break-even hit rate, a 100,000-token threshold, a 51% requirement, a 14.7× total — rather than with an adjective. That habit is the actual subject of this chapter.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>V1.1</strong> A service sends 1,000 requests per hour against a 30,000-token stable prefix on Sonnet 5.6 ($2.00/MTok input). Requests arrive at random intervals, and measurement shows a 35% cache hit rate with a five-minute TTL. Switching to a one-hour TTL raises the measured hit rate to 88%. Which statement is correct?</p>
+<p>A. Both configurations are above break-even, and the one-hour configuration is the cheaper of the two. B. The five-minute configuration is already below break-even, and the one-hour configuration is above it. C. Both configurations are above break-even, but the five-minute configuration is cheaper because its write multiplier is lower. D. The one-hour configuration is below break-even because its break-even hit rate exceeds 88%.</p>
+<p><strong>V1.2</strong> Your team reduces <code>max_tokens</code> from 64,000 to 4,096 across all requests, hoping to relieve persistent 429 errors that the response body attributes to the output-token limit. What should you expect?</p>
+<p>A. OTPM consumption falls immediately, because OTPM is reserved from <code>max_tokens</code> at request start. B. OTPM consumption is unchanged, because OTPM counts only tokens actually generated. C. OTPM consumption falls only for streaming requests, where reservation is incremental. D. ITPM consumption falls, because <code>max_tokens</code> is included in the input-token estimate.</p>
+<p><strong>V1.3</strong> A 180,000-token corpus is cached on Haiku 5.5 and read by 400 requests, each adding a 500-token question. Which is the most accurate cost statement for a single cache-hit request’s input?</p>
+<p>A. 180,000 tokens are billed at $0.01/MTok and 500 at $0.10/MTok. B. 180,000 tokens are billed at $0.01/MTok and 500 at $0.50/MTok, because the threshold applies only to uncached input. C. All 180,500 tokens are billed at $0.05/MTok, since cache reads are not separately discounted above the threshold. D. 180,000 tokens are billed at $0.05/MTok and 500 at $0.50/MTok.</p>
+<p><strong>V1.4</strong> You fan out 60 requests simultaneously against a 150,000-token prefix that is not yet cached, each with a cache breakpoint on the prefix. What happens?</p>
+<p>A. One request writes the cache and the other 59 read it, because the breakpoint is identical. B. The first 20 write and the remaining 40 read, because the lookback window covers 20 positions. C. All 60 requests write the cache, because an entry becomes readable only after the first response begins. D. The requests are serialised server-side so that only one write is billed.</p>
+<p><strong>V1.5</strong> (Select TWO) Which two changes to a mid-conversation request will invalidate a cache breakpoint placed at the end of the top-level <code>system</code> field?</p>
+<p>A. Reordering the entries in the <code>tools</code> array. B. Appending a new user message to the end of <code>messages</code>. C. Changing <code>output_config.format</code> to add a field to the schema. D. Increasing <code>max_tokens</code> from 4,096 to 8,192. E. Changing <code>metadata.user_id</code>.</p>
+<p><strong>V1.6</strong> An organization on the Scale tier has 10,000,000 ITPM for Sonnet 5.6. Its workload sends requests whose prefix is a 400,000-token cached document plus a 2,000-token tail, and the cache hit rate is 100%. Ignoring RPM, roughly how many such requests per minute can it sustain before hitting the input limit?</p>
+<p>A. 5,000, because each request’s billable input is the 2,000-token tail. B. 25, because each request’s total input is 402,000 tokens. C. Unlimited with respect to ITPM, because cache reads are exempt and the tail is negligible. D. Approximately 24, because the ITPM estimate at request start uses the full prompt.</p>
+<p><strong>V1.7</strong> Which statement about <code>metadata.user_id</code> is correct?</p>
+<p>A. It is a billing dimension and can be passed to <code>group_by[]</code> in the Usage API. B. It is used for abuse detection and is not available as a usage or cost grouping dimension. C. It must contain a stable e-mail address so that per-user limits can be enforced. D. It replaces per-workspace attribution for organizations with more than 100 tenants.</p>
+<p><strong>V1.8</strong> A batch of 20,000 requests shares a 120,000-token prefix. Which submission strategy minimises total cost?</p>
+<p>A. Submit all 20,000 at once with a five-minute breakpoint on the prefix. B. Submit all 20,000 at once with a one-hour breakpoint on the prefix. C. Send one ordinary request with a one-hour breakpoint, wait for it to complete, then submit the batch with the same breakpoint. D. Send one batch request with <code>max_tokens: 0</code> to pre-warm, then submit the remaining 19,999.</p>
+<p><strong>V1.9</strong> On Opus 5.6, a 50,000-token prefix is written once with a five-minute TTL and then read exactly once before expiring. Relative to sending both requests with no caching at all, what is the cost effect on input tokens?</p>
+<p>A. A saving of about 35%. B. A saving of about 65%. C. A penalty of about 25%. D. A saving of about 10%.</p>
+<p><strong>V1.10</strong> (Select TWO) Which two combinations are <em>not</em> supported together?</p>
+<p>A. Prompt caching and the Message Batches API. B. <code>max_tokens: 0</code> pre-warming and <code>output_config.format</code>. C. Prompt caching and <code>inference_geo: "us"</code>. D. Fast mode and the Message Batches API. E. Structured output and streaming.</p>
+<p><strong>V1.11</strong> Your client-side limiter enforces 5,000 RPM by allowing 5,000 requests in each wall-clock minute, resetting on the minute boundary. You observe 429s in the first few seconds of most minutes and idle capacity at the end. What is the correct diagnosis?</p>
+<p>A. The RPM limit is actually lower than 5,000 for your tier. B. <code>retry-after</code> is being ignored, which causes the server to reduce your limit. C. The 429s come from ITPM, not RPM, because input is estimated at request start. D. The server uses continuous replenishment, so a windowed counter permits bursts the server rejects.</p>
+<p><strong>V1.12</strong> A request returns 429 with error type <code>rate_limit_error</code>, no <code>retry-after</code> header, and <code>error.details.error_code</code> set to <code>enforced_spend_limit_reached</code>. What is the correct handling?</p>
+<p>A. Retry with exponential backoff and jitter, up to the usual retry budget. B. Retry immediately against a different model, since the limit is per model class. C. Stop retrying; the condition persists until the monthly cap resets or the tier is raised. D. Treat it as a transient capacity error and open the circuit breaker.</p>
+<p><strong>V1.13</strong> A multi-tenant application serves 300 tenants from a single workspace, with a 5,000-token global prefix and a per-tenant 8,000-token prefix. Which breakpoint layout best balances hit rate against the four-breakpoint limit?</p>
+<p>A. One breakpoint at the end of the combined global-plus-tenant prefix. B. One breakpoint after the global prefix, one after the tenant prefix, one after the session documents, leaving one for a sliding history window. C. Four breakpoints spread evenly through the message history, with none in <code>system</code>. D. One breakpoint per tenant document, up to four, with the global prefix uncached.</p>
+<p><strong>V1.14</strong> Which statement about the <code>anthropic-ratelimit-tokens-remaining</code> header is correct?</p>
+<p>A. It is the sum of the input and output remaining values in all cases. B. It is present only on 429 responses. C. It is exact to the token and suitable for precise client-side reservation. D. It reflects whichever limit is currently most restrictive, including a workspace limit.</p>
+<p><strong>V1.15</strong> (Select TWO) A fan-out over 500 items returns 480 successes, 15 failures with <code>overloaded_error</code>, and 5 failures with <code>invalid_request_error</code>. Which two actions are appropriate?</p>
+<p>A. Retry the 15 <code>overloaded_error</code> items with exponential backoff within the existing concurrency budget. B. Retry all 20 failures together at full concurrency to finish sooner. C. Surface the 5 <code>invalid_request_error</code> items as permanent failures without retrying them. D. Open the circuit breaker on the basis of the 5 <code>invalid_request_error</code> items. E. Reduce the concurrency limit permanently to the number of successful items divided by the elapsed seconds.</p>
+<p><strong>V1.16</strong> A 200,000-token bundle is queried 45 times on Sonnet 5.6 ($2.00/MTok input). Compare (i) no caching and no batch, against (ii) a one-hour cache write plus 45 cache-hit reads, submitted as a batch. Ignoring output and tail tokens, what is the approximate ratio of (i) to (ii)?</p>
+<p>A. About 4×. B. About 11×. C. About 21×. D. About 45×.</p>
+<p><strong>V1.17</strong> An interactive feature shares a cached prefix with a batch pipeline but consistently misses the cache. The batch pipeline sets <code>output_config.effort</code> to <code>"high"</code>; the interactive path omits it. Both run on Sonnet 5.6. What is the most likely explanation?</p>
+<p>A. Effort is not part of the cached prefix, so the cause must be elsewhere. B. Effort is rendered into the prompt, and Sonnet 5.6 defaults to <code>medium</code>, so the two prefixes differ. C. Interactive requests cannot read entries written by batch requests. D. Streaming requests cannot read cache entries written by non-streaming requests.</p>
+<p><strong>V1.18</strong> Which workload is the strongest candidate for the one-hour cache TTL rather than the five-minute default?</p>
+<p>A. A nightly evaluation harness that runs 2,000 prompts against a fixed 90,000-token rubric over 40 minutes. B. A chat product where 20% of sessions send a second message within five minutes. C. A webhook handler that processes one event at a time with no shared prefix. D. A search feature whose prefix changes on every request because it embeds the query.</p>
+<p><strong>V1.19</strong> (Select TWO) You need authoritative monthly cost broken down by tenant and by feature. Which two mechanisms give you that directly from Anthropic’s reporting?</p>
+<p>A. <code>metadata.user_id</code> set to a tenant identifier, grouped in the Cost API. B. A <code>stop_sequences</code> value unique to each feature. C. One workspace per tenant, with the Cost API grouped by <code>workspace_id</code>. D. One API key per feature, with the Usage API grouped by <code>api_key_id</code>. E. Separate <code>anthropic-version</code> headers per feature.</p>
+<p><strong>V1.20</strong> (Select TWO) Which two statements about the <code>diagnostics</code> / <code>cache_miss_reason</code> mechanism are correct?</p>
+<p>A. A <code>cache_miss_reason</code> of <code>previous_message_not_found</code> indicates that your request’s prefix changed. B. The API stores a fingerprint only for requests that include the <code>diagnostics</code> object. C. The response reports every divergence point found, ordered from earliest to latest. D. <code>cache_missed_input_tokens</code> is derived from byte lengths and should be read as a magnitude rather than a billing figure. E. Diagnostics can cause the request itself to fail when the comparison is unavailable.</p>
+<nav class="turns"><a href="../about-volume-ii/">← About Volume II</a><a href="../failure-correctness-and-recovery/">Next: Failure, Correctness, and Recovery</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

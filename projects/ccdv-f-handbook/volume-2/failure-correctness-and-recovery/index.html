@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Failure, Correctness, and Recovery · CCDV-F Handbook, Volume II · pavlovt</title>
+<meta name="description" content="Claude API error handling: 429 and 529 retries, idempotency, max_tokens recovery, structured output validation, observability and post-mortems.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/failure-correctness-and-recovery/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/failure-correctness-and-recovery.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Failure, Correctness, and Recovery · CCDV-F Handbook, Volume II · pavlovt">
+<meta property="og:description" content="Claude API error handling: 429 and 529 retries, idempotency, max_tokens recovery, structured output validation, observability and post-mortems.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/failure-correctness-and-recovery/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol2.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/" aria-current="page">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/" aria-current="page">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Volume II: Depth in the Heavy Domains</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="failure-correctness-and-recovery">Failure, Correctness, and Recovery</h1>
+<p>There are two kinds of integration engineer. The first has a <code>try/except</code> around <code>messages.create</code> that logs and returns <code>None</code>. The second has a taxonomy, a retry budget, an idempotency design, and four post-mortems in a wiki. This chapter is about becoming the second kind.</p>
+<p>Volume I listed the error codes and the stop reasons; we will not list them again. What Volume I could not teach, treating each feature in isolation, is that in production the hard part is never knowing what <code>529</code> means — it is working out, from one ambiguous symptom at 03:00, which of four layers is broken, then recovering without making it worse.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#a-taxonomy-by-layer">2.1 A taxonomy by layer</a></li>
+<li><a href="#a-retry-policy-that-is-actually-correct">2.2 A retry policy that is actually correct</a></li>
+<li><a href="#designing-idempotency-around-the-absence-of-a-key">2.3 Designing idempotency around the absence of a key</a></li>
+<li><a href="#max_tokens-and-model_context_window_exceeded-as-distinct-recoveries">2.4 <code>max_tokens</code> and <code>model_context_window_exceeded</code> as distinct recoveries</a></li>
+<li><a href="#validating-structured-output-repair-retry-or-escalate">2.5 Validating structured output: repair, retry, or escalate</a></li>
+<li><a href="#streaming-failure-and-resumption">2.6 Streaming failure and resumption</a></li>
+<li><a href="#observability-what-to-log-trace-and-alert-on">2.7 Observability: what to log, trace, and alert on</a></li>
+<li><a href="#detecting-silent-quality-regressions">2.8 Detecting silent quality regressions</a></li>
+<li><a href="#four-post-mortems">2.9 Four post-mortems</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="a-taxonomy-by-layer">2.1 A taxonomy by layer</h2>
+<p>Every failure in a Claude integration lives in exactly one of four layers, and each has a different detection signal, retry policy and owner.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Layer</th>
+<th style="text-align: left;">Example</th>
+<th style="text-align: left;">Retryable?</th>
+<th style="text-align: left;">Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Transport</strong></td>
+<td style="text-align: left;">Connection reset, TLS failure, read timeout, proxy 502, DNS failure</td>
+<td style="text-align: left;">Yes, blindly, with backoff</td>
+<td style="text-align: left;">Your infrastructure or the network</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>API</strong></td>
+<td style="text-align: left;">400, 401, 403, 404, 409, 413, 429, 500, 504, 529</td>
+<td style="text-align: left;">Depends entirely on the code</td>
+<td style="text-align: left;">Split between you and the platform</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Model output</strong></td>
+<td style="text-align: left;"><code>stop_reason: max_tokens</code>, <code>refusal</code>, <code>model_context_window_exceeded</code>, schema-invalid JSON, hallucinated field value</td>
+<td style="text-align: left;">Sometimes, with a changed request</td>
+<td style="text-align: left;">You</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Application logic</strong></td>
+<td style="text-align: left;">Correct response, wrong downstream handling; mismatched <code>tool_result</code>; lost conversation state</td>
+<td style="text-align: left;">No — retrying reproduces it</td>
+<td style="text-align: left;">You</td>
+</tr>
+</tbody>
+</table></div>
+<p>The subtlety that makes this hard is that <strong>layers 3 and 4 both return HTTP 200</strong>. A refusal is a successful response; so is a truncated answer; so is a response that fills the context window. Monitoring that equates “200” with “healthy” is blind to the entire lower half of the table, which is where the expensive incidents live.</p>
+<h3 id="telling-them-apart-from-one-symptom">Telling them apart from one symptom</h3>
+<p>The symptom you get is usually one of five.</p>
+<p><strong>Symptom: “the API is returning errors.”</strong> Read the error <code>type</code>, not the message string: types are stable and extensible, messages are prose and will change under you. The SDKs raise typed exceptions for exactly this reason, caught most-specific-first. If the error body is absent entirely and there is no <code>request_id</code>, you never reached the API — that is transport, and the proxy logs are the next stop.</p>
+<p><strong>Symptom: “responses are truncated.”</strong> Three distinct causes, distinguished by one field:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Observation</th>
+<th style="text-align: left;">Cause</th>
+<th style="text-align: left;">Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "max_tokens"</code></td>
+<td style="text-align: left;">Your ceiling</td>
+<td style="text-align: left;">Raise <code>max_tokens</code>, or continue in a new request</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "model_context_window_exceeded"</code></td>
+<td style="text-align: left;">The model’s ceiling</td>
+<td style="text-align: left;">Compact or trim history; raising <code>max_tokens</code> cannot help</td>
+</tr>
+<tr>
+<td style="text-align: left;">Stream ended with no <code>message_stop</code></td>
+<td style="text-align: left;">Transport</td>
+<td style="text-align: left;">Reconnect and resume</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second row is the one people misdiagnose. <code>model_context_window_exceeded</code> is not an HTTP error — it arrives on a 200 with a normal <code>usage</code> block. On Claude 4.5 and newer, a request whose input plus <code>max_tokens</code> exceeds the window is <em>accepted</em>, and you learn the window was binding only when generation runs into it. If input <em>alone</em> exceeds the window you get a 400 <code>invalid_request_error</code>, on every model. So: 400 means the prompt was too long before generation started, and the stop reason means generation ran out of room. Raising <code>max_tokens</code> addresses the first and is irrelevant to the second.</p>
+<p><strong>Symptom: “it returned text instead of JSON.”</strong> With <code>output_config.format</code> set, schema compliance is guaranteed in most cases, which makes the exceptions worth memorising, because each has a different response:</p>
+<ul>
+<li><code>stop_reason: "refusal"</code> — HTTP 200, you are billed, and the refusal text may not conform to the schema at all. Check <code>stop_details</code> for the policy category. Asking for chain-of-thought inside a structured response can trigger a <code>reasoning_extraction</code> refusal specifically; ask for a short explanation field instead.</li>
+<li><code>stop_reason: "max_tokens"</code> — the JSON is simply cut off. Retry with a higher ceiling.</li>
+<li>Enum and <code>const</code> casing drift — values differ only in capitalisation, with no error and no special stop reason. Compare case-insensitively, and never define enum members that differ only by case.</li>
+<li>HTTP 400 with “Schema is too complex for compilation”, or a 400 naming an unsupported schema feature — a deployment-time bug, not a runtime one. A 180-second compilation timeout also applies.</li>
+</ul>
+<p><strong>Symptom: “it worked yesterday.”</strong> Check model ID first. Routers, A/B splits and fallback paths silently change models, and a model change invalidates the prompt cache, changes default effort, and can change which parameters are legal at all. Opus 5.6 defaults to <code>medium</code> effort where Opus 5 defaulted to <code>high</code>, so a model bump alone makes responses shallower with no code change.</p>
+<p><strong>Symptom: “quality dropped but nothing is failing.”</strong> This is layer 3 with no error signal at all. Section 2.7 is about detecting it.</p>
+<h2 id="a-retry-policy-that-is-actually-correct">2.2 A retry policy that is actually correct</h2>
+<p>Most retry code is wrong in one of three ways: it retries what cannot succeed; it retries correctly but without a budget, so a partial outage becomes a self-inflicted one; or it retries a non-idempotent operation and produces duplicates.</p>
+<h3 id="which-codes-are-retryable">Which codes are retryable</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Retry?</th>
+<th style="text-align: left;">Backoff</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">400</td>
+<td style="text-align: left;"><code>invalid_request_error</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">401</td>
+<td style="text-align: left;"><code>authentication_error</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">402</td>
+<td style="text-align: left;"><code>billing_error</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">403</td>
+<td style="text-align: left;"><code>permission_error</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">404</td>
+<td style="text-align: left;"><code>not_found_error</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">409</td>
+<td style="text-align: left;"><code>conflict_error</code></td>
+<td style="text-align: left;">Only after resolving the conflict</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">413</td>
+<td style="text-align: left;"><code>request_too_large</code></td>
+<td style="text-align: left;">No — shrink the request</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">429</td>
+<td style="text-align: left;"><code>rate_limit_error</code></td>
+<td style="text-align: left;">Yes, <em>unless</em> spend-cap</td>
+<td style="text-align: left;">Honour <code>retry-after</code>; otherwise bucket-aware</td>
+</tr>
+<tr>
+<td style="text-align: left;">500</td>
+<td style="text-align: left;"><code>api_error</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Exponential with jitter</td>
+</tr>
+<tr>
+<td style="text-align: left;">504</td>
+<td style="text-align: left;"><code>timeout_error</code></td>
+<td style="text-align: left;">Yes, but reconsider the mode</td>
+<td style="text-align: left;">Exponential; prefer streaming or batch</td>
+</tr>
+<tr>
+<td style="text-align: left;">529</td>
+<td style="text-align: left;"><code>overloaded_error</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Exponential with jitter, longer base</td>
+</tr>
+<tr>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">Connection error / reset / timeout</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Exponential with jitter</td>
+</tr>
+</tbody>
+</table></div>
+<p>The one trap there is 429 with <code>error.details.error_code == "enforced_spend_limit_reached"</code>. It carries the retryable status code and the retryable error type, no <code>retry-after</code>, and fails every time until the month rolls over or the tier is raised. Branch on that field <em>before</em> entering backoff; the SDK’s own retries will not.</p>
+<h3 id="why-429-and-529-need-different-backoff">Why 429 and 529 need different backoff</h3>
+<p>They are different physics.</p>
+<p>A <strong>429</strong> means <em>you</em> exceeded a quota whose refill rate is known and often stated in <code>retry-after</code>. The optimal wait is exactly the stated interval: less is guaranteed to fail, more wastes capacity you are paying for. There is no contention with other clients, so jitter is nearly pointless — the bucket is yours. What you need instead is rate <em>adaptation</em>: repeated 429s mean your target rate is wrong, and a correct client lowers it rather than retrying into the wall at the same speed.</p>
+<p>A <strong>529</strong> means the platform is overloaded across all users. Every client hears this simultaneously, and clients retrying on the same schedule synchronise into a thundering herd that keeps the overload alive. Here jitter is essential, the base delay should be longer because recovery is measured in seconds, and the correct behaviour is to <em>shed load</em> — fail fast on low-priority work, open a breaker — rather than queue it.</p>
+<p>As policy:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: left;">429 (rate)</th>
+<th style="text-align: left;">529 (overload)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Honour <code>retry-after</code></td>
+<td style="text-align: left;">Always, exactly</td>
+<td style="text-align: left;">Rarely present</td>
+</tr>
+<tr>
+<td>Base delay</td>
+<td style="text-align: left;">From header, else ~1 s</td>
+<td style="text-align: left;">2–4 s</td>
+</tr>
+<tr>
+<td>Jitter</td>
+<td style="text-align: left;">Small (~10–25%)</td>
+<td style="text-align: left;">Full jitter, essential</td>
+</tr>
+<tr>
+<td>Max attempts</td>
+<td style="text-align: left;">3–4</td>
+<td style="text-align: left;">2–3</td>
+</tr>
+<tr>
+<td>Side effect</td>
+<td style="text-align: left;">Lower the target rate</td>
+<td style="text-align: left;">Trip the circuit breaker</td>
+</tr>
+<tr>
+<td>Caller-visible</td>
+<td style="text-align: left;">Queue, degrade</td>
+<td style="text-align: left;">Fail fast, shed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="jitter-strategy">Jitter strategy</h3>
+<p>Three options, in increasing order of correctness for the 529 case:</p>
+<ul>
+<li><strong>No jitter</strong>: <code>delay = base * 2**n</code>. Synchronises clients. Never use for shared-capacity failures.</li>
+<li><strong>Equal jitter</strong>: <code>delay = base * 2**n * (0.5 + random()/2)</code>. Keeps a floor under the delay. Reasonable default.</li>
+<li><strong>Full jitter</strong>: <code>delay = random() * base * 2**n</code>. Best decorrelation, lowest expected delay for the same ceiling.</li>
+</ul>
+<p>Full jitter for 529 and connection errors; equal jitter for 500; <code>retry-after</code> plus small jitter for 429.</p>
+<h3 id="retry-budgets">Retry budgets</h3>
+<p>A retry multiplies load exactly when load is the problem. The defence is a <em>budget</em>: a cap on retries as a fraction of successful traffic, measured over a window and shared process-wide. Ten per cent is a common start — if more than one request in ten is a retry, something systemic is wrong and more retries make it worse, so the budget exhausts and retries stop until it refills.</p>
+<p>The official SDKs retry twice by default, honouring <code>retry-after</code>, configurable through <code>max_retries</code>. If you build your own policy layer, <strong>turn the SDK’s retries off</strong> or you get the product of the two: three of your attempts times three of theirs is nine requests for one logical call, and your budget accounting is wrong by a factor of three.</p>
+<pre class="sourceCode python"><code>import random
+import threading
+import time
+from dataclasses import dataclass
+
+import anthropic
+
+PERMANENT = {
+    &quot;invalid_request_error&quot;, &quot;authentication_error&quot;, &quot;billing_error&quot;,
+    &quot;permission_error&quot;, &quot;not_found_error&quot;, &quot;request_too_large&quot;,
+}
+
+
+class RetryBudget:
+    &quot;&quot;&quot;Token bucket over retries. Each success deposits `ratio` tokens and
+    each retry withdraws one, so retries stay near `ratio` of successful
+    traffic. A small time-based trickle keeps a few retries available
+    when traffic is low.&quot;&quot;&quot;
+
+    def __init__(self, ratio: float = 0.1, min_per_s: float = 1.0, burst: float = 20.0):
+        self._lock = threading.Lock()
+        self.ratio, self.min_per_s, self.burst = ratio, min_per_s, burst
+        self._tokens = burst
+        self._last = time.monotonic()
+
+    def _refill(self) -&gt; None:
+        now = time.monotonic()
+        self._tokens = min(self.burst, self._tokens + (now - self._last) * self.min_per_s)
+        self._last = now
+
+    def record_success(self) -&gt; None:
+        with self._lock:
+            self._tokens = min(self.burst, self._tokens + self.ratio)
+
+    def try_withdraw(self) -&gt; bool:
+        with self._lock:
+            self._refill()
+            if self._tokens &gt;= 1.0:
+                self._tokens -= 1.0
+                return True
+            return False
+
+
+@dataclass(frozen=True)
+class RetryDecision:
+    retry: bool
+    delay_s: float = 0.0
+    reason: str = &quot;&quot;
+
+
+def classify(exc: BaseException, attempt: int, budget: RetryBudget) -&gt; RetryDecision:
+    if isinstance(exc, anthropic.APIStatusError):
+        body = exc.body if isinstance(exc.body, dict) else {}
+        err = body.get(&quot;error&quot;, {}) or {}
+        etype = err.get(&quot;type&quot;, &quot;api_error&quot;)
+        details = err.get(&quot;details&quot;, {}) or {}
+
+        if details.get(&quot;error_code&quot;) == &quot;enforced_spend_limit_reached&quot;:
+            return RetryDecision(False, reason=&quot;spend_cap&quot;)
+        if etype in PERMANENT:
+            return RetryDecision(False, reason=etype)
+
+        if exc.status_code == 429:
+            if attempt &gt;= 4 or not budget.try_withdraw():
+                return RetryDecision(False, reason=&quot;budget_or_attempts&quot;)
+            header = (exc.response.headers or {}).get(&quot;retry-after&quot;)
+            base = float(header) if header else 1.0 * (2 ** (attempt - 1))
+            return RetryDecision(True, base + random.uniform(0, 0.25 * base), &quot;rate_limit&quot;)
+
+        if exc.status_code == 529:
+            if attempt &gt;= 3 or not budget.try_withdraw():
+                return RetryDecision(False, reason=&quot;budget_or_attempts&quot;)
+            # Full jitter: decorrelate from every other client seeing 529.
+            return RetryDecision(True, random.uniform(0, 3.0 * (2 ** (attempt - 1))), &quot;overloaded&quot;)
+
+        if exc.status_code in (500, 504):
+            if attempt &gt;= 3 or not budget.try_withdraw():
+                return RetryDecision(False, reason=&quot;budget_or_attempts&quot;)
+            base = 1.0 * (2 ** (attempt - 1))
+            return RetryDecision(True, base * (0.5 + random.random() / 2), &quot;server_error&quot;)
+
+        return RetryDecision(False, reason=f&quot;status_{exc.status_code}&quot;)
+
+    if isinstance(exc, (anthropic.APIConnectionError, TimeoutError)):
+        if attempt &gt;= 3 or not budget.try_withdraw():
+            return RetryDecision(False, reason=&quot;budget_or_attempts&quot;)
+        return RetryDecision(True, random.uniform(0, 2.0 * (2 ** (attempt - 1))), &quot;transport&quot;)
+
+    return RetryDecision(False, reason=&quot;unknown&quot;)</code></pre>
+<h3 id="why-retries-without-idempotency-are-dangerous">Why retries without idempotency are dangerous</h3>
+<p>The Messages API has <strong>no idempotency key</strong>. There is no request header you can set that makes the platform recognise a retry as a duplicate and return the original response. This is the single most consequential fact in this chapter, and it has a nasty corollary: a retry after a <em>timeout</em> may duplicate work that actually succeeded.</p>
+<p>Consider the sequence. You send a request. The model generates a full response. The connection drops before the body reaches you. You see a read timeout, classify it as transport, and retry. The platform has now generated two responses, billed both, and — if tool use executed, or your handler writes on success — performed the work twice.</p>
+<p>For a pure completion that is a cost problem. For anything with side effects it is a correctness problem. And it is not rare: timeouts near the ten-minute non-streaming ceiling, or on long generations without streaming, are exactly the conditions under which the response most likely did complete.</p>
+<h2 id="designing-idempotency-around-the-absence-of-a-key">2.3 Designing idempotency around the absence of a key</h2>
+<p>Since the platform will not deduplicate for you, you must. Three workable designs.</p>
+<p><strong>Design A — Idempotent sink.</strong> Make the <em>consumer</em> of the response idempotent rather than the call: derive a deterministic key from the request and have the write path upsert on it, so two identical responses collapse into one row. The cheapest design and the right default. It prevents double <em>effect</em>, not double <em>billing</em>.</p>
+<p><strong>Design B — Intent ledger.</strong> Before calling, write an attempt row with a deterministic operation ID and status <code>in_flight</code>; on success transition it to <code>complete</code> with the response and request ID. A retry reads the ledger first and, finding a <code>complete</code> row, returns the stored response without calling. This prevents double billing across processes and crashes and gives an audit trail keyed by request ID, at the cost of a write before every call.</p>
+<p><strong>Design C — Deduplicate by effect.</strong> For tool-using agents, make each <em>tool</em> idempotent rather than the conversation. Most real APIs do support idempotency keys, so a replayed tool call is harmless. This is the only design that survives mid-loop retries.</p>
+<p>Most production systems need A plus B; agents need all three.</p>
+<pre class="sourceCode python"><code>import hashlib
+import json
+from typing import Protocol
+
+
+class Ledger(Protocol):
+    def get(self, op_id: str) -&gt; dict | None: ...
+    def put_in_flight(self, op_id: str, meta: dict) -&gt; bool: ...
+    def complete(self, op_id: str, payload: dict) -&gt; None: ...
+
+
+def operation_id(*, tenant: str, feature: str, model: str, request_body: dict) -&gt; str:
+    &quot;&quot;&quot;Deterministic across retries and processes. Any field that changes
+    between a call and its retry must be excluded, or dedup silently breaks.&quot;&quot;&quot;
+    canonical = json.dumps(request_body, sort_keys=True, separators=(&quot;,&quot;, &quot;:&quot;))
+    digest = hashlib.sha256(f&quot;{tenant}|{feature}|{model}|{canonical}&quot;.encode()).hexdigest()
+    return digest[:40]
+
+
+def call_once(client, ledger: Ledger, *, tenant: str, feature: str,
+              model: str, body: dict, budget: RetryBudget) -&gt; dict:
+    op_id = operation_id(tenant=tenant, feature=feature, model=model, request_body=body)
+
+    existing = ledger.get(op_id)
+    if existing and existing[&quot;status&quot;] == &quot;complete&quot;:
+        return existing[&quot;payload&quot;]          # no API call: dedup achieved
+
+    if not ledger.put_in_flight(op_id, {&quot;model&quot;: model, &quot;feature&quot;: feature}):
+        # Another worker owns this operation. Wait for it rather than racing.
+        for _ in range(60):
+            time.sleep(0.5)
+            row = ledger.get(op_id)
+            if row and row[&quot;status&quot;] == &quot;complete&quot;:
+                return row[&quot;payload&quot;]
+        raise TimeoutError(f&quot;operation {op_id} still in flight&quot;)
+
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            msg = client.messages.create(model=model, **body)
+            payload = {
+                &quot;request_id&quot;: msg._request_id,
+                &quot;stop_reason&quot;: msg.stop_reason,
+                &quot;content&quot;: [b.model_dump() for b in msg.content],
+                &quot;usage&quot;: msg.usage.model_dump(),
+            }
+            ledger.complete(op_id, payload)
+            budget.record_success()
+            return payload
+        except BaseException as exc:
+            decision = classify(exc, attempt, budget)
+            log.warning(&quot;llm_retry&quot;, extra={&quot;op&quot;: op_id, &quot;attempt&quot;: attempt,
+                                            &quot;retry&quot;: decision.retry,
+                                            &quot;reason&quot;: decision.reason})
+            if not decision.retry:
+                raise
+            time.sleep(decision.delay_s)</code></pre>
+<p>The comment on <code>operation_id</code> is the part people get wrong. If any part of the body varies between the original call and its retry — a timestamp in the system prompt, a fresh UUID, a reordered tool list — the operation ID differs and deduplication silently does nothing. That is the same discipline that makes prompt caching work: the prefix stability you need for cache hits is the prefix stability you need for idempotency.</p>
+<h2 id="max_tokens-and-model_context_window_exceeded-as-distinct-recoveries">2.4 <code>max_tokens</code> and <code>model_context_window_exceeded</code> as distinct recoveries</h2>
+<p>Both truncate. The recoveries are opposites.</p>
+<p><strong><code>stop_reason: "max_tokens"</code></strong> means your ceiling bound the response. Three recoveries, in order of preference:</p>
+<ol type="1">
+<li>Raise <code>max_tokens</code> and resend. Costs nothing in rate-limit terms, since OTPM counts generated tokens only. Almost always right when output is well under the context window.</li>
+<li>Continue: append the partial assistant content and a user message asking it to resume, preserving work already paid for.</li>
+<li>Reduce scope: ask for less, or lower effort so the model is terser.</li>
+</ol>
+<p>One special case has a hard rule: if the final content block is an <em>incomplete</em> <code>tool_use</code>, you cannot continue and cannot use the partial arguments. Retry with a higher <code>max_tokens</code>. Partially-streamed <code>input_json_delta</code> is not recoverable JSON.</p>
+<p><strong><code>stop_reason: "model_context_window_exceeded"</code></strong> means the <em>window</em> bound the response, so raising <code>max_tokens</code> is useless — the ceiling is not yours. Recoveries:</p>
+<ol type="1">
+<li>Compact. Server-side compaction summarises earlier turns so the conversation continues past the limit, and is the intended strategy for long agentic runs.</li>
+<li>Context editing: clear old tool results, or earlier thinking blocks.</li>
+<li>Trim history yourself — but editing earlier messages destroys the prompt cache and, on recent models, the validity of replayed thinking blocks, which can turn a recoverable truncation into a 400.</li>
+<li>Treat the response as truncated and say so.</li>
+</ol>
+<p>A dispatcher that gets this right:</p>
+<pre class="sourceCode python"><code>MAX_CONTINUATIONS = 3
+
+
+def resolve(client, model: str, body: dict, msg) -&gt; tuple[str, dict]:
+    &quot;&quot;&quot;Returns (action, next_body). Actions: &#39;done&#39;, &#39;retry&#39;, &#39;compact&#39;, &#39;escalate&#39;.&quot;&quot;&quot;
+    reason = msg.stop_reason
+
+    if reason in (&quot;end_turn&quot;, &quot;stop_sequence&quot;):
+        if not msg.content:
+            # Documented edge case: do not resend an empty assistant turn.
+            nxt = dict(body)
+            nxt[&quot;messages&quot;] = body[&quot;messages&quot;] + [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Please continue&quot;}]
+            return &quot;retry&quot;, nxt
+        return &quot;done&quot;, body
+
+    if reason == &quot;max_tokens&quot;:
+        last = msg.content[-1] if msg.content else None
+        if last is not None and getattr(last, &quot;type&quot;, None) == &quot;tool_use&quot;:
+            # Incomplete tool call: the arguments are unusable. Only a bigger
+            # ceiling helps; never attempt to patch partial JSON.
+            nxt = dict(body)
+            nxt[&quot;max_tokens&quot;] = min(128_000, body[&quot;max_tokens&quot;] * 4)
+            return &quot;retry&quot;, nxt
+        nxt = dict(body)
+        nxt[&quot;messages&quot;] = body[&quot;messages&quot;] + [
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: msg.content},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Please continue from where you left off.&quot;},
+        ]
+        return &quot;retry&quot;, nxt
+
+    if reason == &quot;model_context_window_exceeded&quot;:
+        # Raising max_tokens cannot help: the window, not the ceiling, bound us.
+        return &quot;compact&quot;, body
+
+    if reason == &quot;refusal&quot;:
+        category = getattr(msg, &quot;stop_details&quot;, None)
+        log.warning(&quot;refusal&quot;, extra={&quot;category&quot;: getattr(category, &quot;type&quot;, None),
+                                      &quot;request_id&quot;: msg._request_id})
+        return &quot;escalate&quot;, body      # retry on a fallback model, or rephrase
+
+    if reason == &quot;pause_turn&quot;:
+        nxt = dict(body)
+        nxt[&quot;messages&quot;] = body[&quot;messages&quot;] + [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: msg.content}]
+        return &quot;retry&quot;, nxt          # resend assistant content unchanged
+
+    if reason == &quot;tool_use&quot;:
+        return &quot;done&quot;, body          # the tool loop, not this function, owns it
+
+    log.error(&quot;unknown_stop_reason&quot;, extra={&quot;stop_reason&quot;: reason})
+    return &quot;escalate&quot;, body</code></pre>
+<p>Two details. <code>pause_turn</code> arrives when a server-tool loop hits its iteration limit (ten by default), and the recovery is to send the assistant content back <em>unchanged</em> — but cap the continuations, or a pathological loop runs forever at full price. And <code>refusal</code> is a billed 200; on most current models the documented recovery is a retry on a different model, though Haiku 5.5 has no server-side fallback, so that retry must live in your client.</p>
+<h2 id="validating-structured-output-repair-retry-or-escalate">2.5 Validating structured output: repair, retry, or escalate</h2>
+<p>Even with a schema-constrained format, boundary validation is not optional — the documented exceptions exist, and <em>schema-valid</em> is not <em>semantically correct</em>. A response can satisfy every constraint and still assert that an invoice total is negative. So validate in two stages and route failures differently.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Stage</th>
+<th style="text-align: left;">Checks</th>
+<th style="text-align: left;">Typical failure</th>
+<th style="text-align: left;">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Structural</strong></td>
+<td style="text-align: left;">Parses; matches schema</td>
+<td style="text-align: left;">Truncated JSON, refusal text</td>
+<td style="text-align: left;">Retry (higher ceiling) or escalate</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Semantic</strong></td>
+<td style="text-align: left;">Business invariants, cross-field consistency, value ranges</td>
+<td style="text-align: left;">Negative total, date out of range, enum casing drift</td>
+<td style="text-align: left;">Repair if deterministic, else retry with feedback</td>
+</tr>
+</tbody>
+</table></div>
+<p>The choice comes down to one question: <em>is the fix deterministic from information you already have?</em></p>
+<ul>
+<li><strong>Repair</strong> when the transformation is total and unambiguous: case-normalising an enum whose intended value is unique under case folding, trimming whitespace, coercing <code>"42"</code> to <code>42</code> where the schema says integer. Safe because there is exactly one correct answer and you can compute it.</li>
+<li><strong>Retry with feedback</strong> when the content is wrong but the request is sound. Send the invalid output back naming the failed invariant. One retry; a second rarely helps and a third never does.</li>
+<li><strong>Escalate</strong> on a refusal, after two failed retries, or whenever repair would require <em>guessing</em>. Silent guessing is the worst outcome available, being indistinguishable from success downstream.</li>
+</ul>
+<p>Note the constraints you cannot delegate. The supported JSON Schema subset excludes numeric bounds (<code>minimum</code>, <code>maximum</code>, <code>multipleOf</code>), recursive schemas, and <code>minItems</code> other than 0 or 1. String length bounds (<code>minLength</code>, <code>maxLength</code>) are accepted but not enforced. So “amount must be positive” and “at most 120 characters” are <em>your</em> checks every time. SDK helpers that validate responses do re-check your original constraints after the schema is simplified, which is a good reason to use them rather than hand-rolling.</p>
+<pre class="sourceCode python"><code>from typing import Callable
+
+import pydantic
+
+
+class Invalid(Exception):
+    def __init__(self, stage: str, detail: str):
+        super().__init__(f&quot;{stage}: {detail}&quot;)
+        self.stage, self.detail = stage, detail
+
+
+def normalise_enums(obj, enums: dict[str, set[str]]):
+    &quot;&quot;&quot;Deterministic repair: case-fold enum values whose intent is unambiguous.&quot;&quot;&quot;
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            allowed = enums.get(k)
+            if allowed and isinstance(v, str):
+                matches = [a for a in allowed if a.casefold() == v.casefold()]
+                out[k] = matches[0] if len(matches) == 1 else v
+            else:
+                out[k] = normalise_enums(v, enums)
+        return out
+    if isinstance(obj, list):
+        return [normalise_enums(v, enums) for v in obj]
+    return obj
+
+
+def extract_validated(client, model: str, body: dict, Model: type[pydantic.BaseModel],
+                      *, enums: dict[str, set[str]],
+                      invariants: Callable[[pydantic.BaseModel], None],
+                      max_feedback_rounds: int = 1):
+    messages = list(body[&quot;messages&quot;])
+    for round_ in range(max_feedback_rounds + 1):
+        msg = client.messages.create(model=model, **{**body, &quot;messages&quot;: messages})
+
+        if msg.stop_reason == &quot;refusal&quot;:
+            raise Invalid(&quot;refusal&quot;, getattr(getattr(msg, &quot;stop_details&quot;, None), &quot;type&quot;, &quot;unknown&quot;))
+        if msg.stop_reason == &quot;max_tokens&quot;:
+            body = {**body, &quot;max_tokens&quot;: min(128_000, body[&quot;max_tokens&quot;] * 4)}
+            continue  # structural failure with a deterministic fix
+
+        raw = next((b.text for b in msg.content if b.type == &quot;text&quot;), &quot;&quot;)
+        try:
+            data = normalise_enums(json.loads(raw), enums)
+            parsed = Model.model_validate(data)
+        except (json.JSONDecodeError, pydantic.ValidationError) as exc:
+            if round_ &gt;= max_feedback_rounds:
+                raise Invalid(&quot;structural&quot;, str(exc)[:400]) from exc
+            messages = messages + [
+                {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: msg.content},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;That output failed validation: {exc}. &quot;
+                                            f&quot;Return only corrected JSON.&quot;},
+            ]
+            continue
+
+        try:
+            invariants(parsed)          # bounds, cross-field logic: not in the grammar
+        except Invalid as exc:
+            if round_ &gt;= max_feedback_rounds:
+                raise
+            messages = messages + [
+                {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: msg.content},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;The values are inconsistent: {exc.detail}. &quot;
+                                            f&quot;Re-extract and return corrected JSON.&quot;},
+            ]
+            continue
+
+        return parsed, msg
+    raise Invalid(&quot;exhausted&quot;, &quot;validation did not converge&quot;)</code></pre>
+<p>One operational note: each feedback round appends to the conversation, so the retried request is strictly larger and more expensive, with a different prefix beyond the breakpoint. A request that needs one feedback round costs roughly 2.2× a single call: the original call, plus a retry about 20% larger because it carries the failed output and the feedback. If 20% of requests need a round, the average cost per request is about 1 + 0.2 × 1.2 = 1.24× the single-call cost. Budget for that, and alert if the rate climbs — a rising repair rate is usually a prompt or schema regression, not a model problem.</p>
+<h2 id="streaming-failure-and-resumption">2.6 Streaming failure and resumption</h2>
+<p>Streaming moves failures past the HTTP status line, which breaks every assumption your retry layer makes. The sequence is <code>message_start</code>, then per block <code>content_block_start</code> / <code>content_block_delta</code>× / <code>content_block_stop</code>, then one or more <code>message_delta</code> carrying cumulative usage and the <code>stop_reason</code>, then <code>message_stop</code>. <code>ping</code> events may appear anywhere and must be ignored, and unknown event types may be added, so unrecognised types must be tolerated rather than raising. Three things can go wrong, and only the first looks like an error.</p>
+<p><strong>An <code>error</code> event mid-stream.</strong> You already got HTTP 200. The error arrives as <code>event: error</code> with a normal error body — <code>overloaded_error</code> is the documented example, which in a non-streaming request would have been a 529. Standard retry handling does not apply, because your HTTP layer saw success. Your stream consumer must inspect event types for <code>error</code>, not only the connection state.</p>
+<p><strong>The connection dies silently.</strong> No <code>error</code> event, no <code>message_stop</code> — the iterator simply ends. This is indistinguishable, at the transport layer, from a completed stream whose terminal event was lost. The only reliable detector is a state machine that knows it never saw <code>message_stop</code>.</p>
+<p><strong>You never see <code>message_stop</code> but did see a <code>stop_reason</code>.</strong> Partially complete. You have a usable answer and incomplete accounting.</p>
+<p>Which means: <strong>track completion explicitly.</strong> A stream is complete if and only if you observed <code>message_stop</code>. Anything else is a partial, and partials need a resumption decision.</p>
+<h3 id="resumption">Resumption</h3>
+<p>Resumption is model-generation dependent, and the generations differ in a way that matters.</p>
+<ul>
+<li><strong>Claude 4.5 and earlier</strong>: save the partial text and send a new request including it as the start of a new assistant message — prefill-style continuation.</li>
+<li><strong>Claude 4.6 and later</strong>: prefilling the assistant turn is rejected. Send a <em>user</em> message instead, along the lines of “your previous response was interrupted and ended with …; continue from where you left off.”</li>
+</ul>
+<p>Since prefill returns a 400 on current models, only the second form is available on anything current — a good illustration of why a resumption helper must branch on model generation rather than assume one shape.</p>
+<p>Hard limits: <strong>tool use and thinking blocks cannot be partially recovered.</strong> You can resume from the most recent complete text block and nothing else. A stream that dies mid-<code>tool_use</code> must be re-run from the last stable turn; reconstructing the JSON from accumulated <code>input_json_delta</code> fragments is a bug waiting to be shipped.</p>
+<p>Decision table for a dead stream:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Observed</th>
+<th style="text-align: left;">Tokens so far</th>
+<th style="text-align: left;">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Died in <code>message_start</code></td>
+<td style="text-align: left;">~0</td>
+<td style="text-align: left;">Retry the whole request; nothing lost</td>
+</tr>
+<tr>
+<td style="text-align: left;">Died mid text block, &lt; 15% of expected</td>
+<td style="text-align: left;">small</td>
+<td style="text-align: left;">Retry whole; resumption overhead exceeds the saving</td>
+</tr>
+<tr>
+<td style="text-align: left;">Died mid text block, &gt; 15% of expected</td>
+<td style="text-align: left;">large</td>
+<td style="text-align: left;">Resume with a continuation user message</td>
+</tr>
+<tr>
+<td style="text-align: left;">Died mid <code>tool_use</code></td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">Re-run from the last stable turn; no partial recovery</td>
+</tr>
+<tr>
+<td style="text-align: left;">Died mid <code>thinking</code></td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">Re-run; thinking blocks are not partially recoverable</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>error</code> event received</td>
+<td style="text-align: left;">any</td>
+<td style="text-align: left;">Classify the error body; retry per its type</td>
+</tr>
+<tr>
+<td style="text-align: left;">Saw <code>stop_reason</code> but no <code>message_stop</code></td>
+<td style="text-align: left;">full</td>
+<td style="text-align: left;">Accept the content; mark usage as estimated</td>
+</tr>
+</tbody>
+</table></div>
+<pre class="sourceCode python"><code>class StreamOutcome:
+    def __init__(self):
+        self.text_parts: list[str] = []
+        self.saw_message_stop = False
+        self.stop_reason: str | None = None
+        self.error_type: str | None = None
+        self.open_block_type: str | None = None
+        self.usage: dict = {}
+        self.request_id: str | None = None
+
+    @property
+    def complete(self) -&gt; bool:
+        return self.saw_message_stop and self.error_type is None
+
+    @property
+    def resumable(self) -&gt; bool:
+        # Only a text block can be resumed from. Tool and thinking blocks cannot.
+        return (not self.complete
+                and self.error_type is None
+                and self.open_block_type in (None, &quot;text&quot;)
+                and sum(len(p) for p in self.text_parts) &gt; 0)
+
+
+def consume(client, model: str, body: dict) -&gt; StreamOutcome:
+    out = StreamOutcome()
+    with client.messages.stream(model=model, **body) as stream:
+        for event in stream:
+            etype = getattr(event, &quot;type&quot;, None)
+            if etype == &quot;ping&quot;:
+                continue
+            if etype == &quot;error&quot;:
+                out.error_type = getattr(getattr(event, &quot;error&quot;, None), &quot;type&quot;, &quot;unknown&quot;)
+                break
+            if etype == &quot;message_start&quot;:
+                out.request_id = getattr(event.message, &quot;_request_id&quot;, None)
+            elif etype == &quot;content_block_start&quot;:
+                out.open_block_type = getattr(event.content_block, &quot;type&quot;, None)
+            elif etype == &quot;content_block_delta&quot;:
+                delta = event.delta
+                if getattr(delta, &quot;type&quot;, None) == &quot;text_delta&quot;:
+                    out.text_parts.append(delta.text)
+            elif etype == &quot;content_block_stop&quot;:
+                out.open_block_type = None
+            elif etype == &quot;message_delta&quot;:
+                out.stop_reason = getattr(event.delta, &quot;stop_reason&quot;, None) or out.stop_reason
+                if getattr(event, &quot;usage&quot;, None):          # cumulative, not incremental
+                    out.usage = event.usage.model_dump()
+            elif etype == &quot;message_stop&quot;:
+                out.saw_message_stop = True
+            # Unknown event types fall through deliberately.
+    return out
+
+
+def resume(client, model: str, body: dict, out: StreamOutcome) -&gt; StreamOutcome:
+    &quot;&quot;&quot;Current models reject assistant prefill; continue with a user turn.&quot;&quot;&quot;
+    tail = &quot;&quot;.join(out.text_parts)[-600:]
+    nxt = dict(body)
+    nxt[&quot;messages&quot;] = body[&quot;messages&quot;] + [{
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;content&quot;: (&quot;Your previous response was interrupted. It ended with:\n\n&quot;
+                    f&quot;{tail}\n\nContinue from exactly that point. Do not repeat it.&quot;),
+    }]
+    return consume(client, model, nxt)</code></pre>
+<p>Two accounting notes. Usage in <code>message_delta</code> is <strong>cumulative</strong>, so accumulating it additively double-counts; take the last value, do not sum. And after a resumption, the two halves are two billed requests — if your ledger records one logical operation, it must sum two usage objects or it will under-report.</p>
+<h2 id="observability-what-to-log-trace-and-alert-on">2.7 Observability: what to log, trace, and alert on</h2>
+<p>The goal is that any incident can be reconstructed from telemetry alone, without a reproduction.</p>
+<h3 id="log">Log</h3>
+<p>Per call, exactly once, on success and on failure:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>request_id</code></td>
+<td style="text-align: left;">The only identifier Anthropic can look up. Non-negotiable.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Model ID, as sent</td>
+<td style="text-align: left;">Routers lie; record what left the process</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason</code> and <code>stop_details</code></td>
+<td style="text-align: left;">Layer-3 failures are invisible otherwise</td>
+</tr>
+<tr>
+<td style="text-align: left;">Full <code>usage</code> object, all five fields</td>
+<td style="text-align: left;">Cost, cache efficiency, truncation signals</td>
+</tr>
+<tr>
+<td style="text-align: left;">HTTP status and error <code>type</code></td>
+<td style="text-align: left;">Classification, never the message string</td>
+</tr>
+<tr>
+<td style="text-align: left;">Attempt number and retry reason</td>
+<td style="text-align: left;">Distinguishes one failing call from ten</td>
+</tr>
+<tr>
+<td style="text-align: left;">Latency, split into time-to-first-token and total</td>
+<td style="text-align: left;">Two different problems</td>
+</tr>
+<tr>
+<td style="text-align: left;">Prefix fingerprint and tail fingerprint</td>
+<td style="text-align: left;">Cache-miss forensics without storing content</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tenant, feature, operation ID</td>
+<td style="text-align: left;">Attribution and dedup</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>anthropic-workspace-id</code></td>
+<td style="text-align: left;">Which workspace was actually charged</td>
+</tr>
+<tr>
+<td style="text-align: left;">Rate-limit headers</td>
+<td style="text-align: left;">Headroom at the moment of the call</td>
+</tr>
+</tbody>
+</table></div>
+<p>And exactly one thing you must <em>not</em> log: content. No prompts, no completions, no tool arguments, no tool results. Fingerprints and counts give you the diagnostic power without the liability, and a log pipeline that has never contained user content cannot leak it.</p>
+<h3 id="trace">Trace</h3>
+<p>The platform emits OpenTelemetry spans in beta, and the attribute names are worth knowing because they let you join your traces to the platform’s view. The span for a message creation is <code>anthropic.messages.create</code>, and the attributes include <code>anthropic.request.id</code>, <code>gen_ai.request.model</code>, <code>gen_ai.response.model</code>, <code>gen_ai.request.max_tokens</code>, <code>gen_ai.usage.input_tokens</code>, <code>gen_ai.usage.output_tokens</code>, <code>gen_ai.usage.cache_read.input_tokens</code>, <code>gen_ai.usage.cache_write.input_tokens</code>, <code>gen_ai.usage.reasoning.output_tokens</code>, <code>gen_ai.response.time_to_first_chunk</code>, <code>anthropic.message.stop_reason</code>, <code>error.type</code>, <code>http.response.status_code</code>, and <code>http.request.resend_count</code>.</p>
+<p>Two of those are quietly excellent. <code>http.request.resend_count</code> is the SDK’s own retry counter, which lets you detect double-retry layering — if your attempt counter says 1 and the resend count says 3, the SDK is retrying underneath you. And <code>gen_ai.usage.reasoning.output_tokens</code> separates thinking from visible output, which is the only way to see an effort regression in the cost data.</p>
+<p>Span structure that works: one span per logical operation, one child span per attempt, one child per tool invocation. Attempts as children of the operation, not siblings — otherwise you cannot tell four separate failures from one call retried four times, which is precisely the distinction an incident turns on.</p>
+<h3 id="alert">Alert</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Alert</th>
+<th style="text-align: left;">Threshold shape</th>
+<th style="text-align: left;">Catches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Error rate by <code>type</code></td>
+<td style="text-align: left;">Per-type, not aggregate</td>
+<td style="text-align: left;">A 400 spike hidden inside a healthy aggregate</td>
+</tr>
+<tr>
+<td style="text-align: left;">Spend-cap 429 count</td>
+<td style="text-align: left;">Any non-zero</td>
+<td style="text-align: left;">Billing cliff; retries cannot help</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache hit rate by prefix layer</td>
+<td style="text-align: left;">10-point drop</td>
+<td style="text-align: left;">Cost and ITPM capacity regression</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cache_miss_reason</code> by type</td>
+<td style="text-align: left;">Any <code>*_changed</code> appearing</td>
+<td style="text-align: left;">Prefix instability, named precisely</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: max_tokens</code> rate</td>
+<td style="text-align: left;">2× trailing median</td>
+<td style="text-align: left;">Silent truncation</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>model_context_window_exceeded</code> rate</td>
+<td style="text-align: left;">Any sustained non-zero</td>
+<td style="text-align: left;">Compaction not keeping up</td>
+</tr>
+<tr>
+<td style="text-align: left;">Refusal rate</td>
+<td style="text-align: left;">2× trailing median</td>
+<td style="text-align: left;">Prompt regression or input shift</td>
+</tr>
+<tr>
+<td style="text-align: left;">Validation failure rate</td>
+<td style="text-align: left;">1.5× trailing median</td>
+<td style="text-align: left;">Schema or prompt drift</td>
+</tr>
+<tr>
+<td style="text-align: left;">Time-to-first-token p95</td>
+<td style="text-align: left;">Absolute SLO</td>
+<td style="text-align: left;">Streaming UX</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retry budget exhaustion</td>
+<td style="text-align: left;">Any occurrence</td>
+<td style="text-align: left;">Systemic failure already in progress</td>
+</tr>
+<tr>
+<td style="text-align: left;">Model ID distribution</td>
+<td style="text-align: left;">Any unexpected value</td>
+<td style="text-align: left;">Router or fallback misconfiguration</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row is the one people add after their first incident rather than before it.</p>
+<h2 id="detecting-silent-quality-regressions">2.8 Detecting silent quality regressions</h2>
+<p>Hard errors announce themselves. A model that starts producing plausible, well-formed, subtly worse answers announces nothing, and it is the failure mode most likely to reach your customers before it reaches your dashboard.</p>
+<p>Five signals, in increasing order of cost to implement.</p>
+<p><strong>1. Output token distribution.</strong> The cheapest canary available. Response length is remarkably stable for a fixed prompt distribution, and a 30% shift in median output tokens with no deploy means something changed: a model default, an effort level, a prompt edit, or a change in the inputs. Opus 5.6 defaulting to <code>medium</code> effort where Opus 5 defaulted to <code>high</code> is exactly the kind of change that shows up here first and nowhere else.</p>
+<p><strong>2. Reasoning token share.</strong> With <code>gen_ai.usage.reasoning.output_tokens</code> you can track thinking as a fraction of output. A sudden collapse in that fraction on a hard task class is an effort regression; a sudden expansion is a cost regression. Neither raises an error.</p>
+<p><strong>3. Validation and repair rates as quality proxies.</strong> Your structural and semantic validators already run on every response. Their failure rate is a free quality metric with no labelling cost. A rising semantic-invariant failure rate, with structural failures flat, is the clearest available signal of degraded reasoning.</p>
+<p><strong>4. Golden-set replay.</strong> A fixed set of 100–300 inputs with known-good outputs, replayed on every deploy and on a schedule. Score with exact match where you can, a rubric-graded model judge where you cannot. Hold the judge model <em>pinned</em> — if you upgrade judge and subject together you cannot attribute the change. Run the golden set through the batch API: it is 50% cheaper, it is not latency-sensitive, and it draws on capacity outside your interactive pool.</p>
+<p><strong>5. Shadow comparison.</strong> Mirror a small sampled fraction of production traffic to a candidate configuration and compare distributions — output length, validation rate, judge score, cost per request — without ever serving the candidate’s output. Expensive, and the only honest way to qualify a model change on real traffic.</p>
+<pre class="sourceCode python"><code>import statistics
+from collections import deque
+
+
+class QualityCanary:
+    &quot;&quot;&quot;Distribution drift detector over a rolling baseline. One per
+    (feature, model, effort) combination; a change to any of those
+    resets the baseline, because it is a different population.&quot;&quot;&quot;
+
+    def __init__(self, window: int = 500, tolerance: float = 0.30):
+        self.baseline: deque[float] = deque(maxlen=window)
+        self.current: deque[float] = deque(maxlen=100)
+        self.tolerance = tolerance
+
+    def observe(self, output_tokens: int) -&gt; None:
+        self.current.append(float(output_tokens))
+        if len(self.baseline) &lt; self.baseline.maxlen:
+            self.baseline.append(float(output_tokens))
+
+    def drifted(self) -&gt; tuple[bool, float]:
+        if len(self.current) &lt; 50 or len(self.baseline) &lt; 200:
+            return False, 0.0
+        base = statistics.median(self.baseline)
+        now = statistics.median(self.current)
+        if base == 0:
+            return False, 0.0
+        ratio = now / base
+        return abs(ratio - 1.0) &gt; self.tolerance, ratio</code></pre>
+<p>Medians, not means: a single 128,000-token response moves a mean by enough to mask or fabricate a regression.</p>
+<h2 id="four-post-mortems">2.9 Four post-mortems</h2>
+<h3 id="case-1-the-41000-tuesday">Case 1 — The $41,000 Tuesday</h3>
+<p><strong>Symptom.</strong> Cloud cost alert fires on a Tuesday afternoon: Claude API spend for the day is already 6.2× the trailing median. No error-rate change, no latency change, no customer complaints, no deploy.</p>
+<p><strong>Investigation.</strong> Usage API grouped by model shows volume flat and token counts flat. Grouped by <code>context_window</code> and model, the picture resolves: Haiku 5.5 requests in the over-100K bucket have gone from 3% of traffic to 71%. The deploy log shows nothing that day — but a <em>content</em> change the previous evening added two new sections to a shared retrieval template, lifting the median assembled prefix from 94,000 tokens to 103,000.</p>
+<p><strong>Root cause.</strong> Haiku 5.5 is priced by prompt length with a hard step at 100,000 tokens: $0.10 → $0.50 per MTok input, with cache reads counted toward the threshold and stepping up too. A 9.6% increase in prompt size produced a 5× increase in unit price, applied to the whole request. Nothing failed; the bill simply quintupled.</p>
+<p><strong>Fix.</strong> Immediate: cap retrieval so assembled prefixes stay under 92,000 tokens, with a hard assertion at request-build time. Structural: route by measured prefix size, sending anything above 90,000 tokens to Sonnet 5.6, where pricing is flat across the whole 1M window and quality is higher anyway. Permanent: an alert on the fraction of Haiku requests over 100K tokens, which is now the single most valuable cost alert in the system. A margin was deliberately left between the 92,000-token cap and the 100,000-token threshold because token counts are estimates until the request is sent.</p>
+<h3 id="case-2-the-retry-storm-that-was-a-cache-bug">Case 2 — The retry storm that was a cache bug</h3>
+<p><strong>Symptom.</strong> 429 rate climbs from near zero to 18% over three days. Request volume unchanged. The team requests a tier increase.</p>
+<p><strong>Investigation.</strong> Rate-limit headers show input-token remaining collapsing within seconds of each minute, while output-token remaining stays comfortable — so ITPM, not RPM or OTPM, is binding. Average <code>input_tokens</code> in the logs has risen 11× while <code>cache_read_input_tokens</code> has fallen to zero. Enabling <code>diagnostics</code> with <code>previous_message_id</code> returns <code>system_changed</code> with <code>cache_missed_input_tokens</code> around 38,000 on nearly every turn. A commit from the previous week had added a freshly rendered timestamp to the system prompt for “better log correlation”.</p>
+<p><strong>Root cause.</strong> The timestamp made every system prompt unique, so no cache ever hit. Because <strong>cache reads generally do not count toward ITPM but uncached input does</strong>, the hit-rate collapse converted a comfortable ITPM position into a saturated one with no change in traffic. The 429s were a <em>symptom</em> of a caching bug, and the requested tier increase would have papered over it at roughly 10× the necessary cost.</p>
+<p><strong>Fix.</strong> Move the timestamp out of the system prompt into the first user message after the breakpoint. Hit rate returns to 94%, ITPM consumption drops by about an order of magnitude, 429s go to zero, and the tier request is withdrawn. Permanent: <code>diagnostics</code> enabled on a 1% traffic sample, with an alert on any <code>*_changed</code> reason appearing at all, plus a prefix-fingerprint cardinality check in CI that fails the build if a system prompt is not byte-stable across two renders.</p>
+<h3 id="case-3-duplicate-refunds">Case 3 — Duplicate refunds</h3>
+<p><strong>Symptom.</strong> Finance reports 41 duplicate refund approvals over two weeks. Each pair is identical in amount and reason, minutes apart. The approval service’s logs show one approval per case.</p>
+<p><strong>Investigation.</strong> The refund agent uses a tool loop; the tool that issues a refund is called once per case according to its own logs — but the <em>approval</em> records come in pairs. Correlating by request ID shows that each duplicated case has two distinct Claude request IDs, minutes apart, and the first of each pair coincides with a read timeout in the client. The client’s retry layer classified the timeout as transport and retried.</p>
+<p><strong>Root cause.</strong> The Messages API has no idempotency key. The original request had completed server-side — the model generated the full response including the <code>tool_use</code> block — but the response body never reached the client. The retry produced a second, equivalent response, and the tool loop executed the refund tool a second time. The refund tool itself was idempotent on its own key, so the money moved once; the <em>approval record</em> was written by the agent’s handler on each successful tool result, and that write was not idempotent.</p>
+<p><strong>Fix.</strong> Three layers, all of them necessary. (a) An intent ledger: a deterministic operation ID per case, written <code>in_flight</code> before the call and <code>complete</code> after, so a retry in any process returns the stored response instead of calling again. (b) The approval write becomes an upsert keyed on the operation ID. (c) The retry policy stops treating read timeouts on non-streaming requests as freely retryable: such requests move to streaming, where a partial response is visible and a completed-but-undelivered response is far less likely. Permanent: a test that asserts the operation ID is byte-stable across two renders of the same logical request, because the entire design collapses if any field varies between a call and its retry.</p>
+<h3 id="case-4-the-quiet-summariser">Case 4 — The quiet summariser</h3>
+<p><strong>Symptom.</strong> None, for eleven days. Then a customer escalation: document summaries have been “much less useful lately”. Error rate zero. Validation failure rate zero. Latency improved by 22%.</p>
+<p><strong>Investigation.</strong> Latency <em>improving</em> with no deploy is the clue. Output token medians for the summarisation feature had dropped from 780 to 410 over a single day, eleven days earlier. Model ID distribution shows the feature moved from <code>claude-opus-5</code> to <code>claude-opus-5-6</code> on that date — a planned migration whose only change was the model string. Opus 5 defaults to <code>high</code> effort; Opus 5.6 defaults to <code>medium</code>. The migration had silently lowered effort by one level, and because effort affects all output tokens, summaries got shorter and shallower while remaining perfectly well-formed and schema-valid.</p>
+<p><strong>Root cause.</strong> A default changed across a model boundary. Nothing in the error, latency or validation telemetry could possibly have caught it; all three moved in the “good” direction.</p>
+<p><strong>Fix.</strong> Set <code>output_config.effort</code> explicitly on every request, so a default change can never move behaviour. Re-run the golden set against both <code>medium</code> and <code>high</code> on Opus 5.6 to choose deliberately rather than inheriting. Permanent: output-token distribution monitoring per (feature, model, effort) with a 30% drift alert, and a rule that any model ID change requires a golden-set run before rollout — which would have caught this in under an hour.</p>
+<p>The pattern across all four is the same. Every one was invisible to the obvious dashboard. Three had no errors at all, and one had errors that pointed at the wrong layer entirely. The telemetry that caught them — prompt-size distribution by model, cache hit rate as a capacity metric, request IDs correlated with timeouts, and output-token medians per configuration — is cheap, and none of it is on by default. Add it before you need it.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>V2.1</strong> A non-streaming request times out at the client after nine minutes. Your retry layer resends it and the second attempt succeeds. The request’s tool loop writes to a payments ledger. What is the most significant risk?</p>
+<p>A. The first request may have completed server-side, so the work may be performed twice and billed twice. B. None; a timeout means the request never reached the model. C. The retry will be rejected as a duplicate because the Messages API deduplicates by request body. D. The retry will fail with 409 <code>conflict_error</code> because the original is still in flight.</p>
+<p><strong>V2.2</strong> A response returns HTTP 200 with <code>stop_reason: "model_context_window_exceeded"</code>. Which action is most likely to resolve it?</p>
+<p>A. Raise <code>max_tokens</code> so generation has more room. B. Compact or trim the conversation history, then resend. C. Retry unchanged with exponential backoff. D. Lower <code>output_config.effort</code> so fewer tokens are generated.</p>
+<p><strong>V2.3</strong> You receive a 429 whose body includes <code>error.details.error_code</code> of <code>enforced_spend_limit_reached</code> and no <code>retry-after</code> header. Which handling is correct?</p>
+<p>A. Retry with full jitter up to three attempts, then escalate. B. Open the circuit breaker and retry on a different model. C. Reduce the client’s target rate by half and retry after one second. D. Treat it as permanent for the current billing period; do not retry.</p>
+<p><strong>V2.4</strong> (Select TWO) Which two differences between 429 and 529 handling are justified?</p>
+<p>A. 529 warrants full jitter because all clients receive it simultaneously; 429 does not, because the bucket is per-organization. B. 429 warrants tripping the circuit breaker; 529 does not. C. 429 should honour <code>retry-after</code> exactly when present; 529 rarely carries one and needs a longer synthetic base delay. D. 529 should cause the client to lower its sustained target rate; 429 should not. E. Neither should ever be retried more than once.</p>
+<p><strong>V2.5</strong> A stream ends without a <code>message_stop</code> event, after 6,000 characters of text across one text block that is still open. Which response is best?</p>
+<p>A. Treat the output as complete, since a <code>stop_reason</code> is not required. B. Retry the entire request from scratch to guarantee consistency. C. Resume with a user message quoting the tail and asking the model to continue. D. Prefill a new assistant turn with the partial text and continue from there.</p>
+<p><strong>V2.6</strong> A stream dies while a <code>tool_use</code> block is open, with roughly 80% of the tool arguments received as <code>input_json_delta</code> fragments. What should you do?</p>
+<p>A. Parse the accumulated fragments with a lenient JSON parser and execute the tool. B. Resume with a continuation message asking the model to finish the JSON. C. Re-run from the last stable turn; partial tool use is not recoverable. D. Return a <code>tool_result</code> with an error and let the model retry the call.</p>
+<p><strong>V2.7</strong> Structured output is configured with <code>output_config.format</code>, and a response arrives with <code>stop_reason: "refusal"</code>. Which statement is correct?</p>
+<p>A. The request failed with a non-2xx status and was not billed. B. The response is HTTP 200, you are billed, and the text may not match the schema. C. The schema is still enforced, so the refusal text will be valid JSON. D. The refusal is a rate-limit condition and should be retried after the stated interval.</p>
+<p><strong>V2.8</strong> (Select TWO) Which two validation failures are appropriate for deterministic repair rather than a retry?</p>
+<p>A. A numeric field reported as <code>-250.00</code> where the business rule requires a positive amount. B. A missing required object that the schema declares. C. An enum value returned as <code>"In Progress"</code> where the schema declares <code>"in_progress"</code>, with no other member matching case-insensitively. D. Trailing whitespace on a string field. E. A date three years outside the plausible range for the document.</p>
+<p><strong>V2.9</strong> Your retry layer allows three attempts, and you also leave the SDK’s default <code>max_retries</code> in place. What is the worst-case number of requests sent for one logical call?</p>
+<p>A. Three. B. Five. C. Nine. D. Six.</p>
+<p><strong>V2.10</strong> A response arrives with <code>stop_reason: "max_tokens"</code> and the final content block is an incomplete <code>tool_use</code>. Which recovery is correct?</p>
+<p>A. Append the partial assistant content and a user message asking it to continue. B. Switch to <code>tool_choice: "none"</code> and resend. C. Execute the tool with the partial arguments and return a <code>tool_result</code>. D. Retry with a higher <code>max_tokens</code>; the partial tool arguments cannot be used.</p>
+<p><strong>V2.11</strong> You observe <code>stop_reason: "pause_turn"</code> on a server-tool request. What is the documented recovery, and what safeguard does it require?</p>
+<p>A. Retry the original request unchanged; cap the number of retries. B. Send the assistant’s content back unchanged to continue; cap the number of continuations. C. Raise <code>max_tokens</code> and resend; no safeguard needed. D. Treat it as a refusal and fall back to another model.</p>
+<p><strong>V2.12</strong> (Select TWO) Which two signals would detect a silent quality regression caused by a model’s default effort level dropping, with no errors and no latency degradation?</p>
+<p>A. Median output tokens per (feature, model) falling sharply with no deploy. B. <code>gen_ai.usage.reasoning.output_tokens</code> as a share of output tokens collapsing. C. Aggregate HTTP error rate by status code. D. The <code>cache_miss_reason</code> distribution. E. The p99 of <code>anthropic-ratelimit-requests-remaining</code>.</p>
+<p><strong>V2.13</strong> Latency for a feature <em>improves</em> by 25% overnight with no deploy, no error-rate change, and no validation-failure change. What is the most useful next check?</p>
+<p>A. Compare the model ID distribution and output-token medians against the previous week. B. Scale down the connection pool, since latency has improved. C. Raise <code>max_tokens</code>, since responses may be truncating early. D. Nothing; improved latency is not an incident.</p>
+<p><strong>V2.14</strong> Which single field most reliably distinguishes “the prompt was too long before generation started” from “generation ran out of context window”?</p>
+<p>A. The HTTP status code: 400 for the former, 200 with a stop reason for the latter. B. <code>usage.input_tokens</code> compared against the model’s window. C. The presence of a <code>retry-after</code> header. D. Whether <code>max_tokens</code> was explicitly set.</p>
+<p><strong>V2.15</strong> You are designing idempotency with no platform idempotency key available. Your operation ID is a SHA-256 of the canonicalised request body. Which detail most threatens the design?</p>
+<p>A. SHA-256 collisions at production volume. B. The need to include <code>max_tokens</code> in the hash. C. The ID being too long to store as a database key. D. Any per-request value inside the body — a timestamp, a UUID, a reordered tool list — making the ID differ between a call and its retry.</p>
+<p><strong>V2.16</strong> (Select TWO) Which two items must never appear in your application logs for a Claude call, while the rest of the record remains useful?</p>
+<p>A. The <code>request-id</code> response header. B. The text of the system prompt. C. The full <code>usage</code> object. D. Tool result payloads returned by your own tools. E. The error <code>type</code> from the response body.</p>
+<p><strong>V2.17</strong> <code>message_delta</code> events carry a <code>usage</code> object during a stream. How should it be accumulated?</p>
+<p>A. Summed across all <code>message_delta</code> events, since each reports an increment. B. Taken from the last <code>message_delta</code> observed, since the values are cumulative. C. Ignored; only the <code>message_start</code> event carries authoritative usage. D. Averaged across events to smooth out partial counts.</p>
+<p><strong>V2.18</strong> A golden-set replay shows scores dropping after you upgraded both the subject model and the model used as a judge in the same release. What is the primary problem?</p>
+<p>A. The judge is now too strict, so the scores are simply wrong. B. Golden sets cannot be used with model judges at all. C. The change is unattributable: either model could account for the movement. D. The replay should have run synchronously rather than as a batch.</p>
+<p><strong>V2.19</strong> (Select TWO) Which two conditions return HTTP 200 and therefore evade monitoring that treats non-2xx as the only failure signal?</p>
+<p>A. 413 <code>request_too_large</code>. B. <code>stop_reason: "refusal"</code>. C. 529 <code>overloaded_error</code> on a non-streaming request. D. An <code>error</code> event delivered mid-stream after headers were sent. E. 400 for an unsupported JSON Schema feature.</p>
+<p><strong>V2.20</strong> A circuit breaker opens repeatedly during a deploy that introduced a malformed tool schema, taking down unrelated features that share the same model. What is the design error?</p>
+<p>A. The breaker counts deterministic 400 errors as capacity failures, so a code bug trips it. B. The breaker’s failure threshold is too low for the traffic volume. C. The breaker should be per-feature rather than per-model, regardless of failure type. D. The breaker should never half-open; it should require a manual reset.</p>
+<nav class="turns"><a href="../integration-architecture-in-production/">← Integration Architecture in Production</a><a href="../cost-and-performance-engineering/">Next: Cost and Performance Engineering</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

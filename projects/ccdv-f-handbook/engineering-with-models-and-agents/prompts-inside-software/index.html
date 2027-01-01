@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Three. Prompts Inside Software · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Writing prompts that run inside an application: specifications, examples, context selection, structured output, schema changes, unit tests and releases.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/prompts-inside-software/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/prompts-inside-software.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Three. Prompts Inside Software · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Writing prompts that run inside an application: specifications, examples, context selection, structured output, schema changes, unit tests and releases.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/prompts-inside-software/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/" aria-current="page">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/" aria-current="page">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-three.-prompts-inside-software">Part Three. Prompts Inside Software</h1>
+<p>In the last part, you were sitting at the keyboard. If an assistant misunderstood you, you noticed it in ten seconds and corrected course.</p>
+<p>Now we cross to the other side of the fence. Inside your product lives a prompt that nobody types. It runs ten thousand times a day on crash reports, commit messages, uploaded receipts and webhook payloads that you will never read yourself. Nobody is awake at three in the morning to say, "No, that is not what I meant."</p>
+<p>That changes what a prompt is. You are no longer writing a message to a colleague. You are writing a function whose implementation happens to be written in English. And just like any production function, you have to design its inputs, its return contract, its edge cases, its empty case, its tests and its version history.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#the-missing-signature-and-a-real-specification">The missing signature and a real specification</a></li>
+<li><a href="#clear-prose-contradictions-and-literal-models">Clear prose, contradictions and literal models</a></li>
+<li><a href="#roles-system-prompts-and-data-fences">Roles, system prompts and data fences</a></li>
+<li><a href="#showing-examples-without-teaching-accidental-bias">Showing examples without teaching accidental bias</a></li>
+<li><a href="#long-context-ordering-and-quote-first-grounding">Long context ordering and quote first grounding</a></li>
+<li><a href="#five-pillars-of-context-engineering">Five pillars of context engineering</a></li>
+<li><a href="#document-retrieval-versus-codebase-retrieval">Document retrieval versus codebase retrieval</a></li>
+<li><a href="#structured-outputs-and-additive-schema-evolution">Structured outputs and additive schema evolution</a></li>
+<li><a href="#extractors-unknown-categories-and-single-sources-of-truth">Extractors, unknown categories and single sources of truth</a></li>
+<li><a href="#unit-testing-assembled-prompts-and-keeping-rules-in-code">Unit testing assembled prompts and keeping rules in code</a></li>
+<li><a href="#prompts-are-code-so-diagnose-in-layers">Prompts are code, so diagnose in layers</a></li>
+<li><a href="#a-prompt-change-is-a-release">A prompt change is a release</a></li>
+<li><a href="#packing-a-bug-versus-dumping-a-folder">Packing a bug versus dumping a folder</a></li>
+<li><a href="#a-stale-runbook-in-the-middle-of-an-incident">A stale runbook in the middle of an incident</a></li>
+<li><a href="#the-rate-limit-that-spoiled-a-launch">The rate limit that spoiled a launch</a></li>
+<li><a href="#what-to-remember-from-part-three">What to remember from part three</a></li>
+</ul>
+</nav>
+<h2 id="the-missing-signature-and-a-real-specification">The missing signature and a real specification</h2>
+<p>Imagine that a library you depend on offers a function called summarize. It takes a string and returns a string. There are no other types, no documentation and no tests. Whatever comes back is allowed by that signature, so you could never file a bug against it. A prompt that says "Summarize this crash report" and nothing more is that function, and you are the one who published it.</p>
+<p>What comes back is a competent summary. One day it is two sentences, the next day it is a page. One day it reads like an engineering note, the next day like a letter to a customer. When teams complain that language models feel random, most of the variation is actually an unfinished specification. The prompt allowed five valid shapes, and the model showed you all five.</p>
+<p>Fix that by answering six questions right inside the prompt. Who will read the output, such as the on call engineer checking a phone at three in the morning? What exact fields belong in it? How long should it be? Which vocabulary or closed category names are allowed? What should it return when there is nothing to report, such as exactly the words "no crash found" for a log that holds only warnings, instead of an invented cause? And where do your instructions end and the untrusted input begin?</p>
+<p>Add one extra sentence whenever a rule matters: the reason behind the rule. Telling a model "never include file paths" creates a brittle checklist. Telling it "never include file paths, because customers read these summaries and our paths contain internal project names" teaches the intent, so it also leaves out host names, ticket numbers and the names of colleagues without you listing every one.</p>
+<h2 id="clear-prose-contradictions-and-literal-models">Clear prose, contradictions and literal models</h2>
+<p>Four small habits improve almost every production prompt.</p>
+<p>First, tell the model what to do, not only what to avoid. "Do not use bullet points" leaves a hundred alternatives open; "write two flowing paragraphs" points straight at the target. Second, match your own prompt style to your desired output style, because tone and formatting are contagious. If your system prompt screams with nested lists and bold fragments, your replies tend to echo that shape. Third, hunt for silent contradictions accumulated over months: "be brief" added in March fighting "explain every detail thoroughly" added in June. Whenever two rules can collide, explicitly declare which wins. Fourth, remember that modern frontier models across Claude, OpenAI and Gemini follow instructions much more literally than earlier generations. They are less likely to invent unasked polish, which makes them wonderfully predictable and also means you must name every requirement you actually care about.</p>
+<h2 id="roles-system-prompts-and-data-fences">Roles, system prompts and data fences</h2>
+<p>Above the conversation sits the system prompt, carrying rules that stay true for every request. A role sentence is cheap and sharpens behavior dramatically, as long as it is specific. "You are a helpful assistant" wastes tokens saying what is already true. "You are a senior site reliability engineer reviewing payment incident reports; be direct, quote log evidence, and call out missing root causes" immediately sets vocabulary, skepticism and focus.</p>
+<p>Keep the system prompt identical across users and requests whenever possible, because it sits at the very front of your prefix cache. Push user names, dates, current timestamps and changing documents down into the trailing turn.</p>
+<p>Wrap distinct pieces of input in clear structural fences, such as angle bracket tags named ticket, contract, policy or example. Fences serve two jobs: they give every input an unambiguous name you can reference in instructions, and they reduce the risk of a customer message masquerading as a system instruction. Always treat verbal fences as a clarity aid rather than a security lock. Real security lives in code, which we build in part eight.</p>
+<h2 id="showing-examples-without-teaching-accidental-bias">Showing examples without teaching accidental bias</h2>
+<p>Some requirements are exhausting to describe and effortless to show. Three to five varied, realistic examples often outperform half a page of adjectives.</p>
+<p>Yet examples teach whatever they contain, including patterns you never intended. If all five sample crash reports happen to end in a null reference, the model quietly learns to find null references. If every sample answer is two lines long, it learns a two line ceiling. If one label appears three times while another appears once, that imbalance biases real traffic.</p>
+<p>Keep examples messy like production traffic, strictly separated from real inputs, balanced across categories and thoroughly verified. A single mislabeled example teaches the model your mistake faithfully. When responses start parroting phrases from your examples, add diversity and state explicitly that the examples illustrate structure, not phrasing. And if your prompt grows bloated, trim examples one at a time until your evaluation drops, keeping only the ones that earn their rent.</p>
+<h2 id="long-context-ordering-and-quote-first-grounding">Long context ordering and quote first grounding</h2>
+<p>When you send long reference documents alongside a question, order matters dramatically across modern models. Put the documents first and the question at the very end. In published evaluations from Anthropic and other labs, shifting the question to the tail on long multi document prompts can jump accuracy sharply, sometimes by tens of percentage points, because the final lines anchor the attention right before generation starts. Happily, documents first and question last also matches the prefix caching order, giving you better quality and lower cost together.</p>
+<p>Pair long context with quote first grounding whenever accuracy matters: instruct the model to first copy the exact sentences relevant to the question, citing each labeled source, and only then synthesize its answer from those quotes. That creates an instant human verification hook. If the quote does not appear in the document, your code catches it immediately.</p>
+<h2 id="five-pillars-of-context-engineering">Five pillars of context engineering</h2>
+<p>Prompt engineering asks how to phrase an instruction. Context engineering steps back and asks which information earns space on the page right now.</p>
+<p>Think of building a container image. A beginner copies the whole project folder in, because something in there might be needed. An experienced engineer adds each layer on purpose, because every extra megabyte is pulled again on every deploy, to every machine. Inside a model window, irrelevant context is never free either: it costs money, adds latency and dilutes attention away from the sentences that matter.</p>
+<p>Five disciplines define context engineering. Selection picks only the records, files and history needed for this call. Order puts stable cached prefixes first, reference sources before questions and clear tags around untrusted text. Compression trims bloat, summarizing aged history and clipping ten thousand line logs down to the fifty lines around the error. Timing fetches details lazily with tools instead of dumping entire archives up front. And isolation ensures one customer's data never enters another customer's window.</p>
+<h2 id="document-retrieval-versus-codebase-retrieval">Document retrieval versus codebase retrieval</h2>
+<p>When an answer depends on your internal knowledge, current prices or private repository, you bring those facts to the model through retrieval augmented generation. You fetch the relevant pieces, label each with its source and date, place them before the question, and grant explicit permission to say "not found in the provided sources." Without an honest escape hatch, models feel pressured to invent a plausible answer when retrieval misses.</p>
+<p>When a retrieval system fails, print the exact assembled prompt first. Two totally different bugs look identical from the outside: either the right passage was never retrieved, or it was retrieved alongside noisy or outdated pages and got ignored. Adding "be extra accurate" in capitals fixes neither when the missing fact was never in the request.</p>
+<p>Internal documentation adds a third failure, which is age. You will hear a whole story about that near the end of this part, and the next part is about the search machinery itself.</p>
+<p>Codebases add a crucial twist that trips up teams copying document pipelines blindly. Naive fixed size chunking splits a function across two chunks, separating its signature from its return statement, and semantic similarity matches prose comments instead of actual callers. For software repositories, exact text search, symbol definitions, import graphs and whole relevant files routinely beat blunt text chunking. When you do index a large repository for retrieval, split cleanly along syntax boundaries such as functions and classes, keep file paths and imports attached, and bring along the tests that exercise that code.</p>
+<h2 id="structured-outputs-and-additive-schema-evolution">Structured outputs and additive schema evolution</h2>
+<p>When a downstream program consumes the model's answer, move from soft politeness to hard constraints. Tell the model the exact shape, show a minimal example if helpful, and enforce structured output with a formal schema so the provider constrains token generation directly to valid fields and types.</p>
+<p>Even then, follow two engineering rules. First, validate the semantics in your own code after parsing. Schema conformance guarantees shape, never truth: a ticket can pass every type check while naming a version of your product that never shipped. Second, evolve schemas additively, just like a public API. Adding required fields or renaming enum labels in one jump breaks live consumers and stored records. Introduce new fields as optional or nullable first, carry a schema version when outputs persist, update readers to tolerate both shapes before tightening writers, and retire old fields only after logs confirm nothing uses them.</p>
+<h2 id="extractors-unknown-categories-and-single-sources-of-truth">Extractors, unknown categories and single sources of truth</h2>
+<p>Three small in app prompt bugs appear in nearly every company.</p>
+<p>First is the extractor that passes ten local samples and fails in week one on real traffic. Say it turns bug reports typed by customers into structured tickets. A customer writes that they are on version four, and the model completes that to a full version number that was never released. A report says nothing about the device, and the model fills the required field from the line at the bottom that says the mail was sent from a phone. A customer who writes in capital letters about a spelling mistake gets the highest severity. "Since yesterday" is stored as a date, counted from the wrong day. Fix the prompt precisely, one failure at a time. Ask for the version exactly as the customer wrote it. Say that a device which is not named is returned as null, and never guessed from anything else in the text. Define each severity by what the user can no longer do, and say that tone does not count. Pass in the date on which the report arrived, and ask for absolute dates. Allow null in the schema, or the model is forced to invent. And check in your own code that the version exists in your list of releases before the ticket is accepted.</p>
+<p>Second is the classifier without an exit door. You launch it to sort incoming alerts into five neat categories: database, network, deployment, capacity and application. Six months later the company adds a machine learning service, its alerts fit nowhere, and the model picks the nearest label, "capacity," which wakes the infrastructure team at night for something they cannot fix. Always include an explicit "none of these" or "needs review" category routed to a human, describe exact boundaries between neighboring labels rather than just names, and monitor the unknown share over time. A sudden jump from one percent to eight percent is your smoke detector telling you the real world outgrew your taxonomy.</p>
+<p>Third is the list that lives in two places: the category names written out inside a prompt string, and the same names as constants in the code. Someone renames a constant during a refactoring, the compiler is satisfied, and the prompt still says the old name, so that category silently falls into a void. Generate the prompt's category list directly from the same canonical source the code consumes. One fact, one home.</p>
+<h2 id="unit-testing-assembled-prompts-and-keeping-rules-in-code">Unit testing assembled prompts and keeping rules in code</h2>
+<p>In too many production apps, prompts assemble dynamically from seven string fragments across conditional branches, and nobody has ever read the finished text. Empty customer names produce broken grammar. Unescaped braces leak raw template variable names straight to the customer. User supplied closing tags escape your data fence.</p>
+<p>Extract prompt assembly into a pure function taking typed inputs and returning text, with zero network calls. Test it with ordinary unit tests running in milliseconds: snapshot tests capturing exact diffs during code review, edge tests for missing or empty fields, checks that zero unresolved placeholders survive, and injection tests verifying user text containing closing fence tags stays neutralized.</p>
+<p>Finally, apply one litmus test to every rule inside a production prompt: imagine someone deleted that sentence tomorrow. If the reply merely becomes less polite, the prompt was the right place. If money leaves the account wrongly, an unshipped order mutates or another tenant's data leaks, that rule is business logic pretending to live in English. Put it in backend code, let the tool enforce it, and keep the prompt sentence only to make explanations nicer.</p>
+<h2 id="prompts-are-code-so-diagnose-in-layers">Prompts are code, so diagnose in layers</h2>
+<p>Version prompts in source control next to their schemas, examples and evaluation scores. Log the prompt version and model string on every request so any weird production answer traces back to the exact text that produced it.</p>
+<p>When a prompt underperforms, never rewrite six sentences by instinct after glancing at one bad sample. Build a small collection of twenty to fifty realistic inputs including nasty edge cases, change one thing at a time, and run the whole set. Diagnose from cheapest layer to most expensive: first inspect the exact assembled prompt that was actually sent, then tighten the instructions, then fix the retrieved context, then adjust reasoning effort, and switch to a larger model last. A stronger model hides vague prompts temporarily by guessing better, billing you forever for guesswork you could have removed in ten minutes.</p>
+<h2 id="a-prompt-change-is-a-release">A prompt change is a release</h2>
+<p>Here is a quiet way to cause an incident. A product manager asks for a friendlier tone in the support assistant. A developer changes two sentences in the system prompt, sees three nice answers, and merges it on Friday. On Monday the assistant is indeed friendlier, and it has also stopped asking for the order number before it looks anything up, because the sentence that was softened was the one that carried that rule.</p>
+<p>Nobody would ship a change to the payment code that way. A prompt in production deserves the same four things as any other code that customers depend on.</p>
+<p>It has an owner, a named team that is asked before it changes, and not whoever touched the file last. It has a review, in which the reviewer sees the evaluation result beside the changed words, because nobody can judge two sentences of English by reading them. It goes out in steps, to a small share of traffic first, with the prompt version written into every log line. And it can be rolled back by changing one setting, without a new build.</p>
+<p>For a team lead, the useful rule is short. A pull request that changes a prompt, a tool description or a model setting does not merge without the evaluation numbers before and after. Tool descriptions belong in that rule, and they are the ones people forget. To the model, a tool description is part of the prompt.</p>
+<h2 id="packing-a-bug-versus-dumping-a-folder">Packing a bug versus dumping a folder</h2>
+<p>Make context engineering concrete with a single debugging call. The function that works out the next run of a recurring job gives the wrong date for jobs set to run on the thirty first of a month, and you want a model to diagnose it.</p>
+<p>The sloppy pack dumps the entire scheduler directory, seventy files in total, including three older versions of the same calculation, one of which is still misleadingly called version two. Almost everything relevant sits somewhere inside those seventy files, buried beneath noise.</p>
+<p>The sharp pack holds perhaps two thousand tokens: the failing function, the two helper functions it calls, the failing test together with its exact output, the rule as the product documentation states it, which is that a job set for the thirty first runs on the last day of a shorter month, the version of the date library, and one sentence of history stating that the behavior changed when that library was replaced in March.</p>
+<p>Notice the missing ingredient in the seventy file dump: the specification of what ought to happen. Seventy files of code tell the model what the program currently does. They never tell it what counts as wrong. Always pack both sides of any bug: observed behavior and expected rule.</p>
+<h2 id="a-stale-runbook-in-the-middle-of-an-incident">A stale runbook in the middle of an incident</h2>
+<p>Picture a company that builds an internal assistant for its engineers, wired to the wiki, the runbooks and old incident reports. In the middle of an incident, the engineer on call asks, "How do I roll back a deploy of the search service?" The assistant answers calmly with four clear steps. Step two uses a deploy script that was replaced by the pipeline last autumn, and the engineer loses ten minutes finding that out.</p>
+<p>Afterwards you inspect the assembled prompt that was actually sent to the model. Four passages came back from search. Three were old incident reports, each quoting the old script in generous detail. One was the current runbook, a short list of commands with hardly a word around it. None carried a date or a status. To the model, the old way was described three times and the new way once.</p>
+<p>No wording trick rescues a prompt stuffed with contradictory undated pages. Attach publication or last verified dates and source paths to every retrieved chunk, instruct the model to treat newer dates as authoritative and explicitly call out contradictions, and remove archived pages from the search index completely. Remember too that internal docs are no longer read solely by humans who recognize dusty phrasing. Automated assistants take outdated prose literally.</p>
+<h2 id="the-rate-limit-that-spoiled-a-launch">The rate limit that spoiled a launch</h2>
+<p>Watch how layered diagnosis saves money on a real customer failure. A company that sells an API runs a support assistant for the developers who integrate it. A developer asks how many requests a minute the bulk upload allows. The assistant answers six hundred, citing the documentation. The real limit for that endpoint is sixty. The developer builds an importer around six hundred, it is throttled on the night of their own launch, and they escalate angrily.</p>
+<p>In the postmortem, one engineer blames the model and pushes to double spend by moving up a tier. Another proposes shouting inside the system prompt that limits must be exact. Both are guessing without looking at evidence.</p>
+<p>A third engineer opens the logged assembled prompt for that exact call. Search returned four passages: three about the ordinary endpoints, where the limit really is six hundred, and one about quotas on a different plan. The right paragraph, with the sixty, sat in the index unretrieved, because the developer asked about "bulk upload" while the documentation calls that endpoint "batch ingestion."</p>
+<p>A larger model would have read the exact same wrong passages at twice the price. Scolding the prompt would have made the model extra careful about the wrong limit. The real fix took two hours: teach the search the words that customers actually use, require the answer to quote the sentence from the documentation and to name the endpoint, instruct the assistant to ask when it is not clear which endpoint is meant, and save that exact conversation into the evaluation suite permanently.</p>
+<h2 id="what-to-remember-from-part-three">What to remember from part three</h2>
+<p>Treat every in app prompt like a production function with explicit audience, fields, length, vocabulary, empty case and reasons behind rules.</p>
+<p>Keep system prompts stable for caching, put changing data at the tail, and wrap inputs in clear fences while knowing verbal fences are clarity tools, not security locks.</p>
+<p>Balance varied, verified examples so they do not teach unintended biases. For long inputs, place documents first, questions last, and ask for exact quotes before answers.</p>
+<p>Practice the five pillars of context engineering: selection, order, compression, timing and isolation. For codebases, rely on syntax boundaries, symbols and exact search rather than naive fixed size document chunking.</p>
+<p>Enforce structured outputs, validate meaning in code, and evolve schemas additively so rollouts never break receivers.</p>
+<p>Always allow null and "none of these" in extractors and classifiers, describe category borders, generate enum lists from one source of truth, and unit test prompt assembly without calling a model.</p>
+<p>Treat a change to a prompt, a tool description or a model setting as a release, with an owner, evaluation numbers in the review, a gradual rollout and a quick way back.</p>
+<p>Keep business rules in backend code, version prompts like software, and diagnose in order: inspect what was sent, prompt wording, context, effort, and model last.</p>
+<nav class="turns"><a href="../prompting-for-developers/">← Part Two. Prompting for Developers</a><a href="../retrieval-knowledge-and-memory/">Next: Part Four. Retrieval, Knowledge, and Memory</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

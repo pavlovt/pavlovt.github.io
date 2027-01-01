@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Tools and the Model Context Protocol · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Tool use with Claude: tool definitions and schemas, tool choice, parallel calls, tool errors, and building and connecting MCP servers.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/tools-and-the-model-context-protocol/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/tools-and-the-model-context-protocol.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Tools and the Model Context Protocol · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Tool use with Claude: tool definitions and schemas, tool choice, parallel calls, tool errors, and building and connecting MCP servers.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/tools-and-the-model-context-protocol/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/" aria-current="page">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/" aria-current="page">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="tools-and-the-model-context-protocol">Tools and the Model Context Protocol</h1>
+<p>A language model on its own can only emit text. Tool use is the mechanism that turns that text into actions: querying a database, calling an internal API, running a shell command. This chapter covers how the tool-use loop works at the wire level, how to design tools a model can use correctly, how to handle the failure modes you will see in production, and how the Model Context Protocol (MCP) standardizes tool integration across applications.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#how-tool-use-actually-works">How Tool Use Actually Works</a></li>
+<li><a href="#the-tool-definition-schema">The Tool Definition Schema</a></li>
+<li><a href="#designing-tool-interfaces-the-model-can-use-correctly">Designing Tool Interfaces the Model Can Use Correctly</a></li>
+<li><a href="#the-content-blocks-and-conversation-construction">The Content Blocks and Conversation Construction</a></li>
+<li><a href="#controlling-tool-choice">Controlling Tool Choice</a></li>
+<li><a href="#parallel-tool-calls">Parallel Tool Calls</a></li>
+<li><a href="#errors-return-them-or-raise-them">Errors: Return Them or Raise Them</a></li>
+<li><a href="#hallucinated-and-malformed-arguments">Hallucinated and Malformed Arguments</a></li>
+<li><a href="#server-side-and-built-in-tools">Server-Side and Built-In Tools</a></li>
+<li><a href="#the-model-context-protocol">The Model Context Protocol</a></li>
+<li><a href="#chapter-summary">Chapter Summary</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="how-tool-use-actually-works">How Tool Use Actually Works</h2>
+<p>The model never executes anything. It produces a structured request, and your code (or Anthropic’s infrastructure, for server tools) does the work. For a client tool, one round trip looks like this:</p>
+<ol type="1">
+<li>You send a request that includes a <code>tools</code> array describing what is available.</li>
+<li>The model decides, based on the conversation and the tool descriptions, whether to call a tool. If it does, the response contains one or more <code>tool_use</code> content blocks and <code>stop_reason</code> is <code>"tool_use"</code>.</li>
+<li>Your code runs the operation.</li>
+<li>You send a new request. It contains the full history so far, including the assistant turn exactly as returned, followed by a user message holding <code>tool_result</code> blocks.</li>
+<li>The model reads the results and either answers or requests more tools. You repeat until <code>stop_reason</code> is something other than <code>"tool_use"</code>.</li>
+</ol>
+<p>Be clear about what reaches your function. The <code>messages</code> you send go to the model, not to the tool. The model reads the conversation and writes the tool’s arguments itself, in the <code>input</code> field of the <code>tool_use</code> block, and that object is the only thing your code passes to the tool. If a customer writes “Order ORD-20481932 arrived smashed. Refund the $19.99.”, the user message is an English sentence, but the call the model produces is:</p>
+<pre class="sourceCode json"><code>{
+  &quot;type&quot;: &quot;tool_use&quot;,
+  &quot;id&quot;: &quot;toolu_01AbC&quot;,
+  &quot;name&quot;: &quot;refund_order&quot;,
+  &quot;input&quot;: { &quot;order_id&quot;: &quot;ORD-20481932&quot;, &quot;amount_cents&quot;: 1999, &quot;reason&quot;: &quot;damaged&quot; }
+}</code></pre>
+<p>The model has done a translation: it found the order ID in the sentence, turned “$19.99” into the integer <code>1999</code> because the schema asks for cents, and mapped “smashed” onto <code>damaged</code>, one of the values the schema allows. Your code then calls <code>refund_order(**block.input)</code>. Every way a tool call can go wrong (a missing field, a wrong type, a value outside the enum, a plausible but wrong ID) is a fault in that translation step, which is why the later sections on schemas, strict mode and validation all focus on <code>input</code>.</p>
+<p>Two properties of this loop matter for everything that follows. First, the API is stateless: every request must carry the whole conversation, so the <code>tool_use</code> blocks from step 2 must be present in the history when you submit the results in step 4. Second, the decision to call a tool is made by the model from text alone. The description you wrote is the only evidence it has about what your function does.</p>
+<p>Tool definitions count as input tokens on every request, and each model adds a small fixed system-prompt overhead whenever tools are enabled. Large tool catalogs therefore cost money and latency, and they also dilute the model’s attention; we return to this when discussing granularity and tool search.</p>
+<h2 id="the-tool-definition-schema">The Tool Definition Schema</h2>
+<p>Each entry in the <code>tools</code> array is a JSON object. For a user-defined (client) tool the fields are:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>name</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Identifier the model uses to call the tool. Must match <code>^[a-zA-Z0-9_-]{1,128}$</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>description</code></td>
+<td style="text-align: left;">Strongly recommended</td>
+<td style="text-align: left;">Plain-text explanation of what the tool does, when to use it, and its limits.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>input_schema</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">A JSON Schema object (<code>"type": "object"</code>) describing the parameters.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>input_examples</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Array of example input objects. Each must validate against <code>input_schema</code> or the request fails with a 400.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>strict</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">When <code>true</code>, sampling is constrained so that tool inputs conform to the schema.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cache_control</code></td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Prompt-caching breakpoint on the tool entry.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A complete definition for a support-desk system:</p>
+<pre class="sourceCode json"><code>{
+  &quot;name&quot;: &quot;lookup_order&quot;,
+  &quot;description&quot;: &quot;Retrieve a single customer order by its order ID. Use this when the customer mentions a specific order number (format ORD- followed by 8 digits) or when you already have an order ID from another tool result. Returns status, line items, shipping address and tracking number. Does NOT search by customer name or email; use find_customer_orders for that. Returns an error object if the ID does not exist.&quot;,
+  &quot;input_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;order_id&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^ORD-[0-9]{8}$&quot;,
+        &quot;description&quot;: &quot;The order identifier, e.g. ORD-20481932. Never guess or construct one; it must come from the user or a previous tool result.&quot;
+      },
+      &quot;include&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;line_items&quot;, &quot;shipping&quot;, &quot;payments&quot;] },
+        &quot;description&quot;: &quot;Optional sections to include. Defaults to line_items and shipping.&quot;
+      }
+    },
+    &quot;required&quot;: [&quot;order_id&quot;]
+  }
+}</code></pre>
+<p>The <code>input_schema</code> is ordinary JSON Schema, so everything you know applies: <code>type</code>, <code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>, nested objects, arrays with <code>items</code>, and per-property <code>description</code>. Property descriptions are part of what the model reads, so use them. Without <code>strict: true</code>, the schema guides generation but is not a hard guarantee; we cover that distinction in the section on malformed arguments.</p>
+<h3 id="why-the-description-is-the-highest-leverage-field">Why the description is the highest-leverage field</h3>
+<p>Anthropic’s guidance is blunt: detailed descriptions are the most important factor in tool performance. The model chooses between tools and fills in arguments by reading prose. A tool named <code>search</code> with the description “Searches” forces the model to guess what is searched, when it is appropriate, and what the query should look like. A good description covers:</p>
+<ul>
+<li><strong>What</strong> the tool does and what it returns, including what it does not return.</li>
+<li><strong>When</strong> to use it, and just as important, when not to, naming the sibling tool that handles the neighboring case.</li>
+<li><strong>Parameter semantics</strong>: formats, units, valid ranges, where values come from.</li>
+<li><strong>Behavior and limits</strong>: side effects, rate limits, pagination, what an error looks like.</li>
+</ul>
+<p>A rule of thumb from the documentation is at least three to four sentences per tool, more for complex ones. When a schema alone cannot convey a tricky format, <code>input_examples</code> add concrete cases at modest token cost. Descriptions beat every other lever you have: before adding retry logic, a router model, or a bigger prompt, read your descriptions as if you were seeing the tool for the first time.</p>
+<p>One warning from the same guidance: avoid adding a parameter that asks the model to explain its reasoning step by step. Ask for a short rationale if you need one; requests to expose chain-of-thought can trigger a refusal.</p>
+<h2 id="designing-tool-interfaces-the-model-can-use-correctly">Designing Tool Interfaces the Model Can Use Correctly</h2>
+<p>Treat the tool surface as an API whose only consumer is an inattentive but literate colleague.</p>
+<p><strong>Naming.</strong> Use verb-noun names that describe the action (<code>create_ticket</code>, <code>list_invoices</code>). When you operate many tools across services, namespace with a prefix such as <code>github_list_prs</code> or <code>slack_send_message</code>; this is especially valuable once tool search is in play. Names that differ only in a suffix (<code>get_user</code>, <code>get_user_v2</code>, <code>get_user_info</code>) invite wrong picks.</p>
+<p><strong>Granularity.</strong> Too many narrow tools and the model must choose among near-duplicates; one mega-tool with fifty optional parameters and the model must reason about which combinations are legal. The documented guidance is to consolidate related operations, for example one <code>pull_request</code> tool with an <code>action</code> enum instead of separate create, review and merge tools, while keeping each tool’s purpose clear. A good test is whether a new engineer reading the tool list could say which tool applies to a given request in under ten seconds. Also design around the task, not around your internal endpoints: one <code>schedule_meeting</code> tool that checks availability and books is better than exposing five low-level calendar endpoints the model must orchestrate.</p>
+<p><strong>Required versus optional.</strong> Mark a parameter <code>required</code> only if the tool cannot work without it. Required parameters that the model cannot know will be hallucinated; optional ones with sensible defaults will be omitted. Document the default in the description. If a value must come from an earlier tool call (an ID, a cursor), say so explicitly, and say what to do if it is missing.</p>
+<p><strong>Enums over free text.</strong> Anything that has a closed set of values should be an <code>enum</code>. Free-text <code>"status": "open"</code> will come back as <code>"Open"</code>, <code>"OPEN"</code>, <code>"opened"</code> and <code>"in progress"</code>. An enum eliminates the whole class of error and doubles as documentation. Use <code>pattern</code>, <code>minimum</code>, <code>maximum</code> and <code>format</code> for the same reason on strings and numbers.</p>
+<p><strong>Return high-signal output.</strong> What the tool returns is part of the interface. Return semantic, stable identifiers (slugs, UUIDs) rather than opaque internal handles, trim fields the model does not need, and paginate large result sets. A 40,000-token JSON blob wastes context and buries the answer.</p>
+<p><strong>Avoid ambiguous overlap.</strong> If two tools could plausibly serve a request, the descriptions must state the boundary. “Use <code>find_customer_orders</code> for searches by customer; use <code>lookup_order</code> when you have an order ID” resolves most mis-selections without any code.</p>
+<h2 id="the-content-blocks-and-conversation-construction">The Content Blocks and Conversation Construction</h2>
+<p>Responses and requests carry typed content blocks. The two that matter here:</p>
+<p><code>tool_use</code> appears in an assistant message:</p>
+<pre class="sourceCode json"><code>{
+  &quot;type&quot;: &quot;tool_use&quot;,
+  &quot;id&quot;: &quot;toolu_01A09q90qw90lq917835lq9&quot;,
+  &quot;name&quot;: &quot;lookup_order&quot;,
+  &quot;input&quot;: { &quot;order_id&quot;: &quot;ORD-20481932&quot; }
+}</code></pre>
+<p><code>tool_result</code> appears in the following user message:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>type</code></td>
+<td style="text-align: left;"><code>"tool_result"</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tool_use_id</code></td>
+<td style="text-align: left;">The <code>id</code> of the <code>tool_use</code> block this answers. Required.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>content</code></td>
+<td style="text-align: left;">A string, or a list of content blocks (<code>text</code>, <code>image</code>, <code>document</code>, <code>search_result</code>). Optional.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_error</code></td>
+<td style="text-align: left;">Set <code>true</code> when the tool failed. Optional.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The assistant message may also contain a <code>text</code> block before the <code>tool_use</code> block. Treat it as ordinary prose and do not parse it for control flow.</p>
+<p>The history for a single tool round trip is therefore:</p>
+<pre><code>user:      &quot;Where is order ORD-20481932?&quot;
+assistant: [text?, tool_use(id=toolu_A, name=lookup_order, input={...})]
+user:      [tool_result(tool_use_id=toolu_A, content=&quot;...&quot;)]
+assistant: &quot;It shipped yesterday and arrives Thursday.&quot;   &lt;- stop_reason: end_turn</code></pre>
+<p>The construction rules are strict, and breaking them produces a 400 error:</p>
+<ol type="1">
+<li>The <code>tool_result</code> message must come <strong>immediately after</strong> the assistant message containing the matching <code>tool_use</code>. Nothing may sit in between.</li>
+<li>Inside that user message, <code>tool_result</code> blocks must come <strong>first</strong>. Any text goes after all of them. Putting text first yields the error “tool_use ids were found without tool_result blocks immediately after.”</li>
+<li>Every <code>tool_use</code> id in the assistant turn needs a matching <code>tool_result</code>. No exceptions, even for calls you chose to skip.</li>
+<li>Append the assistant turn to your history unchanged, using the content the API returned, so ids and block order are preserved.</li>
+</ol>
+<h3 id="a-complete-cycle-in-python">A complete cycle in Python</h3>
+<p>This is a full loop with an order-lookup tool, including error handling and a safety cap on iterations.</p>
+<pre class="sourceCode python"><code>import json
+import anthropic
+
+client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY
+MODEL = &quot;claude-sonnet-5-6&quot;             # substitute the model you deploy
+
+tools = [{
+    &quot;name&quot;: &quot;lookup_order&quot;,
+    &quot;description&quot;: (
+        &quot;Retrieve one customer order by order ID (format ORD- plus 8 digits). &quot;
+        &quot;Use when the user gives an order number. Returns status, items and &quot;
+        &quot;tracking number. Cannot search by customer; the ID must come from &quot;
+        &quot;the user or a previous tool result. Returns an error if not found.&quot;
+    ),
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;order_id&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;pattern&quot;: &quot;^ORD-[0-9]{8}$&quot;,
+                &quot;description&quot;: &quot;Order identifier, e.g. ORD-20481932.&quot;,
+            }
+        },
+        &quot;required&quot;: [&quot;order_id&quot;],
+    },
+}]
+
+ORDERS = {&quot;ORD-20481932&quot;: {&quot;status&quot;: &quot;shipped&quot;, &quot;eta&quot;: &quot;Thursday&quot;, &quot;tracking&quot;: &quot;1Z999&quot;}}
+
+class ToolInputError(Exception):
+    pass
+
+def lookup_order(order_id: str) -&gt; dict:
+    if order_id not in ORDERS:
+        raise ToolInputError(f&quot;No order {order_id}. Ask the user to confirm the number.&quot;)
+    return ORDERS[order_id]
+
+HANDLERS = {&quot;lookup_order&quot;: lookup_order}
+
+def execute(block) -&gt; dict:
+    &quot;&quot;&quot;Run one tool_use block and return a tool_result block.&quot;&quot;&quot;
+    result = {&quot;type&quot;: &quot;tool_result&quot;, &quot;tool_use_id&quot;: block.id}
+    handler = HANDLERS.get(block.name)
+    try:
+        if handler is None:
+            raise ToolInputError(f&quot;Unknown tool &#39;{block.name}&#39;. Available: {list(HANDLERS)}&quot;)
+        result[&quot;content&quot;] = json.dumps(handler(**block.input))
+    except (ToolInputError, TypeError) as exc:      # bad or missing arguments
+        result[&quot;content&quot;] = f&quot;Invalid call: {exc}&quot;
+        result[&quot;is_error&quot;] = True
+    except Exception as exc:                        # genuine failure in our code
+        result[&quot;content&quot;] = f&quot;Tool failed ({type(exc).__name__}). You may retry once.&quot;
+        result[&quot;is_error&quot;] = True
+    return result
+
+messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Where is order ORD-20481932?&quot;}]
+
+for _ in range(8):                                  # hard cap on loop iterations
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        tools=tools,
+        messages=messages,
+    )
+    messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: response.content})
+
+    if response.stop_reason == &quot;max_tokens&quot;:
+        raise RuntimeError(&quot;Truncated; a tool_use block may be incomplete. Raise max_tokens.&quot;)
+    if response.stop_reason != &quot;tool_use&quot;:
+        break                                       # end_turn, refusal, etc.
+
+    results = [execute(b) for b in response.content if b.type == &quot;tool_use&quot;]
+    messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: results})   # all results, one message
+
+print(&quot;&quot;.join(b.text for b in response.content if b.type == &quot;text&quot;))</code></pre>
+<p>Notice what the loop does not do: it never inspects the assistant’s prose to decide whether to continue, and it never mutates <code>response.content</code>. The only control signal is <code>stop_reason</code>. Other values you may meet are <code>end_turn</code> (finished), <code>max_tokens</code> (cut off, and if the last block is a half-written <code>tool_use</code>, retry with a larger limit), <code>refusal</code>, and <code>pause_turn</code>, which applies only to server-tool loops.</p>
+<h2 id="controlling-tool-choice">Controlling Tool Choice</h2>
+<p>The <code>tool_choice</code> parameter governs whether and how the model calls tools:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Value</th>
+<th style="text-align: left;">Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>{"type": "auto"}</code></td>
+<td style="text-align: left;">The model decides. This is the default when tools are supplied.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "any"}</code></td>
+<td style="text-align: left;">The model must call one of the supplied tools, but picks which.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "tool", "name": "..."}</code></td>
+<td style="text-align: left;">The model must call exactly that tool.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{"type": "none"}</code></td>
+<td style="text-align: left;">No tool calls. This is the default when no tools are supplied.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>tool</code> to force structured extraction: define a <code>record_invoice</code> tool whose schema is the output you want, force it, and read the <code>input</code>. Use <code>any</code> when a plain-text reply would be a bug in your pipeline. Use <code>none</code> when you want to keep tool definitions in the request, for cache stability or because earlier turns contain tool blocks, but do not want further calls.</p>
+<p>Details worth knowing for the exam and for production:</p>
+<ul>
+<li>With <code>any</code> or <code>tool</code>, the API starts the assistant turn for the model so that it opens directly with the tool call (the turn is prefilled). The model therefore emits no explanatory text before the <code>tool_use</code>. If you want prose alongside the call, use <code>auto</code> and instruct it in the prompt.</li>
+<li>Forcing a tool is incompatible with manual extended thinking (<code>thinking: {type: "enabled"}</code>); that combination returns an error. Adaptive thinking is allowed, but a forced call skips the thinking step.</li>
+<li>On the newest models, forcing is not available at all: Fable 5.2, Mythos 5.2, Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1 reject <code>any</code> and <code>tool</code> with a 400. Check the support matrix for the model you deploy. The portable alternative is <code>auto</code> with <code>strict: true</code> tools, or structured outputs when you only need a fixed JSON shape.</li>
+<li>Changing <code>tool_choice</code> between requests invalidates cached message blocks under prompt caching; tool definitions and the system prompt stay cached.</li>
+</ul>
+<h2 id="parallel-tool-calls">Parallel Tool Calls</h2>
+<p>The model may return several <code>tool_use</code> blocks in one assistant turn when the calls are independent. The API gives no ordering; you can run them concurrently with <code>asyncio.gather</code> or sequentially. Run independent reads in parallel; run anything with side effects or ordering requirements sequentially.</p>
+<p>The response format is the critical detail: return <strong>one <code>tool_result</code> per <code>tool_use</code>, all in a single user message</strong>, each matched by <code>tool_use_id</code>, all before any text. Sending results in separate user messages is wrong twice over: it breaks the adjacency rule, and the documentation notes it teaches the model to stop issuing parallel calls. If you deliberately skip a call (say, an earlier write failed), you must still return a result for it, flagged <code>is_error: true</code>, with an explanatory message like “Not executed: the preceding write failed.”</p>
+<p>To limit the model to one call per turn, set <code>disable_parallel_tool_use: true</code> inside <code>tool_choice</code>, for example <code>{"type": "auto", "disable_parallel_tool_use": true}</code>. With <code>auto</code> it means at most one call; with <code>any</code> or <code>tool</code> exactly one (and that variant is not supported on the newest model generations). It is a field of <code>tool_choice</code>, not a top-level parameter.</p>
+<p>If the model fires dependent calls in parallel and the second one fails because its prerequisite had not finished, do not disable parallelism wholesale. Return the failure with <code>is_error: true</code>; the model will reissue the call on the next turn. Add a line to the system prompt such as “only batch tool calls that are independent of each other.” To encourage more parallelism, a system prompt instructing the model to invoke all independent tools simultaneously works, and the metric to watch is average tool calls per tool-calling message, which should exceed 1.0.</p>
+<h2 id="errors-return-them-or-raise-them">Errors: Return Them or Raise Them</h2>
+<p>There are two distinct audiences for a failure. The model can recover from some failures; your operations team must see others.</p>
+<p><strong>Return to the model</strong> (with <code>is_error: true</code>) when the failure is something the model could fix or explain: invalid arguments, a record that does not exist, a validation rule violated, a rate limit with a retry hint, a transient upstream error. Make the message instructive. “failed” gives the model nothing; “No order ORD-123: IDs have 8 digits. Ask the user to confirm the number” lets it self-correct or relay accurately. The documentation notes that when parameters are invalid or missing, the model typically retries two to three times with corrections before apologizing, so a precise error converts directly into a successful retry.</p>
+<p><strong>Raise in your own code</strong> when the failure is yours and the model cannot help: a bug in your handler, a misconfigured credential, an unrecoverable infrastructure outage, a security policy violation. Log it, alert on it, and either abort the conversation or return a sanitized <code>is_error</code> message that does not leak stack traces, hostnames or secrets. The model should never see a raw traceback.</p>
+<p>Two anti-patterns recur. One is letting an unhandled exception escape the loop, leaving the conversation with a dangling <code>tool_use</code> and no result; the next request will 400 on the missing <code>tool_result</code>. The other is swallowing the error and returning an empty or success-shaped result, which the model will happily treat as truth and build an answer on. Always put the failure in the result.</p>
+<p>Also cap the loop. A model that is consistently getting errors can retry indefinitely; an iteration limit, a budget limit, and a repeated-identical-call check turn a runaway into a clean failure.</p>
+<h2 id="hallucinated-and-malformed-arguments">Hallucinated and Malformed Arguments</h2>
+<p>Even a well-described tool will occasionally receive bad input. Know the layers of defense.</p>
+<p><strong>Prevention in the definition.</strong> Tight schemas (enums, patterns, ranges, <code>required</code>), explicit provenance for IDs (“must come from a previous tool result”), and <code>input_examples</code> for tricky formats prevent most problems.</p>
+<p><strong>Strict tool use.</strong> Without <code>strict</code>, the <code>input_schema</code> is guidance the model almost always follows, but nothing enforces it. Take the refund tool from the start of the chapter. Once in a while its <code>input</code> can arrive in one of these shapes:</p>
+<pre class="sourceCode json"><code>{&quot;order_id&quot;: &quot;ORD-20481932&quot;, &quot;amount_cents&quot;: &quot;1999&quot;, &quot;reason&quot;: &quot;damaged&quot;}
+{&quot;order_id&quot;: &quot;ORD-20481932&quot;, &quot;reason&quot;: &quot;broken&quot;}
+{&quot;order_id&quot;: &quot;ORD-20481932&quot;, &quot;amount_cents&quot;: 1999, &quot;reason&quot;: &quot;late&quot;, &quot;notify&quot;: true}</code></pre>
+<p>The first sends the number as a string. The second leaves out a required field and uses a reason that is not in the enum. The third adds a field the tool never defined. Each one reaches your function unless you check for it.</p>
+<p>Setting <code>"strict": true</code> on the tool makes the schema a hard rule. The API restricts what the model can generate while it writes the arguments, so the only output it can produce is JSON that matches the schema. Nothing is checked or rejected afterwards; an invalid call cannot be produced in the first place. The tool <code>name</code> is also always one you supplied. Two changes turn it on:</p>
+<pre class="sourceCode python"><code>tools = [{
+    &quot;name&quot;: &quot;refund_order&quot;,
+    &quot;description&quot;: &quot;Refund a customer order. The order ID must come from the user or lookup_order.&quot;,
+    &quot;strict&quot;: True,                          # 1. on the tool, next to name and description
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;order_id&quot;:     {&quot;type&quot;: &quot;string&quot;},
+            &quot;amount_cents&quot;: {&quot;type&quot;: &quot;integer&quot;},
+            &quot;reason&quot;:       {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;damaged&quot;, &quot;late&quot;, &quot;wrong_item&quot;]},
+        },
+        &quot;required&quot;: [&quot;order_id&quot;, &quot;amount_cents&quot;, &quot;reason&quot;],
+        &quot;additionalProperties&quot;: False,       # 2. required on every object in a strict schema
+    },
+}]</code></pre>
+<p>Now the only shape the call can take is <code>{"order_id": "...", "amount_cents": 1999, "reason": "damaged"}</code>: an integer amount, one of the three reasons, nothing missing and nothing extra. This removes the validate-and-retry code you would otherwise write for structural errors. Note where <code>strict</code> goes: at the top level of the tool definition, not inside <code>input_schema</code> and not on <code>tool_choice</code>. The schema is also limited to the subset described in Chapter 5, so <code>minimum</code> and <code>maximum</code> are not allowed, and <code>minLength</code> and <code>maxLength</code> are accepted but not enforced; a rule such as “no more than 50000 cents” has to be checked in your handler.</p>
+<p>Strict mode does not make the values correct. A schema-valid date can still be the wrong date, a valid enum member can still be the wrong member, and a well-formed order ID can still belong to a different customer. It also does not guarantee that the model calls a tool at all. On models that reject forced <code>tool_choice</code>, the usual pattern is <code>auto</code> plus a strict tool, with the prompt telling the model which tool to use. Some exceptions remain: a response that stops with <code>stop_reason</code> <code>refusal</code> or <code>max_tokens</code> can leave the arguments incomplete, and on Opus 5.6 and Sonnet 5.6 a rare mismatch ends with <code>schema_enforcement_failed</code>, so check <code>stop_reason</code> before running anything.</p>
+<p><strong>Validation in your handler.</strong> Treat tool input as untrusted user input, because it is derived from untrusted text. Validate types and ranges, check authorization for the acting user (never trust a <code>user_id</code> the model supplies), and verify that referenced entities exist. A hallucinated ID will usually fail the existence check; return an error that tells the model where valid IDs come from.</p>
+<p><strong>Recovery.</strong> Return the validation error with <code>is_error: true</code> and let the model retry. If a specific argument keeps going wrong, the fix is almost always in the description or schema, not in more retries.</p>
+<p><strong>Dangerous actions.</strong> For irreversible operations, add a human confirmation step outside the model: have the tool return a preview or a pending-approval status, and require explicit approval before the real action. The model’s confidence is not an authorization mechanism.</p>
+<p>The natural place for the check is inside the handler, immediately before the side effect. Whatever the model decided, and whether your own loop or an SDK helper calls the function, nothing happens until a person agrees. Here is the refund handler with an approval step:</p>
+<pre class="sourceCode python"><code>AUTO_APPROVE_LIMIT_CENTS = 500          # refunds up to $5.00 need no human
+
+def ask_operator(order_id: str, amount_cents: int, reason: str) -&gt; bool:
+    &quot;&quot;&quot;Show the pending refund and wait for a yes or no from a person.&quot;&quot;&quot;
+    print(f&quot;Refund {order_id}: ${amount_cents / 100:.2f} ({reason})&quot;)
+    return input(&quot;Approve? [y/N] &quot;).strip().lower() == &quot;y&quot;
+
+def refund_order(order_id: str, amount_cents: int, reason: str) -&gt; str:
+    if order_id not in ORDERS:
+        raise ToolInputError(f&quot;No order {order_id}. Use lookup_order to find the ID.&quot;)
+
+    # The approval gate: runs before any money moves.
+    if amount_cents &gt; AUTO_APPROVE_LIMIT_CENTS:
+        if not ask_operator(order_id, amount_cents, reason):
+            return (f&quot;Refund for {order_id} was NOT issued: an operator declined it. &quot;
+                    &quot;Tell the customer the request has been passed to the support team.&quot;)
+
+    issue_refund(order_id, amount_cents)     # the real payment call
+    return f&quot;Refund of {amount_cents} cents issued for {order_id}. Ref: RF-7781&quot;</code></pre>
+<p>Four choices in this code matter more than its details:</p>
+<ul>
+<li><strong>The default is no.</strong> With <code>[y/N]</code>, anything other than an explicit <code>y</code>, including just pressing Enter, declines. For an action that moves money, a mistake should leave things as they were.</li>
+<li><strong>A decline is a normal result, not an error.</strong> The tool worked correctly and a person said no, so the handler returns a plain string without <code>is_error</code>. The model reads it and tells the customer what happened. Marking it as an error would suggest something broke, and the model might retry the call.</li>
+<li><strong>The operator sees the arguments that will be executed.</strong> The prompt shows the model’s <code>input</code> (order, amount, reason), not the customer’s original sentence. If the model misread “$19.99”, the operator catches it here.</li>
+<li><strong>A threshold keeps people for the cases that matter.</strong> Small refunds go through without a person. Set the limit to match the risk.</li>
+</ul>
+<p><code>input()</code> works only when someone is at the terminal. In a web application the gate has the same shape, but it does not wait: <code>ask_operator</code> records the pending refund (an approvals table, a chat message with Approve and Decline buttons) and the handler returns at once with a status such as “Refund for ORD-20481932 is awaiting approval (ticket APR-311).” The model tells the customer the request is pending, and the refund is issued later by whatever handles the Approve button, outside the model loop.</p>
+<h2 id="server-side-and-built-in-tools">Server-Side and Built-In Tools</h2>
+<p>Not every tool runs in your process. The distinction is who executes it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: left;">Client tools</th>
+<th style="text-align: left;">Server tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runs on</td>
+<td style="text-align: left;">Your application</td>
+<td style="text-align: left;">Anthropic’s infrastructure</td>
+</tr>
+<tr>
+<td>Signal</td>
+<td style="text-align: left;"><code>stop_reason: "tool_use"</code>, you return <code>tool_result</code></td>
+<td style="text-align: left;">Results appear in the response; you do nothing</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td style="text-align: left;">Your own tools; Anthropic-schema tools such as bash, text editor, memory, computer use</td>
+<td style="text-align: left;">Web search, web fetch, code execution, tool search</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Anthropic-schema client tools</strong> (bash, text editor, memory, computer use) have schemas Anthropic publishes and the models are trained on, but you implement and sandbox the execution. Because the model is trained on the exact schema, these tend to work better than a hand-rolled equivalent, and the security responsibility is entirely yours.</p>
+<p><strong>Server tools</strong> run inside the API call. Web search returns cited results, web fetch retrieves pages and PDFs, code execution runs Python and bash in a sandboxed container, and tool search lets the model discover tools on demand from a very large catalog instead of loading every definition up front (a mitigation for the token and attention cost mentioned earlier). Some server tools carry usage fees beyond tokens.</p>
+<p>Two operational notes. If a server-tool loop reaches its iteration limit, the response ends with <code>stop_reason: "pause_turn"</code>; send the assistant content back unchanged to let the model continue. And if a response mixes a server tool with a client tool in the same parallel group, you may see a <code>server_tool_use</code> block with no result yet: return <code>tool_result</code> blocks for every client <code>tool_use</code>, keep the same <code>tools</code> array, and put only <code>tool_result</code> blocks in that user message.</p>
+<h2 id="the-model-context-protocol">The Model Context Protocol</h2>
+<h3 id="the-problem">The problem</h3>
+<p>Without a standard, every AI application integrates every data source and capability by hand. N applications and M systems means N times M bespoke connectors, each with its own auth, schema translation and bugs. MCP is an open protocol that collapses this to N plus M: a system exposes an MCP server once, and any MCP-capable application can use it.</p>
+<h3 id="architecture">Architecture</h3>
+<p>MCP has three participants:</p>
+<ul>
+<li><strong>Host</strong>: the AI application (Claude Code, Claude Desktop, an IDE, your own app) that coordinates everything and talks to the model.</li>
+<li><strong>Client</strong>: a component inside the host that maintains one dedicated connection to one server. A host with four servers runs four clients.</li>
+<li><strong>Server</strong>: a program that provides context and capabilities. “Local” and “remote” describe where it runs, not what it is.</li>
+</ul>
+<p>The protocol has two layers. The <strong>data layer</strong> is JSON-RPC 2.0 messages defining the primitives, capability negotiation and notifications. The <strong>transport layer</strong> carries those messages and handles connection setup and authorization. Because the data layer is transport-independent, the same server logic works over either transport.</p>
+<p>One version note. Earlier revisions of the specification opened every connection with an <code>initialize</code> handshake that negotiated protocol version and capabilities and then held per-connection state. The current documentation describes a stateless design in which each request carries the protocol version and client capabilities in its <code>_meta</code> field, and a <code>server/discover</code> request is available (but optional) for learning a server’s supported versions and capabilities. The practical idea is stable across revisions: both sides declare what they support, and neither attempts operations the other did not advertise. Do not memorize handshake details without checking which revision a question assumes.</p>
+<h3 id="transports">Transports</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Transport</th>
+<th style="text-align: left;">How it works</th>
+<th style="text-align: left;">Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>stdio</strong></td>
+<td style="text-align: left;">The host launches the server as a child process and exchanges messages over stdin/stdout.</td>
+<td style="text-align: left;">Local tools on the same machine: filesystem, local database, developer utilities. One client per server process; no network.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Streamable HTTP</strong></td>
+<td style="text-align: left;">The client sends messages with HTTP POST; the server may stream responses using Server-Sent Events. Supports standard HTTP auth (bearer tokens, API keys, custom headers); OAuth is the recommended way to obtain tokens.</td>
+<td style="text-align: left;">Remote, shared servers serving many clients, such as a SaaS vendor’s hosted server.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Older material also describes a standalone SSE transport; it is deprecated in favor of Streamable HTTP, though some clients still accept it.</p>
+<p>A stdio rule that causes real incidents: <strong>never write to stdout from a stdio server except protocol messages.</strong> A stray <code>print()</code> corrupts the JSON-RPC stream. Log to stderr or to a file.</p>
+<h3 id="primitives">Primitives</h3>
+<p>Servers expose three primitives. Each has list and retrieval methods (<code>tools/list</code>, <code>resources/list</code>, <code>resources/read</code>, <code>prompts/list</code>, <code>prompts/get</code>) plus <code>tools/call</code> for execution.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Primitive</th>
+<th style="text-align: left;">What it is</th>
+<th style="text-align: left;">Who controls use</th>
+<th style="text-align: left;">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Tools</strong></td>
+<td style="text-align: left;">Executable functions with a JSON Schema <code>inputSchema</code></td>
+<td style="text-align: left;">The model decides to call them</td>
+<td style="text-align: left;"><code>query_database</code>, <code>create_issue</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Resources</strong></td>
+<td style="text-align: left;">Read-only context data identified by URI</td>
+<td style="text-align: left;">The application (or user) decides what to attach</td>
+<td style="text-align: left;">Database schema, a file, a document</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Prompts</strong></td>
+<td style="text-align: left;">Reusable templates or workflows</td>
+<td style="text-align: left;">The user selects them, often as slash commands</td>
+<td style="text-align: left;">“Review this PR” template</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note the field name: MCP tools use <code>inputSchema</code> (camelCase), while the Messages API uses <code>input_schema</code>. A host translates between them when it hands MCP tools to the model.</p>
+<p>Clients can offer primitives back to servers. Elicitation lets a server ask the user for more input or confirmation mid-operation. Sampling (a server requesting a model completion through the client) and server logging are marked deprecated in the latest revision, with direct provider APIs and stderr or OpenTelemetry logging recommended instead. Servers can also announce that their tool list changed; clients that opted in re-list tools and refresh what the model sees.</p>
+<p>Under the hood an MCP tool call is a JSON-RPC request:</p>
+<pre class="sourceCode json"><code>{&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 3, &quot;method&quot;: &quot;tools/call&quot;,
+ &quot;params&quot;: {&quot;name&quot;: &quot;weather_current&quot;, &quot;arguments&quot;: {&quot;location&quot;: &quot;Sofia&quot;, &quot;units&quot;: &quot;metric&quot;}}}</code></pre>
+<p>and the result carries a <code>content</code> array of typed items (text, images, embedded resources). The host takes that content and packages it as a <code>tool_result</code> for the model. The model never speaks MCP; the host does.</p>
+<h3 id="a-minimal-server">A minimal server</h3>
+<p>With the Python SDK, a tool is a decorated, type-annotated function; the docstring becomes the description and the annotations become the schema. The SDK’s server class has been renamed across releases (older material shows <code>FastMCP</code>; current docs show <code>MCPServer</code>), so check your installed version.</p>
+<pre class="sourceCode python"><code>from mcp.server import MCPServer
+
+mcp = MCPServer(&quot;inventory&quot;)
+
+@mcp.tool()
+async def stock_level(sku: str) -&gt; str:
+    &quot;&quot;&quot;Return units on hand for one SKU (format ABC-1234).
+
+    Use when asked about availability of a specific product. Does not
+    reserve stock and does not search by product name.
+
+    Args:
+        sku: Stock-keeping unit, e.g. ABC-1234.
+    &quot;&quot;&quot;
+    ...
+
+if __name__ == &quot;__main__&quot;:
+    mcp.run(transport=&quot;stdio&quot;)</code></pre>
+<p>Everything said earlier about descriptions applies unchanged: the docstring is the description, and it is still the highest-leverage text you write.</p>
+<h3 id="when-to-build-an-mcp-server-rather-than-hand-wire-tools">When to build an MCP server rather than hand-wire tools</h3>
+<p>Hand-wiring (defining tools in your own <code>tools</code> array and writing handlers in the same codebase) is the right default for a single application with a handful of tools that live next to your business logic. It has the least moving parts, the simplest deployment and full control.</p>
+<p>Build an MCP server when:</p>
+<ul>
+<li><strong>Multiple applications or agents need the same capability.</strong> One server replaces N integrations.</li>
+<li><strong>The capability is owned by a different team</strong> or vendor and should be versioned and deployed independently.</li>
+<li><strong>You want to use the existing ecosystem</strong>: community or vendor servers for GitHub, databases, issue trackers and so on, instead of rewriting them.</li>
+<li><strong>You need a security boundary.</strong> Credentials and network access live in the server process rather than in every agent.</li>
+<li><strong>Hosts such as Claude Code or Claude Desktop must reach it</strong> without you modifying the host.</li>
+</ul>
+<p>Do not build one just for the sake of it. An MCP server for a single in-process function adds a process, a protocol and an auth story for no benefit. Also remember that exposing many tools has a context cost, which is why large servers pair well with tool search and per-tool allowlists.</p>
+<h3 id="connecting-mcp-servers-to-claude">Connecting MCP servers to Claude</h3>
+<p>There are three integration paths, and mixing up the first two is a common error.</p>
+<p><strong>1. Your own application, via the Messages API MCP connector.</strong> The API can connect to <strong>remote</strong> MCP servers for you, in beta (a <code>betas</code> header such as <code>mcp-client-2025-11-20</code>). You pass the server in <code>mcp_servers</code> and enable its tools with an <code>mcp_toolset</code> entry in <code>tools</code>:</p>
+<pre class="sourceCode python"><code>response = client.beta.messages.create(
+    model=MODEL,
+    max_tokens=1000,
+    betas=[&quot;mcp-client-2025-11-20&quot;],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;List open tickets assigned to me.&quot;}],
+    mcp_servers=[{
+        &quot;type&quot;: &quot;url&quot;,
+        &quot;url&quot;: &quot;https://tickets.example.com/mcp&quot;,
+        &quot;name&quot;: &quot;tickets&quot;,
+        &quot;authorization_token&quot;: ACCESS_TOKEN,   # you obtain and refresh the OAuth token
+    }],
+    tools=[{
+        &quot;type&quot;: &quot;mcp_toolset&quot;,
+        &quot;mcp_server_name&quot;: &quot;tickets&quot;,
+        &quot;default_config&quot;: {&quot;enabled&quot;: False},                 # allowlist pattern
+        &quot;configs&quot;: {&quot;list_tickets&quot;: {&quot;enabled&quot;: True}},
+    }],
+)</code></pre>
+<p>Key facts: the URL must be <code>https://</code>; each server in <code>mcp_servers</code> must be referenced by exactly one <code>mcp_toolset</code>; the connector supports tool calls only, not resources or prompts; it connects over Streamable HTTP or SSE, and <strong>local stdio servers cannot be connected directly</strong>; you handle the OAuth flow and token refresh yourself. Allowlists (disable by default, enable specific tools) or denylists restrict what the model can call. Responses contain <code>mcp_tool_use</code> and <code>mcp_tool_result</code> blocks, and the API executes the call server-side, so you do not write a tool loop for these. The connector is not covered by zero-data-retention arrangements.</p>
+<p><strong>2. Your own MCP client.</strong> When you need stdio servers, resources, prompts, or full control over approval and logging, your application embeds an MCP client (the official SDKs provide one). It lists the server’s tools, converts each to the Messages API shape (<code>inputSchema</code> becomes <code>input_schema</code>), passes them as ordinary client tools, and when the model emits a <code>tool_use</code> routes it to <code>tools/call</code> on the right server, then returns the content as a <code>tool_result</code>. In this model you own the loop, so you decide which calls need user approval.</p>
+<p><strong>3. Hosts.</strong> Claude Code and Claude Desktop are MCP hosts. You register servers in their configuration and they handle the client side. Chapter 10 covers Claude Code’s commands for this.</p>
+<p>Security applies on every path. A tool description or result from a third-party server is untrusted input that can contain instructions aimed at the model (prompt injection). Prefer allowlists to expose only the tools you need, require confirmation for state-changing operations, scope credentials narrowly, and treat servers you did not write like third-party dependencies.</p>
+<h2 id="chapter-summary">Chapter Summary</h2>
+<ul>
+<li>The model requests; your code executes. The loop is declare, decide, execute, return, continue, driven by <code>stop_reason</code>.</li>
+<li>The description is the highest-leverage field. Explain what, when, when not, and parameter provenance.</li>
+<li>Prefer enums, tight schemas, consolidated tools with clear boundaries, and high-signal outputs.</li>
+<li><code>tool_result</code> blocks go first, immediately after the matching assistant turn, one per <code>tool_use</code>, all in one user message.</li>
+<li>Use <code>tool_choice</code> to force or forbid; know its limits with thinking and newer models.</li>
+<li>Return recoverable errors with <code>is_error: true</code> and an instructive message; raise and log your own bugs.</li>
+<li><code>messages</code> go to the model; the tool receives only the <code>input</code> the model writes from them.</li>
+<li><code>strict: true</code> guarantees shape, not truth. Validate and authorize in the handler.</li>
+<li>Gate irreversible actions inside the handler, before the side effect. Default to no, and return a decline as a normal result, not an error.</li>
+<li>MCP standardizes integration: host, client, server; stdio and Streamable HTTP; tools, resources, prompts. Build a server when many consumers share a capability; otherwise hand-wire.</li>
+<li>The API’s MCP connector reaches remote servers only and supports tools only.</li>
+</ul>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q9.1</strong> Your support agent has a tool named <code>search</code> with the description “Searches.” In logs, the model frequently calls it with one-word queries like “refund” and sometimes uses it when it should be calling <code>lookup_order</code>. What is the most effective first change?</p>
+<p>A. Add a system prompt paragraph listing every tool by name and repeating when to use each. B. Rewrite the tool name and description to state what is searched, what a good query looks like, what it returns, and when to use <code>lookup_order</code> instead. C. Set <code>tool_choice</code> to force <code>lookup_order</code> whenever the user message contains digits. D. Add a <code>reasoning</code> string parameter so the model explains each choice before calling.</p>
+<p><strong>Q9.2</strong> After a <code>stop_reason</code> of <code>tool_use</code>, your code appends the assistant message and then sends this user message. The API returns a 400 saying <code>tool_use</code> ids were found without <code>tool_result</code> blocks immediately after.</p>
+<pre class="sourceCode python"><code>{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Here is the data you asked for:&quot;},
+    {&quot;type&quot;: &quot;tool_result&quot;, &quot;tool_use_id&quot;: &quot;toolu_01&quot;, &quot;content&quot;: &quot;42 rows&quot;},
+]}</code></pre>
+<p>What is the fix?</p>
+<p>A. Move the text into the system prompt, because user messages cannot mix text and tool results. B. Wrap the text block inside the <code>content</code> of an assistant message instead. C. Place the <code>tool_result</code> block before the text block in the same user message. D. Send the text and the <code>tool_result</code> as two consecutive user messages.</p>
+<p><strong>Q9.3</strong> The model returns an assistant turn with three <code>tool_use</code> blocks. Your loop is written for single calls and executes only the first block, then sends one <code>tool_result</code>. The next request fails with a 400. What should the loop do?</p>
+<p>A. Execute every <code>tool_use</code> block and return one <code>tool_result</code> for each id, all in a single user message. B. Send three separate user messages, one <code>tool_result</code> each, in the order the blocks appeared. C. Set <code>disable_parallel_tool_use</code> at the top level of the request so only one block is ever returned. D. Return a <code>tool_result</code> only for the call that succeeded and omit the others, since the model will re-ask.</p>
+<p><strong>Q9.4</strong> Your <code>run_query</code> tool raises an unhandled <code>IntegrityError</code> when the model supplies a duplicate key. The exception propagates out of your agent loop and the user sees a stack trace. What is the best design?</p>
+<p>A. Let the exception propagate; retries at the HTTP layer will eventually succeed. B. Catch it and return an empty string so the conversation continues smoothly. C. Catch it, log it, and end the conversation with a generic apology. D. Catch it and return a <code>tool_result</code> with <code>is_error: true</code> and a message such as “Duplicate key ‘sku-17’; use update_record to change an existing row,” while logging the full exception server-side.</p>
+<p><strong>Q9.5</strong> Your <code>set_ticket_status</code> tool has a string parameter <code>status</code>. Production logs show values like “Open”, “OPEN”, “in-progress”, “In Progress”, and “done!” and your handler rejects about 15% of calls. What is the most robust fix?</p>
+<p>A. Declare <code>status</code> as a string <code>enum</code> with the exact allowed values and describe what each means. B. Lowercase and fuzzy-match the value in the handler and accept anything close. C. Add a system prompt line demanding lowercase values. D. Set <code>tool_choice</code> to <code>any</code> so the model concentrates on the tool arguments.</p>
+<p><strong>Q9.6</strong> A data-extraction service forces a tool call with <code>tool_choice: {"type": "tool", "name": "record_invoice"}</code>. After a developer enables manual extended thinking (<code>thinking: {"type": "enabled", ...}</code>) on the same requests, every call fails with an error. What should the team do?</p>
+<p>A. Keep both settings and increase <code>max_tokens</code>. B. Move the tool definition into the system prompt. C. Use <code>tool_choice: auto</code> (optionally with <code>strict: true</code> on the tool) and instruct the model in the prompt to call <code>record_invoice</code>, or drop manual thinking. D. Replace the tool with a <code>tool_choice</code> of <code>none</code> and parse the JSON from the text reply.</p>
+<p><strong>Q9.7</strong> Your app enables Anthropic’s web search server tool. Occasionally a response arrives with <code>stop_reason: "pause_turn"</code> and no final answer. What is the correct handling?</p>
+<p>A. Treat it as a failure and retry the original request from scratch. B. Append the assistant content unchanged and call the API again so the model can continue its server-side loop. C. Execute the search yourself and return a <code>tool_result</code>. D. Increase <code>max_tokens</code>, because <code>pause_turn</code> means the output was truncated.</p>
+<p><strong>Q9.8</strong> Three products at your company (an IDE plugin, a Slack bot and a CI reviewer agent) each need to query the same internal issue tracker. Each team currently has its own hand-written tool definitions and handlers, and they have drifted apart. What is the best architectural move?</p>
+<p>A. Copy the best implementation into all three repositories and add a code-owners file. B. Replace the tools with a single, larger tool that accepts a free-text instruction. C. Build one MCP server in front of the tracker and have each product connect to it as an MCP host or client. D. Move the tracker credentials into each product’s system prompt so the model can call the API directly.</p>
+<p><strong>Q9.9</strong> You wrote a Python MCP server that runs over stdio. Your host logs repeated JSON parse errors on startup, and the server never becomes ready. The server contains <code>print("starting up")</code> near the top. What is the problem and fix?</p>
+<p>A. Anything printed to stdout corrupts the JSON-RPC stream; log to stderr or a file instead. B. The server must use Streamable HTTP for logging to work; switch transports. C. The host requires a <code>server/discover</code> call before any output; add a delay on startup. D. The <code>print</code> call is slow and times out the host; remove it only if startup exceeds a second.</p>
+<p><strong>Q9.10</strong> A developer passes a local stdio MCP server (<code>npx some-local-server</code>) in the <code>mcp_servers</code> list of a Messages API request using the MCP connector. The request fails. Which statement explains why and offers a valid path forward?</p>
+<p>A. The connector only supports resources, so change the server to expose resources. B. The <code>betas</code> header is missing a version suffix; add one and retry. C. The server must be listed in <code>tools</code> directly with <code>type: "stdio"</code>. D. The connector can reach only remote servers over HTTPS; host the server remotely over Streamable HTTP, or run your own MCP client in your application that spawns the stdio process and relays tool calls.</p>
+<p><strong>Q9.11</strong> An agent has 60 tools, including <code>create_pr</code>, <code>review_pr</code>, <code>merge_pr</code>, <code>close_pr</code>, <code>get_pr</code>, <code>list_prs</code>, and similar groups for issues and branches. It often picks the wrong one of two near-identical tools and token usage per request is high. Which change addresses both problems?</p>
+<p>A. Increase <code>temperature</code> so the model explores alternatives. B. Consolidate related operations into fewer tools (for example one <code>pull_request</code> tool with an <code>action</code> enum), namespace the rest, and consider tool search so only relevant definitions are loaded. C. Set <code>tool_choice</code> to <code>any</code> to make the model decisive. D. Shorten every description to one sentence to save tokens.</p>
+<p><strong>Q9.12</strong> The model sometimes calls <code>refund_order</code> with an <code>order_id</code> that looks valid but was never returned by any earlier tool and does not exist. What combination of changes is best?</p>
+<p>A. Make <code>order_id</code> optional so the model can omit it when unsure. B. Enable <code>strict: true</code>, which guarantees that the ID refers to a real order. C. State in the description that the ID must come from the user or from <code>lookup_order</code>, validate existence in the handler, and return an <code>is_error</code> result that tells the model how to obtain a valid ID. D. Catch the exception and silently substitute the most recent order ID in the session.</p>
+<p><strong>Q9.13</strong> The model calls <code>create_folder</code> and <code>upload_file</code> (into that folder) in one parallel batch. The upload fails because the folder did not exist yet. How should you respond to reduce this without giving up parallelism for independent calls?</p>
+<p>A. Return the failed upload as a <code>tool_result</code> with <code>is_error: true</code>, so the model reissues it, and add a system prompt line to only batch calls that are independent of each other. B. Set <code>disable_parallel_tool_use: true</code> permanently for every request in the application. C. Return the two results in separate user messages so the folder call is guaranteed to finish first. D. Remove <code>upload_file</code> from the tool list and tell the model to upload manually.</p>
+<p><strong>Q9.14</strong> You set <code>strict: true</code> on a <code>book_flight</code> tool with <code>departure_date</code> as <code>format: date</code>. Tool calls are now always structurally valid, but users report flights booked for the wrong year when they say “next Friday”. What explains this and what is the right fix?</p>
+<p>A. <code>strict</code> is broken for date formats; remove it and validate in code. B. The model needs <code>tool_choice: any</code> to compute dates correctly. C. Raise <code>max_tokens</code>; the date is being truncated. D. Strict mode guarantees shape and types, not semantic correctness; give the model the current date in the system prompt and clarify the parameter description.</p>
+<p><strong>Q9.15</strong> You are building an MCP server for an analytics database. You want the host application to be able to attach the table schemas as background context for the model whenever a user opens a data-analysis session, without the model having to decide to fetch them. Which primitive fits best?</p>
+<p>A. A tool named <code>get_schema</code>, since only tools can return data. B. A resource exposing the schema, which the application chooses to attach. C. A prompt that embeds the schema text in its name. D. A sampling request from the server to the client.</p>
+<p><strong>Q9.16</strong> A new developer writes a <code>refund_order</code> handler that runs a regular expression over the customer’s latest message to find the order ID and the amount, reasoning that the tool is given the conversation. The tool’s <code>input_schema</code> has no properties. What is wrong with this design?</p>
+<p>A. Nothing; the API forwards the latest user message to the tool as its input, so the handler has to parse it. B. The tool receives the whole <code>messages</code> array, so the handler should search every turn, not only the latest one. C. The tool receives the text block the model writes before the <code>tool_use</code> block, so the handler should parse that text instead. D. The tool receives only the <code>input</code> object the model writes from the conversation; declare <code>order_id</code> and <code>amount_cents</code> as schema parameters and let the model fill them.</p>
+<p><strong>Q9.17</strong> A team adds strict mode to a tool, but calls still occasionally arrive with an extra <code>notify</code> field and with <code>amount_cents</code> as the string <code>"1999"</code>. The definition is:</p>
+<pre class="sourceCode python"><code>{&quot;name&quot;: &quot;refund_order&quot;,
+ &quot;description&quot;: &quot;Refund a customer order.&quot;,
+ &quot;input_schema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;strict&quot;: True,
+                  &quot;properties&quot;: {&quot;order_id&quot;: {&quot;type&quot;: &quot;string&quot;},
+                                 &quot;amount_cents&quot;: {&quot;type&quot;: &quot;integer&quot;}},
+                  &quot;required&quot;: [&quot;order_id&quot;, &quot;amount_cents&quot;]}}</code></pre>
+<p>What is the fix?</p>
+<p>A. Strict mode takes effect only when the tool is forced, so set <code>tool_choice</code> to <code>{"type": "tool", "name": "refund_order"}</code>. B. Move <code>strict</code> to the top level of the tool definition, next to <code>name</code> and <code>description</code>, and add <code>"additionalProperties": False</code> to the schema. C. Set <code>strict</code> on <code>tool_choice</code> instead, as <code>{"type": "auto", "strict": True}</code>. D. Strict mode supports only string parameters, so declare <code>amount_cents</code> as a string and convert it in the handler.</p>
+<p><strong>Q9.18</strong> Refunds must never exceed 50,000 cents. A developer adds <code>"maximum": 50000</code> to <code>amount_cents</code> in a <code>strict: true</code> tool and sends the definition from a raw HTTP client; the request fails with a 400. What is the best fix?</p>
+<p>A. Remove <code>strict</code> from the tool, because enforcing the cap matters more than a guaranteed schema. B. Replace <code>maximum</code> with an <code>enum</code> listing every allowed amount from 0 to 50,000. C. Remove <code>maximum</code>, state the cap in the parameter description, and enforce it in the handler, returning an <code>is_error</code> result that explains the limit when it is exceeded. D. Change <code>amount_cents</code> to a string with the pattern <code>^[0-9]{1,5}$</code>, which keeps the value under the cap.</p>
+<p><strong>Q9.19</strong> A <code>refund_order</code> handler asks an operator to approve large refunds. When the operator declines, the handler returns a <code>tool_result</code> with <code>is_error: true</code> and the content “Refund failed.” Logs show the model then calls <code>refund_order</code> two or three more times and tells the customer there is a technical problem. What is the best change?</p>
+<p>A. Set <code>disable_parallel_tool_use: true</code> so the model cannot call the tool again in the same turn. B. Remove <code>refund_order</code> from the <code>tools</code> list for the rest of the conversation after any decline. C. Keep <code>is_error: true</code> and add a system prompt rule that the model must never retry a refund. D. Return the decline as a normal result without <code>is_error</code>, saying that an operator declined the refund and what to tell the customer.</p>
+<p><strong>Q9.20</strong> Refunds above $5 must never be issued without a person’s approval, whatever the model decides. Which design meets this requirement?</p>
+<p>A. In the <code>refund_order</code> handler, before the payment call, check the amount and require explicit approval above the threshold, treating anything other than a clear yes as a decline. B. Add a system prompt instruction: “Before calling <code>refund_order</code> for more than $5, always ask the customer to confirm.” C. Set <code>strict: true</code> on the tool so the model cannot produce an amount above 500 cents without approval. D. Add a required boolean parameter <code>human_approved</code> to the schema and issue the refund only when the model sets it to <code>true</code>.</p>
+<p class="muted">This chapter is retold for listening in <a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a>, a part of <a href="../../listening-edition/">The Listening Edition</a>.</p>
+<nav class="turns"><a href="../prompt-and-context-engineering/">← Prompt and Context Engineering</a><a href="../claude-code/">Next: Claude Code</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

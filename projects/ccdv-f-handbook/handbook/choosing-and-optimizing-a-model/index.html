@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Choosing and Optimizing a Model · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Choosing a Claude model: tiers, model IDs, context window, token pricing, extended thinking, routing, cost per task, latency and migration.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/choosing-and-optimizing-a-model/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/choosing-and-optimizing-a-model.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Choosing and Optimizing a Model · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Choosing a Claude model: tiers, model IDs, context window, token pricing, extended thinking, routing, cost per task, latency and migration.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/choosing-and-optimizing-a-model/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/" aria-current="page">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/" aria-current="page">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="choosing-and-optimizing-a-model">Choosing and Optimizing a Model</h1>
+<p>Model selection is the one architectural decision in a Claude application that you will revisit most often, and the one that engineers most often get wrong in the same two directions: reaching for the largest model because the task feels important, or freezing a cheap model into a pipeline whose quality ceiling then becomes the product’s ceiling. Neither failure is about the model. Both are about not having measured anything.</p>
+<p>This chapter treats model selection as an engineering problem with measurable inputs: what distinguishes the tiers, how the API identifies and versions them, how tokens are actually priced, what extended thinking costs and buys, and how to build a routing layer that sends most traffic to the cheapest model that passes your evaluations. Everything in this chapter was verified against Anthropic’s documentation in December 2026. Model lineups move faster than books do, so treat the specific numbers as a snapshot and the reasoning as durable.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#the-model-tiers-and-what-actually-distinguishes-them">The model tiers and what actually distinguishes them</a></li>
+<li><a href="#model-strings-and-version-pinning">Model strings and version pinning</a></li>
+<li><a href="#context-window-size-and-the-economics-of-filling-it">Context window size and the economics of filling it</a></li>
+<li><a href="#pricing-structure-four-different-token-prices">Pricing structure: four different token prices</a></li>
+<li><a href="#extended-thinking-what-it-costs-and-when-it-earns-it">Extended thinking: what it costs and when it earns it</a></li>
+<li><a href="#latency-quality-and-cost-as-a-three-way-tradeoff">Latency, quality, and cost as a three-way tradeoff</a></li>
+<li><a href="#when-you-cannot-tell-whether-the-result-is-good-enough">When you cannot tell whether the result is good enough</a></li>
+<li><a href="#routing-let-a-cheap-model-handle-most-traffic">Routing: let a cheap model handle most traffic</a></li>
+<li><a href="#measure-cost-per-task-not-cost-per-token">Measure cost per task, not cost per token</a></li>
+<li><a href="#temperature-and-sampling-parameters">Temperature and sampling parameters</a></li>
+<li><a href="#migration-and-deprecation">Migration and deprecation</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="the-model-tiers-and-what-actually-distinguishes-them">The model tiers and what actually distinguishes them</h2>
+<p>The current lineup is four models. Anthropic’s documentation describes them by tier name rather than by raw benchmark position, and the useful mental model is a speed-versus-depth axis, not a simple quality ladder.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">API model string</th>
+<th style="text-align: left;">Positioning</th>
+<th style="text-align: left;">Default effort</th>
+<th style="text-align: left;">Input / output per MTok</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Claude Fable 5.2</td>
+<td style="text-align: left;"><code>claude-fable-5-2</code></td>
+<td style="text-align: left;">Moderate speed; demanding reasoning and long-horizon agentic work</td>
+<td style="text-align: left;"><code>high</code></td>
+<td style="text-align: left;">$8 / $40</td>
+</tr>
+<tr>
+<td style="text-align: left;">Claude Opus 5.6</td>
+<td style="text-align: left;"><code>claude-opus-5-6</code></td>
+<td style="text-align: left;">Moderate speed; long-running agentic coding and knowledge work. The documented recommended default</td>
+<td style="text-align: left;"><code>medium</code></td>
+<td style="text-align: left;">$4 / $20</td>
+</tr>
+<tr>
+<td style="text-align: left;">Claude Sonnet 5.6</td>
+<td style="text-align: left;"><code>claude-sonnet-5-6</code></td>
+<td style="text-align: left;">Fast; best balance of speed and intelligence</td>
+<td style="text-align: left;"><code>medium</code></td>
+<td style="text-align: left;">$2 / $10</td>
+</tr>
+<tr>
+<td style="text-align: left;">Claude Haiku 5.5</td>
+<td style="text-align: left;"><code>claude-haiku-5-5</code></td>
+<td style="text-align: left;">Fastest; high-volume, latency-sensitive classification, extraction, routing</td>
+<td style="text-align: left;"><code>medium</code></td>
+<td style="text-align: left;">from $0.10 / from $0.50</td>
+</tr>
+</tbody>
+</table></div>
+<p>Five properties are worth internalizing because they overturn assumptions carried over from earlier generations.</p>
+<p><strong>All four share the same context window and output ceiling.</strong> Every current model offers a 1M-token context window and a 128K-token maximum output. Context size is no longer a reason to pick a bigger model. If your prompt is enormous, Haiku 5.5 will accept it; the question becomes whether Haiku can reason well enough over it, and whether you want to pay Haiku’s long-prompt rate (more on that below).</p>
+<p><strong>All four think adaptively, and thinking is on by default.</strong> On this generation you do not enable reasoning. On Fable, Opus, and Sonnet you cannot turn it off either; Haiku 5.5 accepts <code>thinking: {"type": "disabled"}</code> at <code>high</code> effort or below. The model decides per request whether to produce a thinking block and how deep to go, steered by an effort level you set. The older <code>thinking: {"type": "enabled", "budget_tokens": N}</code> form is rejected with a 400 error on Claude 4.7 and later. Engineers migrating from a 4.5-era codebase hit this immediately.</p>
+<p><strong>The reliable knowledge cutoff is October 2026</strong> for Opus 5.6 and Sonnet 5.6, and June 2026 for Fable 5.2 and Haiku 5.5. Anything after that must come from retrieval, tools, or the prompt. Anthropic distinguishes the “reliable knowledge cutoff” from the raw training-data cutoff and publishes the latter separately; for application design, the reliable figure is the one to plan against.</p>
+<p><strong>Fable is positioned as an escalation target, not a default.</strong> The documentation’s guidance is explicit and worth quoting as a decision rule rather than a sentiment: reach for Fable when your evaluations on Opus 5.6 at a higher effort level still fall short. That is a measurement-gated upgrade, not a reflex. At $8/$40, Fable costs twice as much per token as Opus 5.6, so an unjustified Fable deployment doubles the bill for quality nobody has measured.</p>
+<p><strong>The two strongest models have a data-retention condition.</strong> Opus 5.6 and Fable 5.2 require 30-day data retention unless Anthropic has approved your organization for zero data retention with them; otherwise requests fail with a 400. If your contract depends on zero data retention, check this before anything else. Opus 5.5 has no such requirement and is the usual alternative.</p>
+<p>The practical consequence is that the tiers differ mainly along two axes that benchmarks capture poorly: how much latency you are willing to spend per response, and how long a horizon the model needs to hold a coherent plan over. A single-shot classification of a support ticket is a Haiku task regardless of how important the ticket is. A forty-tool-call refactor across an unfamiliar repository is an Opus or Fable task regardless of how trivial each individual edit looks.</p>
+<h2 id="model-strings-and-version-pinning">Model strings and version pinning</h2>
+<p>Anthropic changed the identifier scheme at the 4.6 generation, and the change matters for production code.</p>
+<p>For models from 4.6 onward, the model ID is dateless: <code>claude-sonnet-4-6</code>, <code>claude-opus-5</code>, <code>claude-opus-5-6</code>, <code>claude-haiku-5-5</code>. For models before 4.6, the ID carries a snapshot date: <code>claude-sonnet-4-5-20250929</code>, <code>claude-haiku-4-5-20251001</code>.</p>
+<p>The critical point, and the one most frequently misread, is that a dateless 4.6+ ID is <strong>not</strong> an alias. It is the canonical identifier for exactly one fixed snapshot. Anthropic does not update the weights or configuration behind an existing ID; a new release ships under a new ID. So <code>claude-opus-5-6</code> today and <code>claude-opus-5-6</code> in six months are the same model.</p>
+<p>Aliases existed only for pre-4.6 models on the Claude API. There, <code>claude-sonnet-4-5</code> pointed at the most recent dated snapshot of that minor version and could therefore move under you when a new snapshot shipped. If you still have pre-4.6 strings in your codebase, the dated form is the pinned form and the bare form is not.</p>
+<pre class="sourceCode python"><code>import anthropic
+
+client = anthropic.Anthropic()
+
+# 4.6 and later: the dateless ID is already a pinned snapshot.
+MODEL = &quot;claude-opus-5-6&quot;
+
+response = client.messages.create(
+    model=MODEL,
+    max_tokens=2048,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Summarize this incident report.&quot;}],
+)</code></pre>
+<p>Why pinning matters even now that dateless IDs are fixed snapshots:</p>
+<ol type="1">
+<li><strong>Upgrades become explicit code changes.</strong> Because a new model arrives under a new ID, moving from <code>claude-opus-5-5</code> to <code>claude-opus-5-6</code> is a diff you can review, canary, and roll back. Nothing shifts silently.</li>
+<li><strong>Each ID retires on its own schedule.</strong> Pinning does not exempt you from lifecycle management; it makes the lifecycle legible.</li>
+<li><strong>Weights are fixed, but serving is not.</strong> Request routing, safety classifiers, and sampling infrastructure can change under a stable ID, which can produce small behavioral drift. Anthropic’s own guidance is that if a previously stable ID starts behaving differently, suspect infrastructure and re-run your evaluations. Pinning plus a regression suite is the complete answer; pinning alone is not.</li>
+</ol>
+<p>Platform spellings differ. On Amazon Bedrock IDs are prefixed <code>anthropic.claude-...</code> and dated IDs end in <code>-v1:0</code>; Opus 4.6 is the last Bedrock ID carrying the <code>-v1</code> suffix. The newest models use a routing prefix in front, as in <code>global.anthropic.claude-opus-5-6</code>. On Google Cloud, dates attach with <code>@</code>, as in <code>claude-haiku-4-5@20251001</code>. Centralize the mapping in one configuration module rather than scattering provider-specific strings through your code.</p>
+<p>For discovery, the Models API returns <code>max_input_tokens</code>, <code>max_tokens</code>, and a <code>capabilities</code> object per model, and exposes a <code>line</code> field. Group by <code>line</code> rather than parsing the ID string — naming conventions have changed once already.</p>
+<h2 id="context-window-size-and-the-economics-of-filling-it">Context window size and the economics of filling it</h2>
+<p>A 1M-token context window is an invitation to a specific mistake: stuffing everything in because it fits. Three economic facts should discipline that.</p>
+<p><strong>First, for Claude 4.6 and later other than Haiku 5.5, long context carries no premium.</strong> A 900K-token request is billed at the same per-token rate as a 9K-token request, and caching and batch discounts apply across the whole window. There is no pricing cliff to engineer around. There is, however, a linear cost: 900K input tokens on Opus 5.6 is $3.60 before you have generated a single output token, and you pay it again on every uncached turn.</p>
+<p><strong>Second, Haiku 5.5 is the exception, and the exception is sharp.</strong> Haiku 5.5 has tiered pricing with a 100,000-token threshold.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Haiku 5.5 prompt size</th>
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">Output</th>
+<th style="text-align: left;">5m cache write</th>
+<th style="text-align: left;">Cache read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">≤ 100K tokens</td>
+<td style="text-align: left;">$0.10</td>
+<td style="text-align: left;">$0.50</td>
+<td style="text-align: left;">$0.125</td>
+<td style="text-align: left;">$0.01</td>
+</tr>
+<tr>
+<td style="text-align: left;">&gt; 100K tokens</td>
+<td style="text-align: left;">$0.50</td>
+<td style="text-align: left;">$2.50</td>
+<td style="text-align: left;">$0.625</td>
+<td style="text-align: left;">$0.05</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three details make this trap easy to fall into. The threshold counts <em>all</em> input tokens, cache reads and cache writes included. Pricing is per request, so a request that crosses the line pays the higher rate on its entire prompt even if most of that prompt was a cache hit. And crossing the threshold is a 5x jump. A 100K-token prompt costs $0.01 in input; a 101K-token prompt costs about $0.05, because all 101K tokens are billed at the higher rate, not just the extra thousand. That can erase the entire reason you chose Haiku. If you run Haiku against large documents, measure your prompt size distribution and know what fraction of traffic lands above 100K.</p>
+<p><strong>Third, long contexts cost latency and attention, not just money.</strong> Time to first token scales with prompt size. And a model asked to find one relevant clause in 800K tokens of boilerplate is doing a harder task than one handed the three relevant clauses. Retrieval that narrows 800K tokens to 20K usually improves both cost and quality. The 1M window is best understood as headroom for agent runs that genuinely accumulate state, not as a substitute for retrieval.</p>
+<h2 id="pricing-structure-four-different-token-prices">Pricing structure: four different token prices</h2>
+<p>Every Claude request bills tokens in categories priced differently. Reasoning about cost without this decomposition produces estimates that are wrong by an order of magnitude.</p>
+<p><strong>Input tokens</strong> are the cheapest baseline. <strong>Output tokens</strong> cost 5x input across the lineup — $4 in, $20 out on Opus 5.6; $2 in, $10 out on Sonnet 5.6. Thinking tokens are billed as output tokens, which is why effort level is a cost lever and not just a quality lever.</p>
+<p><strong>Cache writes</strong> cost more than plain input: 1.25x base input for the 5-minute TTL, 2x for the 1-hour TTL. <strong>Cache reads</strong> are dramatically cheaper, and the multiplier now varies by model: 0.1x base input generally, but 0.05x on Opus and Sonnet 5.5 and 5.6, and 0.025x on Fable 5.1 and 5.2.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">Output</th>
+<th style="text-align: left;">5m cache write</th>
+<th style="text-align: left;">1h cache write</th>
+<th style="text-align: left;">Cache read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Fable 5.2</td>
+<td style="text-align: left;">$8</td>
+<td style="text-align: left;">$40</td>
+<td style="text-align: left;">$10</td>
+<td style="text-align: left;">$16</td>
+<td style="text-align: left;">$0.20</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6</td>
+<td style="text-align: left;">$4</td>
+<td style="text-align: left;">$20</td>
+<td style="text-align: left;">$5</td>
+<td style="text-align: left;">$8</td>
+<td style="text-align: left;">$0.20</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sonnet 5.6</td>
+<td style="text-align: left;">$2</td>
+<td style="text-align: left;">$10</td>
+<td style="text-align: left;">$2.50</td>
+<td style="text-align: left;">$4</td>
+<td style="text-align: left;">$0.10</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku 5.5 (≤100K)</td>
+<td style="text-align: left;">$0.10</td>
+<td style="text-align: left;">$0.50</td>
+<td style="text-align: left;">$0.125</td>
+<td style="text-align: left;">$0.20</td>
+<td style="text-align: left;">$0.01</td>
+</tr>
+</tbody>
+</table></div>
+<p>On Opus 5.6 a cached input token costs $0.20 per million against $4.00 uncached — a 20x reduction. For an agent that re-sends a large system prompt and tool schema on every one of thirty turns, caching is not an optimization, it is the difference between viable and not. Caching requires a minimum prompt length, which for all four current models is 512 tokens; shorter prompts are processed uncached with no error raised. You get up to four explicit <code>cache_control</code> breakpoints per request, cache reads look back up to 20 positions for a prior write, and the invalidation hierarchy runs tools → system → messages, so a change at one level invalidates everything after it (Chapter 4 has the full table).</p>
+<p><strong>Batch tokens</strong> are 50% off both input and output. The Message Batches API accepts up to 100,000 requests or 256 MB per batch, most batches complete within an hour (not guaranteed), and anything unfinished at 24 hours expires. Results stay downloadable for 29 days from creation. Streaming, Fast mode, and <code>max_tokens: 0</code> cache pre-warming are rejected. Batch and caching discounts stack.</p>
+<p>The decision rule for batch is simple: if no human is waiting for the response, use it. Nightly enrichment, backfills, evaluation suite runs, document classification over an existing corpus — all of these are batch workloads being paid for at interactive rates in most codebases.</p>
+<p>Two further modifiers to know. <code>inference_geo: "us"</code> adds 1.1x across all token categories on 4.6 and later. Fast mode, which generates output up to 2.5x faster, costs double the standard rates ($8 input / $40 output on Opus 5.5, $16 / $80 on Fable 5.2) and is unavailable on the Batches API. Its availability differs by model and platform, and for Opus 5.6 it is limited, so check before you rely on it. Regional and multi-region endpoints on Bedrock and Google Cloud carry a 10% premium over global endpoints.</p>
+<h2 id="extended-thinking-what-it-costs-and-when-it-earns-it">Extended thinking: what it costs and when it earns it</h2>
+<p>On the current generation, thinking is adaptive and always available. You do not enable it; you steer it with <code>output_config.effort</code>.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Effort</th>
+<th style="text-align: left;">Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>max</code></td>
+<td style="text-align: left;">Thinks most readily and deeply, with no constraint on thinking length</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>xhigh</code></td>
+<td style="text-align: left;">More readily and deeply than <code>high</code>; extended exploration</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>high</code></td>
+<td style="text-align: left;">Default on Fable 5.2; thinks on most requests that benefit</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>medium</code></td>
+<td style="text-align: left;">Default on Opus 5.6, Sonnet 5.6, Haiku 5.5; may skip on simple queries</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>low</code></td>
+<td style="text-align: left;">Minimizes thinking; skips it where speed dominates</td>
+</tr>
+</tbody>
+</table></div>
+<pre class="sourceCode python"><code>response = client.messages.create(
+    model=&quot;claude-opus-5-6&quot;,
+    max_tokens=8192,
+    output_config={&quot;effort&quot;: &quot;low&quot;},   # note: NOT inside the thinking object
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Which of these two log lines is the error?&quot;}],
+)
+
+print(response.usage.output_tokens)
+print(response.usage.output_tokens_details.thinking_tokens)</code></pre>
+<p>Several properties of effort have direct engineering consequences.</p>
+<p><strong>Effort is soft guidance.</strong> No level guarantees a thinking block. At every level the model decides per request. Code that assumes <code>response.content[0].type == "thinking"</code> will break.</p>
+<p><strong>A high effort does not lower itself on easy tasks.</strong> Because thinking is adaptive, a simple lookup at <code>max</code> usually gets less reasoning than a hard proof at <code>max</code>. But effort shifts the whole range, not just the top of it. At <code>max</code> the model has been told that thoroughness matters more than cost or speed, so even an easy request tends to get more thinking than it needs, extra tool calls to double-check the answer, and a longer reply. The model recognises the task is easy, but it does not overrule the level you chose. For lookups, extraction and classification, set the effort low yourself rather than counting on the model to economise.</p>
+<p><strong>Thinking counts toward <code>max_tokens</code>.</strong> <code>max_tokens</code> is a hard ceiling on thinking plus answer combined. A <code>max_tokens</code> value sized for responses without thinking is often too small once you raise effort, and the symptom is <code>stop_reason: "max_tokens"</code> with a truncated or missing answer. When you see that, the diagnostic question is whether those responses actually needed the reasoning: if yes, raise <code>max_tokens</code>; if the model was over-thinking a simple task, lower the effort.</p>
+<p><strong>Thinking tokens bill as output tokens, and they also bill as input later.</strong> On Opus 4.5 and all models 4.6 and above, prior turns’ thinking blocks stay in context and are billed as input on subsequent turns. Sonnet 4.5, Haiku 4.5, and earlier strip them. On a long agent run with a model that preserves thinking, reasoning from turn 3 is still being paid for at turn 30. Read <code>usage.output_tokens_details.thinking_tokens</code> to see what reasoning actually costs you; <code>output_tokens</code> remains the authoritative billing total.</p>
+<p><strong>Changing effort invalidates the prompt cache</strong> from the messages onward (and on some models the tools and system entries too), because the resolved effort value is rendered into the prompt. Setting it explicitly to the model’s default is equivalent to omitting it and does not break the cache. Keep effort constant for the life of a cached conversation; where you need a one-off change, there is a per-message effort beta on supported models.</p>
+<p><strong>Thinking decays as conversations grow.</strong> In tool-use loops, follow-up requests that merely process a tool result often skip thinking entirely, even at <code>xhigh</code> or <code>max</code>. Do not budget as though every turn in a thirty-turn agent run will think at full depth.</p>
+<p><strong>Lower effort before you try prompt steering.</strong> Effort is a calibrated control. Instructions like “answer directly” are wording-sensitive and, on Sonnet 5.5 and Haiku 5.5, do not reliably reduce thinking.</p>
+<p>When does thinking earn its cost? When the task has a verifiable right answer that requires multiple dependent inference steps — mathematical derivation, multi-constraint scheduling, root-cause analysis across several log sources, code that must satisfy several interacting invariants. When does it not? Extraction, classification, formatting, summarization, translation, and anything where the answer is a transformation of the input rather than a derivation from it. For those, <code>low</code> effort on a small model usually matches or beats <code>high</code> effort on a large one, at a tiny fraction of the cost.</p>
+<p>If you maintain pre-4.6 code, the manual form still applies there: <code>thinking: {"type": "enabled", "budget_tokens": N}</code> with a minimum of 1,024 tokens, a value strictly below <code>max_tokens</code>, and a documented starting point of 1,024 for simple tasks or 16,000+ for complex ones. Budgets above 32k should go through the Batches API to avoid timeouts. Changing <code>budget_tokens</code> mid-conversation invalidates cache breakpoints for the same reason effort changes do. Migration to adaptive thinking means removing <code>budget_tokens</code>, setting <code>thinking: {"type": "adaptive"}</code>, setting an effort level, dropping the <code>interleaved-thinking-2025-05-14</code> beta header, and expecting a one-time cache miss plus a genuine behavior change: fixed budgets thought on every request, adaptive thinking decides per request.</p>
+<h2 id="latency-quality-and-cost-as-a-three-way-tradeoff">Latency, quality, and cost as a three-way tradeoff</h2>
+<p>The honest framing is that you can usually optimize two of the three. What makes this tractable is that the three are not controlled by one dial. You have at least four, and they interact.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Lever</th>
+<th style="text-align: left;">Effect on quality</th>
+<th style="text-align: left;">Effect on latency</th>
+<th style="text-align: left;">Effect on cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Larger model tier</td>
+<td style="text-align: left;">Higher ceiling</td>
+<td style="text-align: left;">Slower</td>
+<td style="text-align: left;">Higher per token</td>
+</tr>
+<tr>
+<td style="text-align: left;">Higher effort</td>
+<td style="text-align: left;">Better on multi-step reasoning</td>
+<td style="text-align: left;">Slower, sometimes much</td>
+<td style="text-align: left;">Higher (thinking is output)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Prompt caching</td>
+<td style="text-align: left;">Neutral</td>
+<td style="text-align: left;">Faster TTFT on hits</td>
+<td style="text-align: left;">Much lower on repeated prefixes</td>
+</tr>
+<tr>
+<td style="text-align: left;">Batch API</td>
+<td style="text-align: left;">Neutral</td>
+<td style="text-align: left;">Worse by design (up to 24h)</td>
+<td style="text-align: left;">50% lower</td>
+</tr>
+<tr>
+<td style="text-align: left;">Smaller prompt via retrieval</td>
+<td style="text-align: left;">Often higher</td>
+<td style="text-align: left;">Faster</td>
+<td style="text-align: left;">Lower</td>
+</tr>
+</tbody>
+</table></div>
+<p>A decision matrix for common production shapes:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Workload</th>
+<th style="text-align: left;">Start with</th>
+<th style="text-align: left;">Effort</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Ticket/intent classification, high volume</td>
+<td style="text-align: left;">Haiku 5.5</td>
+<td style="text-align: left;"><code>low</code></td>
+<td style="text-align: left;">Watch the 100K prompt threshold</td>
+</tr>
+<tr>
+<td style="text-align: left;">Structured extraction from documents</td>
+<td style="text-align: left;">Haiku 5.5</td>
+<td style="text-align: left;"><code>low</code>–<code>medium</code></td>
+<td style="text-align: left;">Escalate on schema-validation failure</td>
+</tr>
+<tr>
+<td style="text-align: left;">User-facing chat with tools</td>
+<td style="text-align: left;">Sonnet 5.6</td>
+<td style="text-align: left;"><code>medium</code></td>
+<td style="text-align: left;">Cache system prompt and tool schemas</td>
+</tr>
+<tr>
+<td style="text-align: left;">Long-running agentic coding</td>
+<td style="text-align: left;">Opus 5.6</td>
+<td style="text-align: left;"><code>medium</code>–<code>high</code></td>
+<td style="text-align: left;">The documented default for this shape</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hard reasoning where Opus evals fall short</td>
+<td style="text-align: left;">Fable 5.2</td>
+<td style="text-align: left;"><code>high</code>+</td>
+<td style="text-align: left;">Only after measuring Opus at higher effort</td>
+</tr>
+<tr>
+<td style="text-align: left;">Nightly corpus enrichment</td>
+<td style="text-align: left;">Haiku or Sonnet 5.6</td>
+<td style="text-align: left;"><code>low</code></td>
+<td style="text-align: left;">Batch API, non-negotiable</td>
+</tr>
+<tr>
+<td style="text-align: left;">Evaluation suite runs</td>
+<td style="text-align: left;">Same model as production</td>
+<td style="text-align: left;">Same as production</td>
+<td style="text-align: left;">Batch API; evals must match prod config</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two anti-patterns to name explicitly. <strong>Choosing a model by benchmark instead of by workload</strong> produces Opus deployments on classification tasks where Haiku was indistinguishable at a fortieth of the price. <strong>Choosing by price alone</strong> produces Haiku deployments on multi-step reasoning tasks where the retry rate, the human review burden, and the downstream error cost dwarf the token savings. The resolution to both is the same: a small evaluation set drawn from real traffic, scored by whatever your application actually cares about, run across candidate model-and-effort combinations.</p>
+<h2 id="when-you-cannot-tell-whether-the-result-is-good-enough">When you cannot tell whether the result is good enough</h2>
+<p>An evaluation set suits an application that performs the same task many times. A new library or a large feature is a one-off: Opus has written five thousand lines, the tests pass, it looks right, and there is too much of it to judge by reading. The rule “move to Fable when Opus falls short” gives no answer if you cannot tell whether Opus fell short.</p>
+<p>Rerunning the work on Fable does not settle it. You get another five thousand lines that look right, the same doubt, and twice the price per token. Make the result judgeable first, then decide about the model. This section is practical advice, not documented Anthropic guidance, so do not expect it on the exam.</p>
+<ol type="1">
+<li><strong>Define “good enough” before the code exists.</strong> Write five to ten acceptance criteria covering normal behavior, edge cases, failure handling, and limits. For a library, also write a sample of the code that would call it. If that code is awkward, the design is wrong, however clean the implementation.</li>
+<li><strong>Reduce the volume.</strong> Judge one interface, then one module with its tests. Spend your own attention on what is expensive to reverse: the public API, the data model, security, and concurrency. Let tests and tools cover most of the rest.</li>
+<li><strong>Collect evidence that does not depend on your impression.</strong> Have a fresh session write tests from the specification without seeing the implementation. Build something small and real with the result. Ask another fresh session to break it: “find an input where this fails and show the failing test” produces evidence, while “is this good?” produces an opinion.</li>
+</ol>
+<p>The kind of failure you find then tells you what to change:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">What you find</th>
+<th style="text-align: left;">What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Few problems, all minor</td>
+<td style="text-align: left;">Stop; it is good enough</td>
+</tr>
+<tr>
+<td style="text-align: left;">It does the wrong thing, neatly</td>
+<td style="text-align: left;">Fix the specification; a stronger model will not repair it</td>
+</tr>
+<tr>
+<td style="text-align: left;">Separate, ordinary bugs</td>
+<td style="text-align: left;">Fix them on the current model and keep the tests</td>
+</tr>
+<tr>
+<td style="text-align: left;">Subtle reasoning errors, or repairs that break other things, although the specification is clear</td>
+<td style="text-align: left;">Raise the effort on Opus, then try Fable</td>
+</tr>
+<tr>
+<td style="text-align: left;">Still unclear, and a mistake would be expensive</td>
+<td style="text-align: left;">Use Fable on the risky part only</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the last case, have Fable examine the design or review Opus’s work instead of rebuilding everything; a review usually needs far fewer tokens. Serious problems that you can reproduce justify escalating. If it finds only trivia, that is evidence that Opus was enough, though not proof.</p>
+<p>Starting with Fable is sometimes reasonable, when a wrong design would cost weeks and the price difference is small beside that. This is not the “important task” reflex: you are paying for one specific hard decision, and you can name it.</p>
+<h2 id="routing-let-a-cheap-model-handle-most-traffic">Routing: let a cheap model handle most traffic</h2>
+<p>The highest-leverage cost optimization in most Claude applications is not picking a cheaper model for everything. It is recognizing that your traffic is not homogeneous and routing accordingly.</p>
+<p>Three routing patterns, in increasing order of cost and capability.</p>
+<p><strong>Escalate on validation failure.</strong> The cheap model attempts the task; a programmatic check decides whether the answer is acceptable; failures go to the expensive model. This works beautifully when correctness is machine-checkable — JSON that must parse against a schema, code that must compile, arithmetic that must reconcile, an extracted value that must appear in the source. Requests that pass pay only the cheap price; requests that fail pay the cheap price and then the expensive one. At a 90% pass rate with Haiku primary and Opus fallback, nine requests in ten cost $0.10 per million input tokens and one in ten costs $0.10 + $4.00. The blended input cost is 0.9 × $0.10 + 0.1 × $4.10, roughly $0.09 + $0.41 = $0.50 per million, against $4.00 for Opus everywhere.</p>
+<p><strong>Escalate on self-reported uncertainty.</strong> Ask the cheap model to classify difficulty or flag low confidence alongside its answer, and route on that. Cheaper to implement than a separate classifier but less reliable, because small models are imperfectly calibrated. Measure the false-confident rate before trusting it.</p>
+<p><strong>Classify first, then route.</strong> A dedicated cheap classification call decides which downstream path handles the request. This costs one extra round trip but gives you a clean seam for per-category prompts, per-category tools, and per-category models. It is the right pattern when categories differ in more than difficulty.</p>
+<pre class="sourceCode python"><code>PRIMARY = &quot;claude-haiku-5-5&quot;
+ESCALATION = &quot;claude-opus-5-6&quot;
+
+def extract_invoice(document: str, schema_validator) -&gt; dict:
+    &quot;&quot;&quot;Try the cheap model; escalate only when the output fails validation.&quot;&quot;&quot;
+    for model, effort in ((PRIMARY, &quot;low&quot;), (ESCALATION, &quot;medium&quot;)):
+        response = client.messages.create(
+            model=model,
+            max_tokens=4096,
+            output_config={&quot;effort&quot;: effort},
+            system=[{
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;text&quot;: EXTRACTION_INSTRUCTIONS,
+                &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;},
+            }],
+            messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: document}],
+        )
+        candidate = parse_json_blocks(response)
+        if candidate is not None and schema_validator(candidate):
+            record_cost(model, response.usage)
+            return candidate
+        record_escalation(from_model=model)
+    raise ExtractionFailed(&quot;both tiers failed validation&quot;)</code></pre>
+<p>Two implementation notes that determine whether a router actually saves money. <strong>Instrument the escalation rate as a first-class metric.</strong> Every escalated request pays for both calls, so there is a break-even rate, and it depends on the price gap: it is one minus the cheap model’s price divided by the expensive model’s price. With Sonnet in front of Opus, at half the price, a router whose escalation rate has crept from 8% to 55% is more expensive than no router at all. With Haiku in front of Opus the break-even is above 97%, so there a rising rate mostly shrinks the saving and adds latency. Nothing in your dashboard will say so unless you measure it. <strong>Cache the shared prefix on both paths.</strong> The system prompt and tool definitions are usually identical across tiers; caches are per model, so you want a breakpoint on each path.</p>
+<h2 id="measure-cost-per-task-not-cost-per-token">Measure cost per task, not cost per token</h2>
+<p>Token prices are the input to a cost model, not the cost model. The number that matters is cost per successfully completed unit of work, and the two diverge in ways that routinely invert the ranking of options.</p>
+<p>Four factors drive the wedge:</p>
+<p><strong>Retries.</strong> A model that fails validation 30% of the time costs about 1.3x its nominal price per completed task if each failure is retried once and the retry succeeds. If retries can fail at the same rate, the expected number of attempts is 1 / 0.7, about 1.43x. Escalation to a dearer model comes on top of that.</p>
+<p><strong>Output verbosity and thinking.</strong> Output is 5x input. A model that reasons for 2,000 tokens before a 200-token answer bills 2,200 output tokens. That is 11x the 200 tokens billed by a model that answers directly, at the same nominal rate.</p>
+<p><strong>Turn count on agent tasks.</strong> This dominates everything else. A more capable model that completes a task in 8 turns can be cheaper in absolute terms than a weaker model that takes 25 turns, because every turn resends the accumulated conversation. The expensive model’s higher per-token rate is multiplied by far fewer tokens.</p>
+<p><strong>Human review.</strong> If a cheaper model’s output requires a person to check it, the token savings are rounding error against the labor cost.</p>
+<p>A workable instrumentation shape: log, per task, the model, effort level, the full <code>usage</code> object including <code>cache_read_input_tokens</code>, <code>cache_creation_input_tokens</code>, and <code>output_tokens_details.thinking_tokens</code>, the turn count, the terminal outcome, and whether escalation occurred. Then compute dollars per successful task per model configuration. Most teams that do this discover one of two things: a workload where a cheaper tier is indistinguishable and nobody had tried, or an agent loop where a more capable model is cheaper because it converges faster. Both findings are invisible from per-token pricing.</p>
+<h2 id="temperature-and-sampling-parameters">Temperature and sampling parameters</h2>
+<p>This is the section most likely to surprise an engineer returning to the API after a year.</p>
+<p><strong><code>temperature</code>, <code>top_p</code>, and <code>top_k</code> are deprecated on Claude 4.7 and later.</strong> Setting a non-default value returns a 400 error. The Python SDK from v1.0 removes the parameters entirely, so passing them raises a <code>TypeError</code> before a request is ever sent. The documented replacement is to omit them and steer behavior through prompting.</p>
+<p>This is a real change in how you control output variability. The habits it retires:</p>
+<ul>
+<li>Lowering temperature to make extraction deterministic. Instead, constrain the output format in the prompt, give examples, and validate the result programmatically.</li>
+<li>Raising temperature for creative variety. Instead, ask for several distinct options in one response, or vary the prompt across calls.</li>
+<li>Sweeping temperature as a tuning knob in evaluations. That axis no longer exists; effort level is the tuning axis now.</li>
+</ul>
+<p>The newer API version <code>2026-10-21</code> goes further and rejects all three on every model, even at their default values. On pre-4.7 models under the older API version these parameters still function, and one legacy interaction is worth remembering if you maintain such code: manual extended thinking constrains which sampling parameters you can combine with it, so verify against the Messages API reference rather than assuming.</p>
+<p>The broader point: output steering has moved from sampling parameters into the prompt, the effort level, and output validation. If your codebase still treats temperature as the primary determinism lever, that code will not run on current models.</p>
+<h2 id="migration-and-deprecation">Migration and deprecation</h2>
+<p>Anthropic’s model lifecycle has four states: <strong>active</strong> (supported and recommended), <strong>legacy</strong> (no longer updated, may be deprecated later), <strong>deprecated</strong> (functional but not recommended, with a named replacement and an assigned retirement date), and <strong>retired</strong> (requests fail).</p>
+<p>The notice commitment is <strong>at least 60 days</strong> before retirement of a publicly released model, for customers with active deployments, delivered by email and posted in the documentation. Sixty days is not long enough to discover a deprecation by reading release notes; it is long enough to execute a migration you already have a process for.</p>
+<p>As of December 2026, the deprecation state of the world:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;">Retirement</th>
+<th style="text-align: left;">Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>claude-opus-4-5-20251101</code></td>
+<td style="text-align: left;">Deprecated 2026-11-23</td>
+<td style="text-align: left;">2027-01-22</td>
+<td style="text-align: left;"><code>claude-opus-5-6</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>claude-sonnet-4-5-20250929</code></td>
+<td style="text-align: left;">Retired 2026-11-30</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;"><code>claude-sonnet-5-6</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>claude-mythos-preview</code></td>
+<td style="text-align: left;">Deprecated 2026-06-09</td>
+<td style="text-align: left;">To be announced</td>
+<td style="text-align: left;">Not specified</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>claude-opus-4-1-20250805</code></td>
+<td style="text-align: left;">Retired 2026-08-05</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;"><code>claude-opus-4-8</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>claude-opus-4-20250514</code></td>
+<td style="text-align: left;">Retired 2026-06-15</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;"><code>claude-opus-4-8</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>claude-sonnet-4-20250514</code></td>
+<td style="text-align: left;">Retired 2026-06-15</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;"><code>claude-sonnet-5-5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Note how short the window is. <code>claude-sonnet-4-5-20250929</code> was deprecated at the end of September and gone by the end of November. <code>claude-opus-4-5-20251101</code> was deprecated on 23 November and retires on 22 January 2027, exactly 60 days later. If that string is in your production code today, you have weeks, not quarters. (Opus 5.5 is the documented alternative replacement if you cannot meet Opus 5.6’s data-retention requirement.)</p>
+<p>Lifecycle dates apply to the platforms Anthropic operates: the Claude API, Claude Platform on AWS, the Anthropic-managed offering on Google Cloud, and Microsoft Foundry. <strong>Amazon Bedrock and the Google-managed offering on Google Cloud set their own schedules</strong>, so a multi-cloud deployment has more than one calendar to track.</p>
+<p>A migration process that works:</p>
+<ol type="1">
+<li><strong>Inventory.</strong> Export the CSV from the Usage page in the Claude Console, which breaks usage down by API key and model. This finds the forgotten cron job and the internal tool nobody owns, which is exactly where stale model strings live.</li>
+<li><strong>Centralize model strings</strong> in configuration rather than scattering them through call sites. Migration then touches one file.</li>
+<li><strong>Maintain a regression evaluation suite</strong> you can run against a candidate model in an afternoon, scored on your application’s real success criteria. Without this, every migration is a leap of faith and you will discover regressions in production.</li>
+<li><strong>Migrate before the deadline, not at it.</strong> Deprecated models are documented as likely to be less reliable than active ones, so the quality cost of waiting begins before the hard cutoff.</li>
+<li><strong>Expect behavior changes, not just string changes.</strong> Defaults move between releases — Sonnet 5.6 defaults to <code>medium</code> effort while Sonnet 5.5 defaults to <code>high</code>, and Opus made the same move after Opus 5, so a straight string swap silently changes how much the model reasons. Even the same level name does not mean the same amount of thinking on two models. New models also tighten the API: Opus 5.6 and Sonnet 5.6 reject requests whose earlier turns were edited (Chapter 7). Re-tune effort as part of the migration and re-run your evals.</li>
+<li><strong>Canary and roll back.</strong> Because a new model is a new ID, you can route a traffic percentage to it and compare on live data before committing.</li>
+</ol>
+<p>The teams that find deprecations painless are the ones for whom a model change is a config change plus an eval run. The teams for whom it is a fire drill are the ones who hardcoded strings, never built evals, and discovered the retirement from a 404.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q6.1</strong> Your team runs a document-extraction pipeline on Claude Haiku 5.5. It has been inexpensive for months. After onboarding a client whose contracts average 140,000 tokens, your Haiku spend per document increases by roughly 7x even though the documents are only about 40% longer than the previous average. What is the most likely cause?</p>
+<p>A. Haiku 5.5’s context window is exceeded, so requests are being automatically retried on a larger model B. Output tokens scale with input length, so longer documents produce proportionally more expensive output C. Long prompts disable prompt caching, so you are paying full input price on every request D. The prompts now exceed Haiku 5.5’s 100,000-token pricing threshold, so each request is billed at the higher long-prompt rate across its entire prompt</p>
+<p><strong>Q6.2</strong> A service calls <code>claude-sonnet-4-5</code> (no date suffix) in production. A code reviewer argues this is unsafe and should be changed to <code>claude-sonnet-4-5-20250929</code>. Is the reviewer right, and why?</p>
+<p>A. Yes — for pre-4.6 models the bare string is an alias that can point to a newer snapshot, so it is not pinned B. No — all Claude model IDs are pinned snapshots, so the two strings are equivalent C. Yes — but only because the bare string is slower to route, not because it is unpinned D. No — the dated form is the alias and the bare form is canonical for all generations</p>
+<p><strong>Q6.3</strong> You are migrating an agent from Claude Sonnet 4.5 to Claude Opus 5.6. The existing code sets <code>thinking={"type": "enabled", "budget_tokens": 12000}</code>. After the change, every request returns a 400 error. What is the correct fix?</p>
+<p>A. Raise <code>budget_tokens</code> above 16,000, the minimum on Opus-class models B. Keep <code>budget_tokens</code> but also add <code>thinking: {"type": "adaptive"}</code> C. Remove <code>budget_tokens</code>, set <code>thinking: {"type": "adaptive"}</code>, and set <code>output_config.effort</code> D. Add the <code>interleaved-thinking-2025-05-14</code> beta header, which is required for thinking on 5.x models</p>
+<p><strong>Q6.4</strong> An agent task currently takes Claude Haiku 5.5 an average of 26 tool-use turns to complete, with a 35% failure rate. A colleague proposes trying Opus 5.6, and another objects that Opus costs 40x more per input token so it cannot possibly be cheaper. What is the strongest reason the objection might be wrong?</p>
+<p>A. Opus 5.6 charges a lower rate for cache reads, which offsets the per-token difference entirely B. Opus 5.6 defaults to <code>medium</code> effort, so it produces fewer output tokens than Haiku at any effort C. Opus 5.6 has a larger context window, so it needs less retrieval D. Each turn resends the accumulated conversation, so a model that converges in far fewer turns can process far fewer total tokens and also avoid retry cost</p>
+<p><strong>Q6.5</strong> Your nightly job enriches 400,000 archived records with Claude-generated summaries. It currently runs through the standard Messages API over about six hours. Which change gives the largest cost reduction with no quality impact?</p>
+<p>A. Lower the effort level to <code>low</code> and accept shorter summaries B. Add a 1-hour-TTL cache breakpoint on the system prompt C. Switch from Sonnet 5.6 to Haiku 5.5 and add an escalation path D. Move the job to the Message Batches API</p>
+<p><strong>Q6.6</strong> You add a routing layer: Sonnet 5.6 attempts each request, and output that fails schema validation is retried on Opus 5.6. Three months later total spend is higher than before the router was introduced, when everything ran on Opus. What should you check first?</p>
+<p>A. Whether the Opus fallback is using a higher effort level than the original implementation B. Whether the escalation rate has risen to the point where most requests are paying for both calls C. Whether the cache breakpoints on the Sonnet path are below the 512-token minimum D. Whether schema validation is rejecting output that Opus would also have produced</p>
+<p><strong>Q6.7</strong> An engineer writes a cost model for a chat feature by multiplying expected tokens per conversation by the model’s input price. Actual spend comes in at roughly four times the estimate. Which omission most likely accounts for the bulk of the gap?</p>
+<p>A. Cache write tokens are billed at 1.25x base input rather than 1x B. The 1.1x multiplier for US-only inference was not included C. Output tokens — including thinking tokens — are priced at 5x input, and were costed at the input rate D. Regional cloud endpoints carry a 10% premium over global endpoints</p>
+<p><strong>Q6.8</strong> A latency-sensitive autocomplete endpoint running Sonnet 5.6 has acceptable quality but p95 latency that users complain about. The prompt is small and the output is short. Which change is most likely to reduce latency without a quality regression?</p>
+<p>A. Set <code>output_config.effort</code> to <code>low</code> B. Raise <code>max_tokens</code> so the model does not truncate C. Move the endpoint to the Message Batches API for the 50% discount D. Add <code>temperature=0</code> to make generation more deterministic and therefore faster</p>
+<p><strong>Q6.9</strong> Your team maintains a conversational agent on Opus 5.6 with prompt caching on a large system prompt. An engineer adds a feature that raises effort to <code>high</code> for requests classified as complex and leaves it at the default for everything else. Cache hit rates collapse. Why?</p>
+<p>A. Effort changes invalidate message-level cache breakpoints because the resolved effort value is rendered into the prompt B. Opus 5.6 does not support caching above <code>medium</code> effort C. Higher effort produces thinking blocks that push the prompt past the cacheable maximum D. The classifier call between turns breaks the cache by inserting an extra message</p>
+<p><strong>Q6.10</strong> You are asked to justify deploying Fable 5.2 for a complex legal-analysis workload. Which justification matches Anthropic’s documented guidance for choosing Fable?</p>
+<p>A. The workload is important and customer-facing, so the most capable model is appropriate B. The documents are large, and Fable has the largest context window in the lineup C. Evaluations on Opus 5.6 at higher effort levels still fall short of the required quality bar D. Fable’s adaptive thinking is always on, unlike the other tiers</p>
+<p><strong>Q6.11</strong> A long-running agent on Opus 5.6 shows input token counts that grow faster than the visible conversation text would suggest, even with caching in place. Which mechanism best explains the extra input tokens?</p>
+<p>A. Thinking blocks from prior assistant turns are preserved in context on this model and billed as input B. Tool definitions are re-tokenized on every turn and are never cacheable C. Cache reads are counted twice, once as <code>cache_read_input_tokens</code> and once as <code>input_tokens</code> D. Adaptive thinking appends a summary of each prior turn to the system prompt</p>
+<p><strong>Q6.12</strong> An engineer upgrading from <code>claude-opus-5</code> to <code>claude-opus-5-6</code> changes only the model string. Quality on multi-step reasoning tasks drops measurably. What is the most likely explanation?</p>
+<p>A. Opus 5.6 is a smaller model than Opus 5 and has a lower quality ceiling B. The default effort level differs between the two models, so the same request now reasons less C. Opus 5.6 requires the manual thinking configuration that Opus 5 did not D. The cache read multiplier changed, so cached content is now partially re-processed</p>
+<p><strong>Q6.13</strong> You need deterministic, schema-conformant JSON extraction from Claude Haiku 5.5. A junior engineer’s implementation sets <code>temperature=0</code> and fails with a <code>TypeError</code> from the SDK before any request is sent. What should the implementation do instead?</p>
+<p>A. Downgrade the SDK to a version that still accepts sampling parameters B. Pass <code>temperature</code> inside <code>output_config</code> rather than at the top level C. Omit sampling parameters, constrain the output format through prompting and examples, and validate the result programmatically D. Set <code>output_config.effort</code> to <code>max</code> so the model reasons its way to a consistent format</p>
+<p><strong>Q6.14</strong> An internal tool has been calling a model string for eight months with no changes. One morning every request returns an error and the tool is down. The team had received no alerts. Which process failure most directly caused this outage?</p>
+<p>A. The team did not pin a dated model string, so an alias moved under them B. The team never inventoried model usage across API keys, so a deprecation notice for a model nobody owned went unnoticed through the 60-day window C. The team’s cache breakpoints expired after the 5-minute TTL D. The team used a global endpoint instead of a regional one, which has a different retirement schedule</p>
+<p><strong>Q6.15</strong> Your application has three distinct request categories: short factual lookups, structured extraction from mid-size documents, and open-ended multi-step analysis. All three currently go to Opus 5.6 at default effort. Which restructuring is most consistent with the cost and quality guidance in this chapter?</p>
+<p>A. Move everything to Haiku 5.5 at <code>low</code> effort and add an Opus escalation path for validation failures B. Classify the request first, then route lookups and extraction to Haiku 5.5 at low effort, keep analysis on Opus 5.6, and instrument cost per successful task per category C. Keep Opus 5.6 for all three but lower effort to <code>low</code> across the board to cut output token spend D. Move all three to the Message Batches API, since the 50% discount applies regardless of category</p>
+<p class="muted">This chapter is retold for listening in <a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a>, a part of <a href="../../listening-edition/">The Listening Edition</a>.</p>
+<nav class="turns"><a href="../structured-output-multimodal-input-and-failure-handling/">← Structured Output, Multimodal Input, and Failure Handling</a><a href="../agents-and-workflows/">Next: Agents and Workflows</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Eight. Security, Privacy, and Trust Boundaries · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Protecting AI features from prompt injection, data leaks and supply chain attacks with checks in code, least privilege, safe logs and a short threat model.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/security-privacy-and-trust-boundaries.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Eight. Security, Privacy, and Trust Boundaries · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Protecting AI features from prompt injection, data leaks and supply chain attacks with checks in code, least privilege, safe logs and a short threat model.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/" aria-current="page">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/" aria-current="page">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-eight.-security-privacy-and-trust-boundaries">Part Eight. Security, Privacy, and Trust Boundaries</h1>
+<p>Picture two teams that both want to keep unreviewed changes off their main branch.</p>
+<p>The first team writes a careful paragraph in the contributing guide: nobody pushes to the main branch without a review. The engineers are intelligent and well meaning, and ninety nine times out of a hundred the rule holds. Then, late on a Friday, somebody has a customer on the phone, a fix of one line and a very good reason. They think it over carefully, and they push.</p>
+<p>The second team switches on branch protection on the server. You can explain your emergency to that server all evening; it does not read explanations.</p>
+<p>Too many AI applications still protect customer data, payments and source code the way the first team protects its branch: with one urgent sentence in the system prompt asking the model never to misbehave. This entire part teaches one question to ask of every AI system you design or review: what enforces this?</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#why-prompt-injection-has-no-complete-fix">Why prompt injection has no complete fix</a></li>
+<li><a href="#direct-injection-indirect-injection-and-the-lethal-trifecta">Direct injection, indirect injection and the lethal trifecta</a></li>
+<li><a href="#code-controls-least-privilege-and-tamper-proof-approvals">Code controls, least privilege and tamper proof approvals</a></li>
+<li><a href="#supply-chain-risks-and-developer-workstations">Supply chain risks and developer workstations</a></li>
+<li><a href="#data-minimization-privacy-retention-and-local-models">Data minimization, privacy, retention and local models</a></li>
+<li><a href="#api-keys-and-untrusted-model-outputs">API keys and untrusted model outputs</a></li>
+<li><a href="#classifiers-jailbreaks-and-multi-tenant-isolation">Classifiers, jailbreaks and multi tenant isolation</a></li>
+<li><a href="#the-takeover-test">The takeover test</a></li>
+<li><a href="#a-threat-model-in-thirty-minutes">A threat model in thirty minutes</a></li>
+<li><a href="#when-it-has-already-happened">When it has already happened</a></li>
+<li><a href="#four-concrete-security-cases-developers-hit-every-month">Four concrete security cases developers hit every month</a></li>
+<li><a href="#what-to-remember-from-part-eight">What to remember from part eight</a></li>
+</ul>
+</nav>
+<h2 id="why-prompt-injection-has-no-complete-fix">Why prompt injection has no complete fix</h2>
+<p>Web developers solved SQL injection by separating commands from data on two distinct channels. Values never execute as commands regardless of what characters a user types.</p>
+<p>Language models have no equivalent hardware separation. Your system prompt, the user's message, retrieved documents, source code comments, emails and tool responses all travel down one single stream of text. Models learn to distinguish instructions from quoted content, and structural tags help significantly. Yet learned behavior is never mathematically guaranteed behavior. Prompt injection requires no special symbols; it hides in ordinary polite sentences in any language.</p>
+<p>Design from that truth rather than pretending otherwise. Prompt wording and classifiers lower the odds of manipulation. Deterministic code around the model determines how much damage can occur when manipulation inevitably succeeds.</p>
+<h2 id="direct-injection-indirect-injection-and-the-lethal-trifecta">Direct injection, indirect injection and the lethal trifecta</h2>
+<p>Direct injection comes from the person typing into your app: trying to trick your bot into revealing internal prompts or handing out credits that nobody approved. At least that attacker holds an account you can observe, rate limit and suspend.</p>
+<p>Indirect injection is far more dangerous. Malicious instructions hide inside material the model reads on behalf of an honest user: a ticket filed by a customer, a public web page, a comment in a source file, a package readme or a pull request description. Your user asked innocently for a summary, while an attacker who never logged into your app delivered the payload.</p>
+<p>Use a one minute design check called the lethal trifecta whenever you review an agent. Three abilities are relatively benign alone and explosive together: access to private data, exposure to untrusted foreign content, and an external way out such as sending emails, calling arbitrary web addresses or loading remote images whose URL encodes stolen secrets.</p>
+<p>When all three meet in one agent, no one needs to hack your server. A hostile ticket tells the agent to find the API keys in the configuration and post them to a web address, and every component dutifully does its job. Remove just one leg of the trifecta and the attack collapses. A ticket summarizer does not need a tool that makes web requests. Delete that tool and even a totally hijacked model can produce at worst a bad summary.</p>
+<h2 id="code-controls-least-privilege-and-tamper-proof-approvals">Code controls, least privilege and tamper proof approvals</h2>
+<p>Remember the cardinal rule: a sentence in a prompt is a request; code is a control.</p>
+<p>Because the model never executes side effects directly, the real trust boundary sits right between the model's tool request and your code's execution. Treat every tool argument exactly like a request from the anonymous open internet. Check types, bounds, existence and permissions at execution time, never only when listing tools.</p>
+<p>Bind user identity and tenant identity strictly from your authenticated session, never from a field the model fills in. When a user asks for a project that belongs to another account, return "project not found" rather than "forbidden," so that the answer does not reveal which project names exist.</p>
+<p>Apply least privilege aggressively. Swap generic arbitrary query tools for narrow read only endpoints. For text to SQL assistants, never rely on keyword filters blocking the words delete or update; enforce read only database users, restricted views hiding sensitive columns, row level filtering by session user, strict query timeouts and row caps inside the database engine itself. Keep downstream API keys inside a gatekeeper proxy outside the agent, because a credential the agent never touches cannot be leaked. And restrict outbound network destinations with an egress allowlist: even a fully compromised agent cannot exfiltrate data to an address the network drops.</p>
+<p>For irreversible actions, approvals fail if you show the user only the model's friendly prose summary or look for "user approved" text inside the conversation stream. Show the exact structured payload about to run, and capture approval through an out of band channel the model cannot write into. Pair approvals with boring numeric caps, like maximum refund amounts and hourly send quotas, turning worst case catastrophes into manageable incidents.</p>
+<h2 id="supply-chain-risks-and-developer-workstations">Supply chain risks and developer workstations</h2>
+<p>Coding agents widen the traditional software supply chain in four practical ways.</p>
+<p>First, poisoned repositories: cloning an unfamiliar repository and telling an agent to get it running exposes your laptop's shell to hidden instructions in readme files or build scripts. Open untrusted projects inside disposable containers stripped of cloud keys and personal credentials.</p>
+<p>Second, slopsquatting: attackers register malicious packages under plausible nonexistent names hallucinated by models. Require explicit human approval before installing any new dependency, and inspect publisher age and adoption.</p>
+<p>Third, untrusted third party MCP servers and plugins: their tool descriptions flow straight into the model's context on every request. Audit sources, pin versions, allowlist strictly needed tools and run them with minimal tokens.</p>
+<p>Fourth, hostile pull requests hitting continuous integration agents: strip deployment keys, revoke push access to main branches and lock down network egress whenever an automated agent inspects external contributions.</p>
+<p>At your own desk, prevent accidental secret leaks before anything leaves the laptop. Run secret scanners on staged commits and in continuous integration. Add a lightweight local hook blocking patterns resembling cloud tokens, private keys or connection strings. Keep production secrets completely outside routine development shells, and prefer short lived scoped credentials that expire quickly over permanent master keys.</p>
+<h2 id="data-minimization-privacy-retention-and-local-models">Data minimization, privacy, retention and local models</h2>
+<p>Every token sent to a hosted provider crosses your perimeter. Send only the fields the task actually requires; stripping email addresses and billing details when the question is why a build failed eliminates unnecessary risk with zero engineering effort. Pseudonymize identifiers as customer A and customer B whenever names add nothing, swapping real names back locally afterwards.</p>
+<p>Know data retention policies on both sides: how long your hosted provider retains prompts, and whether your compliance rules require zero data retention agreements before adopting specific frontier models. This is also where open weight models hosted inside your own boundary change the equation dramatically. When strict regulations forbid sending raw records externally, running a capable local or private cloud model keeps the trust perimeter completely in house.</p>
+<p>Most companies create their biggest privacy leak by accident, inside their own observability tools. A team attaches the full prompt and the full answer to every trace, because that makes debugging pleasant. The traces flow into the same monitoring product as everything else, where every engineer, two outside contractors and the vendor's support staff can search them. A year later, customer messages, private source code and the occasional pasted key sit there in plain text, all of it data that the real database keeps tightly locked.</p>
+<p>So log the facts about a call by default, and not its content. The request identifier and the tenant. The model version and the prompt version. The token counts, the duration and the stop reason. The names of the tools and the error codes. If you really need the content to debug something, take a small sample for a short time, remove personal data, restrict who can read it, let it expire soon, and make sure a deletion request reaches it. And never log credentials.</p>
+<h2 id="api-keys-and-untrusted-model-outputs">API keys and untrusted model outputs</h2>
+<p>Keep provider API keys strictly on your own server behind authentication and per user rate limits, never inside mobile apps or browser bundles where any user can extract them. Store them in secret managers or environment variables, never in git history; if a key is committed once, rotate and revoke it immediately. Use separate keys per environment and service so leaks stay contained and spending breaks down clearly.</p>
+<p>On the return trip, treat every model output like anonymous user input, because indirect injection may have shaped it. Validate schemas strictly and reject malformed outputs rather than silently patching them. Check business sense in code: reject a move to a plan that does not exist, or a credit larger than the invoice it belongs to.</p>
+<p>When models emit HTML, markdown or code, defend against classic injection bugs. Escape and sanitize rendered output to block cross site scripting, and block untrusted external image URLs in markdown because rendering an attacker chosen image URL exfiltrates conversation data automatically via the query string. Never glue model strings into shell commands; pass arguments safely to direct process execution and resolve file paths strictly inside an allowed root directory.</p>
+<h2 id="classifiers-jailbreaks-and-multi-tenant-isolation">Classifiers, jailbreaks and multi tenant isolation</h2>
+<p>A fast small classifier model placed in front of user inputs and tool outputs lowers injection and abuse risk, though it remains a soft probabilistic guard rather than a rule that the server enforces. Measure its false positives and false negatives, and treat a refusal from the classifier itself as a blocked check rather than retrying around it.</p>
+<p>For public products, layer defenses against jailbreaks: input screening, clear refusal instructions, output screening, account level rate limiting and suspension, and pre launch red teaming with a suite of known attack prompts re run after every model or prompt change.</p>
+<p>In multi tenant software, enforce tenant isolation at the data layer so tenant B's data never enters the prompt for tenant A. Filter retrieval queries by session tenant, bind tools to session tenant, start each request from clean context, scope long term memory and downstream credentials per tenant, tag logs by tenant, and always include the tenant identifier inside your own response and embedding cache keys. One forgotten tenant field inside a response cache turns one customer's usage figures into everyone's answer.</p>
+<h2 id="the-takeover-test">The takeover test</h2>
+<p>Step back and run one sharp test on every protective measure in your architecture: if an attacker achieved complete control over the model right now, would this safeguard still hold?</p>
+<p>System prompt forbids leaking data? Fails. Input classifier screens for jailbreaks? Fails. Read only tool backed by a read only database view? Holds. Egress allowlist allowing only three domains? Holds. Session derived tenant filter inside the query engine? Holds.</p>
+<p>You want both layers: prompts and classifiers reduce how often attacks succeed, while deterministic code caps the worst possible outcome. If you have only one afternoon to harden an AI feature, start with the controls that hold without the model's cooperation.</p>
+<h2 id="a-threat-model-in-thirty-minutes">A threat model in thirty minutes</h2>
+<p>A team lead does not need a security department to review an AI feature. Five questions and half an hour at a whiteboard are enough, asked before the feature is built and not after.</p>
+<p>Take a feature that sounds harmless. The assistant reads incoming support emails, looks up the customer, and drafts a reply for an agent to send.</p>
+<p>Question one. What can it read? The email, the customer record and the order history. So it holds private data. Question two. Who can put text in front of it? Anybody in the world who can send an email. So it reads content from strangers. Question three. What can it do, or send, that leaves the building? It writes a draft, and a person presses send. Is that an exit? It is, if the person presses send without reading, which they will on a busy day. Question four. What is the worst single action, assuming the model does exactly what a hostile email tells it? It puts another customer's address into a draft. Question five. What stops that, apart from a sentence in the prompt?</p>
+<p>That last question is where the design changes. The lookup tool takes the customer from the sender's verified address and from nothing the model writes, so the model cannot ask for anybody else. The draft cannot contain links or images that the template did not put there. And the screen shows the human agent which record was used, beside the draft.</p>
+<p>Write those five answers into the design document, a few lines each. The next reviewer can check them, and the person who adds a tool next year can see which answer that new tool changes. Most real incidents come from exactly that, a harmless feature that received one more tool a year later, with nobody asking the five questions again.</p>
+<h2 id="when-it-has-already-happened">When it has already happened</h2>
+<p>Prevention gets all the attention, and the response usually gets none until the first bad afternoon. Somebody notices that the assistant has been including an internal note in its replies since Tuesday, or that an agent in the build pipeline ran a command that nobody recognizes.</p>
+<p>Four things decide whether that afternoon is short, and all four have to exist before it. A switch for each AI feature that turns it off without a new release, so that the first step takes one minute and needs no debate. Keys that can be revoked one by one, which is the practical reason for separate keys for each service. Traces that show, for the affected period, what the model read, which tools it called and with which arguments, so that the question of what was exposed gets an answer and not an estimate. And a written list of what each agent can reach, because in an incident the first question is always what it could have touched.</p>
+<p>Then treat it like any other incident. Stop the damage, find the extent, tell the people who must be told, and write a review without blame. Add the case to the evaluation suite and to the red team prompts, so that the same trick is tested after every change. One rule is special to AI incidents. Do not close it with a stronger sentence in the prompt. If the fix is only in words, you are still relying on the paragraph in the contributing guide.</p>
+<h2 id="four-concrete-security-cases-developers-hit-every-month">Four concrete security cases developers hit every month</h2>
+<p>Abstract security checklists sink in faster when tied to the exact bugs that show up in code reviews.</p>
+<p>First, the natural language log search. Engineers love asking, "Show me the errors of the checkout service since noon." A prototype lets the model write queries against the log store, adds a system prompt that forbids looking at other teams' services or at the audit log, and ships a quick filter that blocks the word delete. Attackers and accidental creative queries route right around keyword filters easily. The real defense lives inside the log store itself, using machinery that has been there for years: a dedicated read only account that can see only the indexes meant for this tool, which leaves the audit log and the authentication logs out entirely, a filter on the authenticated user's team that the engine applies to every query, a longest time range of one day, a hard ten second timeout and a strict limit on the number of lines. Now model obedience ceases to matter; the worst possible generated query simply returns nothing dangerous.</p>
+<p>Second, invisible exfiltration through markdown images. Even if an agent holds no email tool and cannot post web requests directly, a browser rendering model output executes image loads automatically. An indirect prompt injection hidden inside a scraped document persuades the model to include an external markdown image whose address appends stolen conversation text as a query parameter. Nobody clicks a link, yet the moment the chat bubble renders, the user's browser delivers the secret straight to the attacker's server. Sanitize rendered output and block arbitrary external image origins by default.</p>
+<p>Third, the multi tenant cache leak. A team caches the answers to frequent questions in the admin assistant of their product, to save latency and tokens. An administrator at one customer asks, "How many seats are we using this month?" The cache stores the text of the question together with the answer, forty two out of fifty. For the rest of the morning, every administrator at every customer is told forty two out of fifty. Every cache, vector query, tool executor, log record and long term memory store must bind tenant identity explicitly.</p>
+<p>Fourth, the leak that needs no attacker. Most real credential disclosures require zero adversarial cleverness. In the middle of an incident, an engineer pastes the whole environment of a failing container into a coding assistant and asks why the service will not start. In that paste are the database password, the key that signs user sessions and an access token for the payment provider. Secrets that are fetched from a secret manager when the service starts and never printed, a local hook that refuses a prompt with anything shaped like a key in it, sanitized debug output and short lived scoped tokens turn an easy human slip into a harmless blocked warning.</p>
+<h2 id="what-to-remember-from-part-eight">What to remember from part eight</h2>
+<p>Ask what enforces every rule. Prompt wording lowers probability; deterministic code is a control.</p>
+<p>Prompt injection lacks a complete fix because instructions and data share one stream. Assume manipulation will happen occasionally and bound the blast radius.</p>
+<p>Never let private data, untrusted foreign content and external egress converge in one agent without removing at least one.</p>
+<p>Validate tool arguments like internet input, bind identity strictly from session state, return identical "not found" responses for missing and forbidden records, and put human approvals out of band showing exact structured payloads.</p>
+<p>Protect developer machines and build pipelines against poisoned repositories, slopsquatted packages, untrusted MCP servers, hostile pull requests and accidental secret leaks.</p>
+<p>Minimize data sent, know retention rules, weigh open weight local hosting when regulations forbid external transfer, and log metadata instead of raw customer payloads.</p>
+<p>Before building an AI feature, ask what it can read, who can put text in front of it, where data can leave, what the worst action is and what stops it. Before the first incident, have a switch for each feature, keys you can revoke one by one, traces, and a list of what each agent can reach.</p>
+<p>Keep API keys server side, treat model output as untrusted input, block external markdown image exfiltration, isolate multi tenant data and cache keys strictly below the model, and apply the takeover test to every defense.</p>
+<nav class="turns"><a href="../operating-coding-agents-at-scale/">← Part Seven. Operating Coding Agents Across a Team</a><a href="../evaluation-observability-and-debugging/">Next: Part Nine. Evaluation, Observability, and Debugging</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

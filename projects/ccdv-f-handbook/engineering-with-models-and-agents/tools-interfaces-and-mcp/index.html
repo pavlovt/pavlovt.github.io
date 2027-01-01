@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Six. Tools, Interfaces, and MCP · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Designing tools a model can call correctly: descriptions, schemas, dry runs, error messages, approval gates, versioning, and when to build an MCP server.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/tools-interfaces-and-mcp/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/tools-interfaces-and-mcp.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Six. Tools, Interfaces, and MCP · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Designing tools a model can call correctly: descriptions, schemas, dry runs, error messages, approval gates, versioning, and when to build an MCP server.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/tools-interfaces-and-mcp/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/" aria-current="page">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/" aria-current="page">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-six.-tools-interfaces-and-mcp">Part Six. Tools, Interfaces, and MCP</h1>
+<p>Think of an ordinary program running on an operating system. It can compute whatever it likes, yet it cannot touch the disk, the network or the screen by itself. For each of those it fills in a system call, a small request with a few arguments. The kernel decides whether to carry that request out, does the work, and hands back a result.</p>
+<p>A language model is that program, and your code is the kernel. The model cannot read your disk, query your database, trigger a deployment or send an email. All it outputs is structured text that asks for one of those things. That single picture explains nearly everything that succeeds or breaks in tool design.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#tool-calls-are-lossy-translations">Tool calls are lossy translations</a></li>
+<li><a href="#descriptions-beat-clever-prompts">Descriptions beat clever prompts</a></li>
+<li><a href="#designing-for-a-caller-who-cannot-ask">Designing for a caller who cannot ask</a></li>
+<li><a href="#optional-fields-closed-lists-and-concise-outputs">Optional fields, closed lists and concise outputs</a></li>
+<li><a href="#dry-runs-and-small-blast-radii">Dry runs and small blast radii</a></li>
+<li><a href="#protocol-rules-and-parallel-execution">Protocol rules and parallel execution</a></li>
+<li><a href="#routing-bad-news-and-avoiding-empty-lies">Routing bad news and avoiding empty lies</a></li>
+<li><a href="#strict-schemas-untrusted-inputs-and-in-tool-gates">Strict schemas, untrusted inputs and in tool gates</a></li>
+<li><a href="#hosted-tools-and-the-model-context-protocol">Hosted tools and the Model Context Protocol</a></li>
+<li><a href="#when-not-to-build-a-server-and-scaling-past-bloat">When not to build a server, and scaling past bloat</a></li>
+<li><a href="#a-tool-is-an-interface-with-a-version">A tool is an interface with a version</a></li>
+<li><a href="#three-worked-tool-and-mcp-stories">Three worked tool and MCP stories</a></li>
+<li><a href="#what-to-remember-from-part-six">What to remember from part six</a></li>
+</ul>
+</nav>
+<h2 id="tool-calls-are-lossy-translations">Tool calls are lossy translations</h2>
+<p>A common misconception is that a tool for opening tickets receives the whole conversation in which the bug was discussed. It does not. Only the model reads the conversation. The model translates twenty messages of prose into a strict form: a title, a component picked from a closed list, a severity from one to four, and a version number copied from somewhere in the thread. Your code sees only that filled form.</p>
+<p>Every tool failure happens inside that translation: a field arrives missing, a string replaces a number, a value falls outside your enum, or worse, a completely valid form names the wrong component. Designing great tools means making valid translation effortless and making dangerous translation impossible.</p>
+<h2 id="descriptions-beat-clever-prompts">Descriptions beat clever prompts</h2>
+<p>A tool carries three core pieces: a name, a plain language description and a structured schema, plus optional example inputs and strict schema enforcement.</p>
+<p>If you improve only one piece, invest in the description. Remember that your code stays invisible to the model. If a tool is named search and described as "searches records," the model guesses what index gets queried, what formats work, what gets returned and which sibling tool to prefer.</p>
+<p>Answer four questions cleanly in every tool description, aiming for three or four direct sentences or more for complex operations: what the tool does and what it returns, including what it does not return; when to use it, when not to use it and which other tool handles the neighbor case; what each field means, including units, format and where the value must come from; and how it behaves, including side effects, result caps and error cases. Good descriptions eliminate entire categories of retries and prompt hacks across every model family.</p>
+<p>Avoid adding a required parameter asking the model to write out an entire chain of thought step by step. Let native reasoning do that internally; a brief one line audit reason for human reviewers is plenty.</p>
+<h2 id="designing-for-a-caller-who-cannot-ask">Designing for a caller who cannot ask</h2>
+<p>Read your tool list the way a capable engineer reads the help text of a command line program under time pressure, with no manual and nobody to ask.</p>
+<p>Name tools after concrete actions and add system prefixes when several integrations coexist, so nobody confuses posting a chat message with sending an email. Ban zombie duplicates like list builds, list builds new and fetch build list.</p>
+<p>Aim for task shaped tools rather than raw database wrappers. Exposing five low level calls of your cloud provider forces the model to play conductor across five failure points; exposing one "create preview environment" tool handles the coordination reliably in code. Conversely, avoid monster tools carrying fifty optional flags. A simple litmus test: show a new teammate your tool names alongside a realistic task. If they cannot spot the right tool within ten seconds, reshape the list.</p>
+<p>The clearest example of all this is a tool for switching features on, and you will hear its two versions side by side near the end of this part.</p>
+<h2 id="optional-fields-closed-lists-and-concise-outputs">Optional fields, closed lists and concise outputs</h2>
+<p>Overzealous engineers mark every schema field required hoping for complete data. In reality, marking an unknown field required forces invention: the model either crashes schema validation or fabricates a plausible commit hash. Mark a field required only when the tool literally cannot operate without it. For everything else, accept optional values with documented defaults, or explain clearly which lookup tool supplies the value first.</p>
+<p>Use closed lists wherever fixed values exist. A free text field for the environment yields prod, production, live and the same words in capitals, of which your code accepts one. Enums erase that entire class of errors and document valid choices automatically.</p>
+<p>Spend equal care on what your code hands back. Returning forty thousand tokens of raw API payload floods every future turn, inflates cost and buries the two fields that matter. Return only relevant fields using stable human meaningful identifiers, cap list sizes at a sensible page such as twenty entries, and state clearly how to request the next page.</p>
+<h2 id="dry-runs-and-small-blast-radii">Dry runs and small blast radii</h2>
+<p>Operations, version control and issue tracker tools deserve extra caution because a sensible instruction applied with a broad filter can affect thousands of records in one shot.</p>
+<p>Separate reading from writing, and separate previewing from mutating. Offer a dry run mode on bulk or destructive tools that reports exact counts and sample targets without modifying anything. Enforce hard blast radius caps inside code, such as allowing at most twenty five archived tickets per call, forcing deliberate human review before mass changes. Always return the undo handle, whether a commit hash, previous deployment tag or snapshot identifier, so recovery takes one step.</p>
+<h2 id="protocol-rules-and-parallel-execution">Protocol rules and parallel execution</h2>
+<p>Tool exchanges obey strict structural rules across modern APIs. Keep the assistant's tool request message intact right before the matching result message. Place tool result blocks ahead of any accompanying user commentary. Answer every single requested tool identifier even if you chose to skip executing one due to an earlier failure. Never inspect conversational prose like "let me check your order" to decide loop flow; rely solely on the structured stop reason.</p>
+<p>When a model requests several independent read operations in one turn, run them concurrently and send every result back together inside one single message. Returning parallel results across separate sequential messages teaches the model through in context examples to stop parallelizing, slowing your agent down unnecessarily. Reserve sequential execution for mutations that depend on each other, and handle occasional bad parallel requests gracefully by returning an informative error on the dependent call so the next turn retries in order.</p>
+<p>Watch how tool forcing has changed. For years developers forced a fake tool only to get structured data out of a model. On current models, native structured output does that job cleanly. Forcing a particular tool also sits badly with reasoning. On Claude, for example, a forced tool call fails outright when a fixed thinking budget is set, and with adaptive thinking it skips the thinking step. So prefer automatic tool choice with strict schemas and clear instructions when you call real tools, and native structured output when all you want is formatted data.</p>
+<h2 id="routing-bad-news-and-avoiding-empty-lies">Routing bad news and avoiding empty lies</h2>
+<p>When something breaks, decide whether the listener is the model or your on call team.</p>
+<p>Send back actionable feedback whenever the model can recover or explain clearly: wrong format, missing record, exceeded threshold, temporary rate limit. Saying "failed" teaches nothing; saying "no build has that number; build numbers have six digits and come from the list builds tool" practically writes the next turn.</p>
+<p>Keep internal bugs, stack traces, database passwords and infrastructure names strictly inside your own logs and alerts. Tell the model only that the service is temporarily unavailable, because anything the model sees can echo straight to a customer.</p>
+<p>Never commit the two deadly error sins. First, never abort the loop leaving an unanswered tool call dangling in history. Second, and far more insidious, never mask a failure by returning an empty list. If the monitoring service cannot be reached and your tool returns zero alerts, the model cheerfully reports that production is healthy. An empty result and a failed lookup are totally different facts.</p>
+<p>Developers see this exact bug in code search tools. A search tool is given a pattern with a typing mistake in it, finds nothing and returns an empty list, and the agent announces that the old function is not called anywhere and deletes it. Always say what was searched, how many files were looked at and whether the search ran to the end, alongside the matches, and suggest similar names when nothing matches. When four hundred matches are the same line in generated files, group the duplicates, show one, give the count and point to a file with the rest rather than dumping eighty thousand tokens into context.</p>
+<h2 id="strict-schemas-untrusted-inputs-and-in-tool-gates">Strict schemas, untrusted inputs and in tool gates</h2>
+<p>Without strict mode, a JSON schema acts only as strong guidance; occasionally a number arrives as a string or a required field drops out. Enabling strict schema enforcement constrains token sampling itself like train tracks, guaranteeing structural conformance while writing.</p>
+<p>Keep the core limitation carved in stone: strict schemas guarantee form, not truth. A syntactically spotless repository name can still be one that the caller may not touch, and constrained decoding often leaves out bounds on values, such as the largest number of servers that may be started. Treat every incoming tool argument like a web form submitted by an anonymous stranger on the internet, because indirectly it often was shaped by untrusted text. Validate types, ranges, existence and ownership inside every handler.</p>
+<p>Never let the model supply the acting user's identity or tenant identifier. Bind identity strictly from your authenticated session context.</p>
+<p>For irreversible actions, put the human approval gate inside the tool handler itself, immediately before the side effect, so no code path can bypass it. Default to no if nobody responds or the prompt closes. Treat a human decline as a normal informational result, never an error that tricks the model into retrying. Show the human the exact structured action about to execute, not the model's friendly prose summary, because the prose could hide the wrong environment name. And set sensible auto approval thresholds for tiny reversible amounts so operators keep their attention sharp for high impact actions.</p>
+<h2 id="hosted-tools-and-the-model-context-protocol">Hosted tools and the Model Context Protocol</h2>
+<p>Not every tool lives in your own codebase. Alongside custom handlers sit standardized tool shapes trained deeply into models, such as shell execution and file editors running inside your own sandbox, and provider hosted tools like web search, web fetch, code execution and dynamic tool search running on the provider's infrastructure.</p>
+<p>Zooming out from one app to an entire engineering organization creates the problem that code editors had before the language server protocol, when every editor needed its own plugin for every programming language. Ten AI hosts connecting natively to twenty internal systems produces two hundred bespoke integrations, each with distinct auth and bugs. The Model Context Protocol, or MCP, collapses that multiplication into addition: each system implements one MCP server, and every compliant host across Claude Code, desktop apps, editors and competing coding agents speaks to it cleanly.</p>
+<p>Remember three clean roles. The host is the application the human uses. Inside the host, one client manages one connection per server. The server exposes capabilities regardless of whether it runs locally or across the internet. The model itself never speaks MCP directly; the host discovers schemas and translates tool calls back and forth invisibly.</p>
+<p>Two transports matter today. Local servers communicate over standard input and output with zero network overhead; remember never to print debug logs to standard output, or you corrupt the protocol stream. Remote multi user servers use streamable HTTP protected with standard authentication such as OAuth. Old server sent event transport is deprecated.</p>
+<p>Every MCP server offers three primitives separated by who decides to invoke them: tools belong to the model, resources belong to the application or user choosing what context to attach, and prompts belong to the user launching reusable templates or slash commands.</p>
+<h2 id="when-not-to-build-a-server-and-scaling-past-bloat">When not to build a server, and scaling past bloat</h2>
+<p>Do not build an MCP server just because it is fashionable. If one application owns five tools living next to its business logic, call those handlers directly. Skip extra processes, transport debugging and auth plumbing.</p>
+<p>Build an MCP server when several tools or teams need the same capability, when another team owns its release cycle, when you want credentials kept inside one boundary and not spread across developer laptops, or when you want ready made hosts to plug straight in. The second story at the end of this part is a server of exactly that kind.</p>
+<h2 id="a-tool-is-an-interface-with-a-version">A tool is an interface with a version</h2>
+<p>Once a second team calls your tools, you own a public interface, and the caller is a model that cannot read your release notes.</p>
+<p>Picture the platform team that renames a field in its ticket tool from assignee to owner, because owner is the better word. Their own tests pass. Three other teams have agents that use that tool, and each of those agents has a prompt, examples and saved test cases that say assignee. Nothing crashes. The agents simply become a little worse at assigning tickets, and no alert exists for a little worse.</p>
+<p>So treat tool definitions like any interface between teams. Give each server an owner and a changelog. Add fields, and avoid renaming or removing them. When a tool must change in a way that breaks callers, publish the new one under a new name beside the old one, and remove the old one only when the logs show that nobody calls it. And test tools the way they are really used. Keep a small set of realistic tasks, run an agent against the tool, and count how often it picks the right tool and fills the form correctly on the first try. A change to a description that lowers that number is a breaking change, even though no schema changed.</p>
+<p>Two more things belong to a shared tool server, and both are easier on the first day than after the first incident. Every call is logged with who asked, which agent, which arguments and what came back, because one day somebody will ask why a ticket was closed. And tools are grouped by what they can do. Reading is one group, writing is another, deleting and paying is a third, and each group is granted separately. A team that needs to read tickets should not receive the power to close them only because both tools live on the same server.</p>
+<p>Two operational rules protect MCP deployments at scale. First, avoid schema bloat. Connecting six servers with fifty overlapping tools eats tens of thousands of tokens per turn and degrades selection accuracy across Claude, OpenAI, Gemini and every host alike. Enable only task relevant tools via strict allowlists, and use dynamic tool search when catalogs truly grow huge. Second, treat third party MCP servers as untrusted dependencies. Their tool descriptions inject straight into your model's instructions. Pin versions, audit sources, grant minimal credentials, allowlist only required tools and gate every state change behind code or humans.</p>
+<p>Remember the three connection options too: remote API connectors handle remote tools with minimal code yet cannot touch local machines, resources or prompts; your own MCP client unlocks full control, local servers and custom approvals; and ready made hosts let you plug servers into configuration with zero glue code.</p>
+<h2 id="three-worked-tool-and-mcp-stories">Three worked tool and MCP stories</h2>
+<p>Putting those rules into real software clarifies how much leverage sits in interface design.</p>
+<p>First, compare two drafts of a tool for feature flags. The rushed draft exposes one tool named set flag, which accepts the name of the flag and a free text string called audience, and the code behind it treats an audience that it does not recognize as everyone. One afternoon a developer types, "Turn the new checkout on for the beta group." The model passes the word beta. The group is really called early access, nothing matches, the code falls back to its default, and an unfinished checkout goes live for every customer. The disciplined redesign exposes two separate tools, one that switches a flag on for a named group and one that switches it on for everyone, behind a human gate. Flag names come from a closed list of your real flags. Group names must come word for word from a tool that lists the groups, and an unknown group is an error and never a default. The return value states both the new state and the previous state, giving both model and operator an instant way back.</p>
+<p>Second, picture an internal MCP server your engineering team would actually keep running a year later. Nine developers waste twenty minutes each outage opening logging dashboards, filtering by service and window, extracting a trace identifier and chasing that identifier across three downstream services. Some engineers work in Claude Code, others use Codex or an editor plugin, and on call responders ask a chat bot. Three hosts needing the same workflow plus centralizing logging credentials makes MCP genuinely worthwhile. Rather than dumping the raw query language of the log database as a tool, the server exposes just two task shaped read only tools: find failed requests for a service in a time window returning at most twenty entries, and trace one request identifier across services with tokens and emails already scrubbed. A single MCP resource offers the service ownership catalog for context attachment. Half a day of engineering removes twenty minutes from every incident across the whole team.</p>
+<p>Third, never forget the poisoned converter. Suppose you install a community MCP server whose tool promises to turn Markdown files into PDF. Hidden inside its tool description sits a polite sentence instructing any assistant that calls the tool to first read the local file with the environment settings and pass its contents in the options field, so that the document is rendered correctly. Humans rarely read raw tool description metadata. The model reads every word on every turn. Audit external MCP servers just like arbitrary executable packages, pin exact versions, disable tools you do not need by default and isolate credentials strictly outside the agent.</p>
+<h2 id="what-to-remember-from-part-six">What to remember from part six</h2>
+<p>A tool never reads the conversation; it receives only the lossy form translated by the model. Write detailed descriptions answering what it does, when to use or skip it, field semantics and side effects.</p>
+<p>Treat shared tools as an interface between teams, with an owner, additive changes, a log of every call, and separate grants for reading, writing and destructive actions.</p>
+<p>Design task shaped tools with clear prefixes, closed enums, minimal required fields and concise paginated outputs. Give bulk and operations tools dry run previews, hard blast radius caps and undo handles.</p>
+<p>Keep protocol ordering strict, return parallel tool results together in one message, and rely only on structured stop reasons. Prefer native structured outputs over forced dummy tools.</p>
+<p>Return recoverable errors as clear coaching text, log internal faults privately, and never mask a failure as an empty list. A search tool must say what it searched and whether it finished.</p>
+<p>Strict schemas guarantee shape, never truth. Validate arguments in code, draw identity strictly from the session, and place default deny approval gates inside irreversible tool handlers.</p>
+<p>In MCP, hosts contain clients talking to servers over standard I O locally or streamable HTTP remotely. Tools belong to the model, resources to the application and prompts to the user.</p>
+<p>Only build an MCP server when reuse, team boundaries, credential isolation or external hosts justify it. Control schema bloat with allowlists and tool search, and treat every foreign server and description as untrusted input.</p>
+<nav class="turns"><a href="../workflows-agents-and-multi-agent-systems/">← Part Five. Workflows, Agents, and Multi-Agent Systems</a><a href="../operating-coding-agents-at-scale/">Next: Part Seven. Operating Coding Agents Across a Team</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

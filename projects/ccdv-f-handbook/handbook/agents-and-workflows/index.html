@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Agents and Workflows · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Agents versus workflows: the agent loop, prompt chaining, routing, orchestrator-workers, subagents, memory, failure modes and the Agent SDK.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/agents-and-workflows/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/agents-and-workflows.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Agents and Workflows · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Agents versus workflows: the agent loop, prompt chaining, routing, orchestrator-workers, subagents, memory, failure modes and the Agent SDK.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/agents-and-workflows/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/" aria-current="page">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/" aria-current="page">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="agents-and-workflows">Agents and Workflows</h1>
+<p>The word “agent” has been stretched to cover everything from a two-step prompt chain to an autonomous system that runs for hours against a production codebase. That looseness causes real engineering harm, because the two ends of that range have different failure modes, different cost profiles, and different testing strategies. A system whose control flow you wrote is debuggable by reading code. A system whose control flow the model decides at runtime is debuggable only through traces, budgets, and guardrails you built in advance.</p>
+<p>This chapter draws that line precisely, then works through what you need on each side of it: the mechanics of the tool-use loop, the workflow patterns that cover most production needs without autonomy, the termination and budget controls that keep an autonomous loop from running away, context management for runs that outlive the window, and the failure modes that show up in every agent system eventually. It closes on the Claude Agent SDK and an honest account of what it gives you over writing the loop yourself.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#workflow-or-agent-the-distinction-that-matters">Workflow or agent: the distinction that matters</a></li>
+<li><a href="#the-core-agent-loop">The core agent loop</a></li>
+<li><a href="#termination-conditions-and-budget-caps">Termination conditions and budget caps</a></li>
+<li><a href="#workflow-patterns">Workflow patterns</a></li>
+<li><a href="#subagents-and-context-isolation">Subagents and context isolation</a></li>
+<li><a href="#context-management-across-a-long-run">Context management across a long run</a></li>
+<li><a href="#state-and-memory-between-turns">State and memory between turns</a></li>
+<li><a href="#human-in-the-loop-checkpoints">Human-in-the-loop checkpoints</a></li>
+<li><a href="#failure-modes">Failure modes</a></li>
+<li><a href="#the-claude-agent-sdk">The Claude Agent SDK</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="workflow-or-agent-the-distinction-that-matters">Workflow or agent: the distinction that matters</h2>
+<p>Anthropic’s framing is clean and worth adopting verbatim as terminology:</p>
+<ul>
+<li>A <strong>workflow</strong> is a system where language models and tools are orchestrated through <strong>predefined code paths</strong>. You decide the sequence. The model fills in steps.</li>
+<li>An <strong>agent</strong> is a system where the model <strong>directs its own control flow</strong> — deciding which tools to call, in what order, how many times, and when the task is done.</li>
+</ul>
+<p>The distinction is not about sophistication. A three-model workflow with retrieval, validation, and a retry path can be far more sophisticated than a naive agent loop. The distinction is about <strong>who decides what happens next</strong>: your code, or the model.</p>
+<p>That one difference propagates into everything:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Property</th>
+<th style="text-align: left;">Workflow</th>
+<th style="text-align: left;">Agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Control flow</td>
+<td style="text-align: left;">Written by you, visible in code</td>
+<td style="text-align: left;">Decided by the model at runtime</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost predictability</td>
+<td style="text-align: left;">Bounded by construction</td>
+<td style="text-align: left;">Unbounded without explicit caps</td>
+</tr>
+<tr>
+<td style="text-align: left;">Latency predictability</td>
+<td style="text-align: left;">Roughly known in advance</td>
+<td style="text-align: left;">Varies by an order of magnitude</td>
+</tr>
+<tr>
+<td style="text-align: left;">Testability</td>
+<td style="text-align: left;">Each step testable in isolation</td>
+<td style="text-align: left;">Requires end-to-end traces and evals</td>
+</tr>
+<tr>
+<td style="text-align: left;">Debugging a failure</td>
+<td style="text-align: left;">Read the code path</td>
+<td style="text-align: left;">Read the transcript</td>
+</tr>
+<tr>
+<td style="text-align: left;">Right for</td>
+<td style="text-align: left;">Tasks you can decompose in advance</td>
+<td style="text-align: left;">Tasks whose steps cannot be predicted</td>
+</tr>
+</tbody>
+</table></div>
+<p>The default should be the simplest thing that works, and the documented guidance is explicit: start with the simplest solution and add complexity only when it demonstrably improves outcomes. Often a single well-constructed call with good retrieval and in-context examples is enough, and no agentic system is needed at all. The step from “one call” to “workflow” should be forced by a task that genuinely has stages. The step from “workflow” to “agent” should be forced by a task where you cannot enumerate the stages in advance.</p>
+<p>The signal that you need an agent is specific: <strong>the number and nature of the steps depends on what the earlier steps discover.</strong> “Find and fix the bug causing these test failures” is agentic, because which files need reading depends on what the test output says, and which edits are needed depends on what the files contain. “Summarize this document, then translate the summary, then check the translation against a glossary” is a workflow, because you knew all three steps before you saw the document.</p>
+<p>Choosing an agent when a workflow would do buys you nondeterminism, unbounded cost, and a debugging story that requires transcript archaeology — in exchange for flexibility you are not using.</p>
+<h2 id="the-core-agent-loop">The core agent loop</h2>
+<p>Everything agentic on the Claude API reduces to one loop. Understanding it in detail is worth more than any framework, because when a framework misbehaves this is the layer you debug at.</p>
+<p>The mechanics:</p>
+<ol type="1">
+<li>You send a request with a <code>tools</code> array.</li>
+<li>You inspect <code>stop_reason</code>. If it is <code>"tool_use"</code>, the response contains one or more <code>tool_use</code> content blocks, each with an <code>id</code>, a <code>name</code>, and an <code>input</code> object.</li>
+<li>You execute each requested tool in your own code.</li>
+<li>You append the assistant message to the history, then append a <strong>user</strong> message containing one <code>tool_result</code> block per <code>tool_use</code>, each referencing the original <code>tool_use_id</code>.</li>
+<li>You send the request again and repeat until <code>stop_reason</code> is something other than <code>"tool_use"</code>.</li>
+</ol>
+<p>A complete loop, with the error handling and caps a production implementation needs:</p>
+<pre class="sourceCode python"><code>import json
+import time
+import anthropic
+
+client = anthropic.Anthropic()
+
+TOOLS = [
+    {
+        &quot;name&quot;: &quot;search_orders&quot;,
+        &quot;description&quot;: &quot;Search orders by customer email. Returns at most 20 matches.&quot;,
+        &quot;input_schema&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+                &quot;email&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;Customer email address&quot;},
+                &quot;status&quot;: {
+                    &quot;type&quot;: &quot;string&quot;,
+                    &quot;enum&quot;: [&quot;open&quot;, &quot;shipped&quot;, &quot;cancelled&quot;],
+                    &quot;description&quot;: &quot;Optional status filter&quot;,
+                },
+            },
+            &quot;required&quot;: [&quot;email&quot;],
+        },
+    },
+    {
+        &quot;name&quot;: &quot;issue_refund&quot;,
+        &quot;description&quot;: &quot;Issue a refund for an order. Irreversible.&quot;,
+        &quot;input_schema&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+                &quot;order_id&quot;: {&quot;type&quot;: &quot;string&quot;},
+                &quot;amount_cents&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1},
+            },
+            &quot;required&quot;: [&quot;order_id&quot;, &quot;amount_cents&quot;],
+        },
+    },
+]
+
+
+class ToolBudgetExceeded(Exception):
+    pass
+
+
+def dispatch(name, tool_input):
+    &quot;&quot;&quot;Execute a tool. Raises on bad input so the caller can report is_error.&quot;&quot;&quot;
+    if name == &quot;search_orders&quot;:
+        return json.dumps(order_store.search(**tool_input))
+    if name == &quot;issue_refund&quot;:
+        return json.dumps(payments.refund(**tool_input))
+    raise ValueError(f&quot;unknown tool: {name}&quot;)
+
+
+def run_agent(
+    user_request: str,
+    *,
+    max_turns: int = 20,
+    max_tokens_total: int = 400_000,
+    deadline_seconds: float = 120.0,
+    model: str = &quot;claude-sonnet-5-6&quot;,
+):
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_request}]
+    turns = 0
+    tokens_used = 0
+    started = time.monotonic()
+    consecutive_errors = 0
+
+    while True:
+        # --- Budget checks before every model call -----------------------
+        if turns &gt;= max_turns:
+            return Outcome(&quot;turn_budget_exhausted&quot;, messages, tokens_used, turns)
+        if tokens_used &gt;= max_tokens_total:
+            return Outcome(&quot;token_budget_exhausted&quot;, messages, tokens_used, turns)
+        if time.monotonic() - started &gt; deadline_seconds:
+            return Outcome(&quot;deadline_exceeded&quot;, messages, tokens_used, turns)
+
+        response = client.messages.create(
+            model=model,
+            max_tokens=8192,
+            tools=TOOLS,
+            system=[{
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;text&quot;: SYSTEM_PROMPT,
+                &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;},
+            }],
+            messages=messages,
+        )
+        turns += 1
+        usage = response.usage
+        tokens_used += (
+            usage.input_tokens
+            + usage.output_tokens
+            + getattr(usage, &quot;cache_read_input_tokens&quot;, 0)
+            + getattr(usage, &quot;cache_creation_input_tokens&quot;, 0)
+        )
+        messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: response.content})
+
+        if response.stop_reason == &quot;max_tokens&quot;:
+            # The final content block may be a truncated tool_use. Do not execute it.
+            return Outcome(&quot;output_truncated&quot;, messages, tokens_used, turns)
+
+        if response.stop_reason == &quot;pause_turn&quot;:
+            continue    # a server tool paused; resending the history resumes it
+
+        if response.stop_reason != &quot;tool_use&quot;:
+            # end_turn on success; refusal and others are reported as they are
+            return Outcome(response.stop_reason, messages, tokens_used, turns)
+
+        # --- Execute every requested tool; parallel calls are normal -----
+        results = []
+        turn_had_error = False
+        for block in response.content:
+            if block.type != &quot;tool_use&quot;:
+                continue
+            try:
+                content = dispatch(block.name, block.input)
+                is_error = False
+            except Exception as exc:
+                content = f&quot;{type(exc).__name__}: {exc}&quot;
+                is_error = True
+                turn_had_error = True
+            results.append({
+                &quot;type&quot;: &quot;tool_result&quot;,
+                &quot;tool_use_id&quot;: block.id,
+                &quot;content&quot;: content,
+                &quot;is_error&quot;: is_error,
+            })
+
+        consecutive_errors = consecutive_errors + 1 if turn_had_error else 0
+        if consecutive_errors &gt;= 3:
+            return Outcome(&quot;repeated_tool_failure&quot;, messages, tokens_used, turns)
+
+        messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: results})</code></pre>
+<p>Several details in that loop are the difference between a demo and a production system. (One thing it deliberately leaves out is an approval gate in front of the irreversible <code>issue_refund</code>; that is added in the human-in-the-loop section below.)</p>
+<p><strong>Append the assistant message before executing anything.</strong> The conversation must contain Claude’s <code>tool_use</code> blocks before the matching <code>tool_result</code> blocks, or the next request is malformed.</p>
+<p><strong>Handle every <code>tool_use</code> block in the response, not just the first.</strong> Claude can issue several tool calls in one turn, and every one needs a <code>tool_result</code> keyed to its <code>tool_use_id</code>. If you only answer one, the request is invalid. You can set <code>tool_choice: {"type": "auto", "disable_parallel_tool_use": True}</code> to force one call per turn, which simplifies the loop at the cost of more round trips.</p>
+<p><strong>Check for <code>stop_reason: "max_tokens"</code> before executing.</strong> When output is truncated, a trailing <code>tool_use</code> block may be incomplete — partial JSON in <code>input</code>. Executing it is how agents delete the wrong file. Treat truncation as a terminal condition or retry with a higher <code>max_tokens</code>, never as a tool call.</p>
+<p><strong>Report tool errors back to the model rather than raising.</strong> Set <code>is_error: true</code> with the error text as content. Claude will typically adjust and try a different approach, which is the entire value of the loop. Raising out of the loop on a transient failure throws away the run.</p>
+<p><strong>Count tokens from <code>usage</code> on every response.</strong> You cannot enforce a token budget you are not measuring, and the cache fields matter: they are real context occupancy even when they are cheap.</p>
+<p>Server tools are a partial exception to all of this. Tools like web search, web fetch, and code execution run on Anthropic’s infrastructure and their results come back in the response directly — you write no execution code for them. The mixed case, where Claude calls a server tool in the same parallel group as a client tool, has its own handling rules worth reading before you rely on it.</p>
+<h2 id="termination-conditions-and-budget-caps">Termination conditions and budget caps</h2>
+<p>An agent loop without an exit condition is an unbounded bill. There are three independent budgets, and you need all three, because each catches a different failure.</p>
+<p><strong>Turn cap.</strong> The simplest and most important. Bounds the number of model round trips. Catches the loop that oscillates between two tools forever. Set it from measured data: if your p99 successful task completes in 14 turns, a cap of 25 is generous without being open-ended.</p>
+<p><strong>Token cap.</strong> Catches the run that makes few turns but enormous ones — an agent that reads a 300K-token file on turn 2 and then keeps the whole thing in context for the next fifteen turns. Turn count looks fine; cost does not. Accumulate from <code>usage</code> across the run.</p>
+<p><strong>Wall-clock deadline.</strong> Catches the slow run that is neither making many turns nor burning many tokens, because it is stuck waiting on a tool. In any request-scoped context — an HTTP handler, a queue consumer with a visibility timeout — the deadline is what keeps the agent inside its allotted time.</p>
+<p>Beyond budgets, the natural termination conditions:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Condition</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "end_turn"</code></td>
+<td style="text-align: left;">Model finished; no tool calls</td>
+<td style="text-align: left;">Normal success path</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "tool_use"</code></td>
+<td style="text-align: left;">Model wants a tool executed</td>
+<td style="text-align: left;">Continue the loop</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "max_tokens"</code></td>
+<td style="text-align: left;">Output truncated mid-generation</td>
+<td style="text-align: left;">Terminal; do not execute trailing tool_use</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "refusal"</code></td>
+<td style="text-align: left;">Model declined the request</td>
+<td style="text-align: left;">Terminal; surface to the caller</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop_reason: "pause_turn"</code></td>
+<td style="text-align: left;">Long-running server tool turn unfinished</td>
+<td style="text-align: left;">Continue the turn in a follow-up request</td>
+</tr>
+<tr>
+<td style="text-align: left;">Turn / token / time cap</td>
+<td style="text-align: left;">Your budget hit</td>
+<td style="text-align: left;">Terminal; return partial state</td>
+</tr>
+<tr>
+<td style="text-align: left;">Repeated tool failure</td>
+<td style="text-align: left;">Same tool erroring N times running</td>
+<td style="text-align: left;">Terminal; the environment is broken</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two design rules about budget exhaustion. First, <strong>return the partial state, not an exception</strong> — the conversation history up to that point is valuable for diagnosis and for resumption. Second, <strong>distinguish the exhaustion reason in your telemetry.</strong> “Agent failed” is not actionable. “Agent hit the turn cap on 12% of refund requests, all of which first called <code>search_orders</code> with a malformed email” is a bug report.</p>
+<p>A subtlety about budget enforcement worth internalizing: a cost cap can only be checked after a response arrives, because the cost comes from the usage the API returns with that response. The response that crosses the cap still completes and still bills. So actual spend can exceed a cost cap by up to the cost of one full response — more if parallel work was in flight. Leave headroom.</p>
+<h2 id="workflow-patterns">Workflow patterns</h2>
+<p>Most production systems described as “agents” are better built as workflows. Five patterns cover the great majority of real cases.</p>
+<h3 id="prompt-chaining">Prompt chaining</h3>
+<p>Decompose a task into a fixed sequence where each call consumes the previous call’s output, with programmatic checks between steps. Trades latency for accuracy by giving each call a narrower job.</p>
+<p>Use it when the decomposition is stable and known in advance: draft an outline, verify it meets structural criteria, then write the document against it. The gate between steps is the real value — you catch a bad outline before paying for a document built on it.</p>
+<h3 id="routing">Routing</h3>
+<p>Classify the input, then dispatch to a specialized handler. Two distinct payoffs: handling categories that genuinely need different prompts or tools, and sending easy inputs to cheaper models.</p>
+<p>Use it when categories are distinguishable with high accuracy and benefit from different treatment. The failure mode is a miscalibrated classifier silently sending hard requests down the cheap path; measure per-category quality, not just aggregate.</p>
+<h3 id="parallelization">Parallelization</h3>
+<p>Two variants with different purposes.</p>
+<p><strong>Sectioning</strong> splits a task into independent subtasks run concurrently, then aggregates. Latency becomes the slowest branch rather than the sum. Classic shape: answer the user’s question on one branch while screening the input for policy violations on another.</p>
+<p><strong>Voting</strong> runs the same task several times, with varied prompts, and combines the results. Buys confidence rather than speed — several independent passes looking for security vulnerabilities in a diff catch more than one pass, and agreement across passes is a usable signal.</p>
+<h3 id="orchestrator-workers">Orchestrator-workers</h3>
+<p>A central model decomposes the task at runtime, delegates pieces to workers, and synthesizes the results. This is where the workflow/agent line genuinely blurs: the decomposition is model-decided, but the overall structure is fixed.</p>
+<p>Use it when <strong>you cannot predict the subtasks</strong>, only their shape. A change that must be applied across an unknown number of files, or a research question requiring search across sources you cannot enumerate in advance. If you can enumerate the subtasks, sectioning is cheaper and more predictable.</p>
+<h3 id="evaluator-optimizer">Evaluator-optimizer</h3>
+<p>One call generates, another evaluates against criteria and returns feedback, and the loop repeats until the evaluation passes or a cap is hit.</p>
+<p>Use it when the evaluation criteria are articulable and iteration measurably helps — literary translation refined through critique, or a search strategy improved over rounds. It requires a hard iteration cap and a tolerance for the evaluator converging on “good enough” by exhaustion rather than merit. If your criteria are machine-checkable (tests pass, schema validates), use the checker directly instead of a model evaluator — it is cheaper and more reliable.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Pattern</th>
+<th style="text-align: left;">Who decides steps</th>
+<th style="text-align: left;">Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Prompt chaining</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Fixed decomposition, gates between stages</td>
+</tr>
+<tr>
+<td style="text-align: left;">Routing</td>
+<td style="text-align: left;">You (model classifies)</td>
+<td style="text-align: left;">Categories need different handling or models</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parallelization — sectioning</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Independent subtasks; latency matters</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parallelization — voting</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Confidence matters more than cost</td>
+</tr>
+<tr>
+<td style="text-align: left;">Orchestrator-workers</td>
+<td style="text-align: left;">Model decomposes</td>
+<td style="text-align: left;">Subtasks unpredictable in advance</td>
+</tr>
+<tr>
+<td style="text-align: left;">Evaluator-optimizer</td>
+<td style="text-align: left;">You (loop structure)</td>
+<td style="text-align: left;">Clear criteria, iteration demonstrably helps</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="subagents-and-context-isolation">Subagents and context isolation</h2>
+<p>A subagent is a separate agent instance spawned to handle a focused subtask. The benefit that matters most is <strong>context isolation</strong>: the subagent runs in its own conversation, its intermediate tool calls and results stay inside it, and only its final message returns to the parent.</p>
+<p>The economics are compelling for exploratory work. A subagent that reads forty files to answer “where is authentication handled in this codebase” might consume 200,000 tokens doing so. Run inline, that 200,000 tokens becomes permanent context in the main conversation, re-sent and re-billed on every subsequent turn. Run as a subagent, the parent’s context grows by a two-paragraph summary.</p>
+<p>Three other benefits follow from separation: <strong>parallelization</strong> (independent subtasks finish in the time of the slowest rather than the sum), <strong>specialized instructions</strong> (a migration specialist can carry detailed SQL and rollback knowledge that would be noise in the main prompt), and <strong>tool restriction</strong> (a documentation reviewer given only read tools cannot modify anything, by construction rather than by instruction).</p>
+<p>The cost is the thing engineers consistently underestimate: <strong>a subagent starts with no knowledge of the parent conversation.</strong> Unless it is an explicit fork, the only content crossing the boundary is the prompt string the parent passes. It does not receive the parent’s history, tool results, or system prompt. If the subagent needs a file path, an error message, or a decision made three turns ago, that must be written into the prompt. A vaguely briefed subagent re-derives context that the parent already had, which is slower and worse than not delegating.</p>
+<p>Use subagents when the subtask is <strong>high-volume and low-yield</strong>: it reads or searches a lot and reports a little. Skip them when the subtask needs most of the parent’s context to make sense, because you will spend the savings reconstructing it.</p>
+<p>Subagents also introduce a structural risk: they can spawn subagents of their own, so one prompt can become a tree. Cap the depth, the concurrency, and the total spend. In the Agent SDK those are <code>CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH</code> (default 3 layers), <code>CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS</code> (default 20), and <code>max_budget_usd</code>, which counts subagent spend toward the total and refuses further spawns at the cap. Models vary in how readily they delegate — Opus 5 delegates more eagerly than earlier models — so these limits matter more on some models than others, and prompting alone is not a substitute for enforcing them.</p>
+<h2 id="context-management-across-a-long-run">Context management across a long run</h2>
+<p>Context accumulates monotonically within a session: system prompt, tool definitions, every tool input, every tool output, every assistant message. Tool outputs dominate. One verbose command or one large file read can add thousands of tokens in a single turn, and that content is then re-sent on every subsequent turn.</p>
+<p>Three server-side mechanisms address this, and they are complementary rather than alternatives.</p>
+<p><strong>Compaction</strong> is the recommended default for long-running work. When the conversation crosses a token threshold (default 150,000 tokens, minimum 50,000), Claude writes a structured summary of it, and that summary replaces the earlier history. The default summary covers task overview, current state, important discoveries, next steps, and context to preserve. On the API, this automatic form is enabled by passing the <code>compact_20260112</code> edit in <code>context_management</code>. A newer form, compaction on demand, lets your application request the summary at a moment it chooses; it can keep the most recent turns word for word and can run in the background, and the documentation recommends it wherever it is available. The older client-side mechanism, the SDK’s <code>compaction_control</code> parameter, checked usage after each response and injected the summary prompt itself; it is deprecated in TypeScript and Ruby and removed from the Python SDK in v1.0.</p>
+<p>Compaction’s limitation is inherent: it is lossy, so it is a poor fit for tasks requiring exact recall of early details. Instructions placed only in the initial prompt may not survive. The fix is to put persistent rules somewhere re-injected on every request — a <code>CLAUDE.md</code> in the SDK — rather than in the opening message.</p>
+<p><strong>Context editing</strong> clears content rather than summarizing it, with finer control. Enabled with the <code>context-management-2025-06-27</code> beta header. The <code>clear_tool_uses_20250919</code> strategy removes the oldest tool results once input exceeds a threshold, replacing each with placeholder text telling Claude it was removed:</p>
+<pre class="sourceCode python"><code>response = client.beta.messages.create(
+    model=&quot;claude-opus-5-6&quot;,
+    max_tokens=8192,
+    tools=TOOLS,
+    messages=messages,
+    betas=[&quot;context-management-2025-06-27&quot;],
+    context_management={
+        &quot;edits&quot;: [{
+            &quot;type&quot;: &quot;clear_tool_uses_20250919&quot;,
+            &quot;trigger&quot;: {&quot;type&quot;: &quot;input_tokens&quot;, &quot;value&quot;: 120_000},
+            &quot;keep&quot;: {&quot;type&quot;: &quot;tool_uses&quot;, &quot;value&quot;: 5},
+            &quot;clear_at_least&quot;: {&quot;type&quot;: &quot;input_tokens&quot;, &quot;value&quot;: 20_000},
+            &quot;exclude_tools&quot;: [&quot;read_policy_document&quot;],
+        }]
+    },
+)</code></pre>
+<p>The defaults are a 100,000-input-token trigger and 3 recent tool uses kept. <code>clear_at_least</code> matters more than it looks: clearing changes the prompt prefix and therefore invalidates the cache from that point, so you want each clear to free enough context to justify the cache write. <code>exclude_tools</code> protects results that must never be cleared. A companion strategy, <code>clear_thinking_20251015</code>, manages prior turns’ thinking blocks; when combining strategies it must be listed first. Applied edits are reported in <code>context_management.applied_edits</code>, and <code>count_tokens</code> returns both the post-edit <code>input_tokens</code> and the pre-edit <code>original_input_tokens</code> so you can preview the effect.</p>
+<p>A valuable property of context editing: your client keeps the full unmodified history. The editing happens server-side before the prompt reaches the model, so there is nothing to sync.</p>
+<p><strong>The memory tool</strong> (<code>memory_20250818</code>) lets Claude write information to persistent files. Paired with either mechanism, it closes the loss problem: Claude receives an automatic warning as the clearing threshold approaches and can save what matters before it is removed, then read it back on demand. (Opus 5.6 is an exception: it gets no warning, so instruct it to save important findings as it works.) This is the right answer when a run must preserve specific findings across compaction.</p>
+<p>What happens when the window fills mid-loop depends on whether you configured these mechanisms. With none of them, an over-long prompt is simply rejected with a 400 “prompt is too long” (Chapter 2), and the loop has no clean way to recover. With them, the window should never fill: context editing clears before the model sees an oversized prompt, compaction summarizes once the threshold is crossed, and the memory tool warns Claude in advance. Your job is to configure these mechanisms with thresholds that leave headroom, rather than to write a recovery handler for a window-full error.</p>
+<p>Do not write your own clean-up by editing old messages in place. On recent models, thinking blocks are tied to the conversation that produced them: when you send one back, the API checks that the system prompt, tools, and messages before it have not changed. On Opus 5.6, Sonnet 5.6, and Fable 5.2, a request that fails this check returns a 400 by default. Treat the history as append-only, return assistant turns exactly as you received them, and leave trimming to the server-side mechanisms above.</p>
+<h2 id="state-and-memory-between-turns">State and memory between turns</h2>
+<p>Distinguish three kinds of persistence, because conflating them is a common design error.</p>
+<p><strong>Conversation state</strong> is the message history. It is what makes the loop coherent. It lives in your process for a hand-rolled loop, or in a session for the SDK. It is the thing compaction compresses.</p>
+<p><strong>Task state</strong> is the work product: files written, rows updated, a plan being executed. It should live outside the conversation. An agent whose only record of what it has done is the transcript loses that record to compaction. An agent that writes a progress file, or updates a task tracker, keeps its state in a place that survives summarization and that you can inspect while the run is in flight. This is the single most effective structural defense against compaction loss.</p>
+<p><strong>Cross-session memory</strong> is what persists between runs. The memory tool provides this on the API. In the SDK, sessions can be resumed by session ID, restoring full prior context — files read, analysis performed, actions taken — and can also be forked to branch into a different approach without disturbing the original.</p>
+<p>A design heuristic: <strong>the conversation should be the model’s working memory, not your database.</strong> If losing the transcript would lose work, the architecture is wrong.</p>
+<h2 id="human-in-the-loop-checkpoints">Human-in-the-loop checkpoints</h2>
+<p>Autonomy is a spectrum, and the useful question is not “should a human approve” but “which actions are expensive to undo.”</p>
+<p>Three placements for a checkpoint:</p>
+<p><strong>Before an irreversible tool call.</strong> The highest-value checkpoint by a wide margin. Issuing a refund, sending an email, deleting a record, merging a branch, running a destructive migration. The implementation is a gate in your dispatch function: reversible tools execute, irreversible tools return a pending state and the loop suspends.</p>
+<p><strong>At a plan boundary.</strong> Let the agent propose a plan, have a human approve it, then let the agent execute. This front-loads the review into a single legible decision rather than dozens of approval prompts, and it is why plan-then-execute modes exist.</p>
+<p><strong>On an escalation signal.</strong> When the agent reports low confidence, hits a budget cap, or encounters an error it cannot resolve, hand off to a human rather than letting it keep trying.</p>
+<p>In a hand-rolled loop, the natural implementation classifies tools and suspends the run:</p>
+<pre class="sourceCode python"><code>IRREVERSIBLE = {&quot;issue_refund&quot;, &quot;send_email&quot;, &quot;delete_record&quot;}
+
+def dispatch_with_gate(name, tool_input, approvals):
+    if name in IRREVERSIBLE:
+        key = approval_key(name, tool_input)
+        decision = approvals.get(key)
+        if decision is None:
+            raise AwaitingApproval(key, name, tool_input)
+        if decision == &quot;denied&quot;:
+            # Report as a tool error so the model can adapt.
+            return &quot;Denied by human reviewer. Do not retry this action.&quot;
+    return dispatch(name, tool_input)</code></pre>
+<p>Note the denial path: a rejected tool call is reported back as a result, not raised. Claude will typically try a different approach or explain that it cannot proceed, which is usually what you want.</p>
+<p>The Agent SDK provides this as permission modes and a <code>canUseTool</code> callback: <code>default</code> routes calls needing approval to your callback, <code>acceptEdits</code> auto-approves file edits and common filesystem commands while still gating other shell commands, <code>plan</code> lets Claude explore and plan without editing source files, <code>dontAsk</code> denies anything that would prompt, <code>auto</code> uses a model classifier to review actions like shell commands and network requests, and <code>bypassPermissions</code> runs everything allowed — appropriate only for CI and isolated containers. Hooks give a complementary mechanism: a <code>PreToolUse</code> hook can validate or block a call before it executes, and hooks run in your process rather than in the agent’s context window, so they cost no tokens.</p>
+<p>The failure mode to avoid is approval fatigue. A system that asks about every file read trains its operators to approve reflexively, which is worse than no checkpoint, because it manufactures the appearance of oversight. Gate the irreversible operations and let the rest run.</p>
+<h2 id="failure-modes">Failure modes</h2>
+<p>Four failures appear in essentially every agent system that runs long enough. Each has a structural fix, and in each case prompt adjustment is the weaker remedy.</p>
+<h3 id="loops-that-never-terminate">Loops that never terminate</h3>
+<p>The agent oscillates: search, get an unhelpful result, search again with a trivially different query, repeat. Or it re-reads the same file every few turns because it has lost track of having read it.</p>
+<p>The fix is layered. A turn cap bounds the damage unconditionally. Detecting repetition — the same tool called with the same arguments three times — lets you intervene with a targeted message rather than just dying at the cap. And a task-state file the agent updates as it works gives it an external record of progress, which is the most robust defense because it addresses the cause rather than the symptom.</p>
+<h3 id="runaway-cost">Runaway cost</h3>
+<p>Distinct from non-termination, and sneakier. The agent terminates fine but each run costs ten times what you projected: large tool outputs accumulating in context, high effort levels on turns that do not need reasoning, a subagent tree that fanned out wider than expected, cache misses from a prompt prefix that changes per request.</p>
+<p>The fixes are measurement and caps. Log the full <code>usage</code> object per turn, including cache fields and <code>output_tokens_details.thinking_tokens</code>. Set a cost cap, with headroom for the overshoot described earlier. Cap subagent depth and concurrency. Truncate large tool outputs at the dispatch boundary — a tool that can return a 400K-token file read should return the first N tokens plus a note, with pagination available, rather than the whole thing. And check whether your cache is actually hitting: a per-request timestamp placed before a cache breakpoint silently defeats caching for the entire run.</p>
+<h3 id="a-tool-that-errors-repeatedly">A tool that errors repeatedly</h3>
+<p>A database is down, a credential expired, a tool schema is wrong. Claude receives <code>is_error</code> results and keeps trying, sometimes with creative variations that make it worse.</p>
+<p>Track consecutive failures and terminate the run when a threshold is crossed. The loop above does the simplest version, counting consecutive turns in which any tool failed; a counter per tool name is finer-grained and does not end the run because two different tools failed once each. The reasoning: if a tool has failed three times in a row, the problem is the environment, not the model’s approach, and further turns are pure cost. Distinguish retryable failures (timeout, rate limit) from permanent ones (authentication, schema validation) and do not feed permanent failures back as though retry might help — a 401 should end the run, not generate five more attempts.</p>
+<h3 id="hallucinated-tool-arguments">Hallucinated tool arguments</h3>
+<p>The model invents an order ID, passes a string where an integer belongs, references a file path that does not exist, or supplies an enum value outside the allowed set. This is the failure most often misdiagnosed as a model quality problem when it is a schema quality problem.</p>
+<p>The structural fixes, in order of effectiveness:</p>
+<ol type="1">
+<li><strong>Validate every tool input against its schema in your dispatch layer</strong>, before executing. Never trust <code>block.input</code> to conform just because you declared a schema. Return validation failures as <code>is_error</code> results with the specific problem named; Claude corrects well when told exactly what was wrong.</li>
+<li><strong>Write schemas that constrain.</strong> Use <code>enum</code> for closed sets, <code>minimum</code>/<code>maximum</code> for numbers, <code>required</code> honestly. (Numeric bounds are allowed on non-strict tools and documented to the model; strict mode does not support them, so your dispatch-layer validation is what enforces them.) A parameter described as “the status” invites invention; one declared as <code>enum: ["open", "shipped", "cancelled"]</code> does not.</li>
+<li><strong>Describe tools precisely, including limits and side effects.</strong> The <code>description</code> is the model’s only documentation. “Search orders by customer email. Returns at most 20 matches. Requires a full email address, not a partial string” prevents a class of errors that no amount of system prompting will.</li>
+<li><strong>Never execute a tool call from a response with <code>stop_reason: "max_tokens"</code>.</strong> Truncated <code>input</code> JSON can parse as valid-looking partial arguments.</li>
+</ol>
+<h2 id="the-claude-agent-sdk">The Claude Agent SDK</h2>
+<p>The Agent SDK packages the agent loop that powers Claude Code as a library for Python and TypeScript. Both SDKs bundle a native Claude Code binary, so most installations need no separate Claude Code install. For other languages, you can drive the same loop by running the CLI as a subprocess with <code>-p</code> and <code>--output-format json</code>.</p>
+<p>It sits in a spectrum of options worth being clear about:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Option</th>
+<th style="text-align: left;">Who runs it</th>
+<th style="text-align: left;">What you get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Client SDK, hand-rolled loop</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Full control; you write everything in this chapter</td>
+</tr>
+<tr>
+<td style="text-align: left;">Client SDK tool runner (beta)</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Loop automation with <code>max_iterations</code>, schema generation from type hints, automatic <code>is_error</code> wrapping</td>
+</tr>
+<tr>
+<td style="text-align: left;">Agent SDK</td>
+<td style="text-align: left;">You</td>
+<td style="text-align: left;">Claude Code’s loop, built-in tools, permissions, hooks, subagents, sessions, compaction</td>
+</tr>
+<tr>
+<td style="text-align: left;">Managed Agents</td>
+<td style="text-align: left;">Anthropic</td>
+<td style="text-align: left;">Hosted harness with sessions in a managed or self-hosted sandbox</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the Agent SDK provides over a hand-rolled loop:</p>
+<ul>
+<li><strong>Built-in tools</strong>: <code>Read</code>, <code>Write</code>, <code>Edit</code>, <code>Glob</code>, <code>Grep</code>, <code>Bash</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>ToolSearch</code> for on-demand tool loading, and orchestration tools including <code>Agent</code>, <code>Skill</code>, and <code>AskUserQuestion</code>. These are implemented, hardened, and maintained. Reimplementing a correct file-edit tool is a week of work you can skip.</li>
+<li><strong>Permission system</strong>: the modes described earlier, plus <code>allowed_tools</code> and <code>disallowed_tools</code> lists and scoped rules like <code>"Bash(npm *)"</code>, evaluated in a documented order.</li>
+<li><strong>Hooks</strong>: <code>PreToolUse</code>, <code>PostToolUse</code>, <code>UserPromptSubmit</code>, <code>Stop</code>, <code>SubagentStart</code>/<code>SubagentStop</code>, <code>PreCompact</code>. They run in your process, not in the context window, and can short-circuit the loop.</li>
+<li><strong>Subagents</strong>: defined programmatically via <code>agents</code>, or as markdown files in <code>.claude/agents/</code>, with per-subagent model, effort, tool set, <code>maxTurns</code>, and memory source.</li>
+<li><strong>Automatic compaction</strong>, with a <code>compact_boundary</code> system message emitted when it happens and a <code>PreCompact</code> hook if you need to archive the transcript first.</li>
+<li><strong>Sessions</strong>: capture <code>session_id</code> from the result and resume with full prior context, or fork to branch.</li>
+<li><strong>Budget enforcement</strong>: <code>max_turns</code> (counting tool-use turns) and <code>max_budget_usd</code>, with the cap covering subagent spend.</li>
+<li><strong>Structured results</strong>: a <code>ResultMessage</code> whose <code>subtype</code> distinguishes <code>success</code>, <code>error_max_turns</code>, <code>error_max_budget_usd</code>, <code>error_during_execution</code>, and <code>error_max_structured_output_retries</code>, and which carries <code>total_cost_usd</code>, <code>usage</code>, <code>num_turns</code>, and <code>session_id</code> even on error paths.</li>
+</ul>
+<pre class="sourceCode python"><code>import asyncio
+from claude_agent_sdk import query, ClaudeAgentOptions, ResultMessage
+
+
+async def fix_failing_tests():
+    async for message in query(
+        prompt=&quot;Find and fix the bug causing test failures in the auth module&quot;,
+        options=ClaudeAgentOptions(
+            allowed_tools=[&quot;Read&quot;, &quot;Edit&quot;, &quot;Bash&quot;, &quot;Glob&quot;, &quot;Grep&quot;],
+            setting_sources=[&quot;project&quot;],   # load CLAUDE.md, skills, hooks
+            max_turns=30,
+            max_budget_usd=2.0,
+            effort=&quot;high&quot;,
+        ),
+    ):
+        if isinstance(message, ResultMessage):
+            if message.subtype == &quot;success&quot;:
+                print(message.result)
+            elif message.subtype == &quot;error_max_turns&quot;:
+                print(f&quot;Turn limit hit. Resume session {message.session_id}.&quot;)
+            else:
+                print(f&quot;Stopped: {message.subtype}&quot;)
+            if message.total_cost_usd is not None:
+                print(f&quot;Cost: ${message.total_cost_usd:.4f}&quot;)
+
+
+asyncio.run(fix_failing_tests())</code></pre>
+<p>One behavioral detail that catches people: when a single-shot <code>query()</code> run ends on a limit or error (such as <code>error_max_turns</code>), it yields the final result message and <em>then</em> raises, so wrap the loop in a try block if your code needs to continue past a limit. A streaming-input session stays alive instead.</p>
+<p>When should you not use it? When your tools are entirely your own domain operations and you need none of the built-in file and shell tooling, the Agent SDK’s surface is weight you are not using — the client SDK’s tool runner may fit better. When you need control flow the SDK does not express, a hand-rolled loop is the honest choice. And when the task is actually a workflow, none of this applies: write the code path.</p>
+<p>The argument for the Agent SDK is not that the loop is hard to write. The loop is about forty lines, and you have seen them. The argument is that <em>everything around</em> the loop — permissions, compaction, subagent isolation, hooks, session resumption, cost accounting across an agent tree — is a substantial system, and it is the part that determines whether your agent is safe to run unattended.</p>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q7.1</strong> A team is building a feature that takes a customer support email, classifies it into one of six categories, and then runs a category-specific extraction prompt. An engineer proposes implementing it as an agent with a classification tool and six extraction tools, letting Claude decide which to call. What is the strongest objection?</p>
+<p>A. The steps are fully known in advance, so a routing workflow gives the same result with predictable cost, latency, and testability B. The model cannot reliably choose between six similar tools, so classification accuracy will drop C. Agents cannot call more than one tool per turn, so the pipeline would need six round trips D. Tool definitions for six extractors would exceed the context window</p>
+<p><strong>Q7.2</strong> Your agent loop occasionally executes a tool call with malformed arguments that corrupt a record. Reviewing transcripts, you find that in each case the preceding response had <code>stop_reason: "max_tokens"</code>. What is the correct fix?</p>
+<p>A. Lower the effort level so the model produces shorter responses B. Validate arguments against the tool schema and retry with corrected values C. Treat <code>max_tokens</code> as a terminal condition and never execute a trailing <code>tool_use</code> block from a truncated response D. Set <code>disable_parallel_tool_use</code> so only one tool call can be truncated per turn</p>
+<p><strong>Q7.3</strong> An agent run shows 11 turns, well under its 30-turn cap, but costs roughly 15x the median run. Token totals are enormous. Which diagnosis best fits?</p>
+<p>A. A tool returned a very large output early in the run, and that content was re-sent as input on every subsequent turn B. The turn cap is set too high, allowing excessive round trips C. The wall-clock deadline was too generous, letting the run accumulate cost D. Thinking tokens are billed at a premium rate on agentic turns</p>
+<p><strong>Q7.4</strong> You delegate codebase exploration to a subagent. It consistently produces worse answers than the same work done inline in the main conversation, and often re-reads files the parent had already examined. What is the most likely cause?</p>
+<p>A. The parent’s conversation history and tool results do not cross into the subagent, so anything it needs must be written into the prompt it receives B. Subagents run on a cheaper model by default, reducing quality C. Subagent context is compacted more aggressively than the parent’s D. Subagents cannot use read tools unless explicitly granted the Agent tool</p>
+<p><strong>Q7.5</strong> A long-running agent must remember a specific API version constraint stated in the opening user message. Partway through the run, it begins making calls that violate the constraint. Compaction fired earlier in the run. What is the best structural fix?</p>
+<p>A. Raise the compaction threshold so compaction never fires B. Repeat the constraint in every tool description C. Put the constraint somewhere re-injected on every request, such as a CLAUDE.md, rather than only in the initial prompt D. Switch from compaction to <code>clear_tool_uses_20250919</code>, which never removes user messages</p>
+<p><strong>Q7.6</strong> Your agent calls a payments tool that has been returning authentication errors since a credential expired. The agent receives <code>is_error</code> results and keeps retrying with variations, burning the full turn budget on every request. Which change most directly addresses this?</p>
+<p>A. Track consecutive failures per tool and terminate the run once a threshold is crossed, distinguishing permanent failures from retryable ones B. Remove <code>is_error</code> from the tool result so the model does not see the failure C. Lower the turn cap so the damage per run is smaller D. Move the payments tool behind a human approval checkpoint</p>
+<p><strong>Q7.7</strong> You are designing human oversight for an agent that can read files, run tests, edit code, and open pull requests. Which checkpoint placement best balances safety against approval fatigue?</p>
+<p>A. Require approval for every tool call so nothing happens unreviewed B. Require approval for the first call of each tool type, then auto-approve that type C. Require approval after the run completes, before results are shown D. Require approval only before irreversible actions such as opening the pull request, and let reads, tests, and local edits run</p>
+<p><strong>Q7.8</strong> A code-review system runs three independent checks on each diff: style, security, and test coverage. Currently they run sequentially and p95 latency is unacceptable. Which pattern fits?</p>
+<p>A. Prompt chaining, so each check builds on the previous one’s findings B. Parallelization by sectioning, running the three checks concurrently and aggregating C. Evaluator-optimizer, with one model generating findings and another critiquing them D. Orchestrator-workers, letting a central model decide which checks to run</p>
+<p><strong>Q7.9</strong> A task requires applying a consistent refactor across files, but you cannot know in advance which files need changing or how many there will be. Which pattern fits best?</p>
+<p>A. Prompt chaining with one step per file B. Routing, classifying each file and dispatching to a handler C. Orchestrator-workers, where a central model discovers the work and delegates pieces D. Parallelization by voting, running the refactor several times and taking the consensus</p>
+<p><strong>Q7.10</strong> An agent you deployed with <code>max_budget_usd=10</code> produced a run that cost $11.40. Your finance team asks whether the cap is broken. What is the correct explanation?</p>
+<p>A. The cap applies only to the main agent and excludes subagent spend B. Cache read tokens are excluded from the cap calculation C. The cap is advisory and only triggers a warning D. Spend is compared against the cap after each response arrives, so the response that crosses the cap still completes and bills, and in-flight subagents can add more before stopping</p>
+<p><strong>Q7.11</strong> You are configuring <code>clear_tool_uses_20250919</code> for an agent whose cache hit rate matters. An engineer sets a low trigger and omits <code>clear_at_least</code>. What problem should you anticipate?</p>
+<p>A. Clearing will remove the system prompt, which is never cacheable B. Frequent small clears will repeatedly invalidate the cache prefix without freeing much context, so you pay cache writes for little benefit C. The agent will lose access to all tool results, including recent ones D. Context editing requires <code>clear_at_least</code> and the request will be rejected</p>
+<p><strong>Q7.12</strong> Your agent repeatedly calls <code>search_documents</code> with nearly identical queries, getting the same results, until it hits the turn cap. The cap prevents cost disaster but the task never completes. Beyond the cap, which addition most directly attacks the cause?</p>
+<p>A. Increase the turn cap so the agent has more attempts to find a path B. Raise the effort level so the model reasons more carefully about each query C. Have the agent maintain a task-state record of what it has tried and found, outside the conversation, and detect repeated identical tool calls D. Switch to a larger model, which oscillates less</p>
+<p><strong>Q7.13</strong> A team is choosing between the client SDK’s beta tool runner and the Claude Agent SDK for an agent that operates on a local repository: reading files, editing them, and running the test suite. Which consideration most favors the Agent SDK?</p>
+<p>A. The tool runner cannot execute more than one tool per turn B. The Agent SDK is the only option that can call the Claude API with tools C. The tool runner does not support bounding the loop D. The Agent SDK provides hardened built-in file and shell tools plus a permission system, rather than requiring you to implement and secure them</p>
+<p><strong>Q7.14</strong> You define a tool with a parameter described as “the order status” and no further constraints. The agent frequently passes values like <code>"pending_review"</code> that your system does not recognize, and the calls fail. What is the most effective fix?</p>
+<p>A. Add instructions to the system prompt listing the valid statuses B. Declare the parameter as an <code>enum</code> with the allowed values in the tool’s input schema, and validate inputs in your dispatch layer C. Raise the effort level so the model reasons more carefully about parameter values D. Catch the failures and retry the same call, since the model usually self-corrects</p>
+<p><strong>Q7.15</strong> You are reviewing a design for an autonomous agent that will run unattended on a schedule against production infrastructure. Which combination of controls best matches the guidance in this chapter?</p>
+<p>A. A high turn cap, a model classifier reviewing shell commands, and transcript logging B. Turn, token, and wall-clock caps; per-tool consecutive-failure termination; schema validation in dispatch; approval gates on irreversible actions; task state written outside the conversation; and per-turn usage logging C. A generous cost cap and <code>bypassPermissions</code>, since no human is present to approve anything D. Compaction with a low threshold and subagents for every subtask, to keep context small and costs predictable</p>
+<p class="muted">This chapter is retold for listening in <a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a>, a part of <a href="../../listening-edition/">The Listening Edition</a>.</p>
+<nav class="turns"><a href="../choosing-and-optimizing-a-model/">← Choosing and Optimizing a Model</a><a href="../prompt-and-context-engineering/">Next: Prompt and Context Engineering</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

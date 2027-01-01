@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Seven. Operating Coding Agents Across a Team · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Setting up coding agents for a team: instruction files, permissions, hooks, skills, organization policy, background tasks and unattended pipeline jobs.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/operating-coding-agents-at-scale/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/operating-coding-agents-at-scale.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Seven. Operating Coding Agents Across a Team · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Setting up coding agents for a team: instruction files, permissions, hooks, skills, organization policy, background tasks and unattended pipeline jobs.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/operating-coding-agents-at-scale/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/" aria-current="page">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/" aria-current="page">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-seven.-operating-coding-agents-across-a-team">Part Seven. Operating Coding Agents Across a Team</h1>
+<p>Up to here, much of our attention went into building systems around a model API. Now we look at a different engineering task: operating finished coding agents across a real software team.</p>
+<p>Think of what happens when a new service joins your production cluster. Nobody teaches it how to compute. You give it three things. A configuration file tells it what it needs to know about its surroundings. An access policy decides what it can reach, and the platform enforces that policy whatever the service's own code intends. And health checks run on a schedule, whether anybody remembers them or not. Notice the crucial distinction between the first two: a line in the configuration is a note that the service may or may not act on; the access policy is a lock.</p>
+<p>Every modern coding agent, whether Claude Code, OpenAI Codex, Cursor, Gemini CLI or another harness, gives you the same three things: notes that it reads, locks that it cannot open, and checks that run by themselves. Mastering which mechanism fits which rule turns an unpredictable novelty into dependable team infrastructure.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#apis-chat-tools-and-coding-agents">APIs, chat tools and coding agents</a></li>
+<li><a href="#short-non-obvious-portable-instruction-files">Short, non obvious, portable instruction files</a></li>
+<li><a href="#guidance-permissions-and-deterministic-hooks">Guidance, permissions and deterministic hooks</a></li>
+<li><a href="#permission-modes-and-safe-automation-defaults">Permission modes and safe automation defaults</a></li>
+<li><a href="#skills-specialized-subagents-and-multi-agent-scaling">Skills, specialized subagents and multi agent scaling</a></li>
+<li><a href="#what-the-organization-decides">What the organization decides</a></li>
+<li><a href="#work-that-you-did-not-watch">Work that you did not watch</a></li>
+<li><a href="#mcp-scopes-and-agents-in-the-build-pipeline">MCP scopes and agents in the build pipeline</a></li>
+<li><a href="#a-good-feature-day-and-an-incident-day">A good feature day and an incident day</a></li>
+<li><a href="#two-repository-instruction-files-side-by-side">Two repository instruction files side by side</a></li>
+<li><a href="#a-pipeline-agent-built-safely">A pipeline agent built safely</a></li>
+<li><a href="#what-to-remember-from-part-seven">What to remember from part seven</a></li>
+</ul>
+</nav>
+<h2 id="apis-chat-tools-and-coding-agents">APIs, chat tools and coding agents</h2>
+<p>Keep three categories clean. A model API is for building your own software: you own the loop, tools, permissions and state. A chat interface is for quick conversations, brainstorming and pasted snippets. A coding agent is a complete autonomous harness wired directly into your repository, shell, tests and external tools. You do not build its loop; you configure its boundaries, instructions and automation.</p>
+<p>Most serious coding agents run inside the terminal, inside editors, inside desktop apps and headlessly inside continuous integration pipelines using the exact same repository configuration. Set the repository up once and every surface benefits.</p>
+<h2 id="short-non-obvious-portable-instruction-files">Short, non obvious, portable instruction files</h2>
+<p>Every fresh agent session wakes up with zero memory of yesterday. Repository instruction files supply the morning briefing: in Claude Code that is the Claude M D file; across Codex, Cursor, Gemini CLI and many other tools, teams converge on a shared agents instruction file at the repository root.</p>
+<p>Two discipline rules keep these files effective instead of toxic. First, include only facts an agent needs on nearly every session and cannot cheaply discover by reading code: the one script that starts the local services in the right order, the warning that the integration tests take twenty minutes, the folder of code copied from other teams that is never edited here, the rule that money is stored as whole cents, and which of the two API versions still receives new endpoints. Strip away fluff like "we follow best practices" or "this service is written in Go." Every wasted line steals attention from the lines that prevent real mistakes. Keep each root file lean, ideally well under two hundred lines, moving corner specific rules into scoped subfolder files.</p>
+<p>Second, avoid instruction drift across mixed tool teams. When half the engineers use Claude Code and half use Codex or Cursor, maintaining three diverging rulebooks guarantees contradictions within two months. Store your shared architecture facts, build commands and team rules in one tool neutral file at the root, and keep any tool specific wrapper tiny and pointing straight to that single source of truth.</p>
+<p>Remember hierarchy too. Many tools layer organization rules, personal global habits, shared team files in git and private local overrides together rather than replacing one with another. Treat the instruction file the way you treat alert rules: add a line when an agent has made the same mistake twice, and delete the lines that no longer catch anything.</p>
+<h2 id="guidance-permissions-and-deterministic-hooks">Guidance, permissions and deterministic hooks</h2>
+<p>Here lies the single most important operational rule for coding agents. Never confuse a sentence inside an instruction file with an enforced control.</p>
+<p>Using Claude Code's crisp architecture as our concrete model, three distinct mechanisms divide the job cleanly.</p>
+<p>Instructions are guidance. They belong to matters of taste and judgment that a script cannot verify: "write error messages that tell the user what to do next," "prefer small cohesive functions," "check whether an existing helper covers this first."</p>
+<p>Permissions are locks enforced by the harness program itself, not the model. Rules divide into deny, ask and allow, typically evaluated strictly in that order: deny first, then ask, then allow. That means a permissive allow rule cannot punch a hole through a broader deny rule; if you need an exception, narrow the denial. Put secret folders, production credentials and forbidden network hosts into deny rules. Remember too that text matching rules over shell commands act as speed bumps rather than airtight sandboxes, because shell commands can be phrased creatively. For hard isolation, pair permission rules with containers or the sandbox of the operating system.</p>
+<p>Hooks are deterministic scripts triggered automatically by lifecycle events, such as before a tool runs, after a file edits or when the agent tries to finish. Because ordinary code runs the hook outside the model conversation, it costs zero prompt tokens and never forgets on turn forty. In Claude Code's model, a pre tool hook returning exit code zero permits the action, returning exit code two blocks it and hands your error message straight back to the model so that it corrects course. Exit code one, the ordinary code for a failure, only logs a hook error, and the action goes ahead. Watch that pitfall whenever you author hooks in any harness: always verify with a real failing test that your blocking hook genuinely blocks.</p>
+<p>Three developer hooks pay for themselves on day one across almost any team. First, protect generated files from edits, blocking with the message "this file is generated from the schema; change the schema and run the generator." Second, auto format edited files right after edits so code reviews show pure logic. Third, run your type checker and fast test subset when the agent claims it is finished, turning "done" from an opinion into a gate. Keep stop hooks fast; a ten minute gate gets disabled by Thursday. And mirror critical hooks inside server side continuous integration, because local edit hooks can be bypassed by shell commands or disabled flags.</p>
+<h2 id="permission-modes-and-safe-automation-defaults">Permission modes and safe automation defaults</h2>
+<p>Harnesses offer modes balancing friction against safety. Interactive exploration belongs in read only plan mode, letting the agent read, search and propose changes before touching a single line. Active implementation fits accept edits mode while you watch diffs roll past. Routine manual mode prompts before unfamiliar commands. Unattended continuous integration demands a strict deny by default mode, often called "don't ask," where anything not explicitly pre allowed fails immediately rather than hanging or guessing. Bypass modes stripping every safeguard belong strictly inside disposable isolated containers with zero real secrets.</p>
+<p>Watch for a smart supply chain safeguard in mature tools: a committed repository configuration file should never silently switch you into automatic or bypass permission mode simply because you cloned an unknown repository. High autonomy modes must come from you or your organization's managed policy.</p>
+<h2 id="skills-specialized-subagents-and-multi-agent-scaling">Skills, specialized subagents and multi agent scaling</h2>
+<p>Long, infrequent checklists such as cutting a release or migrating a schema do not belong inside the always loaded root instruction file. Turn them into reusable skills, sometimes historically called custom commands. On startup the harness loads only short names and descriptions; the full playbook loads strictly when invoked by a user typing a slash command or selected automatically for a matching task. For risky skills such as deploying or publishing, disable automatic model invocation so only a human triggers them explicitly.</p>
+<p>Define a small bench of focused subagents with narrow tool lists. A test triage subagent that runs failing suites, reads two thousand lines of noise and returns a ten line root cause summary keeps your main context window spotless. A read only code reviewer subagent lacking edit permissions physically cannot sabotage code while reviewing it.</p>
+<p>Scale thoughtfully from one session to many. Turn up reasoning effort when one agent needs deeper analysis on a tangled problem. Reach for orchestrated multi agent workflows, such as Claude Code's Ultracode mode or parallel background task harnesses in other ecosystems, only when work genuinely spans dozens or hundreds of independent files or audit checks. Notice that orchestrated modes often lift guardrails like parallel subagent caps and cost warnings to move quickly, so switch them on deliberately for big jobs and switch them straight back off afterwards.</p>
+<h2 id="what-the-organization-decides">What the organization decides</h2>
+<p>Picture a new colleague in their second week. They find a community MCP server that promises to manage cloud resources, install it, and give it their own cloud token, which happens to have administrator rights. Nothing bad happens. But nobody chose that risk. It was taken by the newest person in the team, on a Tuesday, because a blog post recommended it.</p>
+<p>Settings come in layers, and a team lead should know which decision belongs to which layer. A developer's own settings are for taste, such as the editor, the favorite model and personal shortcuts. The repository's shared settings are for facts about this code base, such as the test command, the protected folders and the hooks. And above both sits the layer that most teams forget, the policy that the organization manages, which neither a developer nor a repository can loosen.</p>
+<p>Four decisions belong in that top layer. Which coding tools and which model providers are approved for company code at all. Which permission modes are switched off for everybody, with the mode that skips all checks first on the list. Which MCP servers may be connected, as a list of allowed ones and not a list of forbidden ones. And where the tools may send data, which for regulated code may mean one provider, one region and no retention.</p>
+<p>Keep that policy short, and say the reason beside each rule. A rule that nobody understands is worked around within a month. A rule that says "no unapproved servers, because their descriptions are read by the model as instructions" is one that people repeat to each other.</p>
+<h2 id="work-that-you-did-not-watch">Work that you did not watch</h2>
+<p>More and more coding agents run in the background. You describe a task, close the laptop, and an hour later a pull request is waiting. That changes what you have to be good at. At your desk you steer with small corrections. In the background nobody steers, so everything depends on the brief at the start and the evidence at the end.</p>
+<p>A developer writes, "Fix the flaky tests in the billing module," starts five such tasks before lunch, and comes back to five pull requests. Two are fine. One fixed the flakiness by adding a wait of two seconds. One touched forty files. One reports success, and it ran the tests in a container where the database was never started. Sorting that out takes longer than the tasks would have taken by hand.</p>
+<p>Three habits make background work pay. First, write the brief as you would for an engineer in another time zone, who will read it while you sleep. The goal, the boundary, what finished means, and what to do when stuck, which is to stop and report, not to improvise. Second, ask for the evidence in the pull request itself. Which commands ran, what they printed, how many tests ran and how many were skipped, and what was not checked. Third, limit how much you start. The number of agent tasks you launch in a day should be the number of pull requests you can review properly that day, and for most people that is three or four, not fifteen. Unreviewed pull requests are stock on a shelf. They go stale, they conflict with each other, and each one is a small piece of work that somebody has to take up again.</p>
+<h2 id="mcp-scopes-and-agents-in-the-build-pipeline">MCP scopes and agents in the build pipeline</h2>
+<p>When wiring external MCP servers into a team repository, keep scope clear: local settings stay private to one developer on one repository, user settings follow one developer across every repository, and project settings live in version control for the whole team. Never commit raw tokens inside shared server configs; reference environment variable names so every teammate supplies their own credentials. Mature harnesses prompt teammates for explicit consent before launching a server declared in a freshly cloned repository, for the exact same reason they block auto bypass modes.</p>
+<p>Finally, push coding agents into headless continuous integration where nobody waits at a terminal. Triaging failing pull requests, bisecting flaky tests across commits, proposing routine dependency bumps and drafting release summaries all shine unattended. Run them in deny by default mode with narrow read and comment tool allowlists, hard turn and spend caps, and zero production secrets. Remember that pull requests opened by external contributors carry untrusted prose, so never let an unattended agent holding write tokens or cloud keys process arbitrary outsider input.</p>
+<h2 id="a-good-feature-day-and-an-incident-day">A good feature day and an incident day</h2>
+<p>On a healthy feature day, adding a second currency to an invoicing service that was built for one, you start by trimming your instruction file down to real non obvious rules and allowing fast tests. You open in plan mode, letting a read only explorer discover that the monthly report quietly adds up amounts without looking at their currency. You adjust the plan in minute ten instead of week three, switch to edit mode, write a failing acceptance test first so that the goal is fixed, commit small verified slices, compact when context grows long, and clear the session cleanly before starting an unrelated task. Over time, repeated explanations graduate into skills and repeated formatting slips graduate into hooks.</p>
+<p>On a bad afternoon, when some invoices come out with a total of zero right after a deploy, you do not type "fix it fast" at an agent. First you press your deterministic rollback button so customers recover immediately. Then you open plan mode against the diff between the good and the bad release, listing the top hypotheses with concrete lines and tests. Once you pinpoint a lookup which assumes that an exchange rate exists for every date, you write a test with an invoice dated on a Sunday, when no rate is published, confirm that it fails on the bad commit and passes on the old one, ship the small fix, hunt for other places sharing the same hidden assumption, add one crisp line to the root instruction file, and draft the postmortem while the facts remain fresh.</p>
+<h2 id="two-repository-instruction-files-side-by-side">Two repository instruction files side by side</h2>
+<p>Listen to the difference between noise and signal inside a shared instruction file.</p>
+<p>The weak file reads: "This service is written in Go and offers a REST interface. We follow best practices and keep functions small. Handlers live in the handlers package. Please make sure that every change is well tested." Every line is accurate, and zero lines change behavior. Any coding agent discovers the language and the layout within two seconds, and nobody sets out to write sloppy code on purpose.</p>
+<p>The strong file reads: "Start the local services with the start script and nothing else; in any other order the tests fail with a connection error that explains nothing. The integration tests take twenty minutes, so run only the package you changed and leave the full run to the pipeline. Everything in the vendor folder is copied from other teams; never edit it here. An amount is a whole number of cents with its currency beside it, never a floating point number. Version one of the API is frozen for two large customers; new endpoints go into version two only." Every single line prevents a real expensive mistake a teammate actually made. Apply that filter ruthlessly during review: which specific mistake happens if we delete this line? If nobody can name one, delete it.</p>
+<h2 id="a-pipeline-agent-built-safely">A pipeline agent built safely</h2>
+<p>Now trace one unattended continuous integration workflow that pays for itself every week without creating a security hole.</p>
+<p>When a test flakes across recent commits on the main branch, a scheduled job starts a coding agent inside an isolated container with zero cloud keys and zero push privileges to main. It runs strictly in deny by default permission mode with a minimal allowlist: read repository files, search git history, run the single flaky test repeatedly, and post one comment on the tracking issue summarizing reproduction rate, offending commit range and suspected root cause. Turn count is capped at twenty; spend is capped at a couple of dollars; wall clock stops after five minutes. Notice what it cannot do: edit production code, disable the test, touch secrets or merge anything.</p>
+<p>Compare that with pointing an unrestricted agent carrying deployment tokens at arbitrary pull requests from public forks. Safe automation comes from trimming authority to match the exact narrow job, never from trusting good intentions.</p>
+<h2 id="what-to-remember-from-part-seven">What to remember from part seven</h2>
+<p>Coding agents are configured, not hand built. Keep root instruction files under two hundred lines, non obvious and pruned regularly.</p>
+<p>In mixed tool teams, store shared repository facts in one tool neutral file and keep tool specific wrappers minimal.</p>
+<p>Separate guidance from locks and alarms: taste goes in instruction files, access boundaries go in deny first permission rules, and must always happen checks go in deterministic hooks mirrored in the build pipeline.</p>
+<p>Test blocking hooks explicitly so you never mistake a fail open error code for a hard block.</p>
+<p>Let the organization's managed policy decide the approved tools, the forbidden modes, the allowed servers and where data may go, with a reason beside each rule.</p>
+<p>For background agents, write the brief for someone who cannot ask you anything, ask for evidence in the pull request, and start only as many tasks as you can review that day.</p>
+<p>Use plan mode before non trivial edits, deny by default modes for unattended continuous integration, and disposable containers for bypass modes.</p>
+<p>Move infrequent playbooks into skills with human only triggers for risky operations, and use read only subagents to isolate noisy logs.</p>
+<p>Use multi agent orchestration only for large parallelizable jobs and turn it off afterwards. Keep MCP secrets in environment variables, and never expose write tokens or secrets to pipeline agents reading untrusted pull requests.</p>
+<nav class="turns"><a href="../tools-interfaces-and-mcp/">← Part Six. Tools, Interfaces, and MCP</a><a href="../security-privacy-and-trust-boundaries/">Next: Part Eight. Security, Privacy, and Trust Boundaries</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

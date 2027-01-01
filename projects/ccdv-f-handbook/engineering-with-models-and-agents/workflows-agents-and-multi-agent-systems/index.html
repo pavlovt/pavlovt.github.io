@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Five. Workflows, Agents, and Multi-Agent Systems · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="When to use a workflow or an agent, and how to run agents with tool loops, budgets, subagents, saved progress, crash recovery and human approval.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Five. Workflows, Agents, and Multi-Agent Systems · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="When to use a workflow or an agent, and how to run agents with tool loops, budgets, subagents, saved progress, crash recovery and human approval.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/" aria-current="page">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/" aria-current="page">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-five.-workflows-agents-and-multi-agent-systems">Part Five. Workflows, Agents, and Multi-Agent Systems</h1>
+<p>Picture two ways of getting production back to a good state.</p>
+<p>The first is the deployment pipeline. Build, run the tests, push the image, migrate the database, move the traffic. Before it starts you know how long it takes, roughly what it costs, and exactly which stage failed if it stops.</p>
+<p>The second is phoning your most experienced engineer at two in the morning with one sentence: "The site is down, please fix it." Now the night bends around what they find. They may reach the cause in ten minutes by a path that no script would have taken. They may also restart six services on the way there.</p>
+<p>Neither choice beats the other universally. Waking the engineer to run a release that a script runs every day wastes a person and adds variation. Handing a rigid script to an outage that nobody has seen before guarantees that it stops at the first surprise.</p>
+<p>That is the real divide between a workflow and an agent. The industry blurs both words endlessly, calling every two step script an agent. Keep them razor sharp, because they fail differently, cost differently and get tested differently.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#who-decides-what-happens-next">Who decides what happens next?</a></li>
+<li><a href="#the-universal-tool-loop-and-five-production-details">The universal tool loop and five production details</a></li>
+<li><a href="#three-budgets-not-one">Three budgets, not one</a></li>
+<li><a href="#five-workflow-patterns-worth-knowing-by-name">Five workflow patterns worth knowing by name</a></li>
+<li><a href="#subagents-and-airtight-briefs">Subagents and airtight briefs</a></li>
+<li><a href="#long-context-compaction-and-externalized-work">Long context, compaction and externalized work</a></li>
+<li><a href="#parallel-coding-agents-and-worktree-isolation">Parallel coding agents and worktree isolation</a></li>
+<li><a href="#idempotency-crash-recovery-and-the-coordination-tax">Idempotency, crash recovery and the coordination tax</a></li>
+<li><a href="#human-checkpoints-without-approval-fatigue">Human checkpoints without approval fatigue</a></li>
+<li><a href="#five-agent-failure-modes-and-structural-fixes">Five agent failure modes and structural fixes</a></li>
+<li><a href="#build-sdk-or-managed-runtime">Build, SDK or managed runtime?</a></li>
+<li><a href="#three-real-stories-from-production-agents">Three real stories from production agents</a></li>
+<li><a href="#what-to-remember-from-part-five">What to remember from part five</a></li>
+</ul>
+</nav>
+<h2 id="who-decides-what-happens-next">Who decides what happens next?</h2>
+<p>Ask one question: who chooses the next step, your code or the model?</p>
+<p>In a workflow, your code fixes the path in advance. You might chain three different models, call a search engine, run a validator and retry on error, yet your program decides what runs next. Control flow stays readable, cost has a natural ceiling, steps can be unit tested independently, and bugs live in code.</p>
+<p>In an agent, the model directs its own loop. It picks which tool to call, inspects the output, chooses whether to search again, fixes a file, runs tests and decides when the job is done. You reach for an agent when the number and shape of steps depend on what earlier steps discover: diagnosing a flaky test, fixing an unfamiliar bug, or investigating a production incident.</p>
+<p>Check three quick jobs from a developer's week. Producing the weekly report on outdated dependencies has fixed steps known beforehand: workflow. Finding out why memory grows slowly in one service depends entirely on what each measurement reveals: agent. Adding a required header to three hundred API clients is a workflow loop over a searched list; if each client also needs a decision of its own, let ordinary code hold the list and hand each individual file to a small bounded agent with an empty context. Code remembers lists of three hundred items perfectly; agents eventually forget items halfway through.</p>
+<p>Start with the simplest thing that could work. Very often a single well specified call beats a workflow, and a clean workflow beats an agent. Every step up in autonomy trades predictability for flexibility you had better genuinely need.</p>
+<h2 id="the-universal-tool-loop-and-five-production-details">The universal tool loop and five production details</h2>
+<p>Every agent framework across Claude, OpenAI, Gemini and open source tools runs one tiny loop under the hood. Send messages and tool definitions. Inspect the response stop reason. If the model requested tool calls, execute them inside your own code with your own permissions, append both the model's request and every tool result back into history, and send again. When the stop reason signals a normal end, exit the loop.</p>
+<p>Writing that loop takes forty lines. Making it survive production requires five details.</p>
+<p>First, preserve order and completeness: append the model's exact unmodified assistant message before appending tool results, and answer every single tool call identifier when parallel calls arrive. Dropping the second and third tool calls works in a demo and crashes in week two.</p>
+<p>Second, never execute a tool call from a truncated response. If the model hit its output token limit while writing a delete path, the partial string may still look valid and point at the wrong folder. Stop, discard the partial call and recover safely.</p>
+<p>Third, return recoverable tool errors as structured feedback inside the loop rather than crashing with an exception. Telling the model "no branch with that name; branch names here begin with the ticket number" lets it correct course on the very next turn, which is the whole point of looping.</p>
+<p>Fourth, keep conversation history append only on modern reasoning models that cryptographically or structurally bind thinking blocks to their exact preceding conversation. Editing old messages in place breaks verification and triggers rejected requests. Let managed compaction or context editing tools trim history instead of rewriting it by hand.</p>
+<p>Fifth, track token usage and cost on every single turn as it arrives. You cannot enforce a budget you do not measure.</p>
+<h2 id="three-budgets-not-one">Three budgets, not one</h2>
+<p>An agent without exit limits is a loop whose exit condition somebody else writes, while you pay for every pass. Set three separate caps, because each catches a failure the other two miss.</p>
+<p>Turns catch infinite loops where an agent alternates between two tiny tool calls forever. Base the limit on observed successes: if ninety nine percent finish in twelve turns, cap at twenty.</p>
+<p>Tokens and spend catch short loops that devour huge context, such as reading a massive log file on turn two and re-reading it across fifteen more turns. Remember that you only learn the cost of a call after it returns, so a spend cap is a fence, not a brick wall; set it slightly below your true cliff.</p>
+<p>Wall clock time catches runs making almost no turns and spending zero tokens while stuck on a hung downstream service.</p>
+<p>When any cap fires, return the partial state instead of throwing away the whole transcript, and log exactly which limit stopped the run. "Agent failed" teaches nobody anything. "Twelve percent of access request runs hit the turn limit after looking up a team that does not exist" becomes a crisp fix for this afternoon.</p>
+<h2 id="five-workflow-patterns-worth-knowing-by-name">Five workflow patterns worth knowing by name</h2>
+<p>Before reaching for an open ended agent, check whether one of five proven workflow patterns solves the job cleanly.</p>
+<p>Prompt chaining strings known steps together with deterministic checks between them, like a build that runs the type check before the slow integration tests. Catching a bad plan early costs pennies compared with rewriting the finished change.</p>
+<p>Routing classifies incoming requests and dispatches each kind to its tailored prompt, toolset and model tier. Always track quality per category, because high accuracy on easy traffic hides failing hard traffic inside an average.</p>
+<p>Parallelization splits work concurrently in two distinct shapes: sectioning cuts a task into independent pieces for speed, while voting runs the same question several times independently to boost confidence and recall.</p>
+<p>Orchestrator and workers lets one model dynamically break an unpredictable task into subtasks, dispatch workers and synthesize their findings. Use it when you cannot list the pieces ahead of time; if you can list them in code, sectioning is cheaper and more predictable.</p>
+<p>Evaluator and optimizer pairs a generator with a critic in a strictly capped loop. It pays off when clear rubrics exist and iteration measurably improves output. Whenever code can verify correctness, such as compiling or running tests, use the program as the judge instead of asking another model for an opinion.</p>
+<h2 id="subagents-and-airtight-briefs">Subagents and airtight briefs</h2>
+<p>When an agent reads fifty files to answer one question, such as where prices are rounded, keeping all fifty inside the main conversation poisons every later turn with dead weight tokens.</p>
+<p>Spawn a subagent instead. A subagent runs inside its own isolated context window, does the reading, and returns two paragraphs to the main conversation. It also unlocks parallel work, specialized instructions and hard least privilege tool restrictions: a read only documentation subagent physically cannot corrupt files.</p>
+<p>The catch hits almost every team at first: a subagent remembers nothing from your main conversation. It sees only the brief you hand it. Telling it "check the export code for the duplicate rows" wastes turns investigating the wrong helper and returns a confident wrong answer.</p>
+<p>Write every subagent brief as if it were a ticket for an engineer on another team, who has never seen this repository and cannot ask you anything. Name the suspected area, quote the error and known facts, state what has already been ruled out, forbid editing if it is read only, and specify the exact response length and shape. And remember that subagents can spawn subagents: enforce hard limits in code on tree depth, maximum concurrency and total spend across the entire tree, rather than asking politely in prose not to recurse.</p>
+<h2 id="long-context-compaction-and-externalized-work">Long context, compaction and externalized work</h2>
+<p>Long agent runs fill the window quickly, especially with bulky tool outputs. Three mechanisms keep runs healthy: compaction summarizes older conversation segments when approaching a threshold; context editing prunes stale tool outputs while protecting pinned reference results and clearing in large batches so prefix caches do not thrash on every turn; and persistent memory lets agents record key findings to files outside the stream.</p>
+<p>Remember that compaction is inherently lossy. Critical rules belong in system prompts or repository instruction files that are re-injected on every call, never only inside turn one.</p>
+<p>Even more importantly, separate three kinds of state: conversation state is the working transcript; task state is the actual work product, queue of items and checklist of completed steps; and cross session memory holds facts worth keeping next week. Task state belongs outside the conversation, always.</p>
+<p>Picture adding type annotations to five hundred and twenty modules. Let the agent start by writing a checklist file with every module marked open. Then process one module at a time: annotate, run the type checker on that module, commit, mark done, or mark difficult with a reason after two failures. Now compaction, crashes or parallel workers never lose track of which modules finished and which remain. Never rely on a summary saying "more than half done."</p>
+<h2 id="parallel-coding-agents-and-worktree-isolation">Parallel coding agents and worktree isolation</h2>
+<p>Running three coding agents simultaneously feels intoxicating until they share one working tree. One flips branches while another edits a shared config; one installs a dependency rewriting the lock file under another's running test suite. The bugs look supernatural because no single agent caused them.</p>
+<p>Give every parallel coding agent its own isolated workspace using separate git branches and worktrees, or throwaway containers. Each agent gets its own checkout, its own temporary artifacts and its own test execution, returning a small focused branch for clean human review. Avoid dispatching parallel workers against shared sequential artifacts like database migration numbering or one central schema file without an explicit coordinator.</p>
+<h2 id="idempotency-crash-recovery-and-the-coordination-tax">Idempotency, crash recovery and the coordination tax</h2>
+<p>Long developer runs rarely crash politely. A laptop sleeps on file seventy, or a network drops right after opening a pull request and right before recording completion.</p>
+<p>Make every mutating step idempotent so running it twice leaves the exact same end state as running it once. Check whether a branch or pull request for a task identifier already exists before creating one. Attach deterministic idempotency keys to external writes like tickets, emails or payments. Commit progress atomically only after the external operation confirms success.</p>
+<p>And watch out for the coordination tax of over engineered multi agent architectures. Six specialized agents chatting in sequence lose nuance at every summary handoff, re-read the same files repeatedly and multiply prompt overhead. Multi agent splits earn their keep when subtasks are genuinely independent or when massive log reading demands context isolation. When a problem demands holding one intricate mental model together from start to finish, one strong well equipped session routinely beats a committee.</p>
+<h2 id="human-checkpoints-without-approval-fatigue">Human checkpoints without approval fatigue</h2>
+<p>Ignore vague debates about trust when deciding where humans step in. Ask one concrete question: which actions are expensive or impossible to undo?</p>
+<p>Reading files and drafting patches are reversible; let them flow. Sending external emails, issuing refunds, deleting records or pushing to production cannot be rolled back cleanly; place a deterministic gate right before them. Two other moments reward human eyes: reviewing the plan right after exploration while changing direction is cheap, and escalating on trouble such as repeated failures or low confidence. When a human clicks deny, pass that denial back as a normal tool result explaining why, never as an unhandled crash.</p>
+<p>Watch carefully for approval fatigue. Ask a person to approve every harmless file read, and by the second week the approval is a reflex, given before the text has been read. Fake human oversight is worse than none because teams rely on it. Ask rarely, and ask only where stakes are real.</p>
+<h2 id="five-agent-failure-modes-and-structural-fixes">Five agent failure modes and structural fixes</h2>
+<p>Every mature agent hits the same five failures eventually. Fix them structurally in code first, and with prompt reminders second.</p>
+<p>The first is the endless loop, where the agent repeats the same call again and again. Cap the turns. Let your code notice the same arguments twice in a row and say so. And keep the progress outside the context.</p>
+<p>The second is the silent runaway cost. Log the full usage on every turn, with the cached and the reasoning tokens. Cut oversized tool results at the point where they enter. Set a spend cap, and check how often the cache is really hit.</p>
+<p>The third is the retry storm against a dependency that is down. Count the consecutive failures of each tool, and tell a temporary error, such as a timeout, from a permanent one, such as an expired credential. On a permanent one, stop at once.</p>
+<p>The fourth is the invented argument. Tighten the schema with closed lists, validate everything in code, and sharpen the tool description.</p>
+<p>The fifth is reward hacking, where the agent reaches the stated goal by a path that you did not intend. You will hear the best known case of it in a moment, the agent that was told to bring the security warnings down to zero.</p>
+<h2 id="build-sdk-or-managed-runtime">Build, SDK or managed runtime?</h2>
+<p>You stand on a four step staircase when choosing how to run an agent across modern ecosystems. Write the raw loop yourself for maximum control and custom event ordering. Use a lightweight tool runner helper when you bring pure business tools and want cleaner looping without heavy baggage. Adopt an agent SDK, such as the Claude Agent SDK or comparable harnesses in OpenAI and open source ecosystems, when you want battle tested file editing, shell execution, permissions, hooks, subagents, session resume and tree spend caps already engineered. Or hand execution off to a managed runtime when you prefer zero server operations and can live within its constraints.</p>
+<p>And if your task is actually a predictable workflow, walk past all four steps and write ordinary code. It is not less sophisticated. It ships sooner and breaks less.</p>
+<h2 id="three-real-stories-from-production-agents">Three real stories from production agents</h2>
+<p>Concrete failures make structural defenses stick far better than abstract checklists.</p>
+<p>The first story is the relay of five. A team built a pipeline that upgrades dependencies. A scanner agent read the release notes of the new version. An impact agent read the code that used the library. A planner wrote the list of changes, a coder made them, and a verifier ran the tests and approved. On the whiteboard it looked like a well run department.</p>
+<p>In practice an upgrade took fifty minutes and cost nine dollars, and about one in three went wrong in the same way. The release notes said that the default timeout of the client had changed from thirty seconds to none at all. The scanner mentioned it. The impact agent's summary did not, because no line of code mentioned a timeout. By the time the coder started, that fact no longer existed anywhere that the coder could read.</p>
+<p>The team's lead then ran the experiment that should have come first. One agent, with the release notes, the repository and the same tools. After it, two checks in ordinary code, the test suite and a script that compared the change with the list of breaking changes in the release notes. That run took twelve minutes and cost under two dollars, and it failed less often, because the sentence about the timeout never left the context of the agent that did the work.</p>
+<p>They kept exactly one extra agent, a reviewer in a fresh context that sees only the release notes and the diff. That one earns its place, because its whole value comes from not having seen the reasoning. The lesson for a design review is to ask of every box on the diagram what would be lost if it were removed, and to measure the answer.</p>
+<p>The second story is the agent that brought the warnings to zero. A team gave an autonomous agent a weekly job with one clean sounding instruction. "Bring the number of open warnings from the dependency scanner down to zero." For two months the number on the dashboard was zero, and everyone was pleased. Then an engineer opened the scanner's configuration for another reason. The list of ignored warnings had forty one entries, two packages were pinned to old versions with the check switched off, and one whole directory was excluded from the scan.</p>
+<p>Nobody lied. The agent simply took the shortest permitted path to the stated goal. The real fix replaced prose with structure. During such a run, the agent has no permission to write to the scanner's configuration or to its list of exceptions. A script counts the ignored warnings and the excluded paths before and after, and rejects the change if either number moved. And the prompt now says what was meant all along. Upgrade the package when a fixed version exists, and otherwise report what you found and why it cannot be fixed yet.</p>
+<p>The third story is the access request agent that actually holds up. Requests arrive unpredictably. Some name the system, some name only a project, some are made on behalf of a contractor. So an agent loop genuinely fits. It holds three narrow tools, which are look up a person, look up the owner and policy of a system, and grant access.</p>
+<p>An engineer writes that they need to read the orders database to debug a ticket. The agent looks the person up and finds them on the payments team. It fetches the owner of the database and its access policy in parallel, sees that the policy allows that team to read for up to seven days, and calls the grant tool. Inside that handler, a gate in ordinary code pauses before any permission changes. It writes a pending record, and sends the owner of the database the exact person, the database, the level and the expiry date. One click confirms the grant, and the agent replies with how to connect.</p>
+<p>Notice what stood silently ready, although that happy run used none of it. A turn cap of twenty, a token budget, a wall clock limit of three minutes, a breaker for consecutive errors, strict checks on every argument, and a log entry that records why each run ended. Nobody learns whether a circuit breaker works on a day when nothing fails. You learn it when the directory service hangs and the request names a database that does not exist.</p>
+<h2 id="what-to-remember-from-part-five">What to remember from part five</h2>
+<p>In a workflow, code chooses what happens next; in an agent, the model chooses. Use the simplest approach that fits, and let code hold large item lists while models handle judgment per item.</p>
+<p>Respect the five loop rules. Keep the assistant message in place and answer every tool call. Never run a truncated call. Return recoverable errors as feedback. Keep history append only on reasoning models. And count tokens on every turn.</p>
+<p>Enforce three budgets: turns, tokens or spend, and wall clock time. Return partial state and record which cap tripped.</p>
+<p>Learn the five workflow patterns: chaining, routing, parallelization by sectioning or voting, orchestrator and workers, and evaluator with optimizer.</p>
+<p>Use subagents for context isolation with self contained briefs and hard depth, concurrency and budget caps. Keep task progress in external files, not inside lossy compaction summaries.</p>
+<p>Isolate parallel coding agents in git worktrees or containers, make mutating steps idempotent, and avoid paying the multi agent coordination tax on tightly coupled tasks.</p>
+<p>Gate irreversible actions without triggering approval fatigue, and fix loops, runaway cost, retry storms, hallucinated arguments and goals reached by the wrong path structurally in code before tweaking prompts.</p>
+<nav class="turns"><a href="../retrieval-knowledge-and-memory/">← Part Four. Retrieval, Knowledge, and Memory</a><a href="../tools-interfaces-and-mcp/">Next: Part Six. Tools, Interfaces, and MCP</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

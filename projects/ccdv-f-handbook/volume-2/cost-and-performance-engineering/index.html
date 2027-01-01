@@ -1,0 +1,1369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Cost and Performance Engineering · CCDV-F Handbook, Volume II · pavlovt</title>
+<meta name="description" content="Claude cost and latency: the cost model, the Haiku 100K cliff, effort levels, cascades and routing, batch economics, benchmarking and migration.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/cost-and-performance-engineering/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/cost-and-performance-engineering.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Cost and Performance Engineering · CCDV-F Handbook, Volume II · pavlovt">
+<meta property="og:description" content="Claude cost and latency: the cost model, the Haiku 100K cliff, effort levels, cascades and routing, batch economics, benchmarking and migration.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/volume-2/cost-and-performance-engineering/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol2.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/" aria-current="page">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/" aria-current="page">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Volume II: Depth in the Heavy Domains</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="cost-and-performance-engineering">Cost and Performance Engineering</h1>
+<p>Volume I gave you the vocabulary: tiers, caching, batching, the effort dial, escalation routing. This chapter is the engineering.</p>
+<p>Almost every costly mistake in production model selection is not a mistake about <em>which model is better</em>. It is a mistake about arithmetic. Teams migrate to a cheaper tier and watch spend go up. They add prompt caching to a Haiku workload and the bill quintuples. They build a cascade more expensive than the model it was meant to avoid. They buy Fast mode for a workload where it cannot possibly help. Each is a failure to write down a formula and substitute numbers into it.</p>
+<p>So we write down the formula, substitute numbers, and keep doing that until the decisions fall out.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#the-price-surface-as-of-a-date">3.1 The price surface, as of a date</a></li>
+<li><a href="#deriving-the-cost-model">3.2 Deriving the cost model</a></li>
+<li><a href="#three-workloads-fully-costed">3.3 Three workloads, fully costed</a></li>
+<li><a href="#the-haiku-100k-cliff-worked">3.4 The Haiku 100K cliff, worked</a></li>
+<li><a href="#effort-as-a-cost-and-latency-dial">3.5 Effort as a cost and latency dial</a></li>
+<li><a href="#cascades-and-routing-worked-numerically">3.6 Cascades and routing, worked numerically</a></li>
+<li><a href="#batch-economics">3.7 Batch economics</a></li>
+<li><a href="#latency-engineering">3.8 Latency engineering</a></li>
+<li><a href="#benchmark-methodology">3.9 Benchmark methodology</a></li>
+<li><a href="#migration-engineering">3.10 Migration engineering</a></li>
+<li><a href="#a-decision-procedure">3.11 A decision procedure</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="the-price-surface-as-of-a-date">3.1 The price surface, as of a date</h2>
+<p>Every number in this chapter derives from one table. State it once, date it, and reason symbolically everywhere else — because the table will change and your mental model should not.</p>
+<p><strong>Table 3.1 — Published per-MTok rates, verified December 2026.</strong> Rates in USD per million tokens.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">Output</th>
+<th style="text-align: left;">Write 5m</th>
+<th style="text-align: left;">Write 1h</th>
+<th style="text-align: left;">Read</th>
+<th style="text-align: left;">Read multiple</th>
+<th style="text-align: left;">Default effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Fable 5.2</td>
+<td style="text-align: left;"><code>claude-fable-5-2</code></td>
+<td style="text-align: left;">8.00</td>
+<td style="text-align: left;">40.00</td>
+<td style="text-align: left;">10.00</td>
+<td style="text-align: left;">16.00</td>
+<td style="text-align: left;">0.20</td>
+<td style="text-align: left;">0.025x</td>
+<td style="text-align: left;">high</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6</td>
+<td style="text-align: left;"><code>claude-opus-5-6</code></td>
+<td style="text-align: left;">4.00</td>
+<td style="text-align: left;">20.00</td>
+<td style="text-align: left;">5.00</td>
+<td style="text-align: left;">8.00</td>
+<td style="text-align: left;">0.20</td>
+<td style="text-align: left;">0.05x</td>
+<td style="text-align: left;">medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sonnet 5.6</td>
+<td style="text-align: left;"><code>claude-sonnet-5-6</code></td>
+<td style="text-align: left;">2.00</td>
+<td style="text-align: left;">10.00</td>
+<td style="text-align: left;">2.50</td>
+<td style="text-align: left;">4.00</td>
+<td style="text-align: left;">0.10</td>
+<td style="text-align: left;">0.05x</td>
+<td style="text-align: left;">medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku 5.5 (≤100K)</td>
+<td style="text-align: left;"><code>claude-haiku-5-5</code></td>
+<td style="text-align: left;">0.10</td>
+<td style="text-align: left;">0.50</td>
+<td style="text-align: left;">0.125</td>
+<td style="text-align: left;">0.20</td>
+<td style="text-align: left;">0.01</td>
+<td style="text-align: left;">0.1x</td>
+<td style="text-align: left;">medium</td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku 5.5 (&gt;100K)</td>
+<td style="text-align: left;"><code>claude-haiku-5-5</code></td>
+<td style="text-align: left;">0.50</td>
+<td style="text-align: left;">2.50</td>
+<td style="text-align: left;">0.625</td>
+<td style="text-align: left;">1.00</td>
+<td style="text-align: left;">0.05</td>
+<td style="text-align: left;">0.1x</td>
+<td style="text-align: left;">medium</td>
+</tr>
+</tbody>
+</table></div>
+<p>All four carry a 1M-token context window and a 128K maximum output. The reliable knowledge cutoff is October 2026 for Opus 5.6 and Sonnet 5.6, and June 2026 for Fable 5.2 and Haiku 5.5. Opus 5.6 is the documented recommended default. Mythos 5.2 has the same capabilities and the same prices as Fable 5.2, but only verified organizations can use it, so this chapter leaves it out.</p>
+<p>Three structural facts about this surface matter more than the individual numbers:</p>
+<ol type="1">
+<li><strong>Cache write multipliers are uniform.</strong> 1.25x base input for a 5-minute entry, 2x for a one-hour entry, on every model. You can reason about write cost without a lookup.</li>
+<li><strong>Cache read multipliers are not uniform.</strong> The general rule is 0.1x, but Opus 5.6 and Sonnet 5.6 read at 0.05x and Fable 5.2 reads at 0.025x. The <em>more expensive</em> models have the <em>deeper</em> read discount. This inverts the usual intuition about where caching pays and we will exploit it in §3.4.</li>
+<li><strong>Long context is free except on one model.</strong> From 4.6 onward a 900K-token prompt bills at the same per-token rate as a 9K one. Haiku 5.5 is the sole exception and the only tiered model in the lineup. Everything strange about Haiku economics flows from that one asterisk.</li>
+</ol>
+<h2 id="deriving-the-cost-model">3.2 Deriving the cost model</h2>
+<p>A single request’s billed input decomposes into four disjoint categories. Let:</p>
+<ul>
+<li><code>f</code> = fresh (uncached) input tokens</li>
+<li><code>w5</code>, <code>w1</code> = tokens written to a 5-minute and one-hour cache entry</li>
+<li><code>r</code> = tokens served from cache</li>
+<li><code>o</code> = output tokens, inclusive of thinking tokens</li>
+</ul>
+<p>and let <code>pᵢ</code>, <code>pₒ</code> be the base input and output rates and <code>ρ</code> the model’s cache-read multiple. Then</p>
+<pre><code>C = (f·pᵢ + w5·1.25pᵢ + w1·2pᵢ + r·ρ·pᵢ + o·pₒ) / 10⁶ · g · b</code></pre>
+<p>where <code>g</code> is the data-residency multiplier (1.0 for <code>inference_geo: "global"</code>, 1.1 for <code>"us"</code>, and effectively 1.1 for Bedrock and Google Cloud regional endpoints) and <code>b</code> is the batch multiplier (0.5 on the Batch API, 1.0 otherwise). Fast mode does not multiply; it substitutes a different <code>pᵢ</code>/<code>pₒ</code> pair and forbids <code>b = 0.5</code>.</p>
+<p>Two subtleties that bite:</p>
+<p><strong>Prompt length for tiering is the sum of all four input categories.</strong> On Haiku 5.5 the threshold test is <code>f + w5 + w1 + r &gt; 100,000</code>, evaluated per request. Cache reads count. Cache writes count. Nothing about caching lets you duck under the line.</p>
+<p><strong><code>o</code> includes thinking tokens.</strong> Effort does not add a separate billing category; it changes how many output tokens the model emits. Attribute it with <code>usage.output_tokens_details.thinking_tokens</code> or you will have no idea what an effort sweep cost you.</p>
+<p>For a workload you need the per-request expectation, not a single request. With cache hit rate <code>h</code> on a static prefix of <code>S</code> tokens, variable suffix <code>V</code>, and expected output <code>O</code>:</p>
+<pre><code>E[f]  = V
+E[w]  = (1-h)·S
+E[r]  = h·S
+E[o]  = O</code></pre>
+<p>In code — note the tier test applies to <em>total</em> input, and the rates are data, not literals buried in logic.</p>
+<pre class="sourceCode python"><code>from dataclasses import dataclass, field
+
+@dataclass(frozen=True)
+class Rates:
+    &quot;&quot;&quot;Base per-MTok rates for one billing tier of one model.&quot;&quot;&quot;
+    inp: float
+    out: float
+    read_multiple: float = 0.10
+    write_5m_multiple: float = 1.25
+    write_1h_multiple: float = 2.00
+
+@dataclass(frozen=True)
+class Model:
+    name: str
+    base: Rates
+    # Only Haiku 5.5 populates these; everything else is flat-rate.
+    tier_threshold: int | None = None
+    tier_rates: Rates | None = None
+
+    def rates_for(self, total_input: int) -&gt; Rates:
+        if self.tier_threshold is not None and total_input &gt; self.tier_threshold:
+            return self.tier_rates
+        return self.base
+
+@dataclass
+class Shape:
+    &quot;&quot;&quot;Expected token counts for one request of a workload.&quot;&quot;&quot;
+    fresh: float = 0.0
+    write_5m: float = 0.0
+    write_1h: float = 0.0
+    read: float = 0.0
+    output: float = 0.0
+
+    @property
+    def total_input(self) -&gt; float:
+        return self.fresh + self.write_5m + self.write_1h + self.read
+
+MTOK = 1_000_000.0
+
+def cost(model: Model, s: Shape, *, geo: str = &quot;global&quot;,
+         batch: bool = False) -&gt; float:
+    r = model.rates_for(int(round(s.total_input)))
+    billed = (
+        s.fresh * r.inp
+        + s.write_5m * r.write_5m_multiple * r.inp
+        + s.write_1h * r.write_1h_multiple * r.inp
+        + s.read * r.read_multiple * r.inp
+        + s.output * r.out
+    )
+    c = billed / MTOK
+    if geo == &quot;us&quot;:
+        c *= 1.10
+    if batch:
+        c *= 0.50
+    return c
+
+def cached_shape(static: int, variable: int, output: int,
+                 hit_rate: float, ttl: str = &quot;5m&quot;) -&gt; Shape:
+    &quot;&quot;&quot;Expected shape for a workload with a reusable static prefix.&quot;&quot;&quot;
+    written = (1.0 - hit_rate) * static
+    return Shape(
+        fresh=variable,
+        write_5m=written if ttl == &quot;5m&quot; else 0.0,
+        write_1h=written if ttl == &quot;1h&quot; else 0.0,
+        read=hit_rate * static,
+        output=output,
+    )
+
+# Table 3.1, as data.
+FABLE_52 = Model(&quot;Fable 5.2&quot;, Rates(8.0, 40.0, read_multiple=0.025))
+OPUS_56 = Model(&quot;Opus 5.6&quot;, Rates(4.0, 20.0, read_multiple=0.05))
+SONNET_56 = Model(&quot;Sonnet 5.6&quot;, Rates(2.0, 10.0, read_multiple=0.05))
+HAIKU_55 = Model(
+    &quot;Haiku 5.5&quot;,
+    base=Rates(0.10, 0.50, read_multiple=0.10),
+    tier_threshold=100_000,
+    tier_rates=Rates(0.50, 2.50, read_multiple=0.10),
+)</code></pre>
+<p>The <code>read_multiple</code> on the Haiku tier rates stays at 0.1x because its tier-2 read rate of $0.05 is exactly one tenth of its tier-2 input rate of $0.50. The multiplier is invariant; the base it multiplies is not.</p>
+<h2 id="three-workloads-fully-costed">3.3 Three workloads, fully costed</h2>
+<h3 id="case-a-high-volume-classification">Case A — High-volume classification</h3>
+<p>Support-ticket triage. A 3,200-token system prompt carrying the label taxonomy and routing rules, stable across all requests. A 450-token ticket body. A 60-token output: one label plus a one-line rationale. 8,000,000 requests per month, arriving as a steady stream, so a 5-minute cache entry stays warm and the hit rate is 95%.</p>
+<p>Expected shape per request: <code>read = 3,040</code>, <code>write_5m = 160</code>, <code>fresh = 450</code>, <code>output = 60</code>. Total input 3,650 — comfortably under the Haiku threshold.</p>
+<p><strong>Table 3.2 — Case A, cost per request.</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Component</th>
+<th style="text-align: left;">Haiku 5.5</th>
+<th style="text-align: left;">Sonnet 5.6</th>
+<th style="text-align: left;">Opus 5.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Read (3,040)</td>
+<td style="text-align: left;">$0.0000304</td>
+<td style="text-align: left;">$0.000304</td>
+<td style="text-align: left;">$0.000608</td>
+</tr>
+<tr>
+<td style="text-align: left;">Write 5m (160)</td>
+<td style="text-align: left;">$0.0000200</td>
+<td style="text-align: left;">$0.000400</td>
+<td style="text-align: left;">$0.000800</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fresh (450)</td>
+<td style="text-align: left;">$0.0000450</td>
+<td style="text-align: left;">$0.000900</td>
+<td style="text-align: left;">$0.001800</td>
+</tr>
+<tr>
+<td style="text-align: left;">Output (60)</td>
+<td style="text-align: left;">$0.0000300</td>
+<td style="text-align: left;">$0.000600</td>
+<td style="text-align: left;">$0.001200</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Per request</strong></td>
+<td style="text-align: left;"><strong>$0.0001254</strong></td>
+<td style="text-align: left;"><strong>$0.002204</strong></td>
+<td style="text-align: left;"><strong>$0.004408</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Monthly (8M)</strong></td>
+<td style="text-align: left;"><strong>$1,003</strong></td>
+<td style="text-align: left;"><strong>$17,632</strong></td>
+<td style="text-align: left;"><strong>$35,264</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Haiku is 17.6x cheaper than Sonnet here. That is a little below the 20x ratio of the headline prices. Three of the four lines do differ by exactly 20x, but the cache read — the largest token category — is discounted to 0.1x on Haiku and to 0.05x on Sonnet, which narrows the gap on that line to 10x and pulls the overall ratio down.</p>
+<p>A naive reading ships Haiku here. Suppose your eval set puts Haiku at 94% and Sonnet at 97% on this taxonomy. The question is not “is 3 points worth $16,629/month” in the abstract. It is: <strong>what does one misclassification cost downstream?</strong></p>
+<p>Let <code>c</code> be the fully-loaded cost of a single misroute. Total monthly cost of ownership is inference plus error cost:</p>
+<pre><code>TCO(Haiku)  = 1,003  + 0.06 · 8,000,000 · c  = 1,003  + 480,000c
+TCO(Sonnet) = 17,632 + 0.03 · 8,000,000 · c  = 17,632 + 240,000c</code></pre>
+<p>Setting them equal: <code>240,000c = 16,629</code>, so <code>c* = $0.0693</code>.</p>
+<p><strong>If a single misclassification costs more than about seven cents to clean up, Sonnet is cheaper than Haiku.</strong> Seven cents is five seconds of an agent’s time. If the misroute triggers an automatic retry on a cheap path, <code>c ≈ $0.02</code> and Haiku wins comfortably ($10,603 vs $22,432). If a human has to move the ticket, <code>c</code> is a dollar or more, and at exactly $1 Sonnet already beats Haiku by about $223,000 a month (<code>240,000 × $1 − $16,629</code>); at $3 the gap is about $700,000.</p>
+<p>This is the single most important discipline in this chapter: <strong>the inference bill is often not the dominant term.</strong> Model your error cost before you model your token cost, because at high volume the error term has a multiplier of eight million on it and the token term has the same multiplier but a much smaller coefficient. We will come back to Case A in §3.6 and find a third option that beats both.</p>
+<h3 id="case-b-long-context-document-assistant">Case B — Long-context document assistant</h3>
+<p>A regulatory-review assistant. Each session loads a 180,000-token corpus — a filing plus the applicable rule text — then takes roughly twelve turns against it. The corpus is written to a one-hour cache entry on turn 1 and read on turns 2–12. Each turn adds about 150 tokens of user text and 700 tokens of answer, so the uncached suffix grows; summing the triangular series gives 57,900 fresh input tokens across the session, and 8,400 output tokens.</p>
+<p>Per session: <code>write_1h = 180,000</code>, <code>read = 11 × 180,000 = 1,980,000</code>, <code>fresh = 57,900</code>, <code>output = 8,400</code>.</p>
+<p>Every single request in this session has a prompt length of at least 180,000 tokens. <strong>On Haiku 5.5, every request in this workload is billed at the &gt;100K tier.</strong> There is no configuration that avoids it, because the cached corpus counts toward the threshold.</p>
+<p><strong>Table 3.3 — Case B, cost per session.</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Component</th>
+<th style="text-align: left;">Haiku 5.5 (tier 2)</th>
+<th style="text-align: left;">Sonnet 5.6</th>
+<th style="text-align: left;">Opus 5.6</th>
+<th style="text-align: left;">Fable 5.2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Write 1h (180K)</td>
+<td style="text-align: left;">$0.1800</td>
+<td style="text-align: left;">$0.7200</td>
+<td style="text-align: left;">$1.4400</td>
+<td style="text-align: left;">$2.8800</td>
+</tr>
+<tr>
+<td style="text-align: left;">Read (1.98M)</td>
+<td style="text-align: left;">$0.0990</td>
+<td style="text-align: left;">$0.1980</td>
+<td style="text-align: left;">$0.3960</td>
+<td style="text-align: left;">$0.3960</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fresh (57.9K)</td>
+<td style="text-align: left;">$0.0290</td>
+<td style="text-align: left;">$0.1158</td>
+<td style="text-align: left;">$0.2316</td>
+<td style="text-align: left;">$0.4632</td>
+</tr>
+<tr>
+<td style="text-align: left;">Output (8.4K)</td>
+<td style="text-align: left;">$0.0210</td>
+<td style="text-align: left;">$0.0840</td>
+<td style="text-align: left;">$0.1680</td>
+<td style="text-align: left;">$0.3360</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Per session</strong></td>
+<td style="text-align: left;"><strong>$0.3290</strong></td>
+<td style="text-align: left;"><strong>$1.1178</strong></td>
+<td style="text-align: left;"><strong>$2.2356</strong></td>
+<td style="text-align: left;"><strong>$4.0752</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Haiku’s advantage over Sonnet has collapsed from 17.6x in Case A to <strong>3.40x</strong> here. Nothing about the models changed. The workload crossed the tier boundary, and a 5x rate increase on the dominant model ate most of the gap.</p>
+<p>Look at the read line. Fable 5.2 reads 1.98M cached tokens for $0.396 while Sonnet reads the same tokens for $0.198 — only 2x more, despite Fable’s base input rate being 4x Sonnet’s. That is the 0.025x read multiple at work. <strong>In a read-dominated workload the effective price ratio between tiers is much flatter than the headline ratio.</strong> At 40 turns instead of 12, reads dominate harder and Fable’s premium over Sonnet keeps shrinking toward 2x. Read-heavy long-context work is the one regime where reaching for the top tier is economically defensible without agonising.</p>
+<p>The practical consequence for Case B: Haiku saves $0.79 per session over Sonnet. At 50,000 sessions a month that is $39,440 — real money, but now in the same order of magnitude as the accuracy risk on regulatory text, and the decision has become a genuine judgement call rather than an obvious one. Run the eval.</p>
+<h3 id="case-c-low-volume-high-stakes-reasoning">Case C — Low-volume high-stakes reasoning</h3>
+<p>Contract risk analysis. 400 requests per month. Each one: a 4,000-token static rubric (cacheable, 90% hit), a 25,000-token contract body (never repeated, always fresh), and a long reasoned output whose length depends on effort.</p>
+<p>Assume, from your own effort sweep, output lengths of roughly 5,000 tokens at <code>medium</code>, 9,000 at <code>high</code>, and 18,000 at <code>max</code> on Opus 5.6, with Fable 5.2 running a little longer at each level.</p>
+<p><strong>Table 3.4 — Case C, cost per request and per month.</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Configuration</th>
+<th style="text-align: left;">Output</th>
+<th style="text-align: left;">Per request</th>
+<th style="text-align: left;">Monthly (400)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Sonnet 5.6, high</td>
+<td style="text-align: left;">9,000</td>
+<td style="text-align: left;">$0.1414</td>
+<td style="text-align: left;">$56.54</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6, medium</td>
+<td style="text-align: left;">5,000</td>
+<td style="text-align: left;">$0.2027</td>
+<td style="text-align: left;">$81.09</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6, high</td>
+<td style="text-align: left;">9,000</td>
+<td style="text-align: left;">$0.2827</td>
+<td style="text-align: left;">$113.09</td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus 5.6, max</td>
+<td style="text-align: left;">18,000</td>
+<td style="text-align: left;">$0.4627</td>
+<td style="text-align: left;">$185.09</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fable 5.2, high</td>
+<td style="text-align: left;">11,000</td>
+<td style="text-align: left;">$0.6447</td>
+<td style="text-align: left;">$257.89</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fable 5.2, max</td>
+<td style="text-align: left;">22,000</td>
+<td style="text-align: left;">$1.0847</td>
+<td style="text-align: left;">$433.89</td>
+</tr>
+</tbody>
+</table></div>
+<p>Work one of these by hand to check the method. Opus 5.6 at <code>high</code>: reads <code>0.9 × 4,000 = 3,600</code> at $0.20/MTok = $0.00072; writes <code>400</code> at $5.00/MTok = $0.0020; fresh 25,000 at $4.00/MTok = $0.1000; output 9,000 at $20.00/MTok = $0.1800. Sum $0.28272.</p>
+<p>The <strong>entire monthly spread between cheapest and most expensive configuration is $377</strong> — roughly four hours of a senior engineer’s fully-loaded time, or well under an hour of outside counsel. One missed indemnity cap costs more than running Fable at <code>max</code> effort for a year.</p>
+<p><strong>At low volume, cost modelling is the wrong exercise.</strong> The correct move is to pick the most capable configuration your evals support, spend zero further engineering effort on cost, and redirect that effort into eval coverage — because the only thing that can actually hurt you here is a quality failure, and your evidence about quality is almost certainly thinner than your evidence about price.</p>
+<p>The generalisable rule: compute <code>monthly_spread / cost_of_one_bad_output</code>. In Case A that ratio is enormous and optimisation pays. In Case C it is far below 1 and optimisation is theatre.</p>
+<h2 id="the-haiku-100k-cliff-worked">3.4 The Haiku 100K cliff, worked</h2>
+<p>Haiku 5.5 is the only tiered model, so it is the only place where cost is non-linear in prompt length. Understanding the discontinuity precisely is worth more than memorising the rates.</p>
+<h3 id="the-cliff-itself">The cliff itself</h3>
+<p>Take a 1,000-token output and vary the prompt.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Prompt tokens</th>
+<th style="text-align: left;">Tier</th>
+<th style="text-align: left;">Input cost</th>
+<th style="text-align: left;">Output cost</th>
+<th style="text-align: left;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">99,000</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">$0.00990</td>
+<td style="text-align: left;">$0.00050</td>
+<td style="text-align: left;">$0.01040</td>
+</tr>
+<tr>
+<td style="text-align: left;">100,000</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">$0.01000</td>
+<td style="text-align: left;">$0.00050</td>
+<td style="text-align: left;">$0.01050</td>
+</tr>
+<tr>
+<td style="text-align: left;">100,001</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">$0.05000</td>
+<td style="text-align: left;">$0.00250</td>
+<td style="text-align: left;">$0.05250</td>
+</tr>
+<tr>
+<td style="text-align: left;">101,000</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">$0.05050</td>
+<td style="text-align: left;">$0.00250</td>
+<td style="text-align: left;">$0.05300</td>
+</tr>
+</tbody>
+</table></div>
+<p>Going from 99,000 to 101,000 prompt tokens — a 2% increase — raises the bill 5.1x. The marginal cost of those 2,000 tokens is $0.0426, an <strong>effective marginal rate of $21.30 per MTok</strong> — 213 times Haiku’s tier-1 input rate and more than two and a half times Fable 5.2’s $8. Those 2,000 tokens are the most expensive tokens available anywhere in the lineup, by a wide margin. There is no other discontinuity like it in the price surface, and the whole of Haiku capacity planning consists of staying on the correct side of it.</p>
+<h3 id="where-haiku-stops-being-cheaper-than-sonnet">Where Haiku stops being cheaper than Sonnet</h3>
+<p>Compare tier-2 Haiku to Sonnet 5.6 on identical token counts:</p>
+<pre><code>input:  0.50 / 2.00  = 0.25
+output: 2.50 / 10.00 = 0.25</code></pre>
+<p>The ratio is exactly 0.25 on both axes. <strong>Tier-2 Haiku is always precisely 4x cheaper than Sonnet 5.6 for identical token counts, on every component.</strong> It can never cost more on a like-for-like basis. The cliff does not reverse the ordering of the two models.</p>
+<p>So when does Haiku actually cost more than Sonnet? Only when it consumes more than four times the tokens. That happens for real reasons:</p>
+<ul>
+<li><strong>Retries and self-check loops.</strong> If a Haiku pipeline needs <code>k</code> attempts per accepted output and Sonnet needs one, the crossover is at <code>k = 4</code>. Below the cliff the same calculation gives a crossover at <code>k = 20</code> (tier-1 Haiku is 20x cheaper on input, 20x on output). The cliff shrinks your retry budget by a factor of five.</li>
+<li><strong>Effort inflation.</strong> If <code>low</code> effort on Haiku is insufficient and you push to <code>high</code>, output tokens can easily multiply by three or four on reasoning-heavy inputs, while Sonnet at <code>medium</code> holds. Four is the magic number again.</li>
+<li><strong>Chunking overhead</strong> — the big one, below.</li>
+</ul>
+<p>A 120,000-token extraction with a 2,000-token output costs <code>120,000 × 0.50/10⁶ + 2,000 × 2.50/10⁶ = $0.0650</code> on Haiku and <code>120,000 × 2.00/10⁶ + 2,000 × 10.00/10⁶ = $0.2600</code> on Sonnet. If Haiku’s acceptance rate on this task is 25% and you retry until you get a clean parse, expected attempts <code>1/0.25 = 4</code>, expected cost <code>4 × $0.0650 = $0.2600</code>. Dead level. At a 20% acceptance rate Haiku is more expensive, and it is also slower and more complex. Measure your acceptance rate before you commit to the cheap tier on long inputs.</p>
+<h3 id="the-chunking-trap">The chunking trap</h3>
+<p>You have a 400,000-token corpus to process. Three designs:</p>
+<p><strong>Design 1 — one request.</strong> Prompt 400,000, output 4,000. Tier 2. <code>400,000 × 0.50/10⁶ + 4,000 × 2.50/10⁶ = $0.2000 + $0.0100 = $0.2100</code></p>
+<p><strong>Design 2 — five chunks of 80,000, no shared context.</strong> Each chunk 80,000 + 1,000 output, tier 1. <code>5 × (80,000 × 0.10/10⁶ + 1,000 × 0.50/10⁶) = 5 × $0.00850 = $0.0425</code></p>
+<p>Chunking is 4.9x cheaper. Now add reality:</p>
+<p><strong>Design 3 — five chunks, each carrying a 30,000-token shared rubric.</strong> Each chunk is now 110,000 tokens. Tier 2, every one. <code>5 × (110,000 × 0.50/10⁶ + 1,000 × 2.50/10⁶) = 5 × $0.05750 = $0.2875</code></p>
+<p><strong>Chunking made it 37% more expensive than the single monolithic request.</strong> The per-chunk overhead pushed every chunk over the cliff, so you paid the 5x rate five times instead of once. The fan-out looked like an obvious optimisation and was a regression.</p>
+<p><strong>Design 4 — compress the rubric to 18,000 tokens</strong> so each chunk totals 98,000 and stays in tier 1. <code>5 × (98,000 × 0.10/10⁶ + 1,000 × 0.50/10⁶) = 5 × $0.01030 = $0.0515</code></p>
+<p>A 12,000-token prompt-engineering exercise moved the bill from $0.2875 to $0.0515, a 5.6x improvement, and the only thing that changed was which side of a threshold each chunk landed on. <strong>On Haiku, the budget line in your prompt design is 100,000 tokens, not “as short as reasonable.”</strong></p>
+<h3 id="caching-and-the-threshold">Caching and the threshold</h3>
+<p>Cache reads and cache writes both count toward prompt length. Three consequences follow.</p>
+<p><strong>Caching does not get you under the cliff.</strong> A 90,000-token cached prefix plus 15,000 fresh tokens is a 105,000-token prompt. Tier 2. <code>90,000 × 0.05/10⁶ + 15,000 × 0.50/10⁶ + 1,000 × 2.50/10⁶ = $0.0045 + $0.0075 + $0.0025 = $0.0145</code> The same token counts hypothetically in tier 1 would cost <code>$0.0009 + $0.0015 + $0.0005 = $0.0029</code> — exactly 5x less, as the uniform rate step guarantees.</p>
+<p><strong>Cache writes are punished hardest.</strong> The request that creates that 90,000-token 5-minute entry pays <code>90,000 × 0.625/10⁶ = $0.05625</code>, versus <code>$0.01125</code> in tier 1. If your cache churns — short sessions, cold starts, scaling events — you pay this repeatedly. On a tiered model, a low cache hit rate on a large prefix is the worst configuration available.</p>
+<p><strong>Caching can push you over the cliff.</strong> This is the trap worth remembering. Suppose your request is 95,000 tokens and sits in tier 1 at <code>95,000 × 0.10/10⁶ + 1,000 × 0.50/10⁶ = $0.0100</code>. Someone adds a 10,000-token boilerplate block and caches it “because caching is cheap.” Prompt length is now 105,000. Tier 2. The bill becomes <code>10,000 × 0.05/10⁶ + 95,000 × 0.50/10⁶ + 1,000 × 2.50/10⁶ = $0.0005 + $0.0475 + $0.0025 = $0.0505</code>. <strong>A caching optimisation raised cost 5x.</strong> The cached tokens themselves were nearly free; they just moved the whole request into a more expensive rate class.</p>
+<p>Guard this in code, not in a wiki page:</p>
+<pre class="sourceCode python"><code>HAIKU_CLIFF = 100_000
+
+def cliff_check(s: Shape, headroom: float = 0.08) -&gt; str | None:
+    &quot;&quot;&quot;Warn when a Haiku workload is near or over the tiering threshold.&quot;&quot;&quot;
+    total = s.total_input
+    if total &gt; HAIKU_CLIFF:
+        over = total - HAIKU_CLIFF
+        return (f&quot;OVER by {over:,.0f} tokens: whole request bills at 5x. &quot;
+                f&quot;Shed {over:,.0f} tokens or accept tier 2 deliberately.&quot;)
+    margin = (HAIKU_CLIFF - total) / HAIKU_CLIFF
+    if margin &lt; headroom:
+        return (f&quot;Within {margin:.1%} of the cliff at {total:,.0f} tokens. &quot;
+                f&quot;Any prompt growth is a 5x cost event.&quot;)
+    return None</code></pre>
+<p>Instrument the real thing too: alert on the <em>fraction of Haiku requests billed in tier 2</em>, derived from <code>cache_read_input_tokens + cache_creation_input_tokens + input_tokens</code>. Tier 2 costs 5x, so a share <code>s</code> of requests in tier 2 multiplies the bill by <code>1 + 4s</code>. A drift from 2% to 30% takes that factor from 1.08 to 2.2, roughly doubling the bill in a way that no dashboard tracking request counts will show you.</p>
+<h2 id="effort-as-a-cost-and-latency-dial">3.5 Effort as a cost and latency dial</h2>
+<p>Effort is set as <code>output_config: {"effort": ...}</code> with levels <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code>. It is not inside the <code>thinking</code> object. On 4.7 and later, <code>thinking: {"type": "enabled", "budget_tokens": N}</code> returns a 400; the migration is <code>thinking: {"type": "adaptive"}</code> plus <code>output_config.effort</code>. Defaults are <code>medium</code> on Opus 5.6, Sonnet 5.6 and Haiku 5.5, and <code>high</code> on Fable 5.2. <code>temperature</code>, <code>top_p</code> and <code>top_k</code> are deprecated on 4.7+, so effort is the dial you have.</p>
+<p>Effort is a behavioural signal, not a token budget. Three cost mechanisms follow from that:</p>
+<ol type="1">
+<li><strong>Thinking token volume.</strong> The direct effect. Higher effort means more thinking tokens, billed as output.</li>
+<li><strong>Tool-call count.</strong> Higher effort produces more tool calls, more planning, and more summarisation. In an agentic loop this compounds: each extra tool call adds a full round trip whose input includes the entire accumulated context. This effect frequently dominates the thinking-token effect and almost nobody measures it.</li>
+<li><strong>Skipped thinking at low effort.</strong> At <code>low</code>, adaptive thinking may skip thinking entirely on easy inputs, so cost drops superlinearly on easy traffic and barely at all on hard traffic. The savings from stepping down are concentrated in the part of your traffic you were not worried about.</li>
+</ol>
+<p>Two operational hazards. First, <strong>changing top-level effort between requests restarts the prompt cache.</strong> An effort sweep run naively against a long cached prefix pays a full cache write for every level you test; on a 180,000-token prefix on Sonnet that is $0.45 per level in 5-minute writes before you measure anything. The <code>mid-conversation-output-config-2026-07-01</code> beta allows per-message effort and preserves the cache. Second, <strong>thinking cannot be disabled at <code>xhigh</code> or <code>max</code></strong> on Opus 5 and Haiku 5.5, and not at any level on Fable 5.2, Opus 5.6 and Sonnet 5.6; <code>thinking: {"type": "disabled"}</code> returns 400.</p>
+<h3 id="measuring-whether-higher-effort-buys-anything">Measuring whether higher effort buys anything</h3>
+<p>The default assumption — more effort is better, just costlier — is wrong often enough to be dangerous. The documentation itself notes that <code>max</code> on Opus 4.7 adds significant cost for relatively small quality gains, and that Sonnet 5 at <code>medium</code> is comparable to Sonnet 4.6 at <code>high</code>. Effort response curves are task-specific and frequently flat or non-monotonic. Run the sweep as a measurement, not an intuition:</p>
+<pre class="sourceCode python"><code>import statistics, time
+from collections import defaultdict
+
+LEVELS = [&quot;low&quot;, &quot;medium&quot;, &quot;high&quot;, &quot;xhigh&quot;, &quot;max&quot;]
+
+def effort_sweep(client, model, items, grade, *, levels=LEVELS, max_tokens=32_000):
+    &quot;&quot;&quot;items: [(prompt, reference)]. grade: (output, reference) -&gt; float in [0,1].&quot;&quot;&quot;
+    rows = defaultdict(list)
+    for level in levels:
+        for prompt, ref in items:
+            t0 = time.perf_counter()
+            resp = client.messages.create(
+                model=model,
+                max_tokens=max_tokens,
+                output_config={&quot;effort&quot;: level},
+                thinking={&quot;type&quot;: &quot;adaptive&quot;},
+                messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],
+            )
+            wall = time.perf_counter() - t0
+            text = &quot;&quot;.join(b.text for b in resp.content if b.type == &quot;text&quot;)
+            det = getattr(resp.usage, &quot;output_tokens_details&quot;, None)
+            rows[level].append({
+                &quot;score&quot;: grade(text, ref),
+                &quot;seconds&quot;: wall,
+                &quot;out_tokens&quot;: resp.usage.output_tokens,
+                &quot;thinking_tokens&quot;: getattr(det, &quot;thinking_tokens&quot;, 0) or 0,
+                &quot;tool_calls&quot;: sum(1 for b in resp.content if b.type == &quot;tool_use&quot;),
+            })
+    return rows
+
+def sweep_report(rows, model, cost_fn):
+    &quot;&quot;&quot;cost_fn: (out_tokens) -&gt; dollars, holding input constant.&quot;&quot;&quot;
+    out = []
+    for level, recs in rows.items():
+        n = len(recs)
+        acc = statistics.mean(r[&quot;score&quot;] for r in recs)
+        se = (statistics.pstdev([r[&quot;score&quot;] for r in recs]) / n ** 0.5) if n &gt; 1 else 0.0
+        mean_out = statistics.mean(r[&quot;out_tokens&quot;] for r in recs)
+        out.append({
+            &quot;effort&quot;: level,
+            &quot;accuracy&quot;: acc,
+            &quot;ci95_halfwidth&quot;: 1.96 * se,
+            &quot;mean_out_tokens&quot;: mean_out,
+            &quot;mean_thinking&quot;: statistics.mean(r[&quot;thinking_tokens&quot;] for r in recs),
+            &quot;mean_tool_calls&quot;: statistics.mean(r[&quot;tool_calls&quot;] for r in recs),
+            &quot;p50_seconds&quot;: statistics.median(r[&quot;seconds&quot;] for r in recs),
+            &quot;cost_per_item&quot;: cost_fn(mean_out),
+        })
+    out.sort(key=lambda d: LEVELS.index(d[&quot;effort&quot;]))
+    # Marginal cost per accuracy point gained over the previous level.
+    for prev, cur in zip(out, out[1:]):
+        d_acc = cur[&quot;accuracy&quot;] - prev[&quot;accuracy&quot;]
+        d_cost = cur[&quot;cost_per_item&quot;] - prev[&quot;cost_per_item&quot;]
+        cur[&quot;marginal_cost_per_point&quot;] = (d_cost / d_acc) if d_acc &gt; 1e-9 else float(&quot;inf&quot;)
+    return out</code></pre>
+<p>The column that decides is <code>marginal_cost_per_point</code>, and the column that stops you from fooling yourself is <code>ci95_halfwidth</code>. If stepping from <code>high</code> to <code>max</code> moves accuracy by 0.8 points with a 95% half-width of 2.1 points, you have measured nothing; you have paid for noise. Do not step up on a difference smaller than your confidence interval, no matter how much you want the accuracy.</p>
+<p>Expect saturation. A typical shape on a well-specified extraction task is <code>low</code> 0.88, <code>medium</code> 0.95, <code>high</code> 0.96, <code>xhigh</code> 0.96, <code>max</code> 0.96, with cost roughly doubling at each step above <code>medium</code>: the whole decision sits at the <code>low</code>→<code>medium</code> boundary and everything above is waste. On an open-ended analysis task the curve can keep climbing to <code>xhigh</code>. You cannot know which you have without running it.</p>
+<h2 id="cascades-and-routing-worked-numerically">3.6 Cascades and routing, worked numerically</h2>
+<p>A <em>cascade</em> sends every request to a cheap model first and passes on (<em>escalates</em>) only the requests it cannot handle well to an expensive model. The decision to escalate is made by a <em>gate</em>: a schema check, a validator, or a confidence signal. Volume I introduced the pattern. Here is when it actually pays.</p>
+<h3 id="break-even-escalation-fraction">Break-even escalation fraction</h3>
+<p>In the standard cascade the cheap stage runs on <strong>every</strong> request and the expensive stage runs on the escalated fraction <code>p</code>. So</p>
+<pre><code>C_cascade = c_cheap + p·c_exp          (+ routing overhead)</code></pre>
+<p>Compare against sending everything to the expensive model. Setting <code>c_cheap + p·c_exp = c_exp</code>:</p>
+<pre><code>p* = 1 − c_cheap/c_exp</code></pre>
+<p>That is the whole theory. The cascade stops paying when the escalation fraction exceeds one minus the cost ratio of the two stages.</p>
+<p><strong>Table 3.5 — Break-even escalation fractions from the case studies.</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Cheap stage</th>
+<th style="text-align: left;">Expensive stage</th>
+<th style="text-align: left;">c_cheap</th>
+<th style="text-align: left;">c_exp</th>
+<th style="text-align: left;">ratio</th>
+<th style="text-align: left;">p*</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Haiku (Case A)</td>
+<td style="text-align: left;">Sonnet (Case A)</td>
+<td style="text-align: left;">$0.0001254</td>
+<td style="text-align: left;">$0.002204</td>
+<td style="text-align: left;">0.0569</td>
+<td style="text-align: left;"><strong>94.3%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Haiku (Case B)</td>
+<td style="text-align: left;">Sonnet (Case B)</td>
+<td style="text-align: left;">$0.3290</td>
+<td style="text-align: left;">$1.1178</td>
+<td style="text-align: left;">0.2943</td>
+<td style="text-align: left;"><strong>70.6%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Sonnet (Case B)</td>
+<td style="text-align: left;">Fable (Case B)</td>
+<td style="text-align: left;">$1.1178</td>
+<td style="text-align: left;">$4.0752</td>
+<td style="text-align: left;">0.2743</td>
+<td style="text-align: left;"><strong>72.6%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Opus high (Case C)</td>
+<td style="text-align: left;">Fable high (Case C)</td>
+<td style="text-align: left;">$0.2827</td>
+<td style="text-align: left;">$0.6447</td>
+<td style="text-align: left;">0.4385</td>
+<td style="text-align: left;"><strong>56.1%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>In Case A the cascade survives escalating 94% of traffic — the cheap stage is so nearly free you could route almost everything upward and still come out ahead. In Case C the margin is 56%, still generous. <strong>The break-even fraction is almost always far higher than the escalation rates people actually build.</strong> A cascade escalating 15% of traffic is nowhere near its economic limit.</p>
+<p>Which means: <strong>if your cascade is not paying off, cost ratio is rarely the reason.</strong> The reasons are operational — routing overhead, complexity, and tail latency.</p>
+<h3 id="a-cascade-that-beats-both-single-model-options">A cascade that beats both single-model options</h3>
+<p>Return to Case A with real confidence gating. Haiku’s overall accuracy is 94%. Suppose a calibrated confidence signal lets it keep the 85% of traffic it is sure about, where it scores 98.5%, and escalate the hard 15%, where it would have scored 68%. Check consistency: <code>0.85 × 0.985 + 0.15 × 0.68 = 0.83725 + 0.102 = 0.93925 ≈ 94%</code>. Good — the gate is a partition of the same traffic, not a new model.</p>
+<p>Now route the hard 15% to Sonnet, which scores 92% on that genuinely difficult subset (below its 97% overall, as you would expect).</p>
+<pre><code>Cascade accuracy = 0.85 × 0.985 + 0.15 × 0.92 = 0.83725 + 0.138 = 0.97525
+Cascade cost     = $0.0001254 + 0.15 × $0.002204 = $0.0001254 + $0.0003306
+                 = $0.000456 per request</code></pre>
+<p><strong>97.5% accuracy at $0.000456 per request, against Sonnet-only’s 97.0% at $0.002204.</strong> The cascade is 4.8x cheaper <em>and</em> half a point more accurate. Monthly: $3,648 versus $17,632, a saving of $13,984, with better outcomes.</p>
+<p>The accuracy gain is not magic: the two models’ error sets are not identical, and the confidence gate is a cheap way to find Haiku’s error set and hand it to a model that fails differently. <strong>The value of a cascade is the quality of its gate, not the price of its stages.</strong> A cascade with a random 15% escalation gets you <code>0.85 × 0.94 + 0.15 × 0.97 = 0.9445</code> — worse than Sonnet-only, for the same cost as the calibrated version. Build the gate, measure the gate, and report gate precision and recall as first-class metrics.</p>
+<h3 id="escalation-triggers-in-practice">Escalation triggers in practice</h3>
+<p>Confidence is not a single thing, and a self-reported probability from a model is the weakest of the available signals. Rank them by how much you should trust them:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Trigger</th>
+<th style="text-align: left;">Signal</th>
+<th style="text-align: left;">Cheap to compute</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Schema/parse failure</td>
+<td style="text-align: left;">Hard</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Deterministic, zero false positives. Always include.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Validator or business-rule violation</td>
+<td style="text-align: left;">Hard</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Checks the answer against known constraints. Very strong.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Abstention — model emits an explicit “uncertain” label</td>
+<td style="text-align: left;">Soft</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Needs the label in the taxonomy and prompt support for using it.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Self-reported confidence score</td>
+<td style="text-align: left;">Soft</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Poorly calibrated; useful only after you fit a threshold on held-out data.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Self-consistency across <code>n</code> cheap samples</td>
+<td style="text-align: left;">Soft</td>
+<td style="text-align: left;">No — costs <code>n</code>x cheap stage</td>
+<td style="text-align: left;">Strong, but <code>n·c_cheap</code> must stay well under <code>c_exp</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Input features (length, language, entity density)</td>
+<td style="text-align: left;">Soft</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Routes before inference. Only lever that reduces cheap-stage cost too.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Self-consistency deserves its own arithmetic. Running the cheap stage three times and escalating on disagreement costs <code>3·c_cheap + p·c_exp</code>. In Case A: <code>3 × $0.0001254 + 0.15 × $0.002204 = $0.0003762 + $0.0003306 = $0.000707</code>. Still 3.1x cheaper than Sonnet-only, and triple-sampling typically catches more of the error set than a self-reported score does. The break-even on <code>n</code> is where <code>n·c_cheap = c_exp</code>, i.e. <code>n = 17.6</code> here. You have enormous headroom for sampling when the tier gap is 20x and almost none when it is 2x.</p>
+<pre class="sourceCode python"><code>def cascade_economics(c_cheap, c_exp, escalate_frac, *, cheap_samples=1,
+                      overhead=0.0, l_cheap_ms=0.0, l_exp_ms=0.0):
+    cost = cheap_samples * c_cheap + escalate_frac * c_exp + overhead
+    return {
+        &quot;cost_per_request&quot;: cost,
+        &quot;vs_expensive_only&quot;: cost / c_exp,
+        &quot;breakeven_escalation&quot;: 1.0 - (cheap_samples * c_cheap + overhead) / c_exp,
+        &quot;mean_latency_ms&quot;: l_cheap_ms + escalate_frac * l_exp_ms,
+        # Worst realistic path: cheap stage runs, then escalates.
+        &quot;escalated_latency_ms&quot;: l_cheap_ms + l_exp_ms,
+    }</code></pre>
+<h3 id="what-the-cascade-costs-you-in-latency">What the cascade costs you in latency</h3>
+<p>Mean latency improves; tail latency gets worse. With a 400 ms cheap stage, a 3,200 ms expensive stage and <code>p = 0.15</code>:</p>
+<pre><code>Expensive-only:  mean 3,200 ms,  p99 ≈ 3,200 ms-ish (one path)
+Cascade:         mean 400 + 0.15 × 3,200 = 880 ms
+                 escalated path = 400 + 3,200 = 3,600 ms</code></pre>
+<p>Mean latency fell 3.6x. The escalated path is 12.5% slower than expensive-only, and since 15% of traffic takes it, <strong>everything above the 85th percentile is now worse than before you built the cascade.</strong> If your SLO is on p95 or p99, the cascade may have failed one objective while succeeding on another. Decide which percentile you are optimising before you build, and consider hedging: fire both stages concurrently on inputs predicted to escalate, paying double on that slice to remove the serialisation.</p>
+<h2 id="batch-economics">3.7 Batch economics</h2>
+<p>The Batch API bills at 50% of standard rates on both input and output, stacks with prompt caching, accepts up to 100,000 requests or 256 MB per batch, and expires anything unfinished at 24 hours. Results are retained 29 days from <code>created_at</code>. Requests that expire are not billed. <code>stream: true</code>, <code>speed</code> (Fast mode), and <code>max_tokens: 0</code> are rejected.</p>
+<p>The naive model says batch halves your bill. It does not, when caching is in play, because <strong>cache hits in batch are best-effort</strong> with typical hit rates ranging from roughly 30% to 98%.</p>
+<p>Work Case A three ways with a 3,200-token cacheable prefix:</p>
+<p><strong>Real-time, 5-minute TTL, 95% hit:</strong></p>
+<pre><code>read 3,040 × 0.01 + write 160 × 0.125 + fresh 450 × 0.10 + out 60 × 0.50  (per MTok)
+= $0.0000304 + $0.0000200 + $0.0000450 + $0.0000300 = $0.0001254</code></pre>
+<p><strong>Batch, 5-minute TTL, hit rate degrades to 60%:</strong></p>
+<pre><code>read 1,920 × 0.01 = $0.0000192
+write 1,280 × 0.125 = $0.0001600
+fresh 450 × 0.10 = $0.0000450
+out 60 × 0.50 = $0.0000300
+subtotal = $0.0002542  ×  0.50  =  $0.0001271</code></pre>
+<p><strong>$0.0001271 versus $0.0001254. The batch run is 1.4% more expensive than real-time.</strong> The 50% discount was entirely consumed by cache-write churn, because the write multiplier is 1.25x and a 35-point hit-rate drop moved 1,120 tokens per request from the 0.1x column to the 1.25x column — a 12.5x rate increase on those tokens.</p>
+<p><strong>Batch, one-hour TTL, hit rate recovers to 90%:</strong></p>
+<pre><code>read 2,880 × 0.01 = $0.0000288
+write 1h 320 × 0.20 = $0.0000640
+fresh 450 × 0.10 = $0.0000450
+out 60 × 0.50 = $0.0000300
+subtotal = $0.0001678  ×  0.50  =  $0.0000839</code></pre>
+<p>Now batch is 33% cheaper than real-time. The one-hour TTL costs 2x on writes instead of 1.25x, but it survives batch queueing delays, and surviving is what matters. <strong>Use the one-hour TTL in batch workloads; identical <code>cache_control</code> placement and a steady submission stream are what actually produce the hit rate.</strong></p>
+<h3 id="when-24-hours-is-acceptable">When 24 hours is acceptable</h3>
+<p>The question is not “can we wait?” It is “what is the cost of the staleness window, and does it exceed the discount?” Make it concrete: <code>saving = 0.5 × C_realtime</code> against <code>staleness_cost = decay_rate × latency_hours × value_per_item</code>.</p>
+<p>Batch fits cleanly when the output’s value does not decay inside a day and nobody is blocked: backfills and re-processing after a prompt change, nightly enrichment and classification of the day’s records, eval runs and regression suites, synthetic data generation, bulk summarisation for search indexes, periodic compliance scans.</p>
+<p>It does not fit when a human or a request is waiting, when the input itself expires inside 24 hours (a live conversation, a session), when the output feeds a decision with a deadline sooner than tomorrow, or when you need Fast mode or streaming.</p>
+<p>Two operational facts burn people. <strong>Parameter validation is asynchronous</strong> — a malformed <code>params</code> surfaces only after processing ends, so dry-run one request through the Messages API before submitting 100,000. And <strong>results return in arbitrary order</strong>; <code>custom_id</code> is the only join key, it must be unique within the batch, and it must match <code>^[a-zA-Z0-9_-]{1,64}$</code>. Encode your primary key there, not an array index.</p>
+<p>A reasonable hybrid for a classification service: batch the bulk nightly reprocessing at 50% off, keep a real-time path for the live tail, and size that path for peak rather than mean, because the batch path absorbs none of your spikes.</p>
+<h2 id="latency-engineering">3.8 Latency engineering</h2>
+<p>Latency decomposes, and the decomposition tells you which lever applies.</p>
+<pre><code>total = queue + prefill(prompt_tokens) + output_tokens / OTPS
+TTFT  ≈ queue + prefill</code></pre>
+<p>In this section <code>prefill</code> means the time the model spends processing the prompt before it can emit the first token. It has nothing to do with prefilling an assistant turn. Each term has one effective lever:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Term</th>
+<th style="text-align: left;">Driven by</th>
+<th style="text-align: left;">Lever</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>queue</code></td>
+<td style="text-align: left;">Rate limits, capacity, 429/529 retries</td>
+<td style="text-align: left;">Concurrency control, Priority Tier, backoff</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prefill</code></td>
+<td style="text-align: left;">Prompt tokens, cache hit or miss</td>
+<td style="text-align: left;">Prompt caching (a hit skips most prefill), prompt shortening</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>output / OTPS</code></td>
+<td style="text-align: left;">Output length, effort, model, Fast mode</td>
+<td style="text-align: left;">Lower effort, shorter outputs, Fast mode, smaller model</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-streaming-does-and-does-not-fix">What streaming does and does not fix</h3>
+<p>Streaming changes <strong>when the user sees the first token.</strong> It does not change total time, does not change token count, and does not change cost. It converts a dead wait into progressive disclosure, which is a genuine and large improvement in perceived latency and no improvement at all in measured latency.</p>
+<p>It therefore fixes nothing for a non-interactive consumer. If a downstream service must parse a complete JSON object before acting, streaming buys exactly zero — the last token arrives at the same moment either way. Teams add streaming to backend pipelines and are then baffled that p99 did not move. Streaming is a UX lever: use it where a human is reading, and everywhere else reduce prompt-processing time (shorter or cached prompts) or output length.</p>
+<p>It has one hard engineering benefit: it makes long generations observable, so you can detect a stall and abort instead of discovering at a 10-minute timeout that you paid for 100,000 tokens you will discard. For outputs near the 128K ceiling that alone makes it close to mandatory.</p>
+<h3 id="fast-mode-costed">Fast mode, costed</h3>
+<p>Fast mode is <code>speed: "fast"</code> at the top level, available on the Claude API for Fable 5.2 and Opus 5.5 (no beta header), and for Opus 5 in research preview behind <code>fast-mode-2026-02-01</code>. Opus 5.6 has it only on Claude Models on Google Cloud, and no Sonnet or Haiku model has it, so the examples below use Opus 5.5. It delivers up to 2.5x higher output tokens per second. Opus 5.5 Fast mode bills at $8/$40 per MTok against the standard $4/$20, and Fable 5.2 at $16/$80 against $8/$40. It is unavailable with the Batch API and with a Priority Tier commitment, unavailable on Claude Platform on AWS, and switching between fast and standard <strong>invalidates the prompt cache</strong>, so the two speeds do not share cached prefixes. <code>usage.speed</code> reports which you actually got.</p>
+<p>The critical constraint: <strong>the gain is on output throughput, not TTFT.</strong> So the time saved is</p>
+<pre><code>saved = (o / OTPS) × (1 − 1/2.5) = 0.6 × o / OTPS</code></pre>
+<p>and the extra money is a function of the whole request, input included.</p>
+<p><strong>Long input, short output.</strong> 200,000 input, 2,000 output, 60 OTPS standard. - Generation: 33.3 s standard, 13.3 s fast. Saved 20.0 s = 0.333 min. - Cost: standard <code>$0.800 + $0.040 = $0.840</code>; fast <code>$1.600 + $0.080 = $1.680</code>. Delta $0.840. - <strong>$0.840 / 0.333 min = $2.52 per minute saved.</strong></p>
+<p><strong>Short input, long output.</strong> 25,000 input, 60,000 output, 60 OTPS standard. - Generation: 1,000 s standard, 400 s fast. Saved 600 s = 10.0 min. - Cost: standard <code>$0.100 + $1.200 = $1.300</code>; fast <code>$0.200 + $2.400 = $2.600</code>. Delta $1.300. - <strong>$1.300 / 10.0 min = $0.13 per minute saved.</strong></p>
+<p>A 19x difference in the price of a minute, from the same feature on the same model. Generalising with <code>o</code> output tokens at 60 OTPS, saved time is <code>o/6000</code> minutes and the premium is <code>pᵢ·i/10⁶ + 2×10⁻⁵·o</code>, so</p>
+<pre><code>$/min saved = (pᵢ·i/10⁶) · 6000/o  +  0.12</code></pre>
+<p>The second term is a floor you cannot beat. The first is <strong>the input premium divided by output length</strong> — a fixed overhead that only saved generation time amortises. <strong>Fast mode’s economics improve with output length and degrade with input length</strong>, which is exactly backwards from where long-context workloads sit.</p>
+<p>Is $0.13/min worth it? A senior engineer at €90/hour costs about €1.50 ≈ $1.63 per minute, so on the long-output request Fast mode is roughly 12x cheaper than the human time it unblocks. On the long-input short-output request, at $2.52/min, it costs more than that engineer’s time and is not worth buying to shave 20 seconds. Fast mode is justified where latency has superlinear value — a conversion funnel with a measured abandonment curve, an SLA with credits attached, a pipeline where a long generation blocks a scarce resource — or where the output is long. It is not a general-purpose “make it faster” switch, and on a cached workload the first fast request also throws away the cached prefix.</p>
+<h3 id="p50-versus-p99-and-why-the-tail-sets-the-architecture">p50 versus p99, and why the tail sets the architecture</h3>
+<p>A single request’s latency distribution is right-skewed: <code>queue</code> has a fat tail from retries and capacity, and output length varies. If p50 is 2 s and p99 is 9 s, the p99 is not an edge case you can ignore, because <strong>fan-out turns the tail into the median.</strong></p>
+<p>A request that issues 20 independent subcalls and waits for all of them finishes at the maximum of 20 draws. Assuming independence:</p>
+<pre><code>P(all 20 under the 1-call p99) = 0.99²⁰ = 0.818</code></pre>
+<p>So <strong>18% of fan-outs exceed the single-call p99.</strong> And <code>0.5²⁰ ≈ 1 × 10⁻⁶</code> — the aggregate essentially never achieves the single-call median. The median of the maximum of 20 draws is the single-call percentile <code>q</code> that solves <code>q²⁰ = 0.5</code>, which is about the 96.6th: your fan-out’s p50 <em>is</em> your single call’s p96.6.</p>
+<p>Three consequences:</p>
+<ol type="1">
+<li><strong>Never size a timeout from p50.</strong> A timeout at 2x p50 kills a large share of legitimate requests. Size from p99 plus margin, and measure p99 on the aggregate, not the leaf.</li>
+<li><strong>Reduce the fan-out width or cap the wait.</strong> Twenty parallel subcalls with an all-or-nothing join is a latency amplifier. Accept partial results where the task allows, or hedge the slowest subcalls with duplicate requests after a delay — duplicating the slowest 5% costs 5% more tokens and can cut aggregate p99 substantially.</li>
+<li><strong>Cascades and retries both lengthen the tail while shortening the mean.</strong> A retry-on-validator-failure loop with <code>p = 0.15</code> has a mean of <code>1.15</code> attempts and a p99 of 2 or 3 attempts. Report both.</li>
+</ol>
+<p>Measure throughput-relevant quantities alongside wall time: TTFT, output tokens per second, total, and <code>usage.speed</code> if you use Fast mode. Record them per request with model, effort and cache-hit state attached — a p99 regression is almost always a shift in one of those three, and you cannot diagnose it from a latency number alone.</p>
+<h2 id="benchmark-methodology">3.9 Benchmark methodology</h2>
+<p>A model choice is evidence-based when you can state the decision rule, the sample size and the confidence interval before running anything. Most model choices are not.</p>
+<h3 id="build-the-set-first">Build the set first</h3>
+<ul>
+<li><strong>Stratify over the dimensions that matter</strong>, not uniformly over your traffic. Your traffic is 90% easy; a uniform sample will show every model at 95% and distinguish nothing. Over-sample hard strata and reweight when reporting.</li>
+<li><strong>Include adversarial and malformed inputs</strong> in proportion to their real rate, and track them as their own stratum. Robustness differences between tiers are much larger than accuracy differences on clean inputs, and they are where cheap tiers actually fail.</li>
+<li><strong>Freeze it and version it.</strong> A benchmark you edit after seeing results is not a benchmark.</li>
+<li><strong>Hold out a slice you never look at</strong> until the final decision. Everything you iterate against is a dev set and your estimate on it is optimistic.</li>
+<li><strong>Grade programmatically wherever possible.</strong> Exact match, schema validation, numeric tolerance, business-rule checks. Reserve human or model-graded rubrics for genuinely open-ended output, and when you use a model as judge, validate the judge against human labels on a subsample and report its agreement rate.</li>
+</ul>
+<h3 id="size-it-so-it-can-answer-the-question">Size it so it can answer the question</h3>
+<p>To detect a difference between two models you need enough items. For two independent samples at 94% and 97%, pooled <code>p̄ = 0.955</code>:</p>
+<pre><code>SE = sqrt(2 · p̄(1−p̄) / n) = sqrt(0.08595 / n)
+Require 1.96 · SE &lt; 0.03  →  SE &lt; 0.01531  →  n &gt; 366.7</code></pre>
+<p><strong>About 370 items per arm</strong> for an independent comparison of 94% versus 97%. Teams routinely try this with 50 and declare a winner.</p>
+<p>But you should not run independent arms. <strong>Run both models on the same items</strong> and use a paired test, which is far more efficient because only the items where the models disagree carry information. If both models get an item right, or both get it wrong, that item says nothing about which model is better. The evidence is entirely in the <em>discordant</em> items: the ones the candidate gets right and the incumbent gets wrong, and the reverse. If the two models were really equally good, those two counts would be roughly equal, the way heads and tails come out roughly equal over many coin tosses. McNemar’s test asks whether the split between them is too lopsided to be chance. Its statistic is <code>(|b − c| − 1)² / (b + c)</code>, where <code>b</code> and <code>c</code> are the two discordant counts, and a value above 3.841 means the split would happen by chance less than 5% of the time.</p>
+<p>With 400 paired items, suppose the candidate is right where the incumbent is wrong on 18 items and wrong where the incumbent is right on 6. McNemar’s test:</p>
+<pre><code>χ² = (|18 − 6| − 1)² / (18 + 6) = 11² / 24 = 121/24 = 5.04   →  p ≈ 0.025</code></pre>
+<p>Significant at the 5% level on 24 informative items out of 400. The paired design extracted a decision from a sample an unpaired design would have called a wash.</p>
+<h3 id="score-the-decision-not-the-accuracy">Score the decision, not the accuracy</h3>
+<p>The output of a benchmark should be a cost-per-quality figure, not a leaderboard. For each candidate configuration record accuracy with its interval, cost per item from §3.2, p50 and p99 latency, and then the quantity that actually decides: <strong>total cost of ownership including the error term from §3.3</strong>.</p>
+<pre class="sourceCode python"><code>import json, math, statistics, concurrent.futures as cf
+
+def run_arm(client, model, items, grade, *, effort=None, concurrency=8, **kw):
+    def one(item):
+        prompt, ref = item[&quot;prompt&quot;], item[&quot;reference&quot;]
+        req = dict(model=model, max_tokens=kw.get(&quot;max_tokens&quot;, 8192),
+                   messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}])
+        if effort:
+            req[&quot;output_config&quot;] = {&quot;effort&quot;: effort}
+        resp = client.messages.create(**req)
+        text = &quot;&quot;.join(b.text for b in resp.content if b.type == &quot;text&quot;)
+        u = resp.usage
+        return {
+            &quot;id&quot;: item[&quot;id&quot;],
+            &quot;stratum&quot;: item.get(&quot;stratum&quot;, &quot;default&quot;),
+            &quot;correct&quot;: grade(text, ref),
+            &quot;input_tokens&quot;: u.input_tokens,
+            &quot;cache_read&quot;: getattr(u, &quot;cache_read_input_tokens&quot;, 0) or 0,
+            &quot;cache_write&quot;: getattr(u, &quot;cache_creation_input_tokens&quot;, 0) or 0,
+            &quot;output_tokens&quot;: u.output_tokens,
+        }
+    with cf.ThreadPoolExecutor(max_workers=concurrency) as ex:
+        return list(ex.map(one, items))
+
+def mcnemar(incumbent, candidate):
+    &quot;&quot;&quot;Paired comparison on matching item ids. Returns (b, c, chi2, verdict).&quot;&quot;&quot;
+    a = {r[&quot;id&quot;]: bool(r[&quot;correct&quot;]) for r in incumbent}
+    b_ = {r[&quot;id&quot;]: bool(r[&quot;correct&quot;]) for r in candidate}
+    shared = a.keys() &amp; b_.keys()
+    cand_only = sum(1 for i in shared if b_[i] and not a[i])
+    inc_only = sum(1 for i in shared if a[i] and not b_[i])
+    disc = cand_only + inc_only
+    if disc == 0:
+        return cand_only, inc_only, 0.0, &quot;identical on shared items&quot;
+    chi2 = (abs(cand_only - inc_only) - 1) ** 2 / disc
+    verdict = (&quot;candidate better&quot; if chi2 &gt; 3.841 and cand_only &gt; inc_only
+               else &quot;incumbent better&quot; if chi2 &gt; 3.841
+               else f&quot;inconclusive (n_discordant={disc}; need more items)&quot;)
+    return cand_only, inc_only, chi2, verdict
+
+def tco(records, model, cost_model, *, volume, error_cost):
+    &quot;&quot;&quot;Project monthly TCO from a benchmark arm.&quot;&quot;&quot;
+    n = len(records)
+    acc = sum(1 for r in records if r[&quot;correct&quot;]) / n
+    per_item = statistics.mean(
+        cost_model(Shape(fresh=r[&quot;input_tokens&quot;], write_5m=r[&quot;cache_write&quot;],
+                         read=r[&quot;cache_read&quot;], output=r[&quot;output_tokens&quot;]))
+        for r in records)
+    half = 1.96 * math.sqrt(acc * (1 - acc) / n)
+    return {
+        &quot;model&quot;: model, &quot;n&quot;: n,
+        &quot;accuracy&quot;: round(acc, 4), &quot;ci95&quot;: round(half, 4),
+        &quot;cost_per_item&quot;: per_item,
+        &quot;monthly_inference&quot;: per_item * volume,
+        &quot;monthly_error_cost&quot;: (1 - acc) * volume * error_cost,
+        &quot;monthly_tco&quot;: per_item * volume + (1 - acc) * volume * error_cost,
+    }</code></pre>
+<p>Pre-register the decision rule: <em>adopt the candidate if McNemar’s χ² exceeds 3.841 in its favour on the held-out set, p99 latency does not regress by more than 15%, and projected monthly TCO does not increase.</em> Writing that down before you see numbers is the whole of the methodology; everything else is plumbing.</p>
+<h2 id="migration-engineering">3.10 Migration engineering</h2>
+<p>Model IDs are dateless from 4.6 onward, and <strong>a dateless 4.6+ ID is a fixed snapshot, not a moving alias</strong> — weights and configuration for an existing ID are not updated, and new versions ship under new IDs. Pre-4.6 undated strings like <code>claude-sonnet-4-5</code> <em>are</em> floating aliases to the latest dated snapshot. This reverses the usual instinct: on the current lineup the short-looking ID is the safe one.</p>
+<p>Even on a fixed snapshot, expect occasional behavioural drift from serving-infrastructure changes — routing, safety classifiers, sampling logic. A stable ID guarantees stable weights, not stable observed behaviour, so monitor production outputs.</p>
+<h3 id="the-deprecation-clock">The deprecation clock</h3>
+<p>The commitment is <strong>at least 60 days’ notice</strong> before retirement of a publicly released model. Requests to a retired model fail. Deprecated-but-live models still work and are described as likely to be less reliable than active ones.</p>
+<p>The worked example: <code>claude-sonnet-4-5-20250929</code> was deprecated on 2026-09-30 and retired on 2026-11-30. That is 61 days. Budget backwards from the retirement date, not forward from the announcement:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Phase</th>
+<th style="text-align: left;">Duration</th>
+<th style="text-align: left;">Cumulative</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Build or refresh the benchmark set</td>
+<td style="text-align: left;">7 days</td>
+<td style="text-align: left;">7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Offline paired comparison, effort sweep</td>
+<td style="text-align: left;">7 days</td>
+<td style="text-align: left;">14</td>
+</tr>
+<tr>
+<td style="text-align: left;">Shadow run at 5–10% mirror, collect ≥370 paired items</td>
+<td style="text-align: left;">14 days</td>
+<td style="text-align: left;">28</td>
+</tr>
+<tr>
+<td style="text-align: left;">Decide; fix prompts for the new model’s effort defaults</td>
+<td style="text-align: left;">7 days</td>
+<td style="text-align: left;">35</td>
+</tr>
+<tr>
+<td style="text-align: left;">Staged rollout 5% → 25% → 100% with rollback</td>
+<td style="text-align: left;">14 days</td>
+<td style="text-align: left;">49</td>
+</tr>
+<tr>
+<td style="text-align: left;">Buffer for the thing you did not plan for</td>
+<td style="text-align: left;">12 days</td>
+<td style="text-align: left;">61</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 60-day floor is adequate, not generous. The failure mode is spending the first 30 days deciding whether to migrate.</p>
+<p>Migration is not only a model-string change. On the 4.6→5.6 path you must also: remove <code>thinking.budget_tokens</code> (400 on 4.7+) and replace it with <code>thinking: {"type": "adaptive"}</code> plus <code>output_config.effort</code>; remove <code>temperature</code>, <code>top_p</code> and <code>top_k</code>, which are deprecated on 4.7+ — remove the field rather than retuning the number; drop the <code>interleaved-thinking-2025-05-14</code> header, which is ignored; replace a forced <code>tool_choice</code> (<code>any</code> or <code>tool</code>, now a 400) with <code>auto</code>; keep the conversation history append-only, because editing earlier turns returns a 400; and <strong>re-check effort explicitly</strong>, because Opus 5.6 defaults to <code>medium</code> where Opus 5 defaulted to <code>high</code>, so a request that omits <code>effort</code> silently runs one level lower than it used to. That last one is the quiet quality regression that gets blamed on the new model.</p>
+<h3 id="shadow-comparison">Shadow comparison</h3>
+<p>Run the incumbent in production and mirror a sampled fraction of real traffic to the candidate, comparing offline. The shadow path must never affect the response.</p>
+<pre class="sourceCode python"><code>import random, threading, queue
+
+class ShadowRouter:
+    def __init__(self, client, primary, candidate, *, sample_rate=0.05,
+                 sink=None, candidate_overrides=None):
+        self.client, self.primary, self.candidate = client, primary, candidate
+        self.sample_rate = sample_rate
+        self.sink = sink or (lambda rec: None)
+        self.overrides = candidate_overrides or {}
+        self._q: &quot;queue.Queue[dict]&quot; = queue.Queue(maxsize=2000)
+        threading.Thread(target=self._drain, daemon=True).start()
+
+    def complete(self, **req):
+        resp = self.client.messages.create(model=self.primary, **req)
+        if random.random() &lt; self.sample_rate:
+            try:
+                self._q.put_nowait({&quot;req&quot;: req, &quot;primary&quot;: resp})
+            except queue.Full:
+                pass          # Shedding shadow load is always correct.
+        return resp           # Never blocked by, or affected by, the shadow.
+
+    def _drain(self):
+        while True:
+            job = self._q.get()
+            try:
+                shadow_req = {**job[&quot;req&quot;], **self.overrides}
+                alt = self.client.messages.create(model=self.candidate, **shadow_req)
+                self.sink({
+                    &quot;primary_model&quot;: self.primary,
+                    &quot;candidate_model&quot;: self.candidate,
+                    &quot;primary_text&quot;: _text(job[&quot;primary&quot;]),
+                    &quot;candidate_text&quot;: _text(alt),
+                    &quot;primary_usage&quot;: _usage(job[&quot;primary&quot;]),
+                    &quot;candidate_usage&quot;: _usage(alt),
+                })
+            except Exception as e:                  # noqa: BLE001
+                self.sink({&quot;error&quot;: repr(e), &quot;candidate_model&quot;: self.candidate})
+
+def _text(resp):
+    return &quot;&quot;.join(b.text for b in resp.content if b.type == &quot;text&quot;)
+
+def _usage(resp):
+    u = resp.usage
+    return {&quot;input&quot;: u.input_tokens, &quot;output&quot;: u.output_tokens,
+            &quot;cache_read&quot;: getattr(u, &quot;cache_read_input_tokens&quot;, 0) or 0,
+            &quot;cache_write&quot;: getattr(u, &quot;cache_creation_input_tokens&quot;, 0) or 0}</code></pre>
+<p>Four design points separate a useful shadow from a misleading one:</p>
+<p><strong>Cost the shadow explicitly.</strong> Shadow spend is <code>sample_rate × c_candidate × volume</code>. Mirroring 5% of Case A traffic to Opus 5.6 while Haiku serves production costs <code>0.05 × 8,000,000 × $0.004408 = $1,763/month</code> on top of Haiku’s $1,003 — the shadow is 1.8x the production bill. The right sample rate is the smallest one that reaches your required <code>n</code> in your available window: for 370 paired items at 8M requests/month that is 0.005%, not 5%.</p>
+<p><strong>Shadow the candidate’s configuration, not just its name.</strong> If the candidate needs a different effort level or a different prompt, mirror <em>that</em> request. A shadow of the new model running the old model’s settings measures something nobody will ship.</p>
+<p><strong>Watch the cache.</strong> The shadow runs its own prompts, so it writes its own cache entries at its own sample rate, and a 5% sample rate on a 5-minute TTL will mostly miss. Shadow cost per request is therefore higher than production cost per request for the same model, and you must not read the shadow’s cost figures as a production projection. Project cost from the token <em>counts</em> and your production hit rate, not from the shadow’s bill.</p>
+<p><strong>Compare on items, not aggregates.</strong> Store <code>custom_id</code>-style joins and run McNemar. “Candidate accuracy 96.8% vs incumbent 96.1%” over different request populations is not evidence of anything.</p>
+<h3 id="the-inference_geo-decision">The inference_geo decision</h3>
+<p><code>inference_geo: "us"</code> applies a 1.1x multiplier to every token category — input, output, cache writes, cache reads — including Haiku 5.5’s tier-2 rates. <code>"global"</code> is the default. Models before 4.6 do not support the parameter and return 400. Bedrock and Google Cloud regional endpoints carry a comparable 10% premium over global endpoints.</p>
+<p>This is not an optimisation; it is a compliance control with a price tag. The arithmetic is <code>0.1 × C</code>, and for Case A on Sonnet that is <code>$17,632 × 0.1 = $1,763/month</code>, about $21,000 a year. The relevant comparison is not against zero but against the alternatives for the same residency requirement — a self-managed deployment, a regional cloud endpoint with its own 10%, or losing the contract. Against those, 10% is cheap, and the engineering question is only whether you can scope it: since it is a per-request parameter, apply <code>"us"</code> to the regulated workload rather than globally.</p>
+<p>Check one thing before enabling it broadly: the multiplier applies to cache reads too, so a read-dominated long-context workload pays 10% on its largest line item. In Case B on Sonnet that is <code>$1.1178 × 0.1 = $0.112</code> per session, on the same order as the entire fresh-input line, and no cache-based trick avoids it.</p>
+<h2 id="a-decision-procedure">3.11 A decision procedure</h2>
+<p>The chapter as an order of operations:</p>
+<ol type="1">
+<li><strong>Estimate the cost of one bad output.</strong> Everything else is conditional on this number. If you cannot estimate it, you cannot make this decision and should default to the most capable configuration you can afford.</li>
+<li><strong>Compute <code>monthly_spread / cost_of_one_bad_output</code>.</strong> Far below 1 (Case C): stop optimising, buy capability, spend the time on evals. Far above 1 (Case A): continue.</li>
+<li><strong>Build the benchmark set</strong> before touching a model string. Stratified, frozen, with a held-out slice, programmatically graded, sized from §3.9.</li>
+<li><strong>Sweep effort on the strongest candidate first.</strong> Effort is often a better lever than the model, and a cheaper experiment.</li>
+<li><strong>Work the token arithmetic per candidate</strong> using the §3.2 formula with your measured cache hit rate — not the hit rate you hope for. On Haiku, check the cliff.</li>
+<li><strong>Project TCO, not inference cost.</strong> Inference plus <code>error_rate × volume × error_cost</code>.</li>
+<li><strong>If the tier gap is large and your gate can be calibrated, cost the cascade.</strong> Check <code>p*</code>; it is usually generous. Check whether the escalated path breaks your p99 SLO.</li>
+<li><strong>Decide latency separately from cost.</strong> Decompose into queue, prefill and generation, and apply the one lever that matches the dominant term. Streaming for humans; prefill reduction for machines; Fast mode only for long outputs with superlinear latency value.</li>
+<li><strong>Batch whatever can tolerate a day</strong>, with a one-hour cache TTL, and re-derive the saving at your realistic batch hit rate rather than assuming 50%.</li>
+<li><strong>Instrument so the next decision is cheaper.</strong> Per-request model, effort, speed, all four token categories, latency percentiles and validator outcomes. The team with this data makes the next model decision in a day; the team without it repeats this entire chapter.</li>
+</ol>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>V3.1</strong> A workload sends 2,000,000 requests per month. Each request has a 6,000-token cacheable prefix with a measured 80% hit rate using 5-minute entries, 1,000 fresh tokens, and 200 output tokens. An engineer proposes switching the prefix to one-hour cache entries, which raises the hit rate to 97%. Using a model whose base input rate is <code>p</code> and cache read multiple is 0.1x, what happens to the monthly input-side cost attributable to the prefix?</p>
+<p>A. It falls, because the reduction in write volume outweighs the higher write multiplier. B. It stays within 1%, because write and read multipliers offset exactly. C. It rises, because the 2x write multiplier applies to all cached tokens. D. It cannot be determined without knowing the output rate.</p>
+<p><strong>V3.2</strong> A Haiku 5.5 request consists of a 94,000-token cached prefix, 4,000 fresh tokens, and a 2,000-token output. A new compliance requirement adds an 8,000-token static disclaimer to the system prompt, which will also be cached and will hit reliably. What is the primary cost consequence?</p>
+<p>A. Negligible, since the disclaimer is cached and cache reads are billed at 0.1x. B. The entire request moves to the &gt;100K tier, multiplying every token category’s rate by 5. C. Only the 8,000 added tokens are billed at the higher tier rate. D. The cache write multiplier increases from 1.25x to 2x because the prefix exceeded 100K.</p>
+<p><strong>V3.3</strong> You are comparing a candidate model against an incumbent on a frozen 500-item benchmark, running both on the same items. The candidate is correct on 31 items the incumbent got wrong; the incumbent is correct on 14 items the candidate got wrong. The two models agree on the remaining 455 items. Which statement best describes what you can conclude?</p>
+<p>A. Nothing, because 45 informative items is far below the ~370 per arm required for a 3-point difference. B. The candidate is better, but only if the 455 agreements are also counted as evidence. C. The comparison is invalid because paired designs cannot establish significance. D. McNemar’s statistic on the 45 discordant items is about 5.7, which exceeds 3.841, so the candidate is better at the 5% level.</p>
+<p><strong>V3.4</strong> A cascade uses a cheap stage costing $0.00040 per request and an expensive stage costing $0.00250 per request, with a routing overhead of $0.00002 per request. Above what escalation fraction does the cascade cost more than sending all traffic to the expensive model?</p>
+<p>A. About 83% B. About 84% C. About 16% D. About 94%</p>
+<p><strong>V3.5</strong> Your agentic pipeline fans out each user request into 15 independent model subcalls and returns only when all 15 complete. A single subcall has p50 latency of 1.8 s and p99 of 7.5 s. Which conclusion is best supported?</p>
+<p>A. The aggregate p50 will be close to 1.8 s because the calls run in parallel. B. The aggregate p99 will be close to 7.5 s because the calls run in parallel. C. Roughly 14% of aggregate requests will exceed 7.5 s, so a timeout sized on the single-call p99 is too tight. D. Hedging the slowest subcall cannot help, because the join requires all 15 results.</p>
+<p><strong>V3.6</strong> A team migrates a production service from Opus 5 to Opus 5.6 by changing only the model string. Quality on their internal rubric drops noticeably. Their request body includes <code>thinking: {"type": "adaptive"}</code> and no <code>output_config</code>. What is the most likely cause?</p>
+<p>A. Opus 5.6 is less capable than Opus 5 on rubric-graded tasks. B. Omitting <code>effort</code> now yields <code>medium</code> rather than <code>high</code>, so the request runs one level lower. C. The dateless model ID floated to a newer snapshot with different behaviour. D. <code>thinking: {"type": "adaptive"}</code> is not supported on Opus 5.6 and is silently ignored.</p>
+<p><strong>V3.7 (Select TWO)</strong> A long-context assistant keeps a 200,000-token cached corpus and serves 30 turns per session. You are deciding between a mid-tier and a top-tier model. Which two factors most increase the relative affordability of the top-tier model in this workload?</p>
+<p>A. The top-tier model’s deeper cache-read multiple compresses the price gap on the dominant token category. B. Long context carries no per-token premium on current non-Haiku models, so the corpus bills at standard rates on both. C. Cache write multipliers are lower on top-tier models, reducing the cost of the initial write. D. Read-dominated sessions shift spend away from fresh input, where the headline price ratio applies in full. E. The Batch API discount is larger on top-tier models, offsetting their base rates.</p>
+<p><strong>V3.8</strong> A Haiku 5.5 extraction task uses a 130,000-token prompt and a 3,000-token output. Outputs fail schema validation 70% of the time and are retried until they pass. Sonnet 5.6 passes on the first attempt. Using Table 3.1, which is cheaper per accepted output and by roughly what factor?</p>
+<p>A. Haiku, by about 4x B. Sonnet, by about 1.2x C. Haiku, by about 1.2x D. They are within 1% of each other</p>
+<p><strong>V3.9</strong> You need to process a 300,000-token corpus on Haiku 5.5. Each of six 50,000-token chunks must also carry a shared 55,000-token reference document. Compared with sending one 300,000-token request, what is the effect of the chunked design?</p>
+<p>A. It is more expensive, because each chunk exceeds 100K and pays the 5x rate six times. B. It is about 6x cheaper, because each chunk is well under the 100K threshold. C. It is about 5x cheaper, because the reference document is cached across chunks. D. Cost is unchanged, because total token volume is what is billed.</p>
+<p><strong>V3.10</strong> A real-time classification workload achieves a 96% cache hit rate on a 5,000-token prefix with 5-minute entries. Moved to the Batch API, the hit rate falls to 55% with 5-minute entries. Variable input is 400 tokens and output is 80 tokens. Which statement is most likely true?</p>
+<p>A. Batch is exactly 50% cheaper, because the discount applies to all token categories. B. Batch is cheaper by less than 50%, because cache reads are not discounted in batch. C. Batch is more expensive, because the Batch API does not support prompt caching. D. Batch may be no cheaper or even more expensive, because tokens moved from the 0.1x read column to the 1.25x write column.</p>
+<p><strong>V3.11 (Select TWO)</strong> Which two statements about Fast mode are correct?</p>
+<p>A. It raises time-to-first-token proportionally to the throughput gain. B. Switching a request between fast and standard speed invalidates the prompt cache. C. It can be combined with the Batch API to stack discounts against the premium. D. It changes model weights, so quality must be re-benchmarked. E. Its cost-per-minute-saved improves as output length grows.</p>
+<p><strong>V3.12</strong> A triage service handles 5,000,000 requests per month. Model X costs $0.00018 per request with a 5% error rate; Model Y costs $0.00190 per request with a 2% error rate. At what per-error cleanup cost are the two equal on total cost of ownership?</p>
+<p>A. About $0.0057 B. About $0.0573 C. About $0.115 D. About $0.344</p>
+<p><strong>V3.13</strong> You want to measure whether stepping from <code>high</code> to <code>max</code> effort improves accuracy on your task. You run 80 items at each level and observe 91.3% at <code>high</code> and 93.8% at <code>max</code>. What is the correct conclusion?</p>
+<p>A. <code>max</code> is better; adopt it and absorb the cost. B. The 2.5-point difference is smaller than the roughly ±6-point confidence half-width at n=80, so no conclusion is supported. C. <code>high</code> is better, because the extra cost of <code>max</code> is not justified by 2.5 points. D. The comparison is invalid because effort levels cannot be compared on the same item set.</p>
+<p><strong>V3.14</strong> An engineer adds streaming to a backend service in which a downstream component parses a complete JSON object before acting. Measured p99 end-to-end latency does not improve. Why?</p>
+<p>A. Streaming increases total latency because of per-chunk overhead. B. Streaming only works when <code>output_config.effort</code> is set to <code>low</code>. C. Streaming is incompatible with structured output, so it was silently disabled. D. Streaming changes when the first token arrives, not when the last one does, and the consumer needs the last one.</p>
+<p><strong>V3.15 (Select TWO)</strong> A cascade escalates 20% of traffic from a cheap to an expensive stage. The cheap stage has p50 latency 350 ms, the expensive stage 2,900 ms. Which two statements are correct?</p>
+<p>A. The cascade’s p99 improves because 80% of traffic never reaches the expensive stage. B. The cascade cannot break a p99 SLO, since no request is slower than the expensive stage alone. C. Mean latency improves to roughly 930 ms, a large gain over expensive-only. D. The escalated path takes about 2,900 ms, exactly matching expensive-only. E. Percentiles above roughly the 80th are worse than they were under expensive-only.</p>
+<p><strong>V3.16</strong> A shadow comparison mirrors 4% of a 10,000,000-request-per-month workload to a candidate model costing $0.00310 per request. Production runs on a model costing $0.00021 per request. Which statement about this setup is most accurate?</p>
+<p>A. The shadow costs about $1,240/month against production’s $2,100, and the sample rate is far higher than needed to reach a few hundred paired items. B. The shadow costs about $31,000/month, which is unavoidable if you want statistical power. C. Shadow cost equals production cost, because the same requests are sent to both models. D. Shadow cost cannot be estimated until the candidate’s cache hit rate is known.</p>
+<p><strong>V3.17</strong> A Haiku 5.5 request currently totals 97,500 input tokens and is in tier 1. Product wants to add a feature requiring 5,000 more prompt tokens. Which framing best captures the cost decision?</p>
+<p>A. The addition raises cost by about 5%, proportional to the token increase. B. The addition is free because the new tokens will be cached. C. The 5,000 tokens carry an effective marginal rate far above any published per-MTok rate, because they reprice the entire request. D. Cost rises 5x only for the 5,000 added tokens; the first 97,500 stay in tier 1.</p>
+<p><strong>V3.18</strong> Your team pins production to <code>claude-sonnet-4-6</code> and a colleague argues you should switch to a dated ID “for safety, since dateless IDs float.” What is the correct response?</p>
+<p>A. They are right; dateless IDs resolve to the latest snapshot and should be avoided in production. B. They are right for 4.6+ models but wrong for pre-4.6 models. C. Both forms float, so neither offers pinning and only a proxy-level lock helps. D. From 4.6 onward a dateless ID maps to a single fixed snapshot; pre-4.6 undated strings are the ones that float.</p>
+<p><strong>V3.19 (Select TWO)</strong> You must choose escalation triggers for a cascade whose cheap stage costs 1/20th of its expensive stage. Which two choices are best supported by the economics and reliability characteristics described?</p>
+<p>A. A model’s self-reported confidence score used without threshold fitting, because it is cheapest. B. Hard signals such as schema-parse and validator failures, which have essentially no false positives. C. Self-consistency over three cheap samples, since 3x the cheap stage remains far below the expensive stage’s cost. D. Escalating a fixed random 15% of traffic, to guarantee predictable spend. E. Routing purely on input length, because it avoids running the cheap stage at all.</p>
+<p><strong>V3.20</strong> A contract-analysis workload runs 300 requests per month. The cheapest viable configuration costs $0.14 per request and the most capable costs $1.35. A single missed material risk is estimated to cost €20,000. What does the chapter’s decision procedure recommend?</p>
+<p>A. Build a cascade so most requests take the cheap path. B. Choose the most capable configuration your evals support and spend the engineering effort on eval coverage. C. Choose the cheapest configuration and add a validator loop. D. Batch the workload to halve the cost of the capable configuration.</p>
+<p><strong>V3.21</strong> A Haiku 5.5 workload and a Sonnet 5.6 workload process identical token counts, both with prompts above 100,000 tokens. Which statement is true?</p>
+<p>A. Haiku remains exactly 4x cheaper on every billed category, so the tier change does not reverse the ordering. B. Haiku becomes more expensive than Sonnet on output but remains cheaper on input. C. The ordering reverses entirely above 100K tokens. D. The comparison depends on the cache read multiple, which differs between the two tiers.</p>
+<p><strong>V3.22 (Select TWO)</strong> A batch job of 60,000 requests is submitted with a 5-minute cache TTL and no <code>custom_id</code> values assigned by the caller. Which two problems should you expect?</p>
+<p>A. Cache hit rates will be poor because batch queueing delays frequently exceed a 5-minute TTL. B. The batch will be rejected because it exceeds the 100,000-request limit. C. Any malformed <code>params</code> will surface immediately at submission time, blocking the batch. D. Results cannot be reliably matched back to inputs, because batch results return in arbitrary order. E. Expired requests will still be billed at the full standard rate.</p>
+<p><strong>V3.23</strong> Your p99 latency regressed from 4.1 s to 9.8 s with no code change. Your telemetry records only end-to-end wall time per request. What is the most useful next step?</p>
+<p>A. Enable streaming, which will reduce p99. B. Lower <code>output_config.effort</code> by one level and redeploy. C. Decompose the measurement into queue, prefill and generation by recording TTFT, output tokens, OTPS and cache-hit state per request. D. Enable Fast mode, which addresses queueing and prefill.</p>
+<p><strong>V3.24 (Select TWO)</strong> An <code>inference_geo: "us"</code> requirement lands on a read-dominated long-context workload. Which two statements are correct?</p>
+<p>A. Switching to one-hour cache entries avoids the multiplier on read tokens. B. Setting <code>inference_geo</code> on a pre-4.6 model is a safe no-op fallback. C. The 1.1x multiplier applies to cache reads as well as input, output and writes, so the dominant line item is affected. D. Because <code>inference_geo</code> is a per-request parameter, you can scope the 1.1x to only the regulated slice of traffic. E. Regional endpoints on partner clouds avoid the premium entirely.</p>
+<p><strong>V3.25</strong> A <code>claude-sonnet-4-5-20250929</code> deployment receives a deprecation notice on 2026-09-30 with retirement on 2026-11-30. The team plans to spend the first five weeks deciding whether migrating is worthwhile. What is the strongest objection?</p>
+<p>A. Deprecated models stop working immediately, so there is no window at all. B. The 60-day notice is a soft target and retirement commonly happens earlier. C. Migration is a model-string change, so five weeks of deliberation is harmless. D. The window is only 61 days and must cover benchmarking, a shadow run long enough to reach adequate paired sample size, prompt and effort adjustments, and a staged rollout.</p>
+<nav class="turns"><a href="../failure-correctness-and-recovery/">← Failure, Correctness, and Recovery</a><a href="../agent-engineering/">Next: Agent Engineering</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

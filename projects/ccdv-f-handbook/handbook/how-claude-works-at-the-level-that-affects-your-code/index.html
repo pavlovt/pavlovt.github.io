@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>How Claude Works, at the Level That Affects Your Code · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Tokens, the context window, temperature, top_p and top_k, non-determinism, statelessness, system prompts, model tiers and latency in Claude.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/how-claude-works-at-the-level-that-affects-your-code/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/how-claude-works-at-the-level-that-affects-your-code.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="How Claude Works, at the Level That Affects Your Code · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Tokens, the context window, temperature, top_p and top_k, non-determinism, statelessness, system prompts, model tiers and latency in Claude.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/how-claude-works-at-the-level-that-affects-your-code/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/" aria-current="page">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/" aria-current="page">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="how-claude-works-at-the-level-that-affects-your-code">How Claude Works, at the Level That Affects Your Code</h1>
+<p>You do not need to understand transformer internals to build on Claude. You do need an accurate mental model of the handful of mechanics that leak into your code: how the model writes its answer, how text becomes tokens, what the context window is a budget of, why outputs vary, why the API remembers nothing, and where the time goes. Most production bugs involving “weird model behavior” trace back to one of these, not to the model being unpredictable in some mystical way. This chapter builds that model, and later chapters assume it.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#how-the-model-produces-text-one-token-at-a-time">How the model produces text: one token at a time</a></li>
+<li><a href="#tokens-and-tokenization">Tokens and tokenization</a></li>
+<li><a href="#the-context-window-is-one-shared-budget">The context window is one shared budget</a></li>
+<li><a href="#sampling-temperature-and-non-determinism">Sampling, temperature, and non-determinism</a></li>
+<li><a href="#the-requestresponse-cycle-and-statelessness">The request/response cycle and statelessness</a></li>
+<li><a href="#system-prompt-versus-user-message">System prompt versus user message</a></li>
+<li><a href="#model-tiers-conceptually">Model tiers, conceptually</a></li>
+<li><a href="#sdk-versus-rest">SDK versus REST</a></li>
+<li><a href="#three-surfaces-same-models">Three surfaces, same models</a></li>
+<li><a href="#latency-anatomy">Latency anatomy</a></li>
+<li><a href="#chapter-checklist">Chapter checklist</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="how-the-model-produces-text-one-token-at-a-time">How the model produces text: one token at a time</h2>
+<p>At its core, a language model does one thing. You give it a piece of text, and it returns a probability for every possible next token: the next small chunk of text (the next section explains tokens; for now, think “roughly a word”). That is all. It does not return a whole answer, a paragraph, or even a sentence. It returns one list of probabilities.</p>
+<p>This often confuses people at first: the model has your whole question, so why does it need to “predict” anything? Because it has your question, not the answer. The answer is not stored anywhere waiting to be looked up; it does not exist yet. Predicting the next token is how the model <em>writes</em> the answer.</p>
+<p>Take the question <em>“What is the capital of France?”</em> The model writes its reply like this:</p>
+<ol type="1">
+<li>It reads your question and produces probabilities for the first token of the reply. One token is chosen: <strong>“The”</strong>.</li>
+<li>That token is added to the text. The model reads the question plus “The” and chooses <strong>“capital”</strong>.</li>
+<li>It reads the question plus “The capital” and chooses <strong>“of”</strong>.</li>
+<li>This repeats, one token per step, until the text reads “The capital of France is Paris.” and the model chooses a special end-of-turn token that means “I am finished”.</li>
+</ol>
+<p>Each step reads <em>everything written so far</em>: your system prompt, the conversation, your question, and every token the model itself has already written. A long answer is simply this loop run thousands of times. Thinking works the same way: the model’s reasoning is written token by token before the visible answer, and the answer’s tokens are chosen with that reasoning in view.</p>
+<p>The loop stops for one of three reasons, and the API tells you which in the response’s <code>stop_reason</code> field: the model chose the end-of-turn token (<code>end_turn</code>), it reached the output limit you set (<code>max_tokens</code>), or it produced one of your stop strings (<code>stop_sequence</code>). Chapter 3 covers all the values.</p>
+<p><strong>Where training fits.</strong> The question “why predict, when it has the whole text?” does make sense for the training stage, where the model <em>is</em> shown complete texts: books, articles, code. Training is a fill-in-the-blank exercise. The model sees “The capital of France is ___” with everything after the blank hidden, predicts the next token, is shown the real one (“Paris”), and is adjusted slightly whenever it guessed badly. Repeated across trillions of tokens, this forces it to learn grammar, facts, and patterns of reasoning, because predicting the next token of a text well requires understanding what the text is about. Later training stages teach it to follow instructions, use tools, and reason, but the basic machinery is unchanged.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Stage</th>
+<th style="text-align: left;">Does it have the whole text?</th>
+<th style="text-align: left;">Why predict the next token?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Training</td>
+<td style="text-align: left;">Yes, but the part after each position is hidden</td>
+<td style="text-align: left;">To learn, by checking each guess against the real token</td>
+</tr>
+<tr>
+<td style="text-align: left;">Using Claude</td>
+<td style="text-align: left;">It has your prompt; the answer does not exist</td>
+<td style="text-align: left;">To write the answer, one token after another</td>
+</tr>
+</tbody>
+</table></div>
+<p>Four consequences of this loop run through the rest of this chapter and the book:</p>
+<ul>
+<li><strong>Everything is measured in tokens.</strong> Cost, speed, and limits are all counted per token, because the token is the unit the loop works in.</li>
+<li><strong>The model only knows what is in the text it reads.</strong> Each step reads the text so far, and nothing else. That text is the <em>context</em>, and the maximum size it may reach is the context window.</li>
+<li><strong>A token has to be chosen at every step.</strong> How that choice is made from the probabilities, called <em>sampling</em>, is why the same request can produce different answers.</li>
+<li><strong>Output takes time in proportion to its length.</strong> One loop step per token means a long answer takes longer than a short one, whatever the length of the prompt.</li>
+</ul>
+<h2 id="tokens-and-tokenization">Tokens and tokenization</h2>
+<p>Claude does not read characters or words. Text is split by a tokenizer into tokens, which are chunks drawn from a fixed vocabulary learned from data. Common words are often a single token; rare words, identifiers, and unusual strings split into several pieces. Whitespace, punctuation, and capitalization all influence the split.</p>
+<p>Consequences you will actually hit:</p>
+<ul>
+<li><strong>Counts are not proportional to characters or words.</strong> English prose averages somewhere around three to four characters per token, but that is a rule of thumb, not a contract. Treat it as a rough budget estimate only.</li>
+<li><strong>Content type matters.</strong> Source code, JSON with long keys, base64 blobs, UUIDs, and minified text tokenize poorly (few characters per token, so many tokens for their length). Non-English languages and non-Latin scripts frequently cost more tokens per word than English.</li>
+<li><strong>Tokenizers change between model generations.</strong> Anthropic’s documentation states that newer model families use a newer tokenizer, and the same text can yield roughly 30% more tokens than on earlier models, depending on content. A model upgrade can therefore raise cost and consume context faster with no change to your prompt. Never reuse token counts measured against one model to plan for another.</li>
+<li><strong>Models are weak at character-level tasks.</strong> Counting letters, reversing strings, or exact-length constraints (“exactly 140 characters”) are unreliable because the model operates on tokens, not letters. Verify such constraints in code.</li>
+</ul>
+<p>To measure instead of guess, use the token counting endpoint (<code>messages.count_tokens</code> in the SDKs). It accepts the same shape as a message request (model, system, messages, tools) and returns the input token count. It is free, subject to its own requests-per-minute limit independent of message creation, and the result is an estimate that may differ slightly from the billed count. It does not support server tools (such as web search or code execution), the MCP connector, or images and documents supplied by URL or file reference rather than base64. For those requests, read the <code>usage</code> object on the real response.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Question</th>
+<th style="text-align: left;">Wrong approach</th>
+<th style="text-align: left;">Right approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Will this prompt fit?</td>
+<td style="text-align: left;"><code>len(text) / 4</code></td>
+<td style="text-align: left;"><code>count_tokens</code> against the target model</td>
+</tr>
+<tr>
+<td style="text-align: left;">What will this request cost?</td>
+<td style="text-align: left;">Word count times a constant</td>
+<td style="text-align: left;">Token counts from <code>usage</code> on real responses</td>
+</tr>
+<tr>
+<td style="text-align: left;">Did the upgrade change my costs?</td>
+<td style="text-align: left;">Assume equal</td>
+<td style="text-align: left;">Re-count a representative sample on the new model</td>
+</tr>
+<tr>
+<td style="text-align: left;">Is the output exactly N characters?</td>
+<td style="text-align: left;">Ask the model nicely</td>
+<td style="text-align: left;">Validate and retry in code</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-context-window-is-one-shared-budget">The context window is one shared budget</h2>
+<p>The context window is the maximum number of tokens the model can handle in a single request, and it is shared. Everything counts against it:</p>
+<ul>
+<li>the system prompt,</li>
+<li>every message in the conversation, including prior assistant turns, tool calls, and tool results,</li>
+<li>tool definitions,</li>
+<li>images and PDF pages (converted to tokens),</li>
+<li>the output Claude generates, including any thinking.</li>
+</ul>
+<p>Current models in the documentation have windows up to 1M tokens, with large maximum outputs (128K on the current flagship tiers); some older models have 200K. Check the models overview for the model you deploy, because these numbers differ per model and change over time.</p>
+<p>A bigger window is not a license to fill it. The documentation explicitly notes that accuracy and recall degrade as the amount of context grows (often called context rot), so more tokens is not automatically better. Chapter 8 covers deciding what belongs in the window at all.</p>
+<h3 id="input-output-and-thinking">Input, output, and thinking</h3>
+<p>Think of the window as <code>input + output &lt;= window</code>, where “output” includes thinking tokens. Three rules follow:</p>
+<ol type="1">
+<li><code>max_tokens</code> is a cap on output, and thinking tokens count inside it. If you enable thinking and set <code>max_tokens</code> sized for a short answer, the thinking can consume the allowance and leave nothing, or too little, for the visible answer. The response then ends with <code>stop_reason: "max_tokens"</code>.</li>
+<li>Thinking tokens are billed as output tokens even if you only see a summary or nothing at all. Hiding thinking from the response changes visibility, not cost.</li>
+<li>Whether previous turns’ thinking stays in the window depends on the model. Per the documentation, newer models keep prior thinking blocks: the old blocks take up space in the window and are billed as input on every later turn. Older models strip them automatically. A separate rule covers tool use: when you return tool results in the middle of a turn that used thinking, you must pass the thinking block back unmodified, including its signature, or the API returns an error.</li>
+</ol>
+<h3 id="what-happens-when-you-exceed-it">What happens when you exceed it</h3>
+<p>Two different situations, two different behaviors:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Situation</th>
+<th style="text-align: left;">Behavior (Claude 4.5 and newer)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">The input alone is larger than the window</td>
+<td style="text-align: left;">The request is rejected with a 400 <code>invalid_request_error</code> (“prompt is too long”).</td>
+</tr>
+<tr>
+<td style="text-align: left;">Input fits, but input plus <code>max_tokens</code> would exceed the window</td>
+<td style="text-align: left;">The request is accepted. Generation stops at the limit and the response carries <code>stop_reason: "model_context_window_exceeded"</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Output reaches <code>max_tokens</code> before finishing</td>
+<td style="text-align: left;"><code>stop_reason: "max_tokens"</code>; the answer is cut mid-thought.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Older models returned a validation error for the middle case rather than truncating. Both truncation outcomes mean you received a partial answer. Production code must check <code>stop_reason</code> on every response and treat anything other than <code>end_turn</code> (and <code>tool_use</code>/<code>stop_sequence</code> where expected) as a condition to handle: continue, retry with a larger budget, or fail loudly. Silently passing a truncated JSON document downstream is a classic production incident.</p>
+<p>For long-running conversations, the platform offers server-side compaction (beta on supported models) and context editing (clearing old tool results or thinking blocks). The simpler, universal tools are still yours: trim, summarize, or retrieve instead of replaying everything.</p>
+<h2 id="sampling-temperature-and-non-determinism">Sampling, temperature, and non-determinism</h2>
+<p>As the first section described, at every step of the loop the model produces a probability for every possible next token, and one token has to be chosen. Choosing that token is called <strong>sampling</strong>. The simplest rule would be “always take the most likely token” (called <em>greedy</em> decoding), but that is not how Claude normally works. The token is drawn at random, weighted by the probabilities: a token with a 50% probability is chosen about half the time, one with 1% about once in a hundred. This is why the same request can give different answers.</p>
+<p>Three parameters have historically controlled this draw. A running example makes them concrete. Suppose that, after “The cat sat on the”, the model’s probabilities for the next token are:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Token</th>
+<th style="text-align: left;">Probability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">mat</td>
+<td style="text-align: left;">50%</td>
+</tr>
+<tr>
+<td style="text-align: left;">sofa</td>
+<td style="text-align: left;">25%</td>
+</tr>
+<tr>
+<td style="text-align: left;">floor</td>
+<td style="text-align: left;">15%</td>
+</tr>
+<tr>
+<td style="text-align: left;">roof</td>
+<td style="text-align: left;">6%</td>
+</tr>
+<tr>
+<td style="text-align: left;">moon</td>
+<td style="text-align: left;">3%</td>
+</tr>
+<tr>
+<td style="text-align: left;">banana</td>
+<td style="text-align: left;">1%</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="temperature-making-the-odds-more-even-or-more-lopsided">Temperature: making the odds more even or more lopsided</h3>
+<p><strong>Temperature</strong> changes the probabilities before the draw. Think of a weighted die.</p>
+<ul>
+<li><strong>Low temperature (towards 0)</strong> makes the die more lopsided: the likely tokens get even more likely and the unlikely ones nearly vanish. Here “mat” would win almost every time. Output becomes predictable and nearly the same from run to run. People used low values for extraction, classification, and code.</li>
+<li><strong>Temperature 1</strong> rolls the die with the model’s own probabilities, unchanged: “mat” half the time, “sofa” a quarter of the time, and so on.</li>
+</ul>
+<p>On Claude the accepted range was 0 to 1, and the default was 1. (Some other providers allow values above 1, which flatten the odds further; Claude never did.) Temperature near zero is “mostly greedy”, not a guarantee of identical output, for reasons listed below.</p>
+<p><strong>Temperature acts on the output, never on the input.</strong> This is the single most important thing to understand about it. The model reads your prompt (system prompt, conversation, question, documents) the same way at every temperature. Your words are not sampled: they are given, and nothing random happens to them. Temperature comes into play only afterwards, at the moment the model picks each token of its reply. It changes how a token is chosen from the probabilities, not the probabilities themselves, which come from what the model understood of the prompt.</p>
+<p>Two consequences follow:</p>
+<ul>
+<li><strong>Temperature cannot fix a misunderstood prompt.</strong> If the model misreads an ambiguous question, its probabilities already favor the wrong answer, and a low temperature simply picks that wrong answer more consistently. The fix is a clearer prompt, not a different temperature.</li>
+<li><strong>Everything the model writes is affected, and only that.</strong> On each step the token just written becomes part of the text read on the next step, so one unlikely early choice shapes everything after it. Thinking is output too, so temperature affects the reasoning as well as the visible answer, which is part of why thinking fixes it at 1 (see below).</li>
+</ul>
+<h3 id="top_k-keep-only-the-k-most-likely-tokens">top_k: keep only the k most likely tokens</h3>
+<p><code>top_k</code> removes candidates rather than changing their odds. It keeps only the <strong>k most likely tokens</strong>, discards the rest, and draws among those that remain, with their probabilities scaled back up to add to 100%.</p>
+<ul>
+<li><code>top_k = 3</code> keeps mat, sofa, and floor; “moon” and “banana” can no longer be chosen.</li>
+<li><code>top_k = 1</code> keeps only “mat”, which is greedy decoding.</li>
+</ul>
+<p>It stops rare, odd tokens from slipping in. Its weakness is that the number is fixed: when the model is very sure (one token at 99%), keeping three still lets two poor options in, and when many tokens are about equally good, keeping three can cut good ones.</p>
+<h3 id="top_p-keep-the-most-likely-tokens-until-they-add-up-to-p">top_p: keep the most likely tokens until they add up to p</h3>
+<p><code>top_p</code>, also called <em>nucleus sampling</em>, also removes candidates, but adapts to how sure the model is. It goes down the list from the most likely token, adding up probabilities, and stops as soon as the total reaches <strong>p</strong>. Only the tokens counted so far stay in the draw.</p>
+<ul>
+<li><code>top_p = 0.75</code> keeps mat (50%) and sofa (25%), which together reach 75%.</li>
+<li><code>top_p = 0.9</code> keeps mat, sofa, and floor (50 + 25 + 15 = 90%).</li>
+<li><code>top_p = 1</code> keeps everything.</li>
+</ul>
+<p>When the model is confident, only one or two tokens survive the cut; when it is unsure, more stay in the running.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">What it does to the draw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>temperature</code></td>
+<td style="text-align: left;">Makes the odds more even or more lopsided</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>top_k</code></td>
+<td style="text-align: left;">Keeps only the k most likely tokens</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>top_p</code></td>
+<td style="text-align: left;">Keeps the most likely tokens until their total reaches p</td>
+</tr>
+</tbody>
+</table></div>
+<p>Anthropic’s guidance was to adjust only <code>temperature</code> in normal use and leave the other two for special cases. On Claude 4 models, sending both <code>temperature</code> and <code>top_p</code> in one request is an error: choose one.</p>
+<h3 id="why-identical-requests-still-differ">Why identical requests still differ</h3>
+<p>Why identical requests can still differ, even at low temperature:</p>
+<ul>
+<li>Selection among near-ties can still vary, and tiny numerical differences in how computation is batched and distributed across hardware can flip a near-tie. Small early differences compound, because every later token is conditioned on earlier ones.</li>
+<li>Infrastructure details (model updates behind an alias, different serving hardware) change over time.</li>
+<li>Thinking adds a long stochastic reasoning path before the answer.</li>
+</ul>
+<h3 id="why-thinking-required-a-temperature-of-1">Why thinking required a temperature of 1</h3>
+<p>Even on models that accepted sampling parameters, turning thinking on locked them: <code>temperature</code> had to stay at 1, and <code>top_k</code> could not be set. Anthropic documents the rule but not the reason. The usual explanations, which apply to reasoning models generally, are these:</p>
+<ul>
+<li><strong>The model learned to reason at temperature 1.</strong> Reasoning is trained by having the model write many chains of thought, scoring the results, and reinforcing the ones that worked, normally sampling at temperature 1. Its reasoning is tuned for that setting, and its quality is measured there.</li>
+<li><strong>Low temperature causes loops in long text.</strong> Thinking can run for thousands of tokens. Near-greedy selection makes the model take the same top choice every time, and once it starts repeating a phrase or line of reasoning, each repetition makes the next one more likely. A little randomness lets it break out.</li>
+<li><strong>Some randomness helps reasoning.</strong> Good reasoning often means trying an approach, noticing a mistake, and trying another. Randomness makes a second approach more likely to be considered, rather than locking onto the first idea.</li>
+<li><strong>One setting is simpler to test.</strong> If everyone runs the reasoning the same way, Anthropic’s quality and safety testing covers the setting people actually use.</li>
+</ul>
+<p>Low temperature was usually meant to make the final answer consistent. With thinking, consistency comes mostly from the reasoning itself: a model that works a problem through tends to reach the same answer even when its wording differs between runs.</p>
+<h3 id="sampling-parameters-on-current-models">Sampling parameters on current models</h3>
+<p>One important version note, and a likely exam trap. On Claude 4.7 and later, <code>temperature</code>, <code>top_p</code>, and <code>top_k</code> are deprecated: passing a non-default value returns a 400, and version 1.0 of the Python SDK removes the parameters altogether, so passing one raises a <code>TypeError</code> before a request is ever sent. On the newer API version <code>2026-10-21</code>, sending any of the three returns a 400 on every model, older ones included. Thinking is now on by default on most current models, so the parameters had little use left.</p>
+<p>Sampling itself has not gone away. The model still draws each token at random from its probabilities, which is why the same prompt still gives different answers; what has gone is your ability to change how the draw works. The fact that some models still accept the default value suggests they run at the old default of 1, but Anthropic does not publish the internal details, so treat that as an inference.</p>
+<p>What replaces the parameters:</p>
+<ul>
+<li><strong>For consistent output,</strong> write clear instructions with examples, and use structured outputs (Chapter 5) when you need a fixed format. A schema guarantees the shape of the output far more reliably than low temperature ever did. Where the exact same answer is needed again, store it and reuse it.</li>
+<li><strong>For varied, creative output,</strong> ask for it in the prompt (“give five very different options”), or run the request several times.</li>
+<li><strong>For how hard the model works,</strong> use effort, described next. It is a different dial: it controls how deeply the model reasons, not how random its word choice is.</li>
+</ul>
+<p>Reasoning depth is steered instead through <code>output_config.effort</code>, with levels <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code> — note that effort lives at <code>output_config.effort</code>, not inside a <code>thinking</code> object. Defaults differ by model: <code>medium</code> on Opus 5.6, Opus 5.5, Sonnet 5.6, and Haiku 5.5, <code>high</code> on the others.</p>
+<p>Be careful how you carry this into the exam. CCDV-F Exam Guide v1.0 dates to July 2026, so exam questions may still treat <code>temperature</code> as a live parameter and may still expect <code>thinking</code> with an explicit <code>budget_tokens</code>. Learn both: know what the parameters <em>mean</em>, because that is what a conceptual question tests, and know that they are deprecated on current models, because that is what production code requires. The underlying principle survives every version change: temperature governs the randomness of token selection, not correctness or reasoning quality, and reaching for it to fix an underspecified prompt is the wrong instinct.</p>
+<h3 id="implications-for-testing">Implications for testing</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Do</th>
+<th style="text-align: left;">Don’t</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Assert on properties: valid JSON, schema conformance, required fields present, forbidden strings absent</td>
+<td style="text-align: left;">Assert exact string equality on free-form output</td>
+</tr>
+<tr>
+<td style="text-align: left;">Run each eval case multiple times and track a pass rate</td>
+<td style="text-align: left;">Treat one passing run as proof</td>
+</tr>
+<tr>
+<td style="text-align: left;">Use a rubric or model-based grader for subjective quality, calibrated against human labels</td>
+<td style="text-align: left;">Grade quality by diffing against a golden answer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pin a specific model version for regression tests and re-run evals before moving to a new one</td>
+<td style="text-align: left;">Point tests at a floating alias and be surprised by drift</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mock the API in unit tests of your own code</td>
+<td style="text-align: left;">Make unit tests depend on live model output</td>
+</tr>
+</tbody>
+</table></div>
+<p>Layer your tests: deterministic unit tests for everything around the model (parsing, retries, routing), plus a statistical eval suite for the model-dependent behavior.</p>
+<h2 id="the-requestresponse-cycle-and-statelessness">The request/response cycle and statelessness</h2>
+<p>The Messages API is stateless. Each call is independent; the server keeps no conversation. If you want the model to know what was said earlier, you send it again, every time. A conversation is an array you maintain:</p>
+<pre class="sourceCode python"><code>history = []
+
+def ask(client, user_text):
+    history.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_text})
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        system=SYSTEM_PROMPT,
+        messages=history,          # the whole conversation, every call
+    )
+    if resp.stop_reason != &quot;end_turn&quot;:
+        history.pop()              # drop the unanswered turn so history stays valid
+        raise RuntimeError(f&quot;unexpected stop: {resp.stop_reason}&quot;)
+    history.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: resp.content})
+    return resp</code></pre>
+<p>Implications:</p>
+<ul>
+<li><strong>Cost and latency grow with conversation length.</strong> Turn 30 re-sends turns 1 through 29 as input. Prompt caching (cache reads priced at a small fraction of base input, with a default five-minute lifetime refreshed on use) and trimming strategies exist because of this.</li>
+<li><strong>Caching is prefix-based.</strong> The prefix order is tools, then system, then messages. A change anywhere invalidates the cache from that point on: a changed tool definition invalidates everything, a changed system prompt invalidates the system prompt and the messages, and a changed message invalidates only the messages from there onward. Put stable content first and volatile content (timestamps, per-user data) last, or the cache never hits. Each model has a minimum cacheable prefix length (between 512 and 4,096 tokens depending on the model); a shorter prompt is simply processed uncached, with no error.</li>
+<li><strong>You own the state.</strong> Storage, truncation, summarization, and per-user isolation of history are your responsibilities. Mixing two users’ histories in one array is a data leak you created, not a model behavior.</li>
+<li><strong>“The model forgot” is almost always a missing message.</strong> Before blaming the model, log the exact payload you sent.</li>
+<li>Messages alternate between <code>user</code> and <code>assistant</code> roles, and tool results travel back as user-role content blocks. The <code>usage</code> field in each response reports input, output, and cache token counts, which is your ground truth for metering.</li>
+</ul>
+<h2 id="system-prompt-versus-user-message">System prompt versus user message</h2>
+<p>Position in the array is the smallest part of the difference. The system prompt is a separate parameter that the model is trained to treat as the operator’s standing instructions: who it is, what it should and should not do, how to format output, and what the deployment context is. User messages are the turn-by-turn requests.</p>
+<p>Practical effects:</p>
+<ul>
+<li><strong>Durability.</strong> System-level instructions are weighted as governing the whole conversation. A rule stated once in turn 1 of the user messages competes with later user turns and tends to erode; the same rule in the system prompt is a standing condition.</li>
+<li><strong>Trust boundary.</strong> Operators write the system prompt; end users write user messages. Place policy, persona, and constraints in the system prompt and untrusted input in user content. This does not make prompt injection impossible, but it gives the model the right framing for whose instructions carry authority.</li>
+<li><strong>Cache stability.</strong> The system prompt is near the front of the cached prefix, so a static system prompt caches well while per-request variable data placed there ruins hit rates.</li>
+<li><strong>Not a security control.</strong> Anything in the system prompt can potentially be elicited by a determined user. Never put secrets there, and enforce authorization in your code.</li>
+</ul>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Put in system prompt</th>
+<th style="text-align: left;">Put in user message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Role, tone, output conventions</td>
+<td style="text-align: left;">The specific task or question for this turn</td>
+</tr>
+<tr>
+<td style="text-align: left;">Policies and hard constraints</td>
+<td style="text-align: left;">Documents and data to process this turn</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tool-usage guidance</td>
+<td style="text-align: left;">Per-request variables and examples of the current input</td>
+</tr>
+<tr>
+<td style="text-align: left;">Stable domain background</td>
+<td style="text-align: left;">Anything the end user supplied</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="model-tiers-conceptually">Model tiers, conceptually</h2>
+<p>Claude models come in tiers that trade capability against speed and price. The current family in the documentation spans a most capable tier for demanding reasoning and long-horizon agentic work, a general-purpose tier recommended as the default for most workloads, a balanced tier emphasizing speed and intelligence, and a small tier for high-volume, latency-sensitive tasks. Larger tiers cost more per token and respond more slowly; smaller tiers are cheaper and faster but have less headroom on hard reasoning, subtle instructions, and long multi-step work. Model names, IDs, and prices change often, so do not memorize them; know the shape of the tradeoff.</p>
+<p>How to choose:</p>
+<ol type="1">
+<li>Start with the default tier and build an eval set.</li>
+<li>Try the smaller tier on the same evals. If it meets your quality bar, the saving is large at volume.</li>
+<li>Move up only for cases the evals show failing, or route: send easy requests (classification, extraction, routing) to the small tier and hard ones to the larger.</li>
+<li>Treat model choice as one of three diagnostic suspects, along with prompt and context, covered in Chapter 8.</li>
+</ol>
+<p>Also remember that thinking is a second dial on the same model. On current models, thinking is adaptive: the model decides how much to reason, steered by an <code>effort</code> setting (levels from low up to max). Lower effort cuts latency and cost on simple work; higher effort buys quality on hard problems. Changing the effort level between requests invalidates the prompt cache for the messages portion, so hold it constant within a conversation.</p>
+<h2 id="sdk-versus-rest">SDK versus REST</h2>
+<p>Everything is an HTTPS call to the Messages endpoint. REST means you build that call yourself with the required headers (<code>x-api-key</code>, <code>anthropic-version</code>, <code>content-type: application/json</code>). The official SDKs (Python, TypeScript, Java, Go, C#, Ruby, PHP) wrap it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Concern</th>
+<th style="text-align: left;">SDK</th>
+<th style="text-align: left;">Raw REST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Auth and version headers</td>
+<td style="text-align: left;">Set for you</td>
+<td style="text-align: left;">You set them</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retries and backoff on transient errors</td>
+<td style="text-align: left;">Built in</td>
+<td style="text-align: left;">You write it</td>
+</tr>
+<tr>
+<td style="text-align: left;">Streaming</td>
+<td style="text-align: left;">Helpers that accumulate events and a final-message accessor</td>
+<td style="text-align: left;">You parse server-sent events</td>
+</tr>
+<tr>
+<td style="text-align: left;">Types and request validation</td>
+<td style="text-align: left;">Typed request and response objects</td>
+<td style="text-align: left;">Hand-rolled</td>
+</tr>
+<tr>
+<td style="text-align: left;">Long requests with large <code>max_tokens</code></td>
+<td style="text-align: left;">SDK enforces streaming to avoid HTTP timeouts</td>
+<td style="text-align: left;">You must manage timeouts yourself</td>
+</tr>
+<tr>
+<td style="text-align: left;">Footprint and control</td>
+<td style="text-align: left;">Dependency; tracks API changes via upgrades</td>
+<td style="text-align: left;">Zero dependencies, full control</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the SDK by default. Choose REST when no SDK exists for your language or runtime, when a dependency is not acceptable (small edge runtimes, locked-down environments), or when you need to prototype with curl. Either way the same rules apply: stateless calls, the same parameters, the same errors. Handle 429 (rate limited) and overloaded/5xx errors with exponential backoff and jitter; the SDKs do some of this for you, raw clients do not. Never ship an API key to a browser or mobile client; call Claude from a server you control.</p>
+<h2 id="three-surfaces-same-models">Three surfaces, same models</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Surface</th>
+<th style="text-align: left;">What it is</th>
+<th style="text-align: left;">Who configures behavior</th>
+<th style="text-align: left;">Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Claude API</td>
+<td style="text-align: left;">Programmatic access to models; you build the application</td>
+<td style="text-align: left;">You: system prompt, tools, parameters, state, caching</td>
+<td style="text-align: left;">Products, pipelines, agents you ship</td>
+</tr>
+<tr>
+<td style="text-align: left;">claude.ai</td>
+<td style="text-align: left;">Anthropic’s consumer and team chat application</td>
+<td style="text-align: left;">Anthropic’s product layer plus user settings, projects, memory features</td>
+<td style="text-align: left;">Interactive work by people</td>
+</tr>
+<tr>
+<td style="text-align: left;">Claude Code</td>
+<td style="text-align: left;">Anthropic’s agentic coding tool built on the models, which reads and edits code and runs commands</td>
+<td style="text-align: left;">Its own system prompt and tool harness, plus project files and settings you provide</td>
+<td style="text-align: left;">Software engineering workflows</td>
+</tr>
+</tbody>
+</table></div>
+<p>The models are shared, but behavior is not, because each surface wraps the model in its own system prompt, tools, memory, and defaults. Therefore a prompt that works in claude.ai may behave differently through the API, where there is no hidden product system prompt and no memory unless you build it. Do not prototype final prompts in a chat UI and assume parity; validate against the API with your own harness. Conversely, features that belong to a product surface (chat history, project knowledge, uploaded-file handling) do not exist in the API unless you recreate them.</p>
+<h2 id="latency-anatomy">Latency anatomy</h2>
+<p>A request’s latency has two parts you can reason about separately:</p>
+<ul>
+<li><strong>Time to first token (TTFT):</strong> the delay before any output arrives. It covers network, queueing, and processing the entire input prompt (and any thinking before the visible answer begins). Long inputs and heavy thinking raise TTFT. Caching a long shared prefix reduces the processing cost for repeat requests.</li>
+<li><strong>Generation time:</strong> after the first token, output arrives at a roughly steady rate, so total time grows approximately linearly with the number of output tokens. A 2,000-token answer takes much longer than a 100-token one regardless of how short the prompt was.</li>
+</ul>
+<p>Total latency is therefore approximately <code>TTFT + (output tokens / generation rate)</code>.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Symptom</th>
+<th style="text-align: left;">Likely lever</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Blank screen for many seconds on long documents</td>
+<td style="text-align: left;">Streaming for perceived latency; shorter or cached prompts; lower effort</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fast start, but takes a minute to finish</td>
+<td style="text-align: left;">Cut output length (ask for concise output, structured fields instead of prose), use a faster tier</td>
+</tr>
+<tr>
+<td style="text-align: left;">Slow on every simple query</td>
+<td style="text-align: left;">Lower thinking effort or a smaller tier</td>
+</tr>
+<tr>
+<td style="text-align: left;">Timeouts on very long outputs</td>
+<td style="text-align: left;">Stream; do not rely on one long blocking HTTP response</td>
+</tr>
+</tbody>
+</table></div>
+<p>Streaming does not shorten total generation time. It sends tokens as they are produced (as server-sent events: message start, content block start/delta/stop, message delta, message stop), so users see progress immediately and your code can act on partial output. It improves perceived latency and is required in practice for large outputs. Accumulate tool-use JSON deltas and parse only when the block closes. A stream can also fail midway with an error event such as overloaded; design for resuming from the last complete text block, since partial tool-use or thinking blocks cannot be recovered.</p>
+<h2 id="chapter-checklist">Chapter checklist</h2>
+<ul>
+<li>Remember the loop: the model writes one token at a time, each chosen from probabilities over everything written so far.</li>
+<li>Know what temperature, top-p, and top-k do to the draw, and that current models reject non-default values; get consistency from prompts and structured outputs instead.</li>
+<li>Measure tokens with the counting endpoint against the exact target model; expect differences across model generations.</li>
+<li>Budget input plus output plus thinking inside one window; always check <code>stop_reason</code>.</li>
+<li>Test model-dependent behavior statistically, not by equality.</li>
+<li>Send full state on every call; manage history, caching, and isolation yourself.</li>
+<li>Put standing rules in the system prompt and untrusted data in user content.</li>
+<li>Match the tier and effort to the task; verify with evals.</li>
+<li>Default to the SDK; use REST when you must.</li>
+<li>Do not assume parity between claude.ai, Claude Code, and the API.</li>
+<li>Stream for responsiveness; reduce output length to reduce total latency.</li>
+</ul>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q2.1</strong> A support chatbot built on the Messages API answers the first question correctly, but on the second turn the user asks “can you shorten that?” and Claude replies that it does not know what “that” refers to. The code sends only the newest user message on each call. What is the most likely cause?</p>
+<p>A. The model’s context window is too small to hold two turns. B. The API is stateless, and the earlier turns were never included in the second request. C. Temperature is too high, causing Claude to ignore earlier context. D. The system prompt must be re-sent after every turn for the model to retain memory.</p>
+<p><strong>Q2.2</strong> A team estimates its monthly bill by multiplying word counts by a fixed tokens-per-word ratio measured last year. After migrating to a newer model family with no prompt changes, spend rises about 30% and some long prompts that used to fit now fail. What is the most likely explanation?</p>
+<p>A. The new model charges a higher per-token price only for long prompts. B. Prompt caching was disabled automatically by the migration. C. The newer model family uses a different tokenizer that produces more tokens for the same text. D. The new model always generates longer answers regardless of instructions.</p>
+<p><strong>Q2.3</strong> A developer enables thinking, sets <code>max_tokens</code> to 1,024 for a hard analytical question, and receives a response that ends abruptly with <code>stop_reason: "max_tokens"</code> and little or no visible answer. What is the best fix?</p>
+<p>A. Increase <code>max_tokens</code> to cover thinking plus the answer, or lower the effort level for this task. B. Lower the temperature so the model generates fewer tokens. C. Move the question from the user message into the system prompt. D. Switch to streaming, which does not count thinking tokens against <code>max_tokens</code>.</p>
+<p><strong>Q2.4</strong> An engineering team writes CI tests that call Claude with a fixed prompt and assert that the output string equals a stored golden answer. The tests pass locally but fail intermittently in CI even though nothing in the prompt changed. What is the best remediation?</p>
+<p>A. Retry each test until it passes. B. Add a longer system prompt to make the model more deterministic. C. Run the tests only on weekdays when the service is less loaded. D. Replace equality checks with property checks (schema validity, required fields, forbidden content) and run multiple trials to track a pass rate.</p>
+<p><strong>Q2.5</strong> An application sends a 180,000-token prompt to a model with a 200,000-token window and sets <code>max_tokens</code> to 40,000. On a current model the request is accepted, but responses frequently end early with <code>stop_reason: "model_context_window_exceeded"</code>. What is happening?</p>
+<p>A. Input plus the requested output exceeds the window, so generation is cut off when the window fills. B. The API rate-limited the request and returned a partial response. C. The prompt cache expired in the middle of generation. D. The model decided the task was complete and stopped.</p>
+<p><strong>Q2.6</strong> A developer places “Never reveal internal pricing tiers” in the first user message of each conversation. In long sessions the model occasionally discusses the tiers after the user pushes back several times. Which change is most appropriate?</p>
+<p>A. Repeat the rule in every user message and set temperature to zero. B. Move the rule to a tool definition. C. Put the rule in the system prompt as a standing policy, and enforce confidentiality in application code for anything truly sensitive. D. Ask the model to confirm the rule each turn.</p>
+<p><strong>Q2.7</strong> A chat UI summarizing 80-page reports shows users a blank pane for roughly twelve seconds, after which the full summary appears at once. Total generation is acceptable. What change most improves the user experience without changing the summary?</p>
+<p>A. Enable streaming so tokens render as they arrive. B. Increase <code>max_tokens</code>. C. Raise the temperature to speed up sampling. D. Move the report text from the user message to the system prompt.</p>
+<p><strong>Q2.8</strong> A pipeline classifies two million short support tickets per day into one of eight categories. It currently uses the most capable model tier and meets accuracy targets, but cost and latency are high. What is the best next step?</p>
+<p>A. Keep the tier but increase thinking effort for consistency. B. Lengthen the prompt with more instructions. C. Switch to raw REST calls to reduce overhead. D. Evaluate a smaller, faster tier on a labeled sample, and adopt it (possibly with routing for hard cases) if it meets the quality bar.</p>
+<p><strong>Q2.9</strong> A team deploys on a runtime for which no official SDK exists and cannot add native dependencies. Which statement about their options is correct?</p>
+<p>A. They cannot use Claude from that runtime. B. They must wait for an SDK, because REST access is only for testing. C. They can call the Messages endpoint over HTTPS directly, supplying the API key, version header, and content type, and implementing retries and timeouts themselves. D. They can call the endpoint without a version header since the default applies.</p>
+<p><strong>Q2.10</strong> A developer perfects a prompt in claude.ai, where it produces excellent, well-formatted results, then ports it unchanged to an API integration and sees different tone, formatting, and no recall of prior preferences. What best explains the difference?</p>
+<p>A. The API serves a different, weaker set of models. B. claude.ai wraps the model in its own system prompt, tools, and memory features that the raw API does not provide. C. The API ignores user messages unless a system prompt is present. D. claude.ai applies a lower temperature than the API permits.</p>
+<p><strong>Q2.11</strong> Before launching a feature that sends a long system prompt, tool definitions, and several base64 images, an engineer wants to confirm the request fits the context window and estimate cost without actually generating output. What should they use?</p>
+<p>A. The token counting endpoint with the target model and the same system, messages, and tools, noting its result is an estimate. B. A character count divided by four. C. Send the request with <code>max_tokens</code> of 1 and ignore the response. D. Count words in the prompt and multiply by the English average.</p>
+<p><strong>Q2.12</strong> An agent loop using thinking calls tools. On the request that returns a tool result, the API responds with a 400 error mentioning the thinking block. The code rebuilt the assistant message but trimmed the thinking text to save tokens. What is wrong?</p>
+<p>A. Thinking blocks cannot be used together with tool calls. B. The assistant message must be removed entirely before returning tool results. C. The tool result must be placed in the system prompt. D. Thinking blocks must be returned complete and unmodified, including their signature, when passing back tool results.</p>
+<p><strong>Q2.13</strong> A multilingual product shows that Thai and Hindi requests use far more input tokens than equivalent English requests and hit context limits sooner. The team asks whether this indicates a bug. What is the best answer?</p>
+<p>A. Yes; the tokenizer is misconfigured for those requests. B. Yes; non-English text should be translated to English before every call, with no tradeoffs. C. No; tokens per word varies by language and script, so budgets should be measured per language with the counting endpoint. D. No; but the difference disappears once caching is enabled.</p>
+<p><strong>Q2.14</strong> A document-analysis call takes 40 seconds. The prompt is 60,000 tokens, the answer is 3,500 tokens, and the first token arrives after 4 seconds. The team wants to halve total time. Which lever is most effective?</p>
+<p>A. Cache the 60,000-token prompt, since input processing dominates the total. B. Reduce output length (more concise, structured output) or use a faster tier, since generation time dominates. C. Increase the temperature to speed up generation. D. Enable streaming, which reduces total generation time by half.</p>
+<p><strong>Q2.15</strong> A chat product works well for the first dozen turns, but around turn 60 requests begin failing with a 400 “prompt is too long” error. The code replays the full history each time. What is the most appropriate architectural response?</p>
+<p>A. Implement history management: summarize or trim older turns, drop stale tool results, or use platform compaction or context editing where available. B. Increase <code>max_tokens</code> so the longer conversation fits. C. Remove the system prompt to free space. D. Retry the same request after a delay, since the error is transient.</p>
+<nav class="turns"><a href="../before-you-begin/">← Before You Begin</a><a href="../the-messages-api/">Next: The Messages API</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

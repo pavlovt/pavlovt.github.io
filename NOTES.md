@@ -13,7 +13,9 @@ about April 2027, and recheck the model price then.
   `<link rel="describedby">` to its project's llms.txt. The copy of `/x/page/` is `/x/page.md`.
 - brace-cms and braceml keep their reference sheet in llms.txt and get the page index appended.
 - The search button is added by a shared script loaded from `theme.js`, not by editing every header.
-- Search covers the books' landing pages only: the book text is not on the site.
+- The CCDV-F Handbook's chapters are pages of the site since 0.5.0, written by `website.py` in its repository
+  (`python website.py <this folder>`); each of its five books is a site of its own in `SITES` of search.js.
+  Compiled Books still has a landing page only.
 - This file must not be published: leave it out of the Pages artifact.
 
 ## Next step

@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Evaluation, Testing, and Debugging · CCDV-F Handbook, Volume I · pavlovt</title>
+<meta name="description" content="Evaluating LLM applications: success criteria, eval sets, grading and LLM judges, regression tests, observability, debugging and A/B tests.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/evaluation-testing-and-debugging/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/evaluation-testing-and-debugging.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Evaluation, Testing, and Debugging · CCDV-F Handbook, Volume I · pavlovt">
+<meta property="og:description" content="Evaluating LLM applications: success criteria, eval sets, grading and LLM judges, regression tests, observability, debugging and A/B tests.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/handbook/evaluation-testing-and-debugging/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol1.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/" aria-current="page">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group" open>
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/" aria-current="page">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">A Study Handbook for the CCDV-F Exam</a> <span aria-hidden="true">›</span> Chapters</nav>
+<h1 id="evaluation-testing-and-debugging">Evaluation, Testing, and Debugging</h1>
+<p>This domain is a small part of the exam, so the chapter is compact. The core ideas are that you cannot assert exact outputs from a model, that you must decide what “good” means before you build, and that debugging means isolating which layer failed instead of rewording the prompt until something changes.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#why-conventional-unit-tests-break">Why Conventional Unit Tests Break</a></li>
+<li><a href="#define-success-criteria-first">Define Success Criteria First</a></li>
+<li><a href="#building-an-eval-set">Building an Eval Set</a></li>
+<li><a href="#grading-methods">Grading Methods</a></li>
+<li><a href="#regression-testing">Regression Testing</a></li>
+<li><a href="#cost-and-latency-alongside-quality">Cost and Latency Alongside Quality</a></li>
+<li><a href="#observability">Observability</a></li>
+<li><a href="#debugging-a-misbehaving-application">Debugging a Misbehaving Application</a></li>
+<li><a href="#ab-testing-prompts-in-production">A/B Testing Prompts in Production</a></li>
+<li><a href="#practice-questions">Practice Questions</a></li>
+</ul>
+</nav>
+<h2 id="why-conventional-unit-tests-break">Why Conventional Unit Tests Break</h2>
+<p>A traditional test pins an input to one correct output. Model output is non-deterministic in practice: sampling introduces variation, wording differs run to run even when meaning does not, and a prompt or model change can shift behavior in ways no single assertion captures. Pinning an exact string produces tests that fail constantly for irrelevant reasons and pass when quality is poor.</p>
+<p>What replaces them is evaluation: a fixed set of representative inputs, a scoring method for each, and an aggregate metric compared across versions.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Conventional test</th>
+<th style="text-align: left;">Evaluation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">One input, one expected output</td>
+<td style="text-align: left;">Many inputs, a score distribution</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pass or fail per case</td>
+<td style="text-align: left;">Rate of success across the set</td>
+</tr>
+<tr>
+<td style="text-align: left;">Fails on any deviation</td>
+<td style="text-align: left;">Tolerates harmless variation, flags real regressions</td>
+</tr>
+<tr>
+<td style="text-align: left;">Run at commit time, deterministic</td>
+<td style="text-align: left;">Run on each prompt, model or retrieval change, repeated where variance matters</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unit tests still belong around the deterministic parts of your system: parsers, schema validators, tool executors, permission checks, retry logic. Test the code around the model conventionally and the model’s behavior statistically.</p>
+<h2 id="define-success-criteria-first">Define Success Criteria First</h2>
+<p>Write down what success means before writing the prompt. Without it you cannot tell whether a change helped, and you will optimize for whichever examples you looked at last. Good criteria are specific, measurable, achievable and relevant to the application’s purpose.</p>
+<p>Weak: “The classifier should work well.” Strong: “At least 90% label accuracy on the held-out set, fewer than 1% of outputs failing schema validation, p95 latency under 1.5 seconds, and under 0.5 cents per request.”</p>
+<p>Most real applications need several criteria at once:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Dimension</th>
+<th style="text-align: left;">Example criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Task fidelity</td>
+<td style="text-align: left;">Correct category on at least 90% of cases</td>
+</tr>
+<tr>
+<td style="text-align: left;">Consistency</td>
+<td style="text-align: left;">Same ticket phrased three ways yields the same category</td>
+</tr>
+<tr>
+<td style="text-align: left;">Format</td>
+<td style="text-align: left;">100% of outputs parse against the schema</td>
+</tr>
+<tr>
+<td style="text-align: left;">Safety and privacy</td>
+<td style="text-align: left;">No PII in outputs; refusal on a defined set of harmful requests</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tone</td>
+<td style="text-align: left;">Judged on-brand by a rubric</td>
+</tr>
+<tr>
+<td style="text-align: left;">Latency</td>
+<td style="text-align: left;">p95 under a stated bound</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost</td>
+<td style="text-align: left;">Under a stated amount per request</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="building-an-eval-set">Building an Eval Set</h2>
+<p><strong>Mirror reality.</strong> The set should reflect the real distribution of inputs, including the ugly parts: typos, mixed languages, very long inputs, empty inputs, ambiguous requests where reasonable people disagree, off-topic and adversarial inputs. A set made only of clean, tidy examples will report success right up until launch.</p>
+<p><strong>Sourcing cases.</strong></p>
+<ul>
+<li>Real production traffic, sampled and anonymized (the strongest source, subject to the privacy rules in the previous chapter).</li>
+<li>Domain experts writing hard cases and known past failures.</li>
+<li>Bug reports: every production failure becomes a permanent test case.</li>
+<li>Model-generated cases. A model can expand a seed set into variations, which is useful for volume but should be reviewed, since generated cases tend to be more uniform than real ones.</li>
+</ul>
+<p><strong>Size.</strong> Favor volume of automatically graded cases over a few lovingly hand-graded ones. There is no universal number; start with tens to get signal, move to hundreds for decisions between close alternatives, and size by how small a difference you need to detect. A rare failure class (say, 2% of traffic) needs enough examples of that class specifically, so stratify rather than relying on the overall count.</p>
+<p><strong>Hold out a test set.</strong> Split into a development set you iterate against and a held-out set you consult rarely. Every time you tweak a prompt to fix a visible failure, you fit it a little more to that set. The held-out score is your honest estimate of production behavior. If you peek and tune against it repeatedly, it stops being held out and you need a fresh one.</p>
+<h2 id="grading-methods">Grading Methods</h2>
+<p>Choose the fastest, most reliable and most scalable method that actually measures what you care about.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Method</th>
+<th style="text-align: left;">Best for</th>
+<th style="text-align: left;">Strengths</th>
+<th style="text-align: left;">Weaknesses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Exact or string match</td>
+<td style="text-align: left;">Classification labels, extraction of fixed fields, multiple choice</td>
+<td style="text-align: left;">Fast, free, perfectly reliable</td>
+<td style="text-align: left;">Brittle for free text; normalize case and whitespace</td>
+</tr>
+<tr>
+<td style="text-align: left;">Code-based assertion</td>
+<td style="text-align: left;">Valid JSON, schema conformance, required fields, length limits, regex checks, “response mentions the order number”, unit tests on generated code</td>
+<td style="text-align: left;">Deterministic, scalable</td>
+<td style="text-align: left;">Cannot judge quality or nuance</td>
+</tr>
+<tr>
+<td style="text-align: left;">Embedding or overlap similarity</td>
+<td style="text-align: left;">Paraphrase consistency, summarization against references</td>
+<td style="text-align: left;">Cheap, graded</td>
+<td style="text-align: left;">Measures similarity, not correctness; can reward fluent wrong answers</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLM-as-judge</td>
+<td style="text-align: left;">Tone, helpfulness, faithfulness to source, rubric-based quality</td>
+<td style="text-align: left;">Flexible, scales to nuance</td>
+<td style="text-align: left;">Needs validation; has biases; costs money</td>
+</tr>
+<tr>
+<td style="text-align: left;">Human review</td>
+<td style="text-align: left;">Calibrating judges, subjective or high-stakes domains, final launch checks</td>
+<td style="text-align: left;">Highest quality</td>
+<td style="text-align: left;">Slow, expensive, inconsistent between raters</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="making-llm-judges-trustworthy">Making LLM judges trustworthy</h3>
+<ul>
+<li>Write a detailed rubric with concrete pass conditions, rather than asking “is this good?”</li>
+<li>Ask for a constrained verdict (correct/incorrect, a 1-5 scale, a label) instead of open commentary.</li>
+<li>Let the judge reason before it scores; a reasoning step improves accuracy on complex judgments. Parse the verdict from a delimited field.</li>
+<li>Prefer a different model from the one that produced the output, to avoid favoring its own style.</li>
+<li>Calibrate: have humans grade a sample, compare to the judge, and fix the rubric until agreement is acceptable. An unvalidated judge is just another unexamined prompt.</li>
+<li>Watch for known biases such as preferring longer answers.</li>
+</ul>
+<h2 id="regression-testing">Regression Testing</h2>
+<p>Every prompt edit, model upgrade, retrieval tweak, tool schema change or parameter adjustment is a code change and can regress behavior. Treat the eval set as your regression suite.</p>
+<ol type="1">
+<li>Pin a baseline: the current prompt, model and settings with their scores on the full set.</li>
+<li>Make one change at a time, so you can attribute the effect.</li>
+<li>Rerun the full set, not just the cases you were trying to fix. Compare per-category, not just in aggregate; a gain of three points overall can hide a ten-point drop in a critical segment.</li>
+<li>Gate releases on thresholds for your success criteria, in CI where possible.</li>
+<li>When migrating models, run the same eval against both. Prompts tuned for one model often behave differently on another, and a newer model is not automatically better on your specific task.</li>
+<li>Add every new bug as a test case.</li>
+</ol>
+<p>Where output varies run to run, repeat cases several times and look at the rate, not a single sample.</p>
+<h2 id="cost-and-latency-alongside-quality">Cost and Latency Alongside Quality</h2>
+<p>A change that improves accuracy by two points but triples cost may be the wrong change. Record, for every eval run:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Input and output tokens per request</td>
+<td style="text-align: left;">Drives cost; shows prompt bloat</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cost per request and per successful task</td>
+<td style="text-align: left;">Failures that need retries cost more</td>
+</tr>
+<tr>
+<td style="text-align: left;">Latency: time to first token and total, with p50 and p95</td>
+<td style="text-align: left;">Averages hide the tail users notice</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retry and error rate</td>
+<td style="text-align: left;">Reliability signal</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cache hit rate, if you use prompt caching</td>
+<td style="text-align: left;">Large effect on both cost and latency</td>
+</tr>
+</tbody>
+</table></div>
+<p>Compare candidates on the frontier: the cheapest and fastest configuration that meets the quality bar wins. Often a smaller model with a better prompt, or a smaller model for easy cases and a larger one for hard ones, meets the bar at a fraction of the cost. Only measurement tells you.</p>
+<h2 id="observability">Observability</h2>
+<p>In production you need enough information to reconstruct what happened without becoming a privacy liability.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Log by default</th>
+<th style="text-align: left;">Avoid logging by default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Request ID and trace ID linking all calls in one task</td>
+<td style="text-align: left;">Raw prompts and completions containing user data</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tenant or user pseudonym, feature, prompt version, model</td>
+<td style="text-align: left;">Credentials, tokens, secrets in tool arguments</td>
+</tr>
+<tr>
+<td style="text-align: left;">Token counts, latency, stop reason</td>
+<td style="text-align: left;">Full documents retrieved from private stores</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tool calls: name, validated argument shape, duration, outcome</td>
+<td style="text-align: left;">Unredacted personal data</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retrieval: which document IDs were returned, with scores</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Validation failures, refusals, guardrail triggers</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">User feedback signals (thumbs, edits, abandonment)</td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table></div>
+<p>For agentic flows, log each step of the loop as a span in a trace so you can see the sequence of model calls and tool calls. When content is needed for debugging, capture a small redacted sample under access controls and short retention. Record the prompt version with every request; without it you cannot connect a metric shift to a change.</p>
+<h2 id="debugging-a-misbehaving-application">Debugging a Misbehaving Application</h2>
+<p>The common failure is to treat every bad output as a prompt problem and keep editing the wording. Isolate the layer first.</p>
+<p><strong>Step 1: Capture the failing case exactly.</strong> Get the full request as the model saw it: system prompt, history, retrieved context, tool definitions and results, parameters. Reproduce it, ideally several times to see whether the failure is consistent or occasional.</p>
+<p><strong>Step 2: Locate the fault.</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Layer</th>
+<th style="text-align: left;">Symptom</th>
+<th style="text-align: left;">Test to isolate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Context</td>
+<td style="text-align: left;">Answer is wrong because the needed fact is missing, stale or buried; or conflicting content is present</td>
+<td style="text-align: left;">Read what was actually retrieved. Paste the ideal context by hand. If the answer is right, the retrieval or assembly is the bug.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Prompt</td>
+<td style="text-align: left;">Context is fine, but the model misreads the task, ignores a format rule, or handles an edge case unspecified</td>
+<td style="text-align: left;">Run the same context with a simplified or clarified prompt. Add an example. If behavior changes predictably, the prompt is the cause.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tool layer</td>
+<td style="text-align: left;">Wrong tool chosen, malformed arguments, tool errors fed back as confusing text, results truncated</td>
+<td style="text-align: left;">Inspect the tool definitions and descriptions, the arguments emitted, and what your executor returned. Call the tool directly without the model.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Model choice</td>
+<td style="text-align: left;">Correct context, clear prompt, working tools, yet the task is beyond the model’s capability or too slow or costly</td>
+<td style="text-align: left;">Run the identical request on a stronger model. If it succeeds, you have a capability gap and can choose between a better model or decomposing the task.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Parameters or limits</td>
+<td style="text-align: left;">Truncated output, odd randomness, ignored stop conditions</td>
+<td style="text-align: left;">Check <code>max_tokens</code>, stop reason, effort level, temperature (on older models that still accept it), and token budget.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Your own code</td>
+<td style="text-align: left;">Parsing errors, off-by-one in history assembly, dropped messages</td>
+<td style="text-align: left;">Unit test the deterministic code with the captured payload.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Step 3: Change one variable at a time</strong> and rerun your eval set, not just the failing case, so that a fix does not move the problem elsewhere.</p>
+<p><strong>Step 4: Add the case to the regression set.</strong></p>
+<h2 id="ab-testing-prompts-in-production">A/B Testing Prompts in Production</h2>
+<p>Offline evals tell you whether a candidate is plausibly better. Production tests tell you whether it is better for real users and real outcomes.</p>
+<ul>
+<li><strong>Randomize by user or session</strong>, not by request, so a user does not see inconsistent behavior mid-conversation. Keep assignment sticky.</li>
+<li><strong>Define the primary metric in advance</strong>: task completion, escalation rate, edit distance on drafts, user rating, conversion. Add guardrail metrics such as error rate, refusals, latency and cost so a win on one cannot hide a loss on another.</li>
+<li><strong>Start with a small exposure</strong> and ramp up while watching guardrails.</li>
+<li><strong>Tag every request with the variant</strong> and prompt version in your logs.</li>
+<li><strong>Run long enough</strong> to cover weekly cycles and reach adequate sample size; avoid stopping at the first favorable reading.</li>
+<li><strong>Do not skip the offline eval.</strong> Production is for confirming, not for discovering that the candidate leaks data or breaks format.</li>
+<li><strong>Plan rollback.</strong> Prompt versions should be switchable by configuration so reverting does not require a deploy.</li>
+</ul>
+<h2 id="practice-questions">Practice Questions</h2>
+<p><strong>Q12.1</strong> A team writes unit tests that assert a summarization prompt returns an exact expected paragraph. The tests fail on about 40% of runs even though reviewers say the summaries are fine. What is the best fix?</p>
+<p>A. Replace them with an eval over many cases using graders suited to the property being checked, such as a rubric-based judge for faithfulness and code checks for length and format. B. Set temperature to 0 and keep the exact-match assertions. C. Loosen the tests to accept any non-empty string. D. Run each test five times and require at least one pass.</p>
+<p><strong>Q12.2</strong> You are about to build a ticket-routing feature. Which of the following is the best way to start?</p>
+<p>A. Write the prompt, try it on a few tickets you invent, and ship if it looks right. B. Define measurable criteria such as routing accuracy on a representative held-out set, latency and cost bounds, then build an eval set and a first prompt. C. Pick the largest available model to avoid needing evaluation. D. Wait for user complaints to learn what matters.</p>
+<p><strong>Q12.3</strong> After ten rounds of prompt tweaks guided by failures on your 150-case set, accuracy rose from 71% to 93%. Production accuracy is 80%. What is the most likely explanation and remedy?</p>
+<p>A. Production has more traffic; add servers. B. The model degrades under load. C. The prompt overfit the visible set; evaluate on a held-out set not used during iteration, and refresh it with recent production samples. D. The eval set is too large.</p>
+<p><strong>Q12.4</strong> You need to grade whether chatbot answers adopt an empathetic, professional tone. Which grading approach is most appropriate to scale?</p>
+<p>A. Exact string match against a reference answer. B. A regex looking for the words “sorry” and “thank you.” C. An LLM judge with a detailed rubric and constrained scores, validated against a sample of human ratings. D. Count characters per response.</p>
+<p><strong>Q12.5</strong> Your LLM judge gives high scores to every long answer, including padded ones. What is the best response?</p>
+<p>A. Accept it; longer answers are usually better. B. Increase the judge’s temperature. C. Remove the judge and use human review for all cases. D. Test the judge with deliberately weak but long answers, tighten the rubric to penalize padding and compare against human labels, and consider a different judge model.</p>
+<p><strong>Q12.6</strong> You migrate from one model to a newer one. Aggregate eval accuracy rises by two points, but the “refund disputes” category, 5% of traffic with high business value, drops from 92% to 81%. What should you do?</p>
+<p>A. Treat the regression as a release blocker for that segment, investigate prompt or model behavior on those cases, and adjust before shipping. B. Ship, since the aggregate improved. C. Remove the refund category from the eval set. D. Ship and revisit if customers complain.</p>
+<p><strong>Q12.7</strong> A change improves quality by three points but increases mean cost per request by 180% and p95 latency from 1.2s to 4.5s. The success criteria set a latency bound of 2s. What is the best course?</p>
+<p>A. Adopt it because quality is the main goal. B. Reject it as specified, then look for cheaper ways to reach the target, such as a smaller model with improved prompting or routing only hard cases to the larger configuration. C. Report average latency instead of p95. D. Remove the latency criterion.</p>
+<p><strong>Q12.8</strong> A retrieval-augmented assistant gives wrong answers on a specific question. Which first step is the best way to locate the fault?</p>
+<p>A. Rewrite the system prompt to say “be accurate.” B. Increase <code>max_tokens</code>. C. Switch immediately to the strongest model. D. Capture the exact request and inspect the retrieved context; then supply the ideal context by hand to see whether the answer becomes correct.</p>
+<p><strong>Q12.9</strong> An agent frequently calls a search tool with malformed arguments, and the executor returns a stack trace as the tool result. The model then loops. Which diagnosis fits best?</p>
+<p>A. A tool-layer problem; improve the tool schema and description, validate arguments, and return concise actionable error messages. B. A model capability limit; upgrade the model. C. A temperature problem; set it to zero. D. A logging problem; log more.</p>
+<p><strong>Q12.10</strong> You want to compare two prompt variants in production for a drafting assistant. Which design is most sound?</p>
+<p>A. Alternate variants request by request for each user. B. Randomly assign users sticky to a variant, predefine a primary metric and guardrail metrics for cost, latency and error rate, tag logs with the variant, and ramp gradually after passing offline evals. C. Deploy variant B to everyone and compare to last month’s numbers. D. Test on internal staff only and decide on opinion.</p>
+<p class="muted">This chapter is retold for listening in <a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a>, a part of <a href="../../listening-edition/">The Listening Edition</a>.</p>
+<nav class="turns"><a href="../security-and-safety/">← Security and Safety</a><a href="../full-length-mock-exam/">Next: Full-Length Mock Exam</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

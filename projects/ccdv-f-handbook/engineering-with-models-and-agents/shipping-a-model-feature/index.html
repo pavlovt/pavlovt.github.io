@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Ten. Shipping a Model Feature to Users · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Taking a model feature from demo to users: whether a model is needed, wrong answers, autonomy levels, outages, human handover, rollout and cost per user.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/shipping-a-model-feature/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/shipping-a-model-feature.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Ten. Shipping a Model Feature to Users · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Taking a model feature from demo to users: whether a model is needed, wrong answers, autonomy levels, outages, human handover, rollout and cost per user.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/shipping-a-model-feature/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/" aria-current="page">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/" aria-current="page">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-ten.-shipping-a-model-feature-to-users">Part Ten. Shipping a Model Feature to Users</h1>
+<p>On a Friday afternoon a developer shows the team something new. You type a question about your invoices into a box, and an assistant answers in full sentences, with the right numbers. Five people try it. It works five times. Somebody says, "Why is this not live yet?"</p>
+<p>Six weeks later it is live, and the support team has a new kind of ticket. The assistant told a customer that an invoice was paid when it was not. On Tuesday the provider was slow for an hour, and the whole invoice page took thirty seconds to load, including for people who never opened the assistant. And one customer copied a conversation to a public forum, under the title "their own bot says I am owed a refund."</p>
+<p>Nothing in the model changed between the Friday and the six weeks. What changed is that the demonstration had one kind of user, who was friendly, asked sensible questions and knew what the thing was for. Real users are tired, in a hurry, sometimes hostile, and many of them believe what they read on your page because it is your page.</p>
+<p>This part is about the distance between those two points. It contains little about models and a lot about product design, and that is on purpose. Most features with a model in them that fail after launch fail on something in this part, and not on anything in the nine before it.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#should-this-be-a-model-at-all">Should this be a model at all?</a></li>
+<li><a href="#design-for-the-wrong-answer">Design for the wrong answer</a></li>
+<li><a href="#three-levels-of-freedom">Three levels of freedom</a></li>
+<li><a href="#say-what-it-is">Say what it is</a></li>
+<li><a href="#the-waiting">The waiting</a></li>
+<li><a href="#when-the-model-is-not-there">When the model is not there</a></li>
+<li><a href="#the-door-to-a-human">The door to a human</a></li>
+<li><a href="#feedback-you-can-use">Feedback you can use</a></li>
+<li><a href="#rolling-it-out">Rolling it out</a></li>
+<li><a href="#what-one-user-costs">What one user costs</a></li>
+<li><a href="#what-you-tell-the-rest-of-the-company">What you tell the rest of the company</a></li>
+<li><a href="#what-to-remember-from-part-ten">What to remember from part ten</a></li>
+</ul>
+</nav>
+<h2 id="should-this-be-a-model-at-all">Should this be a model at all?</h2>
+<p>Begin with the question that is the cheapest to ask and the most awkward to ask late.</p>
+<p>A team wants customers to type a delivery date in their own words. "Next Friday." "The fourteenth." "As soon as possible, but not on Monday." They put a model behind the text field to turn the sentence into a date. It is right in ninety seven cases of a hundred. In the other three, a parcel arrives on the wrong day. A calendar on the page, where the customer taps a day, is right in a hundred cases of a hundred, costs nothing for each use, and answers in no time at all.</p>
+<p>A model earns its place when three things are true. The input is language, or something else that is too varied for rules. An error is tolerable, or there is a cheap way to catch it. And somebody will notice when it is wrong.</p>
+<p>If you can write the rule, write the rule. If a form, a filter or an ordinary search does the job, use that. It will be faster, cheaper, and the same tomorrow as today. The most senior contribution in a planning meeting is sometimes the sentence, "This is a dropdown."</p>
+<p>There is a second form of the question. Should it be this much model? Often the right design has a small piece of model inside a lot of ordinary code. The model reads the customer's message and fills in three fields. Everything after that is the booking code you already had, with the tests you already had.</p>
+<h2 id="design-for-the-wrong-answer">Design for the wrong answer</h2>
+<p>In ordinary software you design the feature, and then you handle the errors. Here, a wrong answer is not an error in that sense. Nothing fails. No exception is thrown. The feature returns something well formed, polite and false, and it will do so for some share of the requests for as long as it exists. You can make that share smaller. You cannot make it zero.</p>
+<p>So the wrong answer is part of the design, from the first sketch. For each thing the feature produces, ask two questions. What does a mistake cost? And who is in a position to notice it?</p>
+<p>Take autocomplete in an editor. A wrong suggestion costs a glance. The person who sees it is the one who knows what they meant. The mistake is caught in half a second by the best possible reviewer. That is why this kind of feature could be shipped at a quality that would be a scandal anywhere else.</p>
+<p>Now take an assistant that answers customers about their contract. A wrong answer may cost money. And the person who reads it is exactly the one who cannot tell, because if they knew the answer, they would not have asked.</p>
+<p>Between those two there is a set of design moves, and all of them work by putting somebody or something in a position to notice.</p>
+<p>Make it a draft and not an action. The assistant writes the reply, and the support agent sends it. The mistake now passes a person who knows.</p>
+<p>Show where it came from. An answer with the sentence from the policy next to it can be checked in five seconds. An answer without one can only be believed.</p>
+<p>Make it reversible. A suggestion that can be undone with one key is a different thing from a change that is saved.</p>
+<p>And narrow it. An assistant that answers questions about invoices from the invoice data is right far more often than one that answers anything about the company.</p>
+<h2 id="three-levels-of-freedom">Three levels of freedom</h2>
+<p>It helps to give the options names, because then a team can argue about them.</p>
+<p>On the first level, the feature suggests. A person decides and acts. On the second, it acts after a confirmation. It shows what it is about to do, and somebody says yes. On the third, it acts alone, and people see the result afterwards, or a sample of it.</p>
+<p>The mistake is to choose one level for the whole feature. Choose for each kind of action. An assistant in a ticket system may set the category of a ticket alone, propose a reply as a draft, and never close a ticket without a person. Each of those follows from the two questions about cost and about who notices.</p>
+<p>And the level is not chosen once. Begin one level lower than you think you need, and record what the people do with the suggestions. If the support agents send the drafts for questions about delivery without changing a word, ninety six times in a hundred, for a month, then you have evidence for moving that one kind of answer up a level. You have also learned that the drafts about refunds are rewritten half of the time, and those stay where they are. Freedom is earned, one category at a time, with numbers from your own product.</p>
+<h2 id="say-what-it-is">Say what it is</h2>
+<p>People adjust how much they trust something when they know what it is. So say that this answer was written by a model, where they see it, in plain words. In some places a law requires it. In all places it is what keeps a wrong answer from being taken for the word of the company.</p>
+<p>Then be honest about what the feature does not know. The most useful sentence an assistant can say is that it could not find the answer, followed by where the person can get it. You heard in part four that this sentence has to be allowed and counted. In the product it also has to be designed. An empty result needs as much thought as a full one.</p>
+<p>Be careful with numbers that look like certainty. A label that says "ninety two percent confident" promises something that most systems cannot keep, because the number was not measured against reality. If you cannot show that answers with ninety two are right about ninety two times in a hundred, do not show the number. Show the evidence, which is the source, the quote and the data that was used. A person can judge evidence. Nobody can judge a number that came from nowhere.</p>
+<h2 id="the-waiting">The waiting</h2>
+<p>A model answers slowly, compared with everything else on your page. Part one covered the two clocks and streaming. Here is what that means on the screen.</p>
+<p>If a person is watching, show the first words as soon as they exist. If the work takes longer than a few seconds and has steps, say which step it is on. "Reading your last three invoices" is better than a spinning circle, and it also tells the user what the feature is doing with their data.</p>
+<p>Give them a way to stop. A request that runs for twenty seconds with no cancel button teaches people to reload the page, and then you pay for two.</p>
+<p>And decide what is too long. For every feature there is a number of seconds after which the answer is worth nothing, because the person has left. Set that as a time limit in the code, and decide what is shown when it is reached. If the honest number is two minutes, the feature is not a conversation. It is a job. Start it, let the person go on with their work, and tell them when it is done.</p>
+<h2 id="when-the-model-is-not-there">When the model is not there</h2>
+<p>The provider will be slow on some afternoon. It will refuse requests because you have reached your limit. It will be down for an hour, a few times a year. And on ordinary days, single requests will time out, be cut off at the length limit, or come back as a refusal.</p>
+<p>Remember the invoice page from the beginning. The assistant was one box on that page. The page was built so that it waited for the box. So when the provider was slow, a customer who only wanted to download a document waited thirty seconds for a feature they were not using.</p>
+<p>That gives you the first rule. A model feature must be able to fail without taking anything else with it. It loads separately. It has its own time limit. If it has failed several times in a row, the code stops calling it for a while and does not make every user wait for the same timeout.</p>
+<p>The second rule is a ladder, decided in advance, for what happens when a call fails. Try again once, after a short pause, if the error is the kind that passes. Then a second model, if you have tested your prompts on it. Part one explained why a fallback has to be tested before the day you need it. Then a simpler version of the feature that needs no model: the ordinary search, the plain form, the list without the summary. And at the bottom, an honest sentence. "The assistant is not available at the moment. Your invoices are here."</p>
+<p>Each of the four outcomes that are not errors needs a decision as well. An answer that was cut off must not be shown as if it were complete. A refusal must not be parsed as data. An answer in the wrong shape must not be repaired by guessing. And an empty answer needs its own message.</p>
+<p>The third rule is the switch. You should be able to turn the feature off, for everybody or for one customer, without a release. It is also the first thing you will want on the morning after a security incident. You will use it more often for a provider's bad afternoon than for an attack.</p>
+<h2 id="the-door-to-a-human">The door to a human</h2>
+<p>A customer of a telephone company has a problem with a bill. The assistant does not understand it. The customer explains again. The assistant offers an article about how to read a bill. The customer types "agent." The assistant says that it is happy to help and asks what the question is. The customer types "agent" five more times, and then leaves, and takes the story to the next dinner with friends.</p>
+<p>An assistant that cannot be left is worse than no assistant, whatever its accuracy on the easy questions. So the door to a person is a feature with its own design.</p>
+<p>Decide what opens it. The customer asks for a person, in any words. The assistant has failed twice on the same question. The subject is one that you have decided never to automate, such as a complaint, a death in the family or a legal threat. Or the assistant itself reports that it cannot help. The first of these should never be argued with. One request is enough.</p>
+<p>Then carry the context through the door. The person who takes over sees the conversation, what the assistant looked up, and a short summary. The customer who has explained the problem three times to a machine should not explain it a fourth time to a human.</p>
+<p>And be honest about the waiting. If no person is available until the morning, say so, and take the request anyway.</p>
+<p>For internal tools the door looks different, but it is the same idea. The developer can always do by hand what the assistant does for them. A tool that hides the manual way has made itself a single point of failure.</p>
+<h2 id="feedback-you-can-use">Feedback you can use</h2>
+<p>You will want to know how the feature does in real use, and the first idea is two buttons, thumb up and thumb down. Build them. Do not expect much from them. A small share of people press either, and those who do are not the typical ones.</p>
+<p>The better signals are things people do anyway. Did they send the draft as it was, change it, or throw it away? How much did they change? Did they ask the same question again in other words, which nearly always means that the first answer missed? Did they copy the answer? Did they ask for a person? Did they close the window in the middle of an answer?</p>
+<p>None of these is proof for a single case. Together, over a week, they are a measurement, and you get it without asking anybody for anything.</p>
+<p>Two things make the signals useful. Each of them is stored with the identifier of the request, so that from a rejected draft you can get to the exact prompt, the passages that were fetched and the version of everything. And somebody looks. Once a week a person reads twenty of the worst cases, and the instructive ones go into the evaluation set from part nine. Without that step, feedback is a chart on a screen that nobody acts on.</p>
+<h2 id="rolling-it-out">Rolling it out</h2>
+<p>Use the order that keeps mistakes small, as you would for any risky change, with one step that is special to this kind of feature.</p>
+<p>First your own company. Your colleagues are forgiving, they report in detail, and they will find the embarrassing answers before a customer does.</p>
+<p>Then the special step, which is running in the shadow. The feature runs on real requests, and nobody sees its output. It drafts the reply to each ticket, the draft is stored, and the human agent answers as always. After two weeks you can compare thousands of drafts with what trained people really wrote, and no customer has seen a single wrong one. Where a human already does the task, there is hardly a better evaluation, and it costs only the tokens.</p>
+<p>Then a small share of real users, with the numbers that must not get worse, from part nine, watched closely, and the switch within reach. Then more.</p>
+<p>Two limits belong in the first version and not in a later one. A limit on use for each user and each day, because a public text field connected to a model will be found by people who want a free model for their own purposes. And a limit on spending for the whole feature, with an alarm well before it.</p>
+<h2 id="what-one-user-costs">What one user costs</h2>
+<p>A feature with a model in it has a property that most software does not have. Every use costs money, and the amount depends on what the user does.</p>
+<p>A team adds an assistant to a product that costs twenty dollars a month. On average a user costs them eighty cents in tokens. That looks comfortable. Then somebody sorts the users by cost. One user in a hundred accounts for forty percent of the bill. A few of them cost more than a hundred dollars a month, because they keep one conversation open all day and paste whole documents into it. The average was true, and it hid the users who were losing the company money.</p>
+<p>So look at the spread and not at the average, the same lesson as with waiting times. Know what a typical user costs, what a heavy one costs, and what the heaviest costs. Then decide, together with whoever owns the price, what follows. A fair limit that is visible to the user. A higher plan for heavy use. A cheaper model for the long tail of simple requests. A conversation that is summarized after a while and not carried in full.</p>
+<p>If you lead the team, bring this number to the product discussion before the launch. "It costs us eighty cents for each user" is the sentence that gets a feature approved. "It costs us between ten cents and a hundred and forty dollars" is the sentence that gets it designed properly.</p>
+<h2 id="what-you-tell-the-rest-of-the-company">What you tell the rest of the company</h2>
+<p>The last piece is not code at all, and it usually lands on the team lead.</p>
+<p>Other people will describe your feature to customers. Sales will say what it can do. Support will be asked why it said something. Somebody in the legal department will be asked whether the company stands behind its answers. If they have to guess, they will guess generously.</p>
+<p>So write one page, in plain words, and give it to them before the launch. What the feature does. What it does not do. What data it uses, and where that data goes. How often it is wrong, as honestly as your evaluation lets you say, and what kind of wrong. What a customer should do when it is wrong. And who is called when something serious happens.</p>
+<p>Support needs one thing more, and it is a way to see what the assistant actually said. A customer who writes, "Your assistant told me that I would get a refund," should meet somebody who can open that conversation in a minute. Without that, the company can neither stand behind its feature nor correct it.</p>
+<p>And treat what the assistant says to a customer as something the company said. Customers will, and in a dispute others may see it the same way. This is the strongest argument for everything earlier in this part: the narrow scope, the visible source, the draft that a person sends, and the door to a human. They are what lets a company put its name on a page where a model writes.</p>
+<h2 id="what-to-remember-from-part-ten">What to remember from part ten</h2>
+<p>Ask first whether the job needs a model. If a rule, a form or a search does it, use that, and where a model is needed, keep it a small piece inside ordinary code.</p>
+<p>A wrong answer is not an exception. It is a permanent share of the output, so design for it. For each output ask what a mistake costs and who is able to notice it.</p>
+<p>Put somebody in a position to notice: drafts before actions, visible sources, reversible steps, and a narrow scope.</p>
+<p>Choose the level of freedom for each kind of action: suggest, act after confirmation, or act alone. Start low and move up one category at a time, on evidence from your own product.</p>
+<p>Say that a model wrote it. Design the answer for "not found." Show evidence, and do not show confidence numbers that were never measured.</p>
+<p>Show progress, allow cancelling, set a time limit, and turn long work into a background job.</p>
+<p>A model feature fails alone, never together with the page around it. Decide the ladder in advance: one retry, a tested second model, a version without a model, an honest message. Keep a switch that needs no release.</p>
+<p>One request for a human is enough, and the context travels along.</p>
+<p>Watch what people do with the output, store it with the request identifier, and let somebody read the worst cases every week.</p>
+<p>Roll out to colleagues first, then in the shadow, then to a few users, with limits on use and on spending from the first day.</p>
+<p>Look at the spread of cost across users, and not at the average.</p>
+<p>Before the launch, give the rest of the company one honest page, and give support a way to see what the assistant said.</p>
+<nav class="turns"><a href="../evaluation-observability-and-debugging/">← Part Nine. Evaluation, Observability, and Debugging</a><a href="../code-review-and-approval/">Next: Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

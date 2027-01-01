@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Part Nine. Evaluation, Observability, and Debugging · Engineering with Models and Agents · pavlovt</title>
+<meta name="description" content="Testing systems built on models: example sets, holdouts, model judges, coding agent benchmarks, score noise, traces, debugging steps and A/B experiments.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/evaluation-observability-and-debugging/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/evaluation-observability-and-debugging.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Part Nine. Evaluation, Observability, and Debugging · Engineering with Models and Agents · pavlovt">
+<meta property="og:description" content="Testing systems built on models: example sets, holdouts, model judges, coding agent benchmarks, score noise, traces, debugging steps and A/B experiments.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/engineering-with-models-and-agents/evaluation-observability-and-debugging/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/engineering-with-models-and-agents.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/" aria-current="page">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/" aria-current="page">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Engineering with Models and Agents: A Developer’s Listening Handbook</a> <span aria-hidden="true">›</span> Parts</nav>
+<h1 id="part-nine.-evaluation-observability-and-debugging">Part Nine. Evaluation, Observability, and Debugging</h1>
+<p>Suppose somebody asks you whether your service is fast.</p>
+<p>A unit test could not tell you. A unit test is exact: the same input, the same output, pass or fail, identical on every run. Response time is not like that. One request takes forty milliseconds and the next takes two hundred. An assertion on one exact number would reject good builds; giving up and saying that speed cannot be tested means you learn about a slow release from your customers. So you do what every performance engineer does. You send many realistic requests, you look at the spread and not at one value, and you compare release with release. The quality of a model's answers is a quantity of exactly that kind.</p>
+<p>Every part of this book came back to one verb: measure. This part shows how to build practical evaluations, production visibility and repeatable debugging across any model or agent.</p>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#why-unit-tests-break-and-what-stays-deterministic">Why unit tests break and what stays deterministic</a></li>
+<li><a href="#define-success-bars-before-tuning">Define success bars before tuning</a></li>
+<li><a href="#messy-datasets-and-the-holdout-you-do-not-look-at">Messy datasets and the holdout you do not look at</a></li>
+<li><a href="#five-judge-tiers-and-trustworthy-model-judges">Five judge tiers and trustworthy model judges</a></li>
+<li><a href="#evaluating-coding-agents-on-real-repositories">Evaluating coding agents on real repositories</a></li>
+<li><a href="#how-big-is-a-real-difference">How big is a real difference?</a></li>
+<li><a href="#regression-slices-pipeline-tiers-and-the-two-numbers-beside-quality">Regression slices, pipeline tiers, and the two numbers beside quality</a></li>
+<li><a href="#observability-and-multi-turn-trajectories">Observability and multi turn trajectories</a></li>
+<li><a href="#six-suspects-when-debugging-and-two-classic-cases">Six suspects when debugging, and two classic cases</a></li>
+<li><a href="#experiments-in-production-and-closing-the-loop">Experiments in production and closing the loop</a></li>
+<li><a href="#worked-example-benchmarking-a-migration-checker">Worked example: benchmarking a migration checker</a></li>
+<li><a href="#worked-example-catching-a-silent-drift-at-step-seven">Worked example: catching a silent drift at step seven</a></li>
+<li><a href="#what-to-remember-from-part-nine">What to remember from part nine</a></li>
+</ul>
+</nav>
+<h2 id="why-unit-tests-break-and-what-stays-deterministic">Why unit tests break and what stays deterministic</h2>
+<p>Classic unit tests expect one exact output per input. Against a language model that legitimately phrases summaries differently across runs, exact string tests either flake constantly or pass weak results silently.</p>
+<p>Replace exact matching on model behavior with statistical evaluation: run many realistic examples, score each against clear criteria, and track rates over time. "Eighty eight percent correct on this build, down from ninety three on the last one" communicates far more than a green checkmark.</p>
+<p>Keep classic deterministic unit tests right where they belong: around the model. Prompt assembly, schema parsing, retries, permission gates, tool validation, truncation guards and fallback routing behave identically every run and deserve fast, deterministic unit tests executing in milliseconds.</p>
+<h2 id="define-success-bars-before-tuning">Define success bars before tuning</h2>
+<p>Most teams write a prompt, poke four pet examples, smile and ship. Write measurable goals across multiple dimensions before tuning a single word: content accuracy, consistency across paraphrases, schema validity, safety boundaries, tone, latency percentiles and unit cost per successful task. Optimizing only one metric quietly breaks the rest.</p>
+<h2 id="messy-datasets-and-the-holdout-you-do-not-look-at">Messy datasets and the holdout you do not look at</h2>
+<p>An evaluation dataset made only of polite, clean textbook inputs produces gorgeous numbers right up to launch day. Pull examples from real anonymized traffic, domain experts' gnarliest edge cases and every production failure that ever escaped. Generated synthetic cases help expand coverage, though always inspect them because generated inputs tend to look overly polite and homogeneous. Oversample rare critical groups such as requests to delete an account or reports of a security problem so one fluke case never skews percentages wildly.</p>
+<p>When you measure a system that raises alarms, such as a bot that warns about risky database migrations, the cases where it should stay silent matter as much as the cases where it should speak. You will hear that example in full near the end of this part.</p>
+<p>Always split your collection in two: a development set you inspect and iterate against daily, and a holdout set that stays closed and is run rarely, to measure honest generalization. If you inspect failures in the holdout set and tune your prompt on them, it stops being a holdout and becomes training data.</p>
+<h2 id="five-judge-tiers-and-trustworthy-model-judges">Five judge tiers and trustworthy model judges</h2>
+<p>Pick the simplest judge that genuinely measures what matters. First is exact match for fixed labels, dates and identifiers: instant, free and infallible. Second is programmatic checks for schema validity, length bounds, required tokens and passing code tests. Third is embedding similarity against reference answers, used carefully because "this call is safe to retry" and "this call is not safe to retry" look nearly identical in meaning space. Fourth is a language model acting as judge for faithfulness, tone and nuanced rubrics. Fifth is human review for high stakes launches, subjective taste and calibrating model judges.</p>
+<p>Model judges work remarkably well under six rules. Give the judge crisp criteria, a yes or no question or a short rubric, and never "is this good". Ask for a fixed, structured verdict that you can average. Ask for the reasoning before the verdict, so that the judge thinks first and does not justify afterwards. Prefer a judge from a different model family than the one that wrote the answer, so that it is not partial to its own phrasing. Calibrate it against fifty items that people have graded before you trust it. And watch for length bias, because model judges consistently flatter the longer and more elaborate answer.</p>
+<h2 id="evaluating-coding-agents-on-real-repositories">Evaluating coding agents on real repositories</h2>
+<p>Grading an autonomous coding agent takes more discipline than grading a summary, because one lucky run hides wild variance.</p>
+<p>Build a compact internal benchmark of twenty or thirty historical bugs or small features from your own repository. Pin each task to its exact starting commit inside a clean reproducible container, supply only the issue text and snapshot without future fixes, and grade automatically using a hidden test suite the agent cannot see or edit.</p>
+<p>Run each task multiple times and record both pass rate across single attempts and the odds that at least one of k attempts succeeds, commonly called pass at k. A big gap between one shot reliability and five shot luck signals fragility before users feel it. Separate infrastructure failures, like broken package mirrors or container timeouts, from genuine agent failures so you fix the right system.</p>
+<h2 id="how-big-is-a-real-difference">How big is a real difference?</h2>
+<p>A team lead is shown two numbers. The old prompt scores seventy eight percent on the evaluation set, and the new one scores eighty two. The developer wants to ship. Should you?</p>
+<p>It depends on something that almost nobody measures, which is how much the score moves when nothing changes. Run the old prompt on the same set four times. If you get seventy six, eighty, seventy seven and seventy nine, then four points is noise, the same noise as a benchmark that reports a different time on every run, and the new prompt has shown nothing yet.</p>
+<p>The size of the set matters just as much. With forty cases, each case is two and a half points. A jump from seventy eight to eighty three is two cases, and two cases can flip because of one ambiguous label. With forty cases you can see a large effect and you cannot see a small one. To trust a difference of four points you need several hundred cases, or several runs of each case.</p>
+<p>So agree on the rule before anybody looks at a result. Run the baseline twice and write down how far apart the runs are. Call a change an improvement only when it beats the baseline by clearly more than that. When it is close, do not argue about the total. Look at the cases that changed. Which ones went from wrong to right, and which from right to wrong? Nine fixed and none broken is a real gain, whatever the total says. Seven fixed and five broken is a different prompt and not a better one, and the five deserve a look before anything ships.</p>
+<h2 id="regression-slices-pipeline-tiers-and-the-two-numbers-beside-quality">Regression slices, pipeline tiers, and the two numbers beside quality</h2>
+<p>Because everything flows through one shared context stream, editing one sentence or swapping one model version can quietly degrade unrelated tasks. Save a baseline, change one variable at a time, re run everything, and inspect individual category slices rather than only the headline average. A headline score climbing from eighty four to eighty seven percent can hide questions about permissions collapsing from ninety to seventy, if those questions are only a small slice of traffic.</p>
+<p>Tier your test suite inside continuous integration by speed and cost. On every code push, run deterministic zero cost unit tests over prompt builders, parsers and stored edge responses including truncated outputs, refusals and thinking blocks preceding text. Whenever prompts, tools or model settings change, run a focused thirty to fifty case core evaluation reporting diffs right inside the pull request, setting tolerance bands to absorb tiny natural noise while keeping zero tolerance blockers on hard safety rules such as zero tenant leaks. Overnight or pre release, run the complete multi trial suite inside the asynchronous batch lane at half price.</p>
+<p>Always display quality beside two other numbers: cost per finished correct job and latency percentiles. Check both the median, where half of users finish, and the ninety fifth percentile, which exposes the slow tail writing angry support tickets. Pick the cheapest, fastest configuration clearing your quality bar.</p>
+<h2 id="observability-and-multi-turn-trajectories">Observability and multi turn trajectories</h2>
+<p>In production you see only what you recorded ahead of time. So record the same facts for every call, as structured fields and not as free text. A trace identifier that connects every step of one run. A code for the user or tenant that does not reveal who they are. The prompt version, the model and the effort level. The token counts, with cached and thinking tokens separate. The latency and the stop reason. The names of the tools, the identifiers of the retrieved documents and any validation failure. And the signals from users, such as an edit or a thumbs down. Keep raw customer content and secrets out of the default logs.</p>
+<p>For agents, capture each turn as a span in a trace, so that you can see the exact crossroads where a run went a different way. Save golden traces from runs that went well. Whenever a provider updates a model, or you change a tool description or a prompt, replay those tasks and compare the paths side by side. The second worked example at the end of this part shows what that catches.</p>
+<h2 id="six-suspects-when-debugging-and-two-classic-cases">Six suspects when debugging, and two classic cases</h2>
+<p>When production misbehaves, resist patching the prompt first. Capture the exact failing request as sent, replay it several times to check whether the failure is deterministic or intermittent, and interrogate six suspects in order.</p>
+<p>The first suspect is the context. Put the perfect, hand picked source paragraph into the request and run it again. If the answer is suddenly right, retrieval was the culprit.</p>
+<p>The second is the wording of the prompt. Keep the same context, and simplify or clarify the instructions.</p>
+<p>The third is the tools. Look at the raw inputs and outputs of each call, and call the tool by hand without any model.</p>
+<p>The fourth is the model's capability. Send the identical, clean request to a stronger tier or at higher effort, and do that only after the first three suspects are cleared.</p>
+<p>The fifth is the settings. Look at the stop reason and the output cap for a silent truncation.</p>
+<p>The sixth is your own code. Check how messages are serialized, how history is cut, and how the blocks of the answer are parsed.</p>
+<p>Two real cases show why discipline pays off. A team that ran a documentation assistant for its API swore that the model invented a wrong upload limit one time in five. Replaying one failing request failed ten times out of ten, so the failure was deterministic. Inside the retrieved context sat the page for a retired version of the API, which the search returned whenever the question contained the word "legacy." Taking retired versions out of the index ended the mystery without doubling model spend.</p>
+<p>In a second case, a review assistant kept missing problems near the end of large files. Everyone blamed the model's attention over long inputs. One engineer simply looked at the payload, and found that every large file ended after exactly sixteen thousand characters. A helper written a year earlier cut each file to that length without saying so. Models do not lose interest at exactly sixteen thousand characters; programmers write that number.</p>
+<h2 id="experiments-in-production-and-closing-the-loop">Experiments in production and closing the loop</h2>
+<p>Offline evaluations prove a change looks healthy before launch; real users confirm it moves business reality. Split experiments by user rather than individual request so nobody switches assistants mid sentence. Declare your primary metric and safety guardrails like errors, latency and cost before starting. Ramp from a small percentage, tag every request with its exact variant, wait full weekly cycles so weekday and weekend habits balance out, and keep prompt version rollback as fast as flipping one configuration flag.</p>
+<p>Turn every escaped production mistake into a permanent evaluation case so your team pays for each bug only once. Over a year, a well curated evaluation set becomes more valuable than any single prompt you write.</p>
+<h2 id="worked-example-benchmarking-a-migration-checker">Worked example: benchmarking a migration checker</h2>
+<p>Suppose your team changes the prompt or switches models on a bot that checks database migrations before they run, and wants objective proof before enabling it for thirty services.</p>
+<p>Your incident history already holds the goldmine. Walk back through two years of incidents. For each one that a migration caused, such as a table locked at noon, a column dropped while old code still read it, or a backfill that filled the disk, find the migration exactly as it was merged. Thirty of those form your positive set, each annotated with the statement that did the damage and with what went wrong.</p>
+<p>Now add the half teams forget: thirty migrations from the same period that ran without any trouble, where the right behavior is staying quiet or offering minimal notes. Without clean controls, the benchmark crowns the most nervous bot, the one that warns about every statement.</p>
+<p>Track two competing metrics side by side: the share of harmful migrations that were caught, and the number of false alarms for each harmless one. The first tells you whether the bot prevents disasters. The second decides whether engineers trust it or add a flag to skip it within a month. Finally, give the bot the schema as it was before each migration and nothing from afterwards, so that it cannot cheat by reading the later repair or the incident report, and keep a closed subset reserved strictly for comparing models.</p>
+<h2 id="worked-example-catching-a-silent-drift-at-step-seven">Worked example: catching a silent drift at step seven</h2>
+<p>An autonomous support agent resolves billing disputes cleanly in six turns on Monday. On Wednesday, after a minor tool description tweak and a routine minor model update, customers begin seeing slower replies and slightly higher refunds, yet single turn evals remain green and zero exceptions fire.</p>
+<p>Diffing saved golden trajectories reveals the hidden drift inside two minutes. Before the change, the agent searched orders first, inspected payment status second and checked policy third. After the change, ambiguity inside the updated description nudged it to call a broad search twice, recover from an invalid argument error, skip checking a subtle exclusion rule and waste four extra turns carrying giant tool outputs.</p>
+<p>Nothing crashed. No unit test blinked. Golden trace replay caught a step seven drift in five minutes that monthly invoicing would have hidden for five weeks.</p>
+<h2 id="what-to-remember-from-part-nine">What to remember from part nine</h2>
+<p>Replace exact string checks on model outputs with statistical evaluations, while keeping classic unit tests for all deterministic wrapper code.</p>
+<p>Set multi dimensional success bars up front. Build messy realistic datasets, include clean control cases for alarm systems, and guard a sealed holdout set.</p>
+<p>Pick the simplest reliable judge. Cross family model judges need clear rubrics, structured verdicts, reasoning before verdict, human calibration and length bias checks.</p>
+<p>Evaluate coding agents on pinned repository snapshots with hidden tests and repeated runs, separating environment flakes from model defects.</p>
+<p>Measure how much a score moves when nothing changes, and call a change an improvement only when it clearly beats that. When totals are close, read the cases that flipped.</p>
+<p>Slice regression metrics by category, tier evaluations across the build pipeline, and pair quality with cost per finished job plus ninety fifth percentile latency.</p>
+<p>Log structured trace metadata and replay golden trajectories after model or tool upgrades. Debug systematically across context, prompt, tools, model, settings and your own code.</p>
+<p>Run production experiments split by user with pre declared metrics, whole week cycles and fast rollback, turning every real failure into a permanent test case.</p>
+<nav class="turns"><a href="../security-privacy-and-trust-boundaries/">← Part Eight. Security, Privacy, and Trust Boundaries</a><a href="../shipping-a-model-feature/">Next: Part Ten. Shipping a Model Feature to Users</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

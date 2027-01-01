@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Exam 6 — Scale and Latency · CCDV-F Mock Exams, Volume III · pavlovt</title>
+<meta name="description" content="A 53-question CCDV-F practice exam set in consumer-scale apps, covering latency budgets, streaming, fast mode, rate limits and mobile uploads.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-6-scale-and-latency/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-6-scale-and-latency.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Exam 6 — Scale and Latency · CCDV-F Mock Exams, Volume III · pavlovt">
+<meta property="og:description" content="A 53-question CCDV-F practice exam set in consumer-scale apps, covering latency budgets, streaming, fast mode, rate limits and mobile uploads.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-6-scale-and-latency/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol3.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/" aria-current="page">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/" aria-current="page">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Volume III: Twelve Advanced Mock Exams</a> <span aria-hidden="true">›</span> Exams</nav>
+<h1 id="exam-6-scale-and-latency">Exam 6 — Scale and Latency</h1>
+<p><strong>Instructions.</strong> 53 questions, 120 minutes, closed book. Single-answer questions have four options; multiple-response questions are marked “(Select TWO)” or “(Select THREE)” and are scored all-or-nothing. Answers and worked explanations are in the back of the volume.</p>
+<p>Every scenario in this exam is set in consumer-scale, latency-critical engineering: high request rates, strict tail-latency budgets, mobile clients, streaming interfaces, and cost that only matters because it is multiplied by volume.</p>
+<blockquote>
+<p><strong>This is the hardest tier in this book.</strong> Exams 5 and 6 are deliberately calibrated above the real exam. A score here is a diagnostic of depth, not a predicted exam result — do not read it as one.</p>
+</blockquote>
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#section-1-applications-and-integration">Section 1 — Applications and Integration</a></li>
+<li><a href="#section-2-model-selection-and-optimization">Section 2 — Model Selection and Optimization</a></li>
+<li><a href="#section-3-agents-and-workflows">Section 3 — Agents and Workflows</a></li>
+<li><a href="#section-4-prompt-and-context-engineering">Section 4 — Prompt and Context Engineering</a></li>
+<li><a href="#section-5-tools-and-mcps">Section 5 — Tools and MCPs</a></li>
+<li><a href="#section-6-security-and-safety">Section 6 — Security and Safety</a></li>
+<li><a href="#section-7-claude-code">Section 7 — Claude Code</a></li>
+<li><a href="#section-8-eval-testing-and-debugging">Section 8 — Eval, Testing, and Debugging</a></li>
+</ul>
+</nav>
+<h2 id="section-1-applications-and-integration">Section 1 — Applications and Integration</h2>
+<p><strong>E6.1.</strong> A consumer chat app has a p99 time-to-first-token budget of 400 ms. The team enables <code>speed: "fast"</code> on <code>claude-opus-5-5</code> across the whole endpoint to meet it, accepting the higher price. TTFT does not move.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> Fast mode is not available with the Message Batches API, so the streaming path and the background path now behave differently.</li>
+<li><strong>B.</strong> Fast mode does not improve time to first token, which depends on the uncached prompt and the model tier.</li>
+<li><strong>C.</strong> Fast mode has a dedicated rate limit separate from standard Opus limits, and the endpoint is being throttled against it.</li>
+<li><strong>D.</strong> Switching between fast and standard speed invalidates the prompt cache, so the endpoint is paying a cache write it did not pay before.</li>
+</ul>
+<p><strong>E6.2.</strong> A streaming interface sometimes shows half an answer and then nothing more. The logs show HTTP 200 for these requests.</p>
+<p>What is the client most likely missing?</p>
+<ul>
+<li><strong>A.</strong> A higher <code>max_retries</code> value, which repairs a stream while it is running.</li>
+<li><strong>B.</strong> A larger screen buffer for long answers.</li>
+<li><strong>C.</strong> A second request that asks for the closing event.</li>
+<li><strong>D.</strong> Handling for <code>error</code> events, which can arrive after the 200 status.</li>
+</ul>
+<p><strong>E6.3.</strong> A routing layer on Claude Haiku 5.5 classifies tens of millions of messages a day. About a third of them are single words such as “thanks” or “stop”.</p>
+<p>Which change saves the most with the least risk?</p>
+<ul>
+<li><strong>A.</strong> Handle the fixed, obvious messages with simple rules in code.</li>
+<li><strong>B.</strong> Send the single-word messages to a larger model to be sure.</li>
+<li><strong>C.</strong> Combine all of a day’s messages into one request.</li>
+<li><strong>D.</strong> Raise the effort level, so that fewer messages are classified wrongly.</li>
+</ul>
+<p><strong>E6.4.</strong> A mobile autocomplete endpoint places its 300-token system prompt behind a <code>cache_control</code> marker and reports no cost change at all after the deployment. No error appears in the logs.</p>
+<p>What is happening?</p>
+<ul>
+<li><strong>A.</strong> The 20-block lookback window cannot reach a breakpoint placed at the start of the system prompt.</li>
+<li><strong>B.</strong> A single top-level <code>cache_control</code> consumes one of four breakpoint slots, which the endpoint has already used.</li>
+<li><strong>C.</strong> The prefix is below the 512-token minimum, so it is processed without caching and without an error.</li>
+<li><strong>D.</strong> The default 5-minute TTL expires between requests at this endpoint’s arrival rate.</li>
+</ul>
+<p><strong>E6.5.</strong> To create headroom against output-token-per-minute throttling at peak, a team clamps <code>max_tokens</code> to 256 on every request across a consumer endpoint. Answers are now truncated and the throttling is unchanged.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> ITPM is estimated when a request starts and adjusted to the actual count during the request, so the clamp affects the wrong limit.</li>
+<li><strong>B.</strong> <code>max_tokens</code> does not count toward OTPM, so the clamp only truncates output.</li>
+<li><strong>C.</strong> The <code>anthropic-ratelimit-*-remaining</code> token headers are rounded to the nearest thousand, so the measurement that motivated the clamp was too coarse.</li>
+<li><strong>D.</strong> The <code>tokens-*</code> headers report the most restrictive limit in effect, which may be ITPM rather than OTPM.</li>
+</ul>
+<p><strong>E6.6.</strong> (Select THREE) Which three measures genuinely reduce p99 latency on a high-QPS streaming endpoint?</p>
+<ul>
+<li><strong>A.</strong> Keep the uncached suffix after the last breakpoint small.</li>
+<li><strong>B.</strong> Stream the response, so that the client can render it progressively.</li>
+<li><strong>C.</strong> Route the short-answer majority of traffic to <code>claude-haiku-5-5</code>.</li>
+<li><strong>D.</strong> Raise <code>max_tokens</code> so the request is never truncated mid-answer.</li>
+<li><strong>E.</strong> Set <code>inference_geo: "us"</code> so requests are served from closer infrastructure.</li>
+<li><strong>F.</strong> Set <code>temperature: 0</code> so the model commits to tokens more quickly.</li>
+</ul>
+<p><strong>E6.7.</strong> A consumer endpoint uses <code>output_config.format</code> and generates a slightly different schema for every user. Many requests start with a noticeable delay that other endpoints do not have.</p>
+<p>Which change is most likely to remove the delay?</p>
+<ul>
+<li><strong>A.</strong> Stream the response, so that the schema is checked later.</li>
+<li><strong>B.</strong> Give every user a longer <code>max_tokens</code> value.</li>
+<li><strong>C.</strong> Put the schema into the system prompt as well.</li>
+<li><strong>D.</strong> Use one shared schema with optional fields for all users.</li>
+</ul>
+<p><strong>E6.8.</strong> A mobile client sets <code>output_config.effort: "low"</code> for short prompts and <code>"high"</code> for long ones, switching between them inside a single conversation thread to trade latency against quality. Cache hit rate on the thread collapses.</p>
+<p>What explains it?</p>
+<ul>
+<li><strong>A.</strong> Changing <code>output_config.effort</code> between requests restarts the prompt cache.</li>
+<li><strong>B.</strong> <code>claude-sonnet-5-6</code> defaults to <code>medium</code> effort, so the <code>"low"</code> and <code>"high"</code> requests both diverge from it.</li>
+<li><strong>C.</strong> Setting effort explicitly to the model’s own default does not invalidate the cache.</li>
+<li><strong>D.</strong> Effort belongs in <code>output_config</code> rather than inside <code>thinking</code>, and a misplaced value is silently ignored.</li>
+</ul>
+<p><strong>E6.9.</strong> A consumer endpoint reads a very long cached prefix on every request. A reviewer multiplies the prefix length by the peak request rate, compares it with the input-tokens-per-minute limit and concludes that the design cannot work.</p>
+<p>What is wrong with the review?</p>
+<ul>
+<li><strong>A.</strong> The limit is measured per hour, so the peak does not matter.</li>
+<li><strong>B.</strong> The limit applies to output only.</li>
+<li><strong>C.</strong> Cache reads do not count toward the limit.</li>
+<li><strong>D.</strong> The limit is lifted automatically when traffic is high.</li>
+</ul>
+<p><strong>E6.10.</strong> A mobile client retries any request that exceeds a 5-second client timeout, on the assumption that a timed-out request did not reach the model. At peak the team sees duplicate charges and, occasionally, two different answers delivered for one user action.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> HTTP 529 <code>overloaded_error</code> indicates capacity rather than a rate limit, and the client does not distinguish it.</li>
+<li><strong>B.</strong> The API has no idempotency key, so the retry is a second billed request; deduplicate in the application.</li>
+<li><strong>C.</strong> The <code>retry-after</code> header must be honoured, and a fixed 5-second client timeout ignores it.</li>
+<li><strong>D.</strong> The SDK already retries twice by default, so the client’s retry is the third attempt.</li>
+</ul>
+<p><strong>E6.11.</strong> A nightly recommendation refresh scores millions of items with synchronous requests. The team wants to move it to the Message Batches API for the 50% discount. A loader writes the first result to the first item, the second to the second, and so on.</p>
+<p>What must change for the move to be safe?</p>
+<ul>
+<li><strong>A.</strong> Nothing, because results are returned in the order they were submitted.</li>
+<li><strong>B.</strong> Each item must go into a batch of its own, so that the order is preserved.</li>
+<li><strong>C.</strong> The loader must wait one hour, after which the results are sorted.</li>
+<li><strong>D.</strong> The loader must match results by <code>custom_id</code> and accept a longer wait.</li>
+</ul>
+<p><strong>E6.12.</strong> A mobile session on <code>claude-opus-5-5</code> sends requests with <code>speed: "fast"</code> and <code>max_retries=0</code>, falling back to a standard-speed retry whenever a fast-mode 429 is returned. Sessions that hit the fallback show a large latency and cost spike on the fallback turn and on every turn after it.</p>
+<p>What explains it?</p>
+<ul>
+<li><strong>A.</strong> Switching between fast and standard speed invalidates the prompt cache, so the prefix is written again.</li>
+<li><strong>B.</strong> Fast mode has a dedicated rate limit with its own <code>anthropic-fast-*</code> headers, which the client is not reading.</li>
+<li><strong>C.</strong> <code>max_retries=0</code> also disables retries for transient 5xx and overloaded errors, which must be handled separately.</li>
+<li><strong>D.</strong> <code>usage.speed</code> reports which speed actually served the request, and the client is not recording it.</li>
+</ul>
+<p><strong>E6.13.</strong> (Select TWO) Which two signals let a client confirm it received fast-mode capacity and how much fast-mode headroom remains?</p>
+<ul>
+<li><strong>A.</strong> <code>usage.speed</code> in the response body.</li>
+<li><strong>B.</strong> <code>anthropic-fast-output-tokens-remaining</code>.</li>
+<li><strong>C.</strong> <code>anthropic-ratelimit-output-tokens-remaining</code>.</li>
+<li><strong>D.</strong> <code>anthropic-priority-output-tokens-remaining</code>.</li>
+<li><strong>E.</strong> <code>usage.inference_geo</code>.</li>
+</ul>
+<p><strong>E6.14.</strong> A mobile app uploads camera photos at full size, although the assistant only needs to recognise the product in the picture. Uploads are slow on mobile networks, and image tokens are expensive.</p>
+<p>Which single change helps with both?</p>
+<ul>
+<li><strong>A.</strong> Ask the model for a shorter description.</li>
+<li><strong>B.</strong> Upload the photos twice in parallel.</li>
+<li><strong>C.</strong> Resize the photos on the phone before the upload.</li>
+<li><strong>D.</strong> Cache each photo with a 1-hour TTL.</li>
+</ul>
+<p><strong>E6.15.</strong> A streaming mobile endpoint on <code>claude-opus-5-6</code> loses connections regularly on cellular networks. On disconnect the client re-sends the original request from the beginning, so users see the answer restart.</p>
+<p>What should it do instead?</p>
+<ul>
+<li><strong>A.</strong> Prefill an assistant turn with the text already received, so the model continues from that point.</li>
+<li><strong>B.</strong> Raise <code>max_tokens</code> so the generation has room to complete before the connection drops.</li>
+<li><strong>C.</strong> Fall back to a non-streaming request, which completes in one round trip and cannot be interrupted partway.</li>
+<li><strong>D.</strong> Resume with a user message that carries the text already delivered, from the last complete block.</li>
+</ul>
+<p><strong>E6.16.</strong> A chat endpoint adds a new <code>cache_control</code> breakpoint at the end of every turn, “so the tail of the conversation always stays warm”. After a few turns, requests start returning HTTP 400.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> The 20-block lookback window is exceeded once the conversation grows past 20 blocks.</li>
+<li><strong>B.</strong> A prompt may carry at most four breakpoints, so the fifth one returns 400.</li>
+<li><strong>C.</strong> One-hour entries must precede five-minute entries, and turn-by-turn breakpoints interleave them.</li>
+<li><strong>D.</strong> Cache writes count toward ITPM, so a breakpoint per turn exhausts the input-token limit.</li>
+</ul>
+<p><strong>E6.17.</strong> A request uses two cache breakpoints: a 1-hour TTL for the tool definitions and system prompt, and a 5-minute TTL for the recent conversation.</p>
+<p>Which rule applies when TTLs are mixed?</p>
+<ul>
+<li><strong>A.</strong> Entries with the longer TTL must come before those with the shorter TTL.</li>
+<li><strong>B.</strong> Entries with the shorter TTL must come first, because they expire first.</li>
+<li><strong>C.</strong> Mixed TTLs are not allowed, so the request is rejected.</li>
+<li><strong>D.</strong> All entries take the shorter TTL.</li>
+</ul>
+<p><strong>E6.18.</strong> (Select THREE) Which three reduce the per-request bill on a 40,000,000-request-per-day <code>claude-haiku-5-5</code> endpoint without changing the model?</p>
+<ul>
+<li><strong>A.</strong> Keep the total prompt, cache included, below 100,000 tokens.</li>
+<li><strong>B.</strong> Move repeated content above the last breakpoint, to bill it as cache reads.</li>
+<li><strong>C.</strong> Move the non-interactive traffic to the Message Batches API.</li>
+<li><strong>D.</strong> Enable <code>speed: "fast"</code> to finish requests sooner and spend less time generating.</li>
+<li><strong>E.</strong> Set <code>inference_geo: "us"</code> to serve requests from a cheaper geography.</li>
+<li><strong>F.</strong> Raise <code>max_tokens</code> so requests are not retried after truncation.</li>
+</ul>
+<h2 id="section-2-model-selection-and-optimization">Section 2 — Model Selection and Optimization</h2>
+<p><strong>E6.19.</strong> Every request goes to Claude Haiku 5.5 first, and a small share is escalated to Claude Opus 5.6, which starts again from scratch.</p>
+<p>How should the average cost per request be modelled?</p>
+<ul>
+<li><strong>A.</strong> As the Haiku cost only, because escalations are rare.</li>
+<li><strong>B.</strong> As the average of the Haiku price and the Opus price.</li>
+<li><strong>C.</strong> As the Haiku cost for all requests, plus Opus for the escalated share.</li>
+<li><strong>D.</strong> As the Opus cost only, because Opus is the more expensive model.</li>
+</ul>
+<p><strong>E6.20.</strong> A design review proposes <code>claude-fable-5-2</code> for a mobile reply-suggestion endpoint with a 600 ms p99 budget and tens of millions of requests per day, on the grounds that it is the strongest available model.</p>
+<p>What must the reviewer say?</p>
+<ul>
+<li><strong>A.</strong> Fable 5.2 is the slowest and most expensive model; this path belongs on Haiku 5.5 or Sonnet 5.6.</li>
+<li><strong>B.</strong> All four current models offer a 1M context window and 128K maximum output, so context is not the differentiator here.</li>
+<li><strong>C.</strong> Fable 5.2 has adaptive thinking that is always on, which the endpoint cannot disable.</li>
+<li><strong>D.</strong> Effort can be lowered to <code>low</code>, which narrows the latency gap against the smaller models.</li>
+</ul>
+<p><strong>E6.21.</strong> A team migrates a streaming endpoint from <code>claude-opus-5-5</code> to <code>claude-sonnet-5-5</code> for the lower per-token price, leaving every other parameter unchanged. p99 latency rises and the bill falls far less than projected.</p>
+<p>Which fact explains both observations?</p>
+<ul>
+<li><strong>A.</strong> Cache reads are 0.05x of base on both models, so the caching saving the projection assumed does not materialise.</li>
+<li><strong>B.</strong> Both models have a 1M context window, so the prompt is processed identically and the difference must lie in the client.</li>
+<li><strong>C.</strong> Fast mode is not available on Sonnet 5.5, so the throughput the endpoint previously had is lost.</li>
+<li><strong>D.</strong> Sonnet 5.5 defaults to <code>high</code> effort and Opus 5.5 to <code>medium</code>, so the new model produces more output.</li>
+</ul>
+<p><strong>E6.22.</strong> (Select TWO) Which two statements about <code>speed: "fast"</code> are correct for a consumer-scale deployment?</p>
+<ul>
+<li><strong>A.</strong> It has its own rate limit, separate from the standard limits.</li>
+<li><strong>B.</strong> It is unavailable with the Message Batches API.</li>
+<li><strong>C.</strong> It reduces time to first token by up to 2.5x.</li>
+<li><strong>D.</strong> It is available on <code>claude-haiku-5-5</code>, which is the right pairing for the highest request rates.</li>
+<li><strong>E.</strong> Prompt-caching multipliers do not stack with fast-mode pricing, so cached prefixes are billed at standard rates.</li>
+</ul>
+<p><strong>E6.23.</strong> An endpoint on Claude Opus 5.5 writes long travel plans, and users watch the text appear. A second endpoint returns one-word labels. The team wants to pay for fast mode on only one of them.</p>
+<p>Which endpoint should get it?</p>
+<ul>
+<li><strong>A.</strong> The label endpoint, because short answers gain the most from faster output.</li>
+<li><strong>B.</strong> The travel-plan endpoint, because fast mode speeds up the generation of long output.</li>
+<li><strong>C.</strong> Neither, because fast mode works only in batches.</li>
+<li><strong>D.</strong> Either one, because fast mode shortens the time to first token equally.</li>
+</ul>
+<p><strong>E6.24.</strong> To improve conversational continuity at peak, a <code>claude-haiku-5-5</code> endpoint begins appending the last 40 turns of history to every request. Token volume rises by about 40%; the bill rises by far more, and only on some requests.</p>
+<p>What explains it?</p>
+<ul>
+<li><strong>A.</strong> Cache reads do not count toward ITPM, so the rate-limit headroom masked the cost increase until it was large.</li>
+<li><strong>B.</strong> Context editing could trim the history server-side, which the endpoint is not using.</li>
+<li><strong>C.</strong> Some requests now pass 100,000 tokens in total, and those pay the higher rate on input and output.</li>
+<li><strong>D.</strong> Haiku 5.5 has a 1M context window, so the history fits and the cost increase must come from output.</li>
+</ul>
+<p><strong>E6.25.</strong> (Select THREE) Which three statements about cache-read pricing are correct?</p>
+<ul>
+<li><strong>A.</strong> Cache reads are 0.05x of base input price on Opus 5.6 and Sonnet 5.6.</li>
+<li><strong>B.</strong> Cache reads are 0.025x of base input price on <code>claude-fable-5-2</code>.</li>
+<li><strong>C.</strong> Cache reads are 0.1x of base input price on <code>claude-haiku-5-5</code>.</li>
+<li><strong>D.</strong> Cache reads are 0.1x of base input price on all current models.</li>
+<li><strong>E.</strong> Cache-read pricing does not stack with the Message Batches discount.</li>
+<li><strong>F.</strong> Cache reads count toward ITPM on all current models.</li>
+</ul>
+<p><strong>E6.26.</strong> A latency-critical endpoint must choose between <code>claude-opus-5-6</code> at <code>low</code> effort and <code>claude-haiku-5-5</code> at its default effort. The team’s eval shows the two at quality parity on this task, and prompts stay well under 100,000 tokens.</p>
+<p>Which choice is correct and why?</p>
+<ul>
+<li><strong>A.</strong> Haiku 5.5, because at equal quality it is far cheaper and faster, and the prompts stay short.</li>
+<li><strong>B.</strong> Opus 5.6 at <code>low</code> effort, because a larger model at reduced effort degrades more gracefully under unusual input.</li>
+<li><strong>C.</strong> Opus 5.6, because <code>low</code> effort reduces output tokens enough to close the price gap.</li>
+<li><strong>D.</strong> Haiku 5.5, because it is the only current model on which fast mode is available.</li>
+</ul>
+<p><strong>E6.27.</strong> A service configuration reads <code>model: "claude-opus-5-6"</code> with the comment: “alias — picks up the newest snapshot automatically, so no migration work is needed.”</p>
+<p>What must the reviewer say?</p>
+<ul>
+<li><strong>A.</strong> The Models API exposes a <code>line</code> field that should be read rather than parsing the model ID.</li>
+<li><strong>B.</strong> Lifecycle status is published on the model deprecations page, which the team should monitor.</li>
+<li><strong>C.</strong> Anthropic commits to a minimum of 60 days’ notice before deprecation, which is enough time to react.</li>
+<li><strong>D.</strong> Dateless IDs are fixed snapshots, so nothing upgrades by itself; plan the migration.</li>
+</ul>
+<h2 id="section-3-agents-and-workflows">Section 3 — Agents and Workflows</h2>
+<p><strong>E6.28.</strong> To cut wall-clock latency on a consumer agent, a design fans out 200 concurrent subagents per user request. Measured latency improves far less than projected, and the service begins hitting its input-token-per-minute limit at a fraction of the expected QPS.</p>
+<p>What explains both symptoms?</p>
+<ul>
+<li><strong>A.</strong> Default subagent depth is 3, so most of the fan-out never runs.</li>
+<li><strong>B.</strong> Only 20 subagents run at once, and each one adds its own input tokens.</li>
+<li><strong>C.</strong> Subagents inherit the parent’s permission mode, so their tool calls are denied and retried.</li>
+<li><strong>D.</strong> <code>max_turns</code> counts tool-use turns only, so the subagents exceed their turn budgets.</li>
+</ul>
+<p><strong>E6.29.</strong> An Agent SDK session sets <code>max_budget_usd</code> as a safety limit. Finance asks for a guarantee that no run will ever exceed that figure.</p>
+<p>What should the team answer?</p>
+<ul>
+<li><strong>A.</strong> The guarantee holds, because the SDK cancels any response that would exceed the limit.</li>
+<li><strong>B.</strong> The guarantee holds, as long as <code>max_turns</code> is set as well.</li>
+<li><strong>C.</strong> A run can go slightly over, because the budget is checked after each response.</li>
+<li><strong>D.</strong> The setting is only a label for reports and never stops a run.</li>
+</ul>
+<p><strong>E6.30.</strong> A consumer shopping agent runs long sessions with <code>clear_tool_uses_20250919</code> at its defaults. p99 latency is acceptable most of the time but spikes sharply and periodically, always on a turn following heavy tool use.</p>
+<p>What is happening, and what is the fix?</p>
+<ul>
+<li><strong>A.</strong> Each clearing invalidates the cached prefix and forces a large write; set <code>clear_at_least</code> and raise the trigger.</li>
+<li><strong>B.</strong> The default <code>keep</code> of 3 tool uses is discarding results the agent then re-fetches.</li>
+<li><strong>C.</strong> <code>context_management.applied_edits</code> appears in the final <code>message_delta</code>, so the spikes are only visible after the fact.</li>
+<li><strong>D.</strong> The token counting endpoint reports <code>original_input_tokens</code> alongside <code>input_tokens</code>, which the team should use to preview savings.</li>
+</ul>
+<p><strong>E6.31.</strong> (Select TWO) A consumer agent must never block waiting for a human. Which two statements are correct?</p>
+<ul>
+<li><strong>A.</strong> <code>permissionMode: "dontAsk"</code> turns every call that would prompt into a denial, without ever invoking the <code>canUseTool</code> callback.</li>
+<li><strong>B.</strong> A check that must run on every call belongs in a <code>PreToolUse</code> hook, not in <code>canUseTool</code>.</li>
+<li><strong>C.</strong> <code>permissionDecision: "defer"</code> is the right choice, because the deferred call resolves automatically when no reviewer responds.</li>
+<li><strong>D.</strong> <code>permissionMode: "auto"</code> never blocks and never denies, because a classifier resolves every action.</li>
+<li><strong>E.</strong> <code>allowedTools</code> constrains <code>bypassPermissions</code>, so the two can be combined to get a non-blocking, restricted agent.</li>
+</ul>
+<p><strong>E6.32.</strong> Which statement about <code>stop_reason: "tool_deferred"</code> is correct for a latency-critical consumer path?</p>
+<ul>
+<li><strong>A.</strong> The turn continues server-side while the approval is pending, so the request’s latency is unbounded.</li>
+<li><strong>B.</strong> The deferral is resolved by resending the request with <code>permissionMode</code> relaxed.</li>
+<li><strong>C.</strong> Deferral adds a fixed, bounded delay and is therefore safe inside a request-scoped budget.</li>
+<li><strong>D.</strong> The turn ends until the application resumes it, so it does not suit a p99 budget.</li>
+</ul>
+<p><strong>E6.33.</strong> A consumer agent is deployed with no <code>max_turns</code> set and a 2-second p99 budget on the user-visible request. Median latency is fine; the tail is terrible and unbounded.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> Nothing limits the number of tool-use turns, so the tail has no ceiling; set <code>max_turns</code>.</li>
+<li><strong>B.</strong> <code>max_budget_usd</code> should be used instead, since it bounds cost and latency together.</li>
+<li><strong>C.</strong> Default subagent concurrency is 20, which bounds the fan-out but not the depth.</li>
+<li><strong>D.</strong> Permission prompts are blocking, and without a mode the agent will wait for a callback that never answers.</li>
+</ul>
+<p><strong>E6.34.</strong> A consumer agent must answer within two seconds. It first asks the model which lookup to run, waits for the tool, and then asks the model again to write the answer. In practice every request needs the same lookup.</p>
+<p>What is the best redesign?</p>
+<ul>
+<li><strong>A.</strong> Raise <code>max_turns</code>, so that the agent can work in parallel.</li>
+<li><strong>B.</strong> Raise the effort level, so that the first response is better.</li>
+<li><strong>C.</strong> Run the lookup in code first, and call the model once with the result.</li>
+<li><strong>D.</strong> Split the answer between two subagents.</li>
+</ul>
+<p><strong>E6.35.</strong> A consumer agent adds a <code>PreToolUse</code> hook that calls an external policy service over the network to authorise each tool call. Correctness improves; p99 latency rises by more than the policy service’s own response time.</p>
+<p>What explains it?</p>
+<ul>
+<li><strong>A.</strong> The hook runs on every tool call, so its latency is added again on every turn.</li>
+<li><strong>B.</strong> A hook that returns <code>allow</code> does not skip the deny and ask rules, so each call is evaluated twice.</li>
+<li><strong>C.</strong> Hook denies apply even in <code>bypassPermissions</code>, which forces the session out of its fast path.</li>
+<li><strong>D.</strong> The hook runs in a subprocess whose startup cost exceeds the policy service’s response time.</li>
+</ul>
+<h2 id="section-4-prompt-and-context-engineering">Section 4 — Prompt and Context Engineering</h2>
+<p><strong>E6.36.</strong> A mobile assistant’s system prompt says “be brief”, yet many answers fill several screens. The team wants consistent short answers.</p>
+<p>Which prompt change is most likely to work?</p>
+<ul>
+<li><strong>A.</strong> Write “be brief” three times, in capital letters.</li>
+<li><strong>B.</strong> Remove the instruction, because models choose the right length themselves.</li>
+<li><strong>C.</strong> Lower <code>max_tokens</code>, so that long answers are cut off.</li>
+<li><strong>D.</strong> Describe the format exactly, for example at most two sentences, with an example.</li>
+</ul>
+<p><strong>E6.37.</strong> (Select TWO) Which two measures shrink the uncached suffix on a streaming chat endpoint?</p>
+<ul>
+<li><strong>A.</strong> Place the last breakpoint after the stable conversation history.</li>
+<li><strong>B.</strong> Put volatile values, such as the timestamp, after the last breakpoint.</li>
+<li><strong>C.</strong> Add a fifth <code>cache_control</code> breakpoint so more of the prompt is covered.</li>
+<li><strong>D.</strong> Set <code>inference_geo: "us"</code> so the prefix is cached closer to the client.</li>
+<li><strong>E.</strong> Raise <code>max_tokens</code> so fewer requests are needed per answer.</li>
+</ul>
+<p><strong>E6.38.</strong> A personalisation feature toggles web search on and off per user within a single conversation thread. The 50,000-token system corpus, which never changes, misses on every toggle.</p>
+<p>What explains it?</p>
+<ul>
+<li><strong>A.</strong> Toggling web search changes the tool definitions, which invalidates the tools cache and everything after it.</li>
+<li><strong>B.</strong> The toggle invalidates the system and message caches, so it must stay constant for a whole thread.</li>
+<li><strong>C.</strong> The corpus exceeds the 20-block lookback window once the history grows.</li>
+<li><strong>D.</strong> Web search results are appended above the breakpoint, changing the cached prefix.</li>
+</ul>
+<p><strong>E6.39.</strong> An assistant on the Claude API makes several tool calls in parallel in each turn. The team wonders how these calls affect the 20-position cache lookback.</p>
+<p>Which statement is correct?</p>
+<ul>
+<li><strong>A.</strong> Each <code>tool_use</code> block and each <code>tool_result</code> block uses one position.</li>
+<li><strong>B.</strong> Tool blocks stop the lookback, so nothing before them can be found.</li>
+<li><strong>C.</strong> A run of consecutive blocks of the same tool type uses one position.</li>
+<li><strong>D.</strong> Only <code>tool_result</code> blocks are counted, because they carry the data.</li>
+</ul>
+<p><strong>E6.40.</strong> An A/B test alternates between two <code>output_config.format</code> schema variants on the same conversation thread, assigning a variant per request. Quality metrics are clean; cost per conversation rises sharply.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> Changing <code>output_config.format</code> invalidates the cache; give each user one fixed variant.</li>
+<li><strong>B.</strong> Compiled grammars are cached for 24 hours from last use, so both variants stay compiled.</li>
+<li><strong>C.</strong> Structured output injects an additional system prompt describing the format, which adds input tokens.</li>
+<li><strong>D.</strong> Required properties appear first in the output, in schema order, followed by optional ones.</li>
+</ul>
+<p><strong>E6.41.</strong> A long-running consumer agent on <code>claude-opus-5-6</code> enables both context-editing strategies and wants to minimise cache churn.</p>
+<p>Which statement is correct?</p>
+<ul>
+<li><strong>A.</strong> Thinking-block clearing is the main source of cache invalidation and should be disabled.</li>
+<li><strong>B.</strong> <code>clear_at_least</code> applies to both strategies and should be set on each.</li>
+<li><strong>C.</strong> Both strategies invalidate the cache equally, so the trigger should be raised on both.</li>
+<li><strong>D.</strong> Tool-result clearing causes the cache cost, so <code>clear_at_least</code> belongs there.</li>
+</ul>
+<h2 id="section-5-tools-and-mcps">Section 5 — Tools and MCPs</h2>
+<p><strong>E6.42.</strong> A consumer endpoint carries 24 tools in its cached prefix, but its logs show that only 8 are ever used.</p>
+<p>What is the best way to remove the other 16?</p>
+<ul>
+<li><strong>A.</strong> Remove one tool a day, so that the change goes unnoticed.</li>
+<li><strong>B.</strong> Remove them together in one release, to rewrite the cache only once.</li>
+<li><strong>C.</strong> Keep them, because cached tools cost nothing.</li>
+<li><strong>D.</strong> Keep them, but rename them so that the model ignores them.</li>
+</ul>
+<p><strong>E6.43.</strong> (Select TWO) Which two statements about the stateless MCP revision dated 2026-07-28 matter to a high-QPS client?</p>
+<ul>
+<li><strong>A.</strong> <code>server/discover</code> replaces <code>initialize</code>, so there is no handshake per connection.</li>
+<li><strong>B.</strong> Per-request <code>_meta</code> carries the former session state.</li>
+<li><strong>C.</strong> Sampling lets the server call back into the model, saving the client a round trip.</li>
+<li><strong>D.</strong> Server log notifications provide progress reporting for long-running tools.</li>
+<li><strong>E.</strong> The revision introduces a persistent session identifier that clients should reuse across requests.</li>
+</ul>
+<p><strong>E6.44.</strong> To avoid a round trip in which the model answers in prose instead of calling a tool, a latency-critical endpoint sets <code>tool_choice: {"type": "any"}</code> on <code>claude-opus-5-6</code>. Every request returns HTTP 400.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> Forced <code>tool_choice</code> raises the injected tool-use system prompt from 286 to 406 tokens.</li>
+<li><strong>B.</strong> A <code>tool_choice</code> change invalidates the message-level cache.</li>
+<li><strong>C.</strong> Forced <code>tool_choice</code> returns 400 on current models; use <code>output_config.format</code>.</li>
+<li><strong>D.</strong> Strict tool use validates the arguments but not whether a tool is called at all.</li>
+</ul>
+<p><strong>E6.45.</strong> An MCP search tool returns 40 results with the full text of each document. The agent usually needs two of them. p99 latency and cost both climb steadily across a session.</p>
+<p>What is the principal defect?</p>
+<ul>
+<li><strong>A.</strong> Context editing can clear old tool results once the trigger is reached.</li>
+<li><strong>B.</strong> A consecutive run of <code>tool_result</code> blocks counts as one lookback position.</li>
+<li><strong>C.</strong> Haiku 5.5 and the other current models have a 1M context window, so the results fit.</li>
+<li><strong>D.</strong> The full documents are billed again on every later turn; return short snippets.</li>
+</ul>
+<p><strong>E6.46.</strong> A team wants to auto-approve every tool from one MCP server named <code>search</code> and nothing else. Which statement is correct?</p>
+<ul>
+<li><strong>A.</strong> <code>mcp__search__*</code> works, because the server name is literal; <code>mcp__*</code> is ignored.</li>
+<li><strong>B.</strong> <code>allowed_tools=["mcp__*"]</code> auto-approves every MCP tool and must be narrowed with a deny rule.</li>
+<li><strong>C.</strong> Allow rules do not support globs at all, so each tool must be listed by its full name.</li>
+<li><strong>D.</strong> <code>allowed_tools=["*"]</code> auto-approves every tool, which is the broader form of the same rule.</li>
+</ul>
+<h2 id="section-6-security-and-safety">Section 6 — Security and Safety</h2>
+<p><strong>E6.47.</strong> A mobile app sends the signed-in user’s email address in <code>metadata.user_id</code>, and the backend reads that field from its own request log to scope which conversations a support tool may display.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> <code>metadata.user_id</code> is capped at 512 characters, and some email addresses will exceed it.</li>
+<li><strong>B.</strong> <code>metadata.user_id</code> is not authenticated; access must be scoped by the server-side session.</li>
+<li><strong>C.</strong> <code>metadata.user_id</code> is not a Usage and Cost API grouping dimension, so per-user cost reporting will not work.</li>
+<li><strong>D.</strong> The field is echoed in the response, which widens where the email appears.</li>
+</ul>
+<p><strong>E6.48.</strong> To remove a network hop worth about 80 ms, a proposal has the mobile client call the Messages API directly with an API key embedded in the app binary.</p>
+<p>What must the reviewer say?</p>
+<ul>
+<li><strong>A.</strong> Client-side calls cannot use streaming, so the perceived-latency gain is lost.</li>
+<li><strong>B.</strong> Rate limits are enforced per organization, so a mobile fleet will exhaust them.</li>
+<li><strong>C.</strong> A key in the app can be extracted and misused, so it must stay on the server.</li>
+<li><strong>D.</strong> The <code>anthropic-workspace-id</code> header would be set by the client, which breaks cost attribution.</li>
+</ul>
+<p><strong>E6.49.</strong> (Select TWO) A consumer agent summarises web pages the user chooses. Which two are sound defences?</p>
+<ul>
+<li><strong>A.</strong> Treat page content as untrusted, and limit the agent with deny rules in code.</li>
+<li><strong>B.</strong> Validate structured output against an allow-list before acting on it.</li>
+<li><strong>C.</strong> Add a system-prompt instruction that the agent must ignore instructions appearing in fetched content.</li>
+<li><strong>D.</strong> Set <code>output_config.effort: "max"</code> so the agent reasons carefully about what it reads.</li>
+<li><strong>E.</strong> Log the full text of every fetched page for later review.</li>
+</ul>
+<p><strong>E6.50.</strong> On the last days of a billing month, a consumer endpoint running at 20,000 requests per minute begins receiving HTTP 429 on every request. The retry layer backs off and retries, and the endpoint stays down.</p>
+<p>What should the endpoint do?</p>
+<ul>
+<li><strong>A.</strong> Honour <code>retry-after</code> and lengthen the backoff, since the limit resets continuously.</li>
+<li><strong>B.</strong> Treat the 429 as a 529 <code>overloaded_error</code> and shed load until capacity returns.</li>
+<li><strong>C.</strong> Raise <code>max_retries</code> so transient throttling is absorbed.</li>
+<li><strong>D.</strong> Recognise the spend-cap error code and fail over at once to a non-model path.</li>
+</ul>
+<h2 id="section-7-claude-code">Section 7 — Claude Code</h2>
+<p><strong>E6.51.</strong> A CI job runs an Agent SDK session with <code>permission_mode="bypassPermissions"</code> and <code>allowed_tools=["Read", "Grep"]</code>, on the understanding that only those two tools can run. The session runs <code>Bash</code> and writes files.</p>
+<p>What is wrong?</p>
+<ul>
+<li><strong>A.</strong> <code>allowed_tools</code> does not restrict this mode; blocked tools must be named in <code>disallowed_tools</code>.</li>
+<li><strong>B.</strong> <code>allowed_tools</code> entries must be scoped, so the bare names are ignored.</li>
+<li><strong>C.</strong> <code>bypassPermissions</code> refuses to start outside a recognised sandbox, so the session should not have run at all.</li>
+<li><strong>D.</strong> Hooks are not executed in <code>bypassPermissions</code> mode, so the job’s guard hook never ran.</li>
+</ul>
+<p><strong>E6.52.</strong> A long-running session is in <code>auto</code> permission mode. The application calls <code>setModel()</code> to switch to a model that auto mode does not support, then switches the model back a few turns later. Permission prompts now reach the <code>canUseTool</code> callback on every call.</p>
+<p>What happened?</p>
+<ul>
+<li><strong>A.</strong> <code>auto</code> mode is unavailable in the Agent SDK and was never active.</li>
+<li><strong>B.</strong> The session fell back to <code>default</code> mode, and switching the model back does not restore <code>auto</code>.</li>
+<li><strong>C.</strong> <code>setModel()</code> resets all allow rules, so every call now falls through.</li>
+<li><strong>D.</strong> The classifier in <code>auto</code> mode is itself a model call, and it failed silently on the unsupported model.</li>
+</ul>
+<h2 id="section-8-eval-testing-and-debugging">Section 8 — Eval, Testing, and Debugging</h2>
+<p><strong>E6.53.</strong> A team’s latency eval records one number per request — total wall-clock time from request to final token — and reports the mean across a 10,000-request run. A change ships that lowers the mean; user complaints about slow first response increase.</p>
+<p>What is wrong with the eval?</p>
+<ul>
+<li><strong>A.</strong> 10,000 requests is too small a sample for a p99 measurement.</li>
+<li><strong>B.</strong> Wall-clock time includes network time, which the eval cannot attribute.</li>
+<li><strong>C.</strong> A mean hides the tail; time to first token and output speed must be measured separately at p99.</li>
+<li><strong>D.</strong> The eval does not record <code>usage.speed</code>, so fast-mode and standard requests are mixed in the same distribution.</li>
+</ul>
+<nav class="turns"><a href="../exam-5-regulated-and-high-assurance-systems/">← Exam 5 — Regulated and High-Assurance Systems</a><a href="../exam-7-commerce-and-catalogue-systems/">Next: Exam 7 — Commerce and Catalogue Systems</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark'; } catch {}</script>
+<title>Exam 4 — Developer Tooling and Code Agents · CCDV-F Mock Exams, Volume III · pavlovt</title>
+<meta name="description" content="A 53-question CCDV-F practice exam on code review and refactoring agents, covering repo caching, output limits, thinking budgets and tool loading.">
+<link rel="canonical" href="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-4-developer-tooling-and-code-agents/">
+<link rel="alternate" type="text/markdown" href="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-4-developer-tooling-and-code-agents.md">
+<link rel="describedby" type="text/plain" href="https://pavlovt.github.io/projects/ccdv-f-handbook/llms.txt" title="llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pavlovt">
+<meta property="og:title" content="Exam 4 — Developer Tooling and Code Agents · CCDV-F Mock Exams, Volume III · pavlovt">
+<meta property="og:description" content="A 53-question CCDV-F practice exam on code review and refactoring agents, covering repo caching, output limits, thinking budgets and tool loading.">
+<meta property="og:url" content="https://pavlovt.github.io/projects/ccdv-f-handbook/mock-exams/exam-4-developer-tooling-and-code-agents/">
+<meta property="og:image" content="https://pavlovt.github.io/covers/ccdv-f-vol3.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../docs.css">
+<script src="../../../../theme.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../../../">pavlovt</a>
+    <nav>
+      <a href="../../../../">Home</a>
+      <a href="../../../../projects/ccdv-f-handbook/" aria-current="page">CCDV-F Handbook</a>
+      <a href="../../../../projects/compiled-books/">Compiled Books</a>
+      <a href="../../../../projects/braceml/">BraceML</a>
+      <a href="../../../../projects/brace-cms/">brace-cms</a>
+      <a href="../../../../projects/brace-auth/">brace-auth</a>
+      <a href="../../../../projects/kvesto/">Kvesto</a>
+      <a href="../../../../projects/re-runes/">re-runes</a>
+      <a href="../../../../projects/novel-review/">novel-review</a>
+      <a href="../../../../projects/hino/">Hino</a>
+      <a href="../../../../projects/qa-gard/">qa-gard</a>
+      <a href="../../../../projects/torioki/">torioki</a>
+      <a href="https://github.com/pavlovt">GitHub</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap docs">
+<details class="docs-menu">
+<summary>Documentation pages</summary>
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/" aria-current="page">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</details>
+<nav class="docs-side" aria-label="Books">
+<details class="docs-group">
+<summary>Volume I: Study Handbook</summary>
+<ul>
+<li><a href="../../handbook/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../handbook/before-you-begin/">Before You Begin</a></li>
+<li><a href="../../handbook/how-claude-works-at-the-level-that-affects-your-code/">How Claude Works, at the Level That Affects Your Code</a></li>
+<li><a href="../../handbook/the-messages-api/">The Messages API</a></li>
+<li><a href="../../handbook/streaming-caching-and-batching/">Streaming, Caching, and Batching</a></li>
+<li><a href="../../handbook/structured-output-multimodal-input-and-failure-handling/">Structured Output, Multimodal Input, and Failure Handling</a></li>
+<li><a href="../../handbook/choosing-and-optimizing-a-model/">Choosing and Optimizing a Model</a></li>
+<li><a href="../../handbook/agents-and-workflows/">Agents and Workflows</a></li>
+<li><a href="../../handbook/prompt-and-context-engineering/">Prompt and Context Engineering</a></li>
+<li><a href="../../handbook/tools-and-the-model-context-protocol/">Tools and the Model Context Protocol</a></li>
+<li><a href="../../handbook/claude-code/">Claude Code</a></li>
+<li><a href="../../handbook/security-and-safety/">Security and Safety</a></li>
+<li><a href="../../handbook/evaluation-testing-and-debugging/">Evaluation, Testing, and Debugging</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../handbook/full-length-mock-exam/">Full-Length Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../handbook/answer-key/">Answer Key</a></li>
+<li><a href="../../handbook/answer-key-chapters-2-and-8/">Answer Key: Chapters 2 and 8</a></li>
+<li><a href="../../handbook/answer-key-chapters-3-5/">Answer Key: Chapters 3–5</a></li>
+<li><a href="../../handbook/answer-key-chapters-6-7/">Answer Key: Chapters 6–7</a></li>
+<li><a href="../../handbook/answer-key-chapters-9-10/">Answer Key: Chapters 9–10</a></li>
+<li><a href="../../handbook/answer-key-chapters-11-12/">Answer Key: Chapters 11–12</a></li>
+<li><a href="../../handbook/answer-key-full-length-mock-exam/">Answer Key: Full-Length Mock Exam</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../../handbook/glossary/">Glossary</a></li>
+<li><a href="../../handbook/resources/">Resources</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Volume II: The Heavy Domains</summary>
+<ul>
+<li><a href="../../volume-2/">Contents and download</a></li>
+</ul>
+<p>Chapters</p>
+<ul>
+<li><a href="../../volume-2/about-volume-ii/">About Volume II</a></li>
+<li><a href="../../volume-2/integration-architecture-in-production/">Integration Architecture in Production</a></li>
+<li><a href="../../volume-2/failure-correctness-and-recovery/">Failure, Correctness, and Recovery</a></li>
+<li><a href="../../volume-2/cost-and-performance-engineering/">Cost and Performance Engineering</a></li>
+<li><a href="../../volume-2/agent-engineering/">Agent Engineering</a></li>
+<li><a href="../../volume-2/tool-and-mcp-design-at-depth/">Tool and MCP Design at Depth</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../volume-2/advanced-mock-exam/">Advanced Mock Exam</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../volume-2/answer-key/">Answer Key</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-1-2/">Answer Key: Volume II Chapters 1–2</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapter-3/">Answer Key: Volume II Chapter 3</a></li>
+<li><a href="../../volume-2/answer-key-volume-ii-chapters-4-5/">Answer Key: Volume II Chapters 4–5</a></li>
+<li><a href="../../volume-2/answer-key-advanced-mock-exam/">Answer Key: Advanced Mock Exam</a></li>
+</ul>
+</details>
+<details class="docs-group" open>
+<summary>Volume III: Mock Exams</summary>
+<ul>
+<li><a href="../../mock-exams/">Contents and download</a></li>
+</ul>
+<p>The book</p>
+<ul>
+<li><a href="../../mock-exams/how-to-use-this-book/">How to Use This Book</a></li>
+</ul>
+<p>Exams</p>
+<ul>
+<li><a href="../../mock-exams/exam-1-document-processing-at-scale/">Exam 1 — Document Processing at Scale</a></li>
+<li><a href="../../mock-exams/exam-2-conversational-systems/">Exam 2 — Conversational Systems</a></li>
+<li><a href="../../mock-exams/exam-3-batch-and-pipeline-workloads/">Exam 3 — Batch and Pipeline Workloads</a></li>
+<li><a href="../../mock-exams/exam-4-developer-tooling-and-code-agents/" aria-current="page">Exam 4 — Developer Tooling and Code Agents</a></li>
+<li><a href="../../mock-exams/exam-5-regulated-and-high-assurance-systems/">Exam 5 — Regulated and High-Assurance Systems</a></li>
+<li><a href="../../mock-exams/exam-6-scale-and-latency/">Exam 6 — Scale and Latency</a></li>
+<li><a href="../../mock-exams/exam-7-commerce-and-catalogue-systems/">Exam 7 — Commerce and Catalogue Systems</a></li>
+<li><a href="../../mock-exams/exam-8-content-operations-at-volume/">Exam 8 — Content Operations at Volume</a></li>
+<li><a href="../../mock-exams/exam-9-enterprise-knowledge-and-retrieval/">Exam 9 — Enterprise Knowledge and Retrieval</a></li>
+<li><a href="../../mock-exams/exam-10-multimodal-and-document-systems/">Exam 10 — Multimodal and Document Systems</a></li>
+<li><a href="../../mock-exams/exam-11-research-and-analytical-systems/">Exam 11 — Research and Analytical Systems</a></li>
+<li><a href="../../mock-exams/exam-12-migration-and-modernisation/">Exam 12 — Migration and Modernisation</a></li>
+</ul>
+<p>Answer keys</p>
+<ul>
+<li><a href="../../mock-exams/answer-keys/">Answer Keys</a></li>
+<li><a href="../../mock-exams/answer-key-exam-1/">Answer Key: Exam 1</a></li>
+<li><a href="../../mock-exams/answer-key-exam-2/">Answer Key: Exam 2</a></li>
+<li><a href="../../mock-exams/answer-key-exam-3/">Answer Key: Exam 3</a></li>
+<li><a href="../../mock-exams/answer-key-exam-4/">Answer Key: Exam 4</a></li>
+<li><a href="../../mock-exams/answer-key-exam-5/">Answer Key: Exam 5</a></li>
+<li><a href="../../mock-exams/answer-key-exam-6/">Answer Key: Exam 6</a></li>
+<li><a href="../../mock-exams/answer-key-exam-7/">Answer Key: Exam 7</a></li>
+<li><a href="../../mock-exams/answer-key-exam-8/">Answer Key: Exam 8</a></li>
+<li><a href="../../mock-exams/answer-key-exam-9/">Answer Key: Exam 9</a></li>
+<li><a href="../../mock-exams/answer-key-exam-10/">Answer Key: Exam 10</a></li>
+<li><a href="../../mock-exams/answer-key-exam-11/">Answer Key: Exam 11</a></li>
+<li><a href="../../mock-exams/answer-key-exam-12/">Answer Key: Exam 12</a></li>
+</ul>
+<p>Afterwards</p>
+<ul>
+<li><a href="../../mock-exams/reading-your-results/">Reading Your Results</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>The Listening Edition</summary>
+<ul>
+<li><a href="../../listening-edition/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../listening-edition/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../listening-edition/choosing-and-optimizing-a-model/">Part One. Choosing and Optimizing a Model</a></li>
+<li><a href="../../listening-edition/agents-and-workflows/">Part Two. Agents and Workflows</a></li>
+<li><a href="../../listening-edition/prompt-and-context-engineering/">Part Three. Prompt and Context Engineering</a></li>
+<li><a href="../../listening-edition/prompting-for-developers/">Part Four. Prompting for Developers</a></li>
+<li><a href="../../listening-edition/tools-and-the-model-context-protocol/">Part Five. Tools and the Model Context Protocol</a></li>
+<li><a href="../../listening-edition/claude-code/">Part Six. Claude Code</a></li>
+<li><a href="../../listening-edition/security-and-safety/">Part Seven. Security and Safety</a></li>
+<li><a href="../../listening-edition/evaluation-testing-and-debugging/">Part Eight. Evaluation, Testing and Debugging</a></li>
+</ul>
+</details>
+<details class="docs-group">
+<summary>Engineering with Models and Agents</summary>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/">Contents and download</a></li>
+</ul>
+<p>Parts</p>
+<ul>
+<li><a href="../../engineering-with-models-and-agents/before-you-press-play/">Before You Press Play</a></li>
+<li><a href="../../engineering-with-models-and-agents/model-economics-and-routing/">Part One. Model Economics, Capability, and Routing</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompting-for-developers/">Part Two. Prompting for Developers</a></li>
+<li><a href="../../engineering-with-models-and-agents/prompts-inside-software/">Part Three. Prompts Inside Software</a></li>
+<li><a href="../../engineering-with-models-and-agents/retrieval-knowledge-and-memory/">Part Four. Retrieval, Knowledge, and Memory</a></li>
+<li><a href="../../engineering-with-models-and-agents/workflows-agents-and-multi-agent-systems/">Part Five. Workflows, Agents, and Multi-Agent Systems</a></li>
+<li><a href="../../engineering-with-models-and-agents/tools-interfaces-and-mcp/">Part Six. Tools, Interfaces, and MCP</a></li>
+<li><a href="../../engineering-with-models-and-agents/operating-coding-agents-at-scale/">Part Seven. Operating Coding Agents Across a Team</a></li>
+<li><a href="../../engineering-with-models-and-agents/security-privacy-and-trust-boundaries/">Part Eight. Security, Privacy, and Trust Boundaries</a></li>
+<li><a href="../../engineering-with-models-and-agents/evaluation-observability-and-debugging/">Part Nine. Evaluation, Observability, and Debugging</a></li>
+<li><a href="../../engineering-with-models-and-agents/shipping-a-model-feature/">Part Ten. Shipping a Model Feature to Users</a></li>
+<li><a href="../../engineering-with-models-and-agents/code-review-and-approval/">Part Eleven. Code Review and Approval: People, Machines, and Who Signs</a></li>
+<li><a href="../../engineering-with-models-and-agents/ai-augmented-engineering-teams/">Part Twelve. AI-Augmented Engineering Teams</a></li>
+</ul>
+</details>
+</nav>
+<main>
+<nav class="docs-path" aria-label="Book"><a href="../">Volume III: Twelve Advanced Mock Exams</a> <span aria-hidden="true">›</span> Exams</nav>
+<h1 id="exam-4-developer-tooling-and-code-agents">Exam 4 — Developer Tooling and Code Agents</h1>
+<p><strong>53 questions · 120 minutes · closed book.</strong></p>
+<p>Every scenario in this exam is drawn from engineering tooling built on Claude: repository analysis services, automated refactoring agents, CI integrations and code review assistants. Forty-four questions have four options and exactly one correct answer. Nine are multiple-response and are marked <strong>(Select TWO)</strong> or <strong>(Select THREE)</strong>; a multiple-response question scores only when every required option is chosen and no other. No partial credit. Answers and worked explanations are in the answer key at the back of the volume; do not consult it until you have finished.</p>
+<p>Assume the Claude API on the current model generation unless a question names a specific model or version.</p>
+<hr />
+<nav class="docs-contents" aria-labelledby="on-this-page">
+<p id="on-this-page">On this page</p>
+<ul>
+<li><a href="#section-1-applications-and-integration">Section 1 — Applications and Integration</a></li>
+<li><a href="#section-2-model-selection-and-optimization">Section 2 — Model Selection and Optimization</a></li>
+<li><a href="#section-3-agents-and-workflows">Section 3 — Agents and Workflows</a></li>
+<li><a href="#section-4-prompt-and-context-engineering">Section 4 — Prompt and Context Engineering</a></li>
+<li><a href="#section-5-tools-and-mcps">Section 5 — Tools and MCPs</a></li>
+<li><a href="#section-6-security-and-safety">Section 6 — Security and Safety</a></li>
+<li><a href="#section-7-claude-code">Section 7 — Claude Code</a></li>
+<li><a href="#section-8-eval-testing-and-debugging">Section 8 — Eval, Testing, and Debugging</a></li>
+</ul>
+</nav>
+<h2 id="section-1-applications-and-integration">Section 1 — Applications and Integration</h2>
+<p><strong>E4.1</strong> A code review service caches a digest of the repository and reads it on every review. The digest is regenerated after each merge, and the script lists the files in a different order every time. The hit rate is poor on busy days.</p>
+<p>Which change helps most?</p>
+<ul>
+<li>A. Put the diff before the digest, so that the diff is cached too.</li>
+<li>B. Send the digest as a tool result instead of a cached block.</li>
+<li>C. Generate the digest in a fixed order and refresh it on a schedule.</li>
+<li>D. Add a merge counter to the top of the digest, so the cache can recognise the version.</li>
+</ul>
+<p><strong>E4.2</strong> A review assistant returns findings as JSON through <code>output_config.format</code>, and the team also enables citations so each finding can point at the source text it came from. Every request now returns 400.</p>
+<p>What is wrong, and what should they do?</p>
+<ul>
+<li>A. The two features cannot be combined; drop citations and add path and line fields.</li>
+<li>B. Citations require the <code>structured-outputs-2025-11-13</code> beta header when used with a JSON schema.</li>
+<li>C. Citations are available only on Claude Fable 5.2, so the service must change model.</li>
+<li>D. Citations must be requested through <code>output_config</code> rather than on the document block.</li>
+</ul>
+<p><strong>E4.3</strong> An automated refactoring agent is asked to emit a fully rewritten source file of roughly 190,000 tokens in one response, and the caller sets <code>max_tokens: 200000</code>.</p>
+<p>What happens, and what is the correct design?</p>
+<ul>
+<li>A. The request succeeds, but the 1M context window leaves no room for the repository digest, so earlier turns are silently dropped.</li>
+<li>B. The request is rejected, because the output cap is 128,000 tokens; emit the rewrite in smaller pieces.</li>
+<li>C. <code>max_tokens</code> above the cap is silently clamped, so the file comes back truncated with no error.</li>
+<li>D. The extended-output beta raises the synchronous cap to 300,000 tokens, so the caller should add that header.</li>
+</ul>
+<p><strong>E4.4</strong> A repository analysis service wants to load as much source code as possible into one request on a model with a 1M-token context window.</p>
+<p>What must be taken into account when deciding how much code fits?</p>
+<ul>
+<li>A. The system prompt, the tool definitions and the output use the same window.</li>
+<li>B. Only the code counts, because output has a separate window of its own.</li>
+<li>C. Only the code and the output count, because system prompts are free.</li>
+<li>D. The window applies to each file separately, so the total does not matter.</li>
+</ul>
+<p><strong>E4.5</strong> Which TWO statements about structured outputs in a review pipeline are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. Prefilling the assistant turn with <code>{</code> is the supported way to force a JSON body.</li>
+<li>B. <code>output_config.format</code> requires no beta header on current models.</li>
+<li>C. Structured outputs guarantee a schema-conformant body even when the model refuses the request.</li>
+<li>D. The older <code>output_format</code> parameter is deprecated and now requires a beta header.</li>
+<li>E. Strict tool use and structured outputs cannot appear in the same request.</li>
+</ul>
+<p><strong>E4.6</strong> To reduce variance between runs of an automated refactoring agent, an engineer sets <code>temperature: 0.2</code> on every Claude Opus 5.6 request. Every request now returns 400.</p>
+<p>Why?</p>
+<ul>
+<li>A. The permitted range on Opus 5.6 is 0 to 1 inclusive, and 0.2 is being sent as a string.</li>
+<li>B. Temperature is ignored when extended thinking is active, so the error must come from elsewhere in the request.</li>
+<li>C. Temperature must be nested inside <code>output_config</code> on current models.</li>
+<li>D. <code>temperature</code> is deprecated, and a non-default value returns 400; use effort instead.</li>
+</ul>
+<p><strong>E4.7</strong> A CI integration sets <code>thinking: {"type": "enabled", "budget_tokens": 8000}</code> on Claude Opus 5.6 so that difficult reviews get more reasoning. The requests return 400.</p>
+<p>What is the correct configuration?</p>
+<ul>
+<li>A. Raise <code>budget_tokens</code> to at least 1,024 — 8,000 is valid, so the error lies elsewhere in the request.</li>
+<li>B. Switch to <code>thinking: {"type": "adaptive"}</code> and make <code>max_tokens</code> a multiple of 1,024.</li>
+<li>C. Remove <code>budget_tokens</code>, which returns 400, and set <code>output_config.effort</code> instead.</li>
+<li>D. Move the <code>thinking</code> block into a batch request, where token budgets are still accepted.</li>
+</ul>
+<p><strong>E4.8</strong> A visual-regression step sends full-page screenshots at high resolution to check whether one button is still aligned. Hundreds of pages are checked on every run.</p>
+<p>What is the most effective way to reduce image tokens?</p>
+<ul>
+<li>A. Crop each screenshot to the area around the button.</li>
+<li>B. Send the screenshots as base64 instead of by URL.</li>
+<li>C. Convert the screenshots from PNG to JPEG at the same dimensions.</li>
+<li>D. Ask for a shorter answer.</li>
+</ul>
+<p><strong>E4.9</strong> A UI review agent attaches 34 screenshots at 3,840 × 2,160 pixels to a single request.</p>
+<p>What constraint does this hit?</p>
+<ul>
+<li>A. A request may contain at most 20 images in total, so the agent must split the work into two requests.</li>
+<li>B. With more than 20 images, no side may exceed 3,000 pixels; downscale them or split the request.</li>
+<li>C. Images longer than 1,568 pixels on any edge are rejected regardless of how many there are.</li>
+<li>D. Screenshots must be converted to a lossless format before more than 20 can be attached.</li>
+</ul>
+<p><strong>E4.10</strong> A code review service caches a long repository prefix. Which THREE of the following cause at least part of the previously cached prefix to be reprocessed? <strong>(Select THREE)</strong></p>
+<ul>
+<li>A. Adding a tool definition to the <code>tools</code> array.</li>
+<li>B. Reading from a cache entry that an earlier request wrote.</li>
+<li>C. Changing <code>tool_choice</code> from <code>auto</code> to <code>none</code>.</li>
+<li>D. Appending a new user message after the final breakpoint.</li>
+<li>E. Changing top-level <code>output_config.effort</code> from <code>high</code> to <code>medium</code>.</li>
+<li>F. Keeping the system prompt byte-identical between requests.</li>
+</ul>
+<p><strong>E4.11</strong> A multi-tenant code assistant wants tenants to share as much cached prefix as possible. Its system prompt is assembled as: the tenant’s repository digest, then 9,000 tokens of shared review instructions, then the cache breakpoint. Cache hit rates are good within a tenant and zero across tenants.</p>
+<p>What is wrong?</p>
+<ul>
+<li>A. Cache entries cannot be shared between API keys, so cross-tenant reuse is impossible by design.</li>
+<li>B. The repository digest should move into the <code>tools</code> array, which is cached per tenant.</li>
+<li>C. Each tenant should be given its own breakpoint, up to the limit of four.</li>
+<li>D. The tenant block comes first, so no two tenants share a prefix.</li>
+</ul>
+<p><strong>E4.12</strong> A repository agent sends the same long prefix on several requests within a few minutes.</p>
+<p>How much reuse does a 5-minute cache entry need before it pays for itself?</p>
+<ul>
+<li>A. A single later read is enough, because reads are far cheaper than normal input.</li>
+<li>B. At least ten later reads, because a write costs ten times the normal input price.</li>
+<li>C. At least one read per minute, or the write is billed again.</li>
+<li>D. It never pays for itself; caching only improves latency.</li>
+</ul>
+<p><strong>E4.13</strong> A cost dashboard for a code assistant sums <code>input_tokens</code> from every response. The figure it reports is a small fraction of the input volume on the invoice.</p>
+<p>Why?</p>
+<ul>
+<li>A. <code>input_tokens</code> already includes cache reads, so the discrepancy must be in output tokens.</li>
+<li>B. Cache writes are not billed, so only the reads are missing from the dashboard.</li>
+<li>C. <code>input_tokens</code> counts only the tokens after the last cache breakpoint.</li>
+<li>D. Cached tokens are billed to a separate meter that the Messages API does not report.</li>
+</ul>
+<p><strong>E4.14</strong> A monorepo agent connects nine MCP servers and loads all 240 of their tool definitions on every request. Engineers report that the agent often calls a near-miss tool, and the prefix is dominated by definitions.</p>
+<p>What is the correct response?</p>
+<ul>
+<li>A. The request will exceed the platform limit of 10,000 tools and must be split.</li>
+<li>B. Defer most tools with the tool search tool, and keep the three to five most used loaded.</li>
+<li>C. MCP tool definitions cannot be cached, so all 240 are reprocessed on every request; move them into the system prompt.</li>
+<li>D. Each tool needs its own subagent, so the work should be split across 240 subagent definitions.</li>
+</ul>
+<p><strong>E4.15</strong> A CI webhook occasionally redelivers the same event, and the review service posts two reviews on the same commit.</p>
+<p>How should the service make its Claude calls safe to retry?</p>
+<ul>
+<li>A. Send the webhook delivery ID as an <code>anthropic-idempotency-key</code> header.</li>
+<li>B. Set <code>custom_id</code> on the Messages API request so the server deduplicates it.</li>
+<li>C. Enable the tool runner beta, which deduplicates retried tool loops.</li>
+<li>D. Deduplicate on the webhook delivery ID before calling the API.</li>
+</ul>
+<p><strong>E4.16</strong> A nightly job writes a one-paragraph explanation for every open lint finding in a monorepo. The findings are simple, there are tens of thousands of them, and developers read the results the next morning.</p>
+<p>Which setup is the best starting point?</p>
+<ul>
+<li>A. Claude Haiku 5.5 through the Message Batches API.</li>
+<li>B. Claude Fable 5.2 at <code>max</code> effort, one request at a time.</li>
+<li>C. Claude Opus 5.5 in fast mode, so that the job finishes by midnight.</li>
+<li>D. One subagent for each finding, started all at once.</li>
+</ul>
+<p><strong>E4.17</strong> Which TWO of the following cause a request on Claude Opus 5.6 to fail? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. <code>output_config: {"effort": "xhigh"}</code></li>
+<li>B. <code>output_config: {"format": {"type": "json_schema", "schema": {...}}}</code></li>
+<li>C. <code>temperature: 0</code></li>
+<li>D. <code>cache_control</code> with <code>"ttl": "1h"</code></li>
+<li>E. <code>thinking: {"type": "enabled", "budget_tokens": 8000}</code></li>
+<li>F. <code>tool_choice: "auto"</code></li>
+</ul>
+<p><strong>E4.18</strong> A review service retries every 429 immediately in a tight loop and ignores response headers. Throughput collapses during peak hours.</p>
+<p>What should it do?</p>
+<ul>
+<li>A. Treat 429 as fatal and fail the build, since rate-limit errors are never retryable.</li>
+<li>B. Raise <code>max_tokens</code>, since output tokens are the usual cause of a 429.</li>
+<li>C. Honour <code>retry-after</code> when it is present, and back off otherwise.</li>
+<li>D. Move to the Batches API, whose requests are exempt from rate limits.</li>
+</ul>
+<hr />
+<h2 id="section-2-model-selection-and-optimization">Section 2 — Model Selection and Optimization</h2>
+<p><strong>E4.19</strong> A platform team standardises every piece of developer tooling on Claude Fable 5.2 — code review, commit message drafting, lint explanation and release note generation — on the grounds that the best model should review the code.</p>
+<p>What is the strongest objection?</p>
+<ul>
+<li>A. Fable 5.2 cannot be used with the Agent SDK, so the code agents cannot run on it.</li>
+<li>B. Most of these tasks are simple, so the model should fit each workload.</li>
+<li>C. Fable 5.2 does not support tool use, so none of these agents can call tools.</li>
+<li>D. Fable 5.2’s context window is too small to hold a repository digest.</li>
+</ul>
+<p><strong>E4.20</strong> A code review service on Claude Opus 5.6 writes long reviews that repeat the diff, praise good code and finish with a summary. Developers read only the findings.</p>
+<p>Which change reduces cost and improves the reviews at the same time?</p>
+<ul>
+<li>A. Ask for findings only, because output costs several times more than input.</li>
+<li>B. Cut the diff in half, because input tokens cost more than output tokens.</li>
+<li>C. Lower <code>max_tokens</code> until the summary no longer fits.</li>
+<li>D. Ask for the full review twice and keep the better one.</li>
+</ul>
+<p><strong>E4.21</strong> A team sets <code>output_config.effort</code> to <code>"max"</code> on every request their CI tooling makes, including a step that rewrites a lint message into a single plain sentence. Latency per build rises sharply and costs roughly triple.</p>
+<p>What is the right correction?</p>
+<ul>
+<li>A. <code>max</code> is unavailable on Claude Haiku 5.5, so those requests are returning 400.</li>
+<li>B. <code>max</code> forces extended thinking on, which is incompatible with structured outputs.</li>
+<li>C. Effort is a hard token budget, so <code>max</code> will exhaust <code>max_tokens</code> on every request.</li>
+<li>D. A one-sentence rewrite needs little effort; set a level per workload and keep it.</li>
+</ul>
+<p><strong>E4.22</strong> Which TWO statements about <code>output_config.effort</code> are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. The levels are <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> and <code>max</code>.</li>
+<li>B. Effort is configured inside the <code>thinking</code> object.</li>
+<li>C. Opus 5.6, Sonnet 5.6 and Haiku 5.5 default to <code>medium</code>.</li>
+<li>D. Setting effort explicitly to the model’s own default invalidates the prompt cache.</li>
+<li>E. Effort is a hard cap on the number of output tokens.</li>
+</ul>
+<p><strong>E4.23</strong> A repository analysis on Claude Haiku 5.5 uses a large cached digest and a small uncached question. The team expected base rates, because the uncached part is tiny. The bill shows the higher long-prompt rates.</p>
+<p>Why?</p>
+<ul>
+<li>A. The question was billed as output, because it came after the cached part.</li>
+<li>B. Prompt length includes cached tokens, so the request is over the threshold.</li>
+<li>C. The higher rates apply to every request that uses caching on Haiku 5.5.</li>
+<li>D. The digest was read from another model’s cache, which costs extra.</li>
+</ul>
+<p><strong>E4.24</strong> A team pins <code>claude-sonnet-5-6</code> in their CI configuration and asks what warning they will get before that identifier stops working.</p>
+<p>What is the correct answer?</p>
+<ul>
+<li>A. None is needed, because dateless identifiers roll forward automatically to the newest minor version.</li>
+<li>B. Thirty days.</li>
+<li>C. At least 60 days’ notice, because the ID is a fixed snapshot that will be retired.</li>
+<li>D. Notice is given only to Priority Tier customers.</li>
+</ul>
+<p><strong>E4.25</strong> A capacity plan for a CI integration on Claude Haiku 5.5 assumes that cache reads count toward the input-tokens-per-minute limit, and provisions roughly fifteen times the throughput the team actually needs.</p>
+<p>Is the assumption correct?</p>
+<ul>
+<li>A. Yes — every Haiku model counts cache reads toward ITPM.</li>
+<li>B. Yes for Haiku 5.5, but only above the long-context threshold.</li>
+<li>C. No — no model counts cache reads toward ITPM.</li>
+<li>D. No for Haiku 5.5, although an older Haiku model does count them.</li>
+</ul>
+<p><strong>E4.26</strong> A CI integration on Claude Haiku 5.5 sends one very small request for each changed line. It hits rate limits at busy times, although it uses only a small part of its token limits.</p>
+<p>What is happening, and what helps?</p>
+<ul>
+<li>A. The requests-per-minute limit is reached; put several lines into one request.</li>
+<li>B. The input-token limit is the one being reached; shorten the prompts further.</li>
+<li>C. The output-token limit is the one being reached; lower <code>max_tokens</code>.</li>
+<li>D. No limit is being reached; the errors come from the CI system.</li>
+</ul>
+<p><strong>E4.27</strong> A team is deciding between synchronous and batch processing for two code-tooling workloads. Which TWO statements are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. Batch requests are validated synchronously at submission, so shape errors surface immediately.</li>
+<li>B. Batch may take up to 24 hours, so it cannot back a blocking check.</li>
+<li>C. Batch supports <code>stream: true</code> so that a CI log can show progressive output.</li>
+<li>D. The batch discount stacks with prompt caching, which suits a nightly repository pass.</li>
+<li>E. A batch holds at most 1,000 requests.</li>
+</ul>
+<hr />
+<h2 id="section-3-agents-and-workflows">Section 3 — Agents and Workflows</h2>
+<p><strong>E4.28</strong> A refactoring agent built on the Agent SDK is run on developers’ laptops with <code>permissionMode: "bypassPermissions"</code> so that nobody has to approve each edit.</p>
+<p>What is wrong with this?</p>
+<ul>
+<li>A. <code>bypassPermissions</code> is available only in the Python SDK.</li>
+<li>B. That mode is meant for isolated environments, not a real working tree.</li>
+<li>C. <code>bypassPermissions</code> has no effect unless <code>allowedTools</code> is left empty.</li>
+<li>D. <code>bypassPermissions</code> also disables hooks, which is the real risk.</li>
+</ul>
+<p><strong>E4.29</strong> A headless code agent must never prompt, and anything not explicitly pre-approved should be denied rather than silently allowed.</p>
+<p>Which permission mode fits?</p>
+<ul>
+<li>A. <code>plan</code></li>
+<li>B. <code>acceptEdits</code></li>
+<li>C. <code>auto</code></li>
+<li>D. <code>dontAsk</code></li>
+</ul>
+<p><strong>E4.30</strong> A CI agent is given <code>max_turns=5</code>. The repair it is asked to perform genuinely needs seven rounds of tool calls before it can report.</p>
+<p>What does the caller receive?</p>
+<ul>
+<li>A. A <code>ResultMessage</code> with subtype <code>success</code>, carrying the partial work in <code>result</code>.</li>
+<li>B. A <code>ResultMessage</code> with subtype <code>error_during_execution</code> and no <code>result</code>.</li>
+<li>C. A <code>ResultMessage</code> with subtype <code>error_max_turns</code> and no <code>result</code>; the last two tool-use turns never ran.</li>
+<li>D. A <code>ResultMessage</code> with subtype <code>error_max_budget_usd</code>, because turns and budget share one counter.</li>
+</ul>
+<p><strong>E4.31</strong> A <code>PreToolUse</code> hook blocks a <code>Bash</code> call that would run <code>git push</code>.</p>
+<p>What does the agent see?</p>
+<ul>
+<li>A. The tool does not run, and Claude receives the rejection message as the tool result.</li>
+<li>B. The query ends with <code>error_during_execution</code>.</li>
+<li>C. The tool executes and the hook’s message is appended to the result.</li>
+<li>D. The rejection is invisible to Claude, which retries the identical call until <code>max_turns</code> is reached.</li>
+</ul>
+<p><strong>E4.32</strong> A CI runner wraps an Agent SDK query and must report accurately when a run does not finish. Which TWO statements are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. The <code>result</code> field is populated only on the <code>success</code> subtype.</li>
+<li>B. <code>error_max_turns</code> carries the partial text in <code>result</code>.</li>
+<li>C. Every subtype carries <code>total_cost_usd</code>, <code>usage</code>, <code>num_turns</code> and <code>session_id</code>.</li>
+<li>D. A single-shot <code>query()</code> ends quietly on an error subtype, so the caller only needs to read the subtype.</li>
+<li>E. <code>error_max_budget_usd</code> guarantees that spend did not exceed the cap.</li>
+</ul>
+<p><strong>E4.33</strong> A CI orchestration agent spawns one review subagent per changed file. On a large refactor that is 300 files. No concurrency, depth or budget limits are set.</p>
+<p>What is the correct criticism?</p>
+<ul>
+<li>A. The SDK refuses more than 10 subagents per turn, so the design cannot run as written.</li>
+<li>B. The defaults still allow an expensive tree; set <code>max_budget_usd</code> and lower caps.</li>
+<li>C. Subagent spend is excluded from <code>total_cost_usd</code>, so the run cannot be costed at all.</li>
+<li>D. Subagents cannot run in parallel, so the design gains nothing over a sequential loop.</li>
+</ul>
+<p><strong>E4.34</strong> A review subagent is defined with <code>tools: ["Read", "Grep", "Glob"]</code>. During a run it would be useful for it to call <code>Edit</code>.</p>
+<p>What happens?</p>
+<ul>
+<li>A. The subagent prompts the user for approval the first time it wants <code>Edit</code>.</li>
+<li>B. The subagent receives a permission-denied tool result and tries again.</li>
+<li>C. The subagent inherits <code>Edit</code> from the parent anyway, since <code>tools</code> only sets priority.</li>
+<li>D. <code>Edit</code> is not in the subagent’s session, so there is no prompt and no error.</li>
+</ul>
+<p><strong>E4.35</strong> A code review orchestrator runs style, security and coverage subagents in parallel and wants to track and aggregate their results as they start and finish.</p>
+<p>Which hooks are intended for this?</p>
+<ul>
+<li>A. <code>PreToolUse</code> and <code>PostToolUse</code></li>
+<li>B. <code>UserPromptSubmit</code> and <code>Stop</code></li>
+<li>C. <code>SubagentStart</code> and <code>SubagentStop</code></li>
+<li>D. <code>PreCompact</code> and <code>Stop</code></li>
+</ul>
+<hr />
+<h2 id="section-4-prompt-and-context-engineering">Section 4 — Prompt and Context Engineering</h2>
+<p><strong>E4.36</strong> A repository analysis agent reads hundreds of files per run, and file contents dominate its context. The team enables <code>clear_tool_uses_20250919</code> with its defaults. Context pressure improves, but input cost rises rather than falling.</p>
+<p>What explains it, and what should they change?</p>
+<ul>
+<li>A. Each clear invalidates the cached prefix; set <code>clear_at_least</code> so that each one is worth it.</li>
+<li>B. Context editing cannot be combined with prompt caching at all, so caching must be turned off.</li>
+<li>C. The trigger must be expressed in <code>tool_uses</code> rather than <code>input_tokens</code>, which is the only supported form.</li>
+<li>D. <code>keep</code> must be raised above 3, because below that the agent loses the ability to call tools.</li>
+</ul>
+<p><strong>E4.37</strong> A repository agent runs many tool calls in parallel, so its history contains long runs of <code>tool_use</code> blocks followed by long runs of <code>tool_result</code> blocks. An engineer fears that these blocks will quickly exhaust the 20-position cache lookback.</p>
+<p>What does the documentation say?</p>
+<ul>
+<li>A. Tool blocks are ignored, so only text blocks use the lookback.</li>
+<li>B. Every block uses one position, so the fear is justified.</li>
+<li>C. A consecutive run of the same kind of tool block counts as one position.</li>
+<li>D. Tool blocks cannot be cached, so the lookback stops at the first one.</li>
+</ul>
+<p><strong>E4.38</strong> A code tooling service runs across several model tiers and enables <code>clear_thinking_20251015</code> without setting <code>keep</code>. Behaviour differs between tiers.</p>
+<p>Why?</p>
+<ul>
+<li>A. <code>keep</code> defaults to 1 on every model, so the difference must come from elsewhere.</li>
+<li>B. The default for <code>keep</code> depends on the model, so it should be set explicitly.</li>
+<li>C. <code>keep</code> accepts only integers, so the string “all” is invalid and silently ignored.</li>
+<li>D. Thinking blocks cannot be cleared on current models, so the strategy is a no-op there.</li>
+</ul>
+<p><strong>E4.39</strong> Which TWO measures help keep a monorepo prefix cached across a long agent run? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. Use <code>"ttl": "1h"</code> on the prefix breakpoint, before any shorter TTLs.</li>
+<li>B. Put the current git SHA at the top of the system prompt so every request is traceable.</li>
+<li>C. Set <code>cache_control</code> on a deferred tool so it is pinned into the prefix.</li>
+<li>D. Keep <code>output_config.effort</code> constant for the whole session.</li>
+<li>E. Use five breakpoints so that the whole prefix is covered.</li>
+</ul>
+<p><strong>E4.40</strong> A code agent appends the full text of each file it reads to its system prompt, “so Claude never forgets what it has seen”. After twenty files, cost per turn has grown far faster than the context has.</p>
+<p>What is wrong?</p>
+<ul>
+<li>A. The system prompt is capped at 100,000 tokens, which the agent will exceed.</li>
+<li>B. File content in the system prompt is not billed as input, so the cost model is wrong rather than the design.</li>
+<li>C. System prompts cannot carry <code>cache_control</code>, so nothing is ever cached.</li>
+<li>D. Each append to the system prompt invalidates the prefix; file content belongs in tool results.</li>
+</ul>
+<p><strong>E4.41</strong> A long-running refactoring agent should write down what it has established before older tool results are cleared from its context.</p>
+<p>Which tool declaration enables that?</p>
+<ul>
+<li>A. <code>memory_20250818</code></li>
+<li>B. <code>memory_20251015</code></li>
+<li>C. <code>context_memory_20250919</code></li>
+<li>D. <code>clear_tool_uses_20250919</code></li>
+</ul>
+<hr />
+<h2 id="section-5-tools-and-mcps">Section 5 — Tools and MCPs</h2>
+<p><strong>E4.42</strong> A team’s MCP code-search server keeps per-connection state established during <code>initialize</code>. After the 2026-07-28 revision, the handshake never arrives and clients see no tools.</p>
+<p>What changed?</p>
+<ul>
+<li>A. The server must downgrade its protocol version header to the previous revision.</li>
+<li>B. Session state must now be carried in a cookie set during <code>initialize</code>.</li>
+<li>C. The revision is stateless, and <code>server/discover</code> replaces <code>initialize</code>.</li>
+<li>D. Stateful servers must register a webhook so the client can reconnect them.</li>
+</ul>
+<p><strong>E4.43</strong> A Python MCP server for a code index is being upgraded to the current revision. Which class does the server now subclass or instantiate?</p>
+<ul>
+<li>A. <code>FastMCP2</code></li>
+<li>B. <code>MCPServer</code></li>
+<li>C. <code>StatelessServer</code></li>
+<li>D. <code>MCPApp</code></li>
+</ul>
+<p><strong>E4.44</strong> A code agent’s <code>read_file</code> tool always returns the complete file. The agent usually needs a few functions, and its context fills up with source code it never uses.</p>
+<p>What is the best change to the tool?</p>
+<ul>
+<li>A. Let the tool take a line range and return only that part of the file.</li>
+<li>B. Return the file as an image, because images use no context.</li>
+<li>C. Remove the tool and paste the whole repository into the system prompt.</li>
+<li>D. Return the file twice, so that the agent can find the right part more easily.</li>
+</ul>
+<p><strong>E4.45</strong> Which TWO statements about forced tool use in a code agent are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. <code>tool_choice: "none"</code> returns 400 on current models.</li>
+<li>B. <code>tool_choice: {"type": "any"}</code> returns 400 on Claude Opus 5.6.</li>
+<li>C. The tool-use system prompt overhead is identical for <code>auto</code> and <code>any</code>.</li>
+<li>D. Changing <code>tool_choice</code> between requests leaves cached message blocks intact.</li>
+<li>E. Forced tool use cannot be combined with manual extended thinking.</li>
+</ul>
+<p><strong>E4.46</strong> A team is choosing between the two tool search variants for a code agent with a large MCP surface.</p>
+<p>Which description is accurate?</p>
+<ul>
+<li>A. Both variants take natural-language queries; the regex variant simply compiles them into patterns.</li>
+<li>B. The regex variant allows patterns up to 500 characters and the BM25 variant queries up to 200.</li>
+<li>C. Only the BM25 variant searches argument names and descriptions; the regex variant matches tool names alone.</li>
+<li>D. The regex variant takes patterns, the BM25 variant takes natural language, and both search the same fields.</li>
+</ul>
+<hr />
+<h2 id="section-6-security-and-safety">Section 6 — Security and Safety</h2>
+<p><strong>E4.47</strong> A CI review agent reads the pull request title and description — which on this repository can come from any fork — into its prompt, and runs with <code>Bash</code> allowed so it can execute the test suite.</p>
+<p>What is the correct criticism?</p>
+<ul>
+<li>A. Pull request descriptions are sanitised by the forge, so no action is needed.</li>
+<li>B. Text from a fork is untrusted: label it as data, and give the agent a minimal allow list.</li>
+<li>C. The agent should run with <code>bypassPermissions</code> so that the human reviewer is never interrupted.</li>
+<li>D. The risk is removed by raising <code>output_config.effort</code> to <code>max</code> so the model reasons past any injected instruction.</li>
+</ul>
+<p><strong>E4.48</strong> A parent agent reads the final report of a review subagent. What does Claude Code’s subagent output scanning do to that report?</p>
+<ul>
+<li>A. It deletes any matched pattern from the subagent’s message.</li>
+<li>B. It rewrites permission-configuration mentions to a safe placeholder.</li>
+<li>C. It neutralises imitated tags and turn markers in place and adds a marker line.</li>
+<li>D. It blocks delivery of the subagent’s final message entirely whenever any pattern matches.</li>
+</ul>
+<p><strong>E4.49</strong> Which TWO statements about hardening a code agent for CI are correct? <strong>(Select TWO)</strong></p>
+<ul>
+<li>A. <code>dontAsk</code> auto-approves anything that is not explicitly denied.</li>
+<li>B. Hooks run inside the agent’s context window, so they should be kept short.</li>
+<li>C. <code>bypassPermissions</code> cannot be used when running as root on Unix.</li>
+<li>D. Deny rules are evaluated ahead of allow rules, and an allow rule cannot carve an exception out of a deny.</li>
+<li>E. A tool left out of a subagent’s <code>tools</code> list triggers a permission prompt the first time it is wanted.</li>
+</ul>
+<p><strong>E4.50</strong> A repository’s CLAUDE.md contains a deployment token “so the agent doesn’t have to ask for it”.</p>
+<p>What is the problem?</p>
+<ul>
+<li>A. CLAUDE.md is loaded only in interactive sessions, so a CI run will never see the token and the deploys will fail.</li>
+<li>B. The token is safe because CLAUDE.md content is prompt-cached rather than transmitted in full on every request.</li>
+<li>C. The token should be moved to <code>.claude/settings.local.json</code>, which is never transmitted to the API.</li>
+<li>D. The token is sent with every request and reaches every transcript; read it from a secret store instead.</li>
+</ul>
+<hr />
+<h2 id="section-7-claude-code">Section 7 — Claude Code</h2>
+<p><strong>E4.51</strong> A platform team maintains a <code>/review-pr</code> custom slash command that loads a checklist and a set of conventions. They want to extend it with supporting files and a longer body, and ask where this kind of workflow now belongs.</p>
+<p>What is the correct answer?</p>
+<ul>
+<li>A. Custom commands are now merged into skills, so write it as a skill.</li>
+<li>B. Custom slash commands remain a separate feature and can only live in <code>.claude/commands/</code>.</li>
+<li>C. Slash commands were removed with no replacement, so the checklist must move into CLAUDE.md.</li>
+<li>D. Slash commands can only be defined in managed policy settings.</li>
+</ul>
+<p><strong>E4.52</strong> A developer adds an allow rule to <code>.claude/settings.local.json</code> so that a particular <code>Bash</code> command runs without prompting. The rule has no effect. The organisation deploys managed settings that deny that command.</p>
+<p>Why?</p>
+<ul>
+<li>A. Local settings are the highest precedence, so the rule should work and the file must be malformed.</li>
+<li>B. Project settings override local settings, so the rule belongs in <code>.claude/settings.json</code>.</li>
+<li>C. Managed settings take precedence over every local setting.</li>
+<li>D. Permission rules are not read from local settings at all.</li>
+</ul>
+<hr />
+<h2 id="section-8-eval-testing-and-debugging">Section 8 — Eval, Testing, and Debugging</h2>
+<p><strong>E4.53</strong> A team evaluates their review agent’s cost by reading <code>usage</code> and <code>total_cost_usd</code> from each run’s <code>ResultMessage</code>. The figures consistently come in below what the account is billed, and the gap grows on runs that delegate heavily.</p>
+<p>What is the explanation?</p>
+<ul>
+<li>A. <code>total_cost_usd</code> excludes cache reads, so the figure is always low.</li>
+<li>B. <code>usage</code> covers only the main agent loop; the whole tree is reported in <code>modelUsage</code>.</li>
+<li>C. <code>usage</code> is populated only on the <code>success</code> subtype, so failed runs contribute nothing.</li>
+<li>D. Subagent spend is reported on each subagent’s own <code>ResultMessage</code> and must be summed by the caller, because nothing aggregates it.</li>
+</ul>
+<nav class="turns"><a href="../exam-3-batch-and-pipeline-workloads/">← Exam 3 — Batch and Pipeline Workloads</a><a href="../exam-5-regulated-and-high-assurance-systems/">Next: Exam 5 — Regulated and High-Assurance Systems</a></nav>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap"><a href="../../../../">← All projects</a></div>
+</footer>
+</body>
+</html>
