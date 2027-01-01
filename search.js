@@ -34,7 +34,7 @@
     { name: 'novel-review', base: '/novel-review/', start: '/novel-review/', index: '/novel-review/pagefind/' },
     { name: 'qa-gard', base: '/qa-gard/', start: '/qa-gard/docs/getting-started/', index: '/qa-gard/pagefind/' },
     { name: 're-runes', base: '/projects/re-runes/docs/', start: '/projects/re-runes/docs/' },
-    { name: 'torioki', base: '/projects/torioki/docs/', start: '/projects/torioki/docs/' },
+    { name: 'getby.js', base: '/projects/getby/docs/', start: '/projects/getby/docs/' },
   ];
   // This site's own index: its pages, and the documentation of the projects that have no "index".
   const INDEX = '/pagefind/';

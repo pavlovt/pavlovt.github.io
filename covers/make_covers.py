@@ -30,10 +30,10 @@ svg {{ display: block; width: 100vw; height: 100vh; }}
 </style>"""
 
 
-def cover(art, accent, glow_at, label, line1, line2, subtitle, size1=200, size2=200, note=""):
+def cover(art, accent, glow_at, label, line1, line2, subtitle, size1=200, size2=200, note="", rise=0):
     gx, gy = glow_at
     # the title block hangs from line 2, so a smaller second line keeps the spacing tight
-    y1 = 2120 - round(size2 * 0.93)
+    y1 = 2120 - round(size2 * 0.93) - rise  # rise: room for a g or a y in line 1
     note_svg = f'<text x="140" y="2340" font-size="28" fill="#6c707c">{note}</text>' if note else ""
     return head() + f"""
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400">
@@ -603,11 +603,11 @@ def hino_banner_art(accent):
     return hinode(accent)
 
 
-TORIOKI = "#e8b083"
+GETBY = "#e8b083"
 
 
-# torioki: shelves of parcels, a gap where one was taken off, and that one in front, tied and tagged
-def torioki_art(accent):
+# getby: shelves of parcels, a gap where one was taken off, and that one in front, tied and tagged
+def getby_art(accent):
     p = []
     rows = ((250, .5, ((60, 190, 130), (270, 150, 170), (440, 230, 110), (760, 170, 150), (950, 210, 120), (1180, 140, 180), (1340, 220, 130))),
             (560, .75, ((30, 220, 150), (270, 150, 190), (1150, 180, 170), (1350, 200, 130))))
@@ -630,12 +630,11 @@ def torioki_art(accent):
     # the tag that says it is held
     p.append(f'<path d="M{cx + 14} {cy + 16} L{cx + 118} {cy + 62}" stroke="#d8434c" stroke-width="6"/>')
     p.append(f'<g transform="translate({cx + 118} {cy + 40}) rotate(7)"><path d="M26 0 H230 V170 H26 L0 144 V26Z" fill="#fffaf3"/><circle cx="26" cy="32" r="9" fill="#b8323a"/>'
-             f'<text x="126" y="78" text-anchor="middle" font-family="Yu Gothic, Meiryo, sans-serif" font-weight="700" font-size="50" fill="#3a2a20">取り</text>'
-             f'<text x="126" y="138" text-anchor="middle" font-family="Yu Gothic, Meiryo, sans-serif" font-weight="700" font-size="50" fill="#3a2a20">置き</text></g>')
+             f'<text x="130" y="110" text-anchor="middle" font-family="S3" font-weight="700" font-size="72" fill="#3a2a20">held</text></g>')
     return "".join(p), (800, 960)
 
 
-def torioki_banner_art(accent):
+def getby_banner_art(accent):
     """Four calls in an editor, each marked with what it does: a read from the network, the same read from
     the cache, a write that drops it, and the read asked again. The code is set in Cascadia Code."""
     x, y, w, h = 1290, 130, 1040, 520
@@ -764,7 +763,7 @@ def claude_plugins_banner_art(accent):
     return f'<g transform="translate(1290 96)">{claude_plugins_window(accent)}</g>'
 
 
-def banner(accent, art, label, title, line2, title_size=250, note="", glow_x=1720):
+def banner(accent, art, label, title, line2, title_size=250, note="", glow_x=1720, rise=0):
     """A 2400x800 README banner in the cover style: text on the left, art on the right."""
     w, h = 2400, 800
     note_svg = f'<text x="150" y="740" font-size="30" fill="#6c707c">{note}</text>' if note else ""
@@ -786,8 +785,8 @@ def banner(accent, art, label, title, line2, title_size=250, note="", glow_x=172
 {art}
 <rect width="{w}" height="{h}" fill="url(#shade)" opacity="{0 if "image" in art else 1}"/>
 <g font-family="S3">
-  <text x="150" y="255" font-size="44" font-weight="700" letter-spacing="10" fill="{accent}">{label}</text>
-  <text x="138" y="470" font-size="{title_size}" font-weight="700" fill="#fff" letter-spacing="-5">{title}</text>
+  <text x="150" y="{255 - rise}" font-size="44" font-weight="700" letter-spacing="10" fill="{accent}">{label}</text>
+  <text x="138" y="{470 - rise}" font-size="{title_size}" font-weight="700" fill="#fff" letter-spacing="-5">{title}</text>
   <text x="145" y="605" font-size="120" fill="#fff" letter-spacing="-2">{line2}</text>
   <rect x="150" y="650" width="200" height="11" fill="{accent}"/>
   {note_svg}
@@ -813,8 +812,8 @@ def banners():
                                  "AGENTIC QA FOR WEB APPS", "qa-gard", "Describe it, run it", title_size=220, glow_x=1880),
         "hino-banner": banner(HINO, hino_banner_art(HINO),
                               "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=2010),
-        "torioki-banner": banner(TORIOKI, torioki_banner_art(TORIOKI),
-                                 "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", glow_x=1810),
+        "getby-banner": banner(GETBY, getby_banner_art(GETBY),
+                                 "FETCH WITH A CACHE INSIDE", "getby", "Taken once, then held", glow_x=1810, rise=35),
         "claude-plugins-banner": banner(CLAUDE_PLUGINS, claude_plugins_banner_art(CLAUDE_PLUGINS),
                                         "PLUGINS FOR CLAUDE CODE", "claude-plugins", "Small, where you work", title_size=168, glow_x=1810),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
@@ -851,7 +850,7 @@ def build(only=()):
         ("kvesto", kvesto_art, "#38bdf8", "OPEN SOURCE SURVEYS", "Kvesto", "Surveys from JSON", "Render anywhere. Editor and dashboard included.", {"size2": 150}),
         ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("hino", hino_art, HINO, "AN APPLICATION LAYER FOR HONO", "Hino", "Structure for Hono", "Controllers, dependency injection and jobs", {"size2": 150}),
-        ("torioki", torioki_art, TORIOKI, "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", "Parsed answers, no keys, reactive in Svelte", {"size2": 150}),
+        ("getby", getby_art, GETBY, "FETCH WITH A CACHE INSIDE", "getby", "Taken once, then held", "Parsed answers, no keys, reactive in Svelte", {"size2": 150, "rise": 35}),
         ("claude-plugins", claude_plugins_art, CLAUDE_PLUGINS, "PLUGINS FOR CLAUDE CODE", "claude-plugins", "Small, where you work", "Plan usage above the message box", {"size1": 190, "size2": 130}),
         ("re-runes", re_runes_art, "#a3e635", "SVELTE 5 RUNES FOR REACT", "re-runes", "State is a variable", "$state, $derived and $effect in React", {"size2": 150}),
     ]

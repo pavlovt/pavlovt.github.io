@@ -62,16 +62,16 @@ The plugin or the builder that compiles the file reads these imports as imports 
 
 ### A package's entry for re-runes
 
-A package can have an entry for re-runes for each framework, as [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) has `torioki/re-runes/react`, `torioki/re-runes/vue` and `torioki/re-runes/angular`. In a shared file, leave the framework out:
+A package can have an entry for re-runes for each framework, as [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) has `getby.js/re-runes/react`, `getby.js/re-runes/vue` and `getby.js/re-runes/angular`. In a shared file, leave the framework out:
 
 ```ts file=api.rune.ts
-import { createClient } from 'torioki';
-import { bind } from 'torioki/re-runes';
+import { createClient } from 'getby.js';
+import { bind } from 'getby.js/re-runes';
 
 export const { resource, action } = bind(createClient({ baseURL: '/api' }));
 ```
 
-The plugin or the builder reads `torioki/re-runes` as the entry for its own framework, in the same places as `@re-runes/core/runes`. This needs torioki 0.31 or later, whose `torioki/re-runes` gives the editor and TypeScript the types.
+The plugin or the builder reads `getby.js/re-runes` as the entry for its own framework, in the same places as `@re-runes/core/runes`. This needs getby 0.32 or later, whose `getby.js/re-runes` gives the editor and TypeScript the types.
 
 It holds for every package: a name, or a scope and a name, and then `/re-runes` with nothing after it. A relative path such as `./re-runes` is left alone. A path alias that looks like a package, such as `src/re-runes`, is not told apart from one: give that folder another name, or import it by a relative path.
 
@@ -93,8 +93,8 @@ Two apps in the repository of [Hino](https://pavlovt.github.io/projects/hino/) k
 |---|---|
 | A store: the rune files of all three frameworks, with `resource` over GraphQL | [store-client](https://github.com/pavlovt/hino/tree/main/integrations/store-client) |
 | The store in each framework | [store-react](https://github.com/pavlovt/hino/tree/main/integrations/store-react), [store-vue](https://github.com/pavlovt/hino/tree/main/integrations/store-vue), [store-angular](https://github.com/pavlovt/hino/tree/main/integrations/store-angular) |
-| A task tracker: rune files that read with torioki's `query`, tested under the three frameworks | [tracker-client](https://github.com/pavlovt/hino/tree/main/integrations/tracker-client) |
+| A task tracker: rune files that read with getby's `query`, tested under the three frameworks | [tracker-client](https://github.com/pavlovt/hino/tree/main/integrations/tracker-client) |
 | The whole tracker in React, with React Compiler | [react](https://github.com/pavlovt/hino/tree/main/integrations/react) |
 | The same rune files in Vue and in Angular without zone.js | [tracker-vue](https://github.com/pavlovt/hino/tree/main/integrations/tracker-vue), [tracker-angular](https://github.com/pavlovt/hino/tree/main/integrations/tracker-angular) |
 
-The guide for the tracker is [React, Vue and Angular with re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/).
+The guide for the tracker is [React, Vue and Angular with re-runes and getby](https://pavlovt.github.io/projects/hino/docs/re-runes/).

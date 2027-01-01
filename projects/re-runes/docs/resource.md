@@ -871,7 +871,7 @@ export function TaskList() {
 }
 ```
 
-- **It keeps nothing and tries once.** The cache is the resource's. For retries see [Errors and retries](#errors-and-retries); for a cache that several resources share and that hears its writes, see [torioki](#torioki) below.
+- **It keeps nothing and tries once.** The cache is the resource's. For retries see [Errors and retries](#errors-and-retries); for a cache that several resources share and that hears its writes, see [getby](#getby) below.
 - **It has no writes.** A write is a plain function with `fetch`, as in [Writing data](#writing-data), which then calls `invalidate()`, `set()` or a [group](#several-resources-at-once).
 - **On a server, make the client for the request**, with the `fetch` and the headers of that request, as the resource is made for it. A client of a module has no cookie of the visitor, and with a function for `headers` that reads one it could have another visitor's.
 - **In a class a bound resource is in a rune field**, as `resource` is: `tasks = $state.raw(resource<Task[]>(() => '/tasks'))`.
@@ -924,34 +924,34 @@ declare const listTasks: (query: { done: boolean }) => Call<Task[]>;
 export const open = resource(() => listTasks({ done: false }));
 ```
 
-### torioki
+### getby
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource` and a `pages` that is built on `bindPages`, beside its own `query`, `action` and `stream`:
+[getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) is an HTTP client with a cache of its own, by the same author. Its `bind(api)` gives a `resource` that is built on `bindResource` and a `pages` that is built on `bindPages`, beside its own `query`, `action` and `stream`:
 
-```ts file=torioki-http.ts
-import { createClient } from 'torioki';
-import { bind } from 'torioki/re-runes/react';
+```ts file=getby-http.ts
+import { createClient } from 'getby.js';
+import { bind } from 'getby.js/re-runes/react';
 
 export const api = createClient({ baseURL: '/api' });
 export const { resource, action } = bind(api);
 ```
 
 ```ts file=notes.rune.ts
-import { action, api, resource } from './torioki-http';
+import { action, api, resource } from './getby-http';
 
 export const notes = resource<string[]>(() => '/notes', { initial: [] });
 
-// The POST drops `/notes` in torioki, and `notes` hears it: no `refetch()` and no `invalidate()` here.
+// The POST drops `/notes` in getby, and `notes` hears it: no `refetch()` and no `invalidate()` here.
 export const add = action(async (text: string) => {
   await api.post('/notes', { text });
 });
 ```
 
-With torioki a resource hears a write, because torioki knows which answers a write made old and tells the resources that show them. Its answers can also survive a reload and reach other tabs, and a failed call can be tried again. With `fetchClient` a write says itself what it made old.
+With getby a resource hears a write, because getby knows which answers a write made old and tells the resources that show them. Its answers can also survive a reload and reach other tabs, and a failed call can be tried again. With `fetchClient` a write says itself what it made old.
 
 ### Hearing a change from outside: `follow`
 
-`follow` is the option that torioki uses for that, and it is there for any resource. It is a function that runs while something reads the resource. It is given the resource, and returns what ends it. Use it to listen to whatever says that the answer is old, or carries a new one: a WebSocket, an event stream, a `BroadcastChannel`.
+`follow` is the option that getby uses for that, and it is there for any resource. It is a function that runs while something reads the resource. It is given the resource, and returns what ends it. Use it to listen to whatever says that the answer is old, or carries a new one: a WebSocket, an event stream, a `BroadcastChannel`.
 
 ```ts file=prices.rune.ts
 import { resource } from '@re-runes/react/reactivity';
@@ -1024,7 +1024,7 @@ Use it when:
 
 ## When `resource` is not enough
 
-[torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](#torioki), and it then has what the first three points name. torioki also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
+[getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](#getby), and it then has what the first three points name. getby also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
 
 - **Retries with backoff** as an option. With `resource` and `fetch` it is a function that you write, as above.
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
@@ -1044,7 +1044,7 @@ The two work together in one app. Use `resource` for the lists that follow a fil
 
 To see both in one place, [the online shop, twice](shop-comparison.md) is the same app built with each, with the same browser tests: [`examples/shop-resource`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource) and [`examples/shop-tanstack`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-tanstack). The first is also built for [Vue](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [Angular](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular).
 
-[re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes/), a guide of Hino, shows an app with React, Vue and Angular on one set of rune files that reads with torioki's `query` and keeps who is signed in with `resource`.
+[re-runes and getby](https://pavlovt.github.io/projects/hino/docs/re-runes/), a guide of Hino, shows an app with React, Vue and Angular on one set of rune files that reads with getby's `query` and keeps who is signed in with `resource`.
 
 ## `resource` and TanStack Query compared
 

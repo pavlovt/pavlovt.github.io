@@ -64,7 +64,7 @@ const PROJECTS = {
   'novel-review': 'novel-review',
   'qa-gard': 'qa-gard',
   're-runes': 're-runes',
-  torioki: 'torioki',
+  getby: 'getby.js',
 }
 
 // Parts of <main> that are not the page's own text: the links to the previous and the next page.

@@ -149,7 +149,7 @@ Call `subscribe` where a component can follow it: a getter or a function exporte
 
 ### In a class
 
-In a class, keep the object with the getter in a `$state.raw` field. A component that reads it, directly or through a getter, a method or a `$derived` field of the class, follows it, and `start` runs while such a component is there. The same holds for what another package makes with `createSubscriber`, such as a query of torioki.
+In a class, keep the object with the getter in a `$state.raw` field. A component that reads it, directly or through a getter, a method or a `$derived` field of the class, follows it, and `start` runs while such a component is there. The same holds for what another package makes with `createSubscriber`, such as a query of getby.
 
 ```ts file=page-store.rune.ts
 import { $state } from '@re-runes/react';

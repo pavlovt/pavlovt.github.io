@@ -52,7 +52,7 @@ export function Size() {
 }
 ```
 
-A plain file that calls `bindResource` or `bindPages`, or that imports the entry another package has for re-runes (as `torioki/re-runes/react`), counts as a rune file here: what it exports can make shared state anywhere. So a component follows a [bound resource](resource.md#with-an-http-client) whichever file made it.
+A plain file that calls `bindResource` or `bindPages`, or that imports the entry another package has for re-runes (as `getby.js/re-runes/react`), counts as a rune file here: what it exports can make shared state anywhere. So a component follows a [bound resource](resource.md#with-an-http-client) whichever file made it.
 
 It does **not** follow `.tsx` or `.jsx` files, packages in `node_modules`, `import()` or `require()`. State reached only that way shows its first value and never updates. (A `.tsx` file that re-exports from a rune file is a compile error, to catch the most likely mistake.) When you must reach state some other way, mark the file by hand:
 

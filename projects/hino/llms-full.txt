@@ -4801,8 +4801,8 @@ await client.users.get({ params: { id: 7 } }, { signal, headers: { 'x-trace': id
 
 `request()` of a method gives the call as it would be sent, at once and without sending it: the URL,
 the method, the headers and the body. It is for a client that sends and keeps the answer itself, such as
-[torioki](https://pavlovt.github.io/projects/torioki/), whose `query` takes it as its source. A front
-end in React, Vue or Angular does so in [re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes.md).
+[getby](https://pavlovt.github.io/projects/getby/), whose `query` takes it as its source. A front
+end in React, Vue or Angular does so in [re-runes and getby](https://pavlovt.github.io/projects/hino/docs/re-runes.md).
 
 ```ts
 const request = client.users.get.request({ params: { id: 7 } })
@@ -9305,7 +9305,7 @@ the pages.
 
 This page explains what is the same for all four. Then read the guide of yours:
 [Next.js](https://pavlovt.github.io/projects/hino/docs/nextjs.md), [SvelteKit](https://pavlovt.github.io/projects/hino/docs/sveltekit.md), [Nuxt](https://pavlovt.github.io/projects/hino/docs/nuxt.md) or [Angular](https://pavlovt.github.io/projects/hino/docs/angular.md). A front end that
-renders only in the browser needs none of this: see [re-runes and torioki](https://pavlovt.github.io/projects/hino/docs/re-runes.md).
+renders only in the browser needs none of this: see [re-runes and getby](https://pavlovt.github.io/projects/hino/docs/re-runes.md).
 
 The code in these guides comes from one example, built four times: a task tracker with sign-in,
 projects, members, a board, comments, files and live updates. It is in
@@ -9400,12 +9400,12 @@ export const trackerClient = (options?: ClientOptions) => createClient<Api>(mani
 In a browser, `trackerClient()` sends requests to `/api` of the same site. On the server it gets a `fetch` that
 calls the app directly. Each guide shows how.
 
-### torioki
+### getby
 
-The trackers with React, Vue and Angular send their calls through [torioki](https://pavlovt.github.io/projects/torioki/),
+The trackers with React, Vue and Angular send their calls through [getby](https://pavlovt.github.io/projects/getby/),
 an HTTP client with a cache: an answer that is kept is shown at once, a write drops what it changed, and what the server
-asked goes to the browser with the page, so it does not ask again. The typed client takes `api.fetch` of torioki as its
-`fetch`, and its `request()` gives a call that torioki's `query` takes as it is (Hino 0.62.0 or newer). The tracker with
+asked goes to the browser with the page, so it does not ask again. The typed client takes `api.fetch` of getby as its
+`fetch`, and its `request()` gives a call that getby's `query` takes as it is (Hino 0.62.0 or newer). The tracker with
 SvelteKit uses SvelteKit's own `fetch`.
 
 With `writeId`, a write of a page loads what the page shows once: the event of the change stream has the id of that write,
@@ -9413,7 +9413,7 @@ and drops nothing a second time. A write of a Next.js server action is the serve
 browser asks twice.
 
 Two rules keep one user's answer away from another. On the server, use only the client of the present request, which
-`requestClient` of `torioki/next`, the module `torioki/nuxt` and `provideTorioki` of `torioki/angular` make. A client that
+`requestClient` of `getby.js/next`, the module `getby.js/nuxt` and `provideGetby` of `getby.js/angular` make. A client that
 a module exports serves every visitor, so give it no cookie there. And drop the kept answers when somebody signs in or out.
 Each guide says how.
 
@@ -9541,12 +9541,12 @@ URL: https://pavlovt.github.io/projects/hino/docs/nextjs.md
 
 Hino runs inside the Next.js server and answers everything under `/api`. Server components and server
 actions call it in the same process, and client components call it over HTTP, all with one typed client.
-[torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a cache, sends the calls.
+[getby](https://pavlovt.github.io/projects/getby/), an HTTP client with a cache, sends the calls.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/nextjs), which was made with Next.js 16
-and the App Router and torioki 0.31.1. Its `README` one folder up says how to start it.
+and the App Router and getby (when it was torioki 0.31.1). Its `README` one folder up says how to start it.
 
 ## Set up
 
@@ -9560,7 +9560,7 @@ Add the package with the API to the web app:
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
-    "torioki": "^0.31.1"
+    "getby.js": "^0.32.0"
   }
 }
 ```
@@ -9627,15 +9627,15 @@ fetch: async (request) => {
 
 ## Load data in a page
 
-torioki gives each request a client of its own with `requestClient`. It sends the visitor's cookie, and its `fetch` calls
+getby gives each request a client of its own with `requestClient`. It sends the visitor's cookie, and its `fetch` calls
 Hino directly:
 
 ```ts no-check
 // lib/api.ts
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
-import { ToriokiError } from 'torioki'
-import { requestClient } from 'torioki/next'
+import { GetbyError } from 'getby.js'
+import { requestClient } from 'getby.js/next'
 import { tracker } from 'tracker-api'
 import { ClientError, trackerClient } from 'tracker-api/client'
 
@@ -9656,14 +9656,14 @@ such as the one for the browser [below](https://pavlovt.github.io/projects/hino/
 reads the headers of the request, which also tells Next.js to render the page for each request.
 
 What the API refuses should become what Next.js has for it: a redirect, or the "not found" page. The typed client
-throws a `ClientError`, and torioki itself a `ToriokiError`:
+throws a `ClientError`, and getby itself a `GetbyError`:
 
 ```ts no-check
 export async function load<T>(read: (api: ReturnType<typeof serverApi>) => Promise<T>): Promise<T> {
   try {
     return await read(serverApi())
   } catch (error) {
-    if (!(error instanceof ClientError || error instanceof ToriokiError)) throw error
+    if (!(error instanceof ClientError || error instanceof GetbyError)) throw error
     if (error.status === 401) redirect('/sign-in')
     // 400 is an id in the URL that is none.
     if (error.status === 400 || error.status === 404) notFound()
@@ -9688,7 +9688,7 @@ export default async function TaskPage({ params }: PageProps<'/tasks/[id]'>) {
 
 ## The board in the browser
 
-A page that only the server draws gains little from torioki: its answers last one request. In the example, one page shows
+A page that only the server draws gains little from getby: its answers last one request. In the example, one page shows
 the same data again and again, a filter at a time: the board of a project. The server draws its first view, and hands its
 answers to the browser, which then asks by itself.
 
@@ -9696,14 +9696,14 @@ The browser has a client of its own, and Hino's typed client says what a call wo
 or newer):
 
 ```ts no-check
-// lib/torioki.ts
-import { createClient } from 'torioki'
+// lib/getby.ts
+import { createClient } from 'getby.js'
 import { trackerClient } from 'tracker-api/client'
 
 /** An answer is kept for as long as this because the page follows the project: see "Live updates". */
 export const api = createClient({ cache: { staleTime: 60_000 } })
 
-/** For `request()`, which says what a call would send. torioki sends it. */
+/** For `request()`, which says what a call would send. getby sends it. */
 const calls = trackerClient()
 
 /** What the board asks for. The server and the browser take it from here: an answer is known by its call. */
@@ -9715,7 +9715,7 @@ calls through `api.fetch`, such as those of the typed client, are kept on the se
 
 ```ts no-check
 // lib/api.ts, continued
-import type { ReadyCall } from 'torioki'
+import type { ReadyCall } from 'getby.js'
 
 /** Makes a call whose answer the browser gets too: `answers()` has it. */
 export const ask = <T>(call: ReadyCall<T>): Promise<T> => requestApi().send(call)
@@ -9726,7 +9726,7 @@ export const answers = () => requestApi().dehydrate()
 
 ```tsx no-check
 // app/projects/[id]/page.tsx
-import { Hydrate } from 'torioki/react'
+import { Hydrate } from 'getby.js/react'
 
 export default async function BoardPage({ params, searchParams }: PageProps<'/projects/[id]'>) {
   const { id } = await params
@@ -9742,19 +9742,19 @@ export default async function BoardPage({ params, searchParams }: PageProps<'/pr
 }
 ```
 
-`<ToriokiProvider>`, in a `'use client'` file, gives each render on the server a client of its own in place of `api`. Put
-it in the page that has queries, not in the layout: every page would then load torioki.
+`<GetbyProvider>`, in a `'use client'` file, gives each render on the server a client of its own in place of `api`. Put
+it in the page that has queries, not in the layout: every page would then load getby.
 
 ```tsx no-check
 // components/providers.tsx
 'use client'
 
 import type { ReactNode } from 'react'
-import { ToriokiProvider } from 'torioki/react'
-import { api } from '@/lib/torioki'
+import { GetbyProvider } from 'getby.js/react'
+import { api } from '@/lib/getby'
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <ToriokiProvider client={api}>{children}</ToriokiProvider>
+  return <GetbyProvider client={api}>{children}</GetbyProvider>
 }
 ```
 
@@ -9768,7 +9768,7 @@ const { current: tasks = [], error: noTasks } = useQuery(api, tasksCall(id, { se
 ```
 
 A `useQuery` that is refused gives its error, not the "not found" page by itself. The
-[board](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/board.tsx) turns a `ToriokiError`
+[board](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/board.tsx) turns a `GetbyError`
 with `401` into a redirect and `400` or `404` into `notFound()`: the project was deleted, or this person was removed.
 
 ## Change data
@@ -9840,12 +9840,12 @@ function Drops() {
 }
 ```
 
-torioki can also tell the browser what the action dropped, with `actionDrops` of `requestClient` and `useActionDrops()`.
+getby can also tell the browser what the action dropped, with `actionDrops` of `requestClient` and `useActionDrops()`.
 It does so in a cookie, and after an action that sets one Next.js loads every link of the page ahead again. In the
 example, where each of those reads the session, that was 24 more calls of the API in a short visit.
 
 The example has that in a [form of its own](https://github.com/pavlovt/hino/blob/main/integrations/nextjs/components/change-form.tsx),
-so that the pages without kept answers, such as the sign-in, do not load torioki.
+so that the pages without kept answers, such as the sign-in, do not load getby.
 
 React empties a form after its action, also when the action refused the values. The `onReset` line keeps what the person
 typed, and empties a form that adds something after a success. The
@@ -9968,7 +9968,7 @@ export function Live({ projectId }: { projectId: string }) {
 }
 ```
 
-`followChanges` of `torioki/browser` listens to an event stream of the API, and drops the kept answers of the board when
+`followChanges` of `getby.js/browser` listens to an event stream of the API, and drops the kept answers of the board when
 somebody changes the project. The pages of a project share one stream. `changesOf` of the example's client says which
 stream that is and what an event drops. `router.refresh()` renders the server components
 again and leaves the client components as they are, so a half-written comment stays. Give a form with values from the
@@ -10287,24 +10287,24 @@ URL: https://pavlovt.github.io/projects/hino/docs/nuxt.md
 
 Hino runs inside the Nuxt server and answers everything under `/api`. While Nuxt renders a page on the server, the page calls Hino in the
 same process. In the browser, the same typed client sends requests over HTTP.
-[torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a cache, sends them in both places.
+[getby](https://pavlovt.github.io/projects/getby/), an HTTP client with a cache, sends them in both places.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
-[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and torioki 0.31.1.
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and getby (when it was torioki 0.31.1).
 The `README` one folder up says how to start it.
 
 ## Set up
 
-Add the package with the API as `"tracker-api": "workspace:*"`, and `"torioki": "^0.31.1"`. The configuration needs
-nothing for Hino, and the module of torioki:
+Add the package with the API as `"tracker-api": "workspace:*"`, and `"getby.js": "^0.32.0"`. The configuration needs
+nothing for Hino, and the module of getby:
 
 ```ts no-check
 // nuxt.config.ts
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
-  // Takes the client from app/torioki.ts.
-  modules: ['torioki/nuxt'],
+  // Takes the client from app/getby.ts.
+  modules: ['getby.js/nuxt'],
   // Gives `useRoute('projects-id')` its parameters.
   experimental: { typedPages: true },
 })
@@ -10369,13 +10369,13 @@ first address, which a visitor can write. The example has no rate limit, and doe
 ## The client
 
 The Vue part of the app must not import server code, or the database would end up in the browser's bundle. It does not
-have to: the module of torioki gives each request on the server a client of its own, which sends the visitor's cookie and
+have to: the module of getby gives each request on the server a client of its own, which sends the visitor's cookie and
 answers a call of `/api` with `event.fetch` of Nuxt, in the same process. It takes the client of the app from
-`app/torioki.ts`:
+`app/getby.ts`:
 
 ```ts no-check
-// app/torioki.ts
-import { createClient } from 'torioki'
+// app/getby.ts
+import { createClient } from 'getby.js'
 import { CHANGING, trackerClient } from 'tracker-api/client'
 
 export default createClient({
@@ -10387,7 +10387,7 @@ export default createClient({
   writeId: true,
 })
 
-/** For `request()`, which says what a call would send. torioki sends it. */
+/** For `request()`, which says what a call would send. getby sends it. */
 export const calls = trackerClient()
 ```
 
@@ -10396,7 +10396,7 @@ A plugin makes the typed client of the request:
 ```ts no-check
 // app/plugins/api.ts
 import { trackerClient } from 'tracker-api/client'
-import api from '~/torioki'
+import api from '~/getby'
 
 export default defineNuxtPlugin(() => ({ provide: { api: trackerClient({ fetch: useClient(api).fetch }) } }))
 ```
@@ -10406,7 +10406,7 @@ Every component now has it as `useNuxtApp().$api`, with the types of your contro
 
 ## Load data in a page
 
-`query` of torioki loads a call, and hands its answer to the browser with the page. `request()` of the typed client, from
+`query` of getby loads a call, and hands its answer to the browser with the page. `request()` of the typed client, from
 Hino 0.62.0, says what the call sends:
 
 ```ts no-check
@@ -10420,7 +10420,7 @@ for the query with `load()`, and gives the error page the status of the API. A p
 
 ```vue
 <script setup lang="ts">
-import { calls } from '~/torioki'
+import { calls } from '~/getby'
 
 const { id } = useRoute('projects-id').params
 const { data: project } = await useApi(() => calls.projects.get.request({ params: { id } }))
@@ -10441,8 +10441,8 @@ A page is drawn for one person, so nothing on the way may keep it. The example's
 ### A session that is renewed
 
 better-auth renews a session once a day, by whichever request comes first, and the answer has a new cookie. While a page
-is rendered that request is a call of the server, and no later one that day sends the cookie. torioki's module adds it to
-the answer of the page (torioki 0.26), and makes that answer `private, no-store`. Without that, a person who
+is rendered that request is a call of the server, and no later one that day sends the cookie. getby's module adds it to
+the answer of the page, and makes that answer `private, no-store`. Without that, a person who
 loads a page every day is signed out seven days after the sign-in. With a `serverFetch` of your own, check that its
 answers keep their `Set-Cookie`.
 
@@ -10568,9 +10568,9 @@ export function useLive(projectId: string) {
 }
 ```
 
-`followChanges` of `torioki/browser` listens to an event stream of the API, and drops what each event makes old, so that
+`followChanges` of `getby.js/browser` listens to an event stream of the API, and drops what each event makes old, so that
 the queries on the screen ask again. `changesOf` of the example's client says which stream that is and what it drops. An
-event has the id that the browser sent with its write (the header `x-torioki-write`), and one of its own drops nothing a
+event has the id that the browser sent with its write (the header `x-getby-write`), and one of its own drops nothing a
 second time. Two things follow from loading data again at any moment:
 
 - **A form needs a copy of the values.** Fields bound to the loaded record lose what is typed and not saved. Copy the
@@ -10610,7 +10610,7 @@ pnpm --filter tracker-nuxt start
 | `Failed to parse URL from [object Request]` | Hino is older than 0.53.2, or your own code calls `new Request(event.req)`. |
 | The browser asks again for what the server rendered | The call was made with `$api`, has headers other than `accept`, or has a `scope` or a `key` of its own. |
 | Server code or a database driver in the browser's bundle | Something in `app/` imports `tracker-api` and not `tracker-api/client`. |
-| Signed in in the browser, and signed out in the first answer of the server | A call on the server used the client of `app/torioki.ts`, and not `useClient(api)`. |
+| Signed in in the browser, and signed out in the first answer of the server | A call on the server used the client of `app/getby.ts`, and not `useClient(api)`. |
 | One user sees the data of another | A client shared by all requests adds the cookie. Use only the clients of the module. |
 | Signed out after a week, by a person who came every day | The cookie of a [renewed session](https://pavlovt.github.io/projects/hino/docs/nuxt/#a-session-that-is-renewed) is not passed on. |
 | `ERR_PACKAGE_PATH_NOT_EXPORTED` from `nuxt typecheck` | TypeScript 7. Install version 6 in this package. |
@@ -10623,17 +10623,17 @@ URL: https://pavlovt.github.io/projects/hino/docs/angular.md
 
 Hino runs inside Angular's server and answers everything under `/api`. One process serves the pages, the files of
 the build and the API. While Angular renders a page on the server, the page calls Hino in the same process. In the
-browser, the same calls go over HTTP. [torioki](https://pavlovt.github.io/projects/torioki/), an HTTP client with a
+browser, the same calls go over HTTP. [getby](https://pavlovt.github.io/projects/getby/), an HTTP client with a
 cache, makes them in both places.
 
 Read [Web frameworks](https://pavlovt.github.io/projects/hino/docs/web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/angular), which was made with Angular 22,
-`@angular/ssr` and torioki 0.31.1. The `README` one folder up says how to start it.
+`@angular/ssr` and getby (when it was torioki 0.31.1). The `README` one folder up says how to start it.
 
 ## Set up
 
-Add the package with the API, torioki and Hono's server for Node to the web app:
+Add the package with the API, getby and Hono's server for Node to the web app:
 
 ```json
 {
@@ -10644,7 +10644,7 @@ Add the package with the API, torioki and Hono's server for Node to the web app:
     "@hono/node-server": "^2.2.0",
     "@electric-sql/pglite": "^0.6.4",
     "@angular/ssr": "^22.3.2",
-    "torioki": "^0.31.1"
+    "getby.js": "^0.32.0"
   }
 }
 ```
@@ -10754,11 +10754,11 @@ request on without a connection. There the address is only what the request says
 
 ## The client
 
-The app has one client of torioki, and Hino's [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) says what a call sends:
+The app has one client of getby, and Hino's [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) says what a call sends:
 
 ```ts no-check
 // src/app/api.ts
-import { createClient, ToriokiError } from 'torioki'
+import { createClient, GetbyError } from 'getby.js'
 import { CHANGING, ClientError, trackerClient } from 'tracker-api/client'
 
 export const api = createClient({
@@ -10770,7 +10770,7 @@ export const api = createClient({
   writeId: true,
   // The errors of Hino's client, so that `messageOf` of tracker-api reads them.
   mapError: (error) => {
-    if (!(error instanceof ToriokiError) || !error.response) return error
+    if (!(error instanceof GetbyError) || !error.response) return error
     const problem = error.data as { message?: string } | undefined
     return new ClientError(error.response.status, { detail: problem?.message, ...problem }, error.response)
   },
@@ -10781,7 +10781,7 @@ export const calls = trackerClient()
 ```
 
 `request()` needs Hino 0.62.0 or newer. It gives a call without sending it, with the type of the answer: a
-`query` takes it as it is, and `send()` of torioki's client sends it. Calls through
+`query` takes it as it is, and `send()` of getby's client sends it. Calls through
 `api.fetch`, such as `trackerClient({ fetch: api.fetch })`, are cached too, but are never handed from the server to the
 browser: use them for writes and for what only the server draws.
 
@@ -10793,7 +10793,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
     provideClientHydration(withEventReplay()),
-    provideTorioki({ client: api }),
+    provideGetby({ client: api }),
   ],
 }
 ```
@@ -10806,7 +10806,7 @@ const headers = { 'cache-control': 'private, no-store' }
 export const serverConfig: ApplicationConfig = mergeApplicationConfig(appConfig, {
   providers: [
     provideServerRendering(withRoutes([{ path: '**', renderMode: RenderMode.Server, headers }])),
-    provideTorioki({
+    provideGetby({
       client: api,
       // Each request has a client of its own, with the visitor's cookie. Its calls go straight to Hino in
       // this process, without a network request.
@@ -10824,13 +10824,13 @@ export const serverConfig: ApplicationConfig = mergeApplicationConfig(appConfig,
 })
 ```
 
-`provideTorioki` makes a client of its own for each request on the server, with that visitor's cookie, and hands the
+`provideGetby` makes a client of its own for each request on the server, with that visitor's cookie, and hands the
 answers to the browser in Angular's `TransferState`. So the browser shows the page without asking again.
 
 ## What a signed-in page needs
 
 - **Only the clients of one request.** Use `injectClient(api)`, `query(api, …)` and `action(api, …)` of
-  `torioki/angular`, never `api` itself on the server: it is one for all visitors. A client of a module whose `fetch`
+  `getby.js/angular`, never `api` itself on the server: it is one for all visitors. A client of a module whose `fetch`
   adds the visitor's cookie gives one user the answers of another. No `scope` is needed with the clients of a request,
   and an answer with one is not handed to the browser.
 - **Which answers reach the browser.** An answer of a call with headers other than `accept`, such as one with a body
@@ -10839,11 +10839,11 @@ answers to the browser in Angular's `TransferState`. So the browser shows the pa
   its pages [hear of a change](https://pavlovt.github.io/projects/hino/docs/angular/#live-updates). Its list of projects, which follows nothing, is kept for five seconds, and
   `/api/me` for one: another tab may [sign somebody else in](https://pavlovt.github.io/projects/hino/docs/angular/#sign-in).
 - **`Cache-Control`.** Angular does not set it for a page that is rendered for one person: give `private, no-store`, as
-  above. The API answers with `private, no-cache`, set once for the whole app. Not `no-store`: torioki would then keep
+  above. The API answers with `private, no-cache`, set once for the whole app. Not `no-store`: getby would then keep
   nothing.
 - **The cookies of the API's answers.** better-auth renews a session once a day, by whichever request comes first, and
   the answer has a new cookie. While a page is rendered that request is a call of the server, and no later one that day
-  sends the cookie. `provideTorioki` passes it on with the page (torioki 0.26), when it came for the visitor's own cookie. Without
+  sends the cookie. `provideGetby` passes it on with the page, when it came for the visitor's own cookie. Without
   that, a person who loads a page every day is signed out seven days after the sign-in.
 - **Drop the answers when somebody signs in or out**, as [below](https://pavlovt.github.io/projects/hino/docs/angular/#sign-in).
 
@@ -10982,10 +10982,10 @@ export function follow(projectId: () => string | undefined) {
 }
 ```
 
-`followChanges` of `torioki/browser` listens to an event stream of the API, one for all that follow the same address, and
+`followChanges` of `getby.js/browser` listens to an event stream of the API, one for all that follow the same address, and
 drops what each event makes old, so that the queries on the screen ask again. `changesOf` of the example's client says
 which stream that is and what it drops. An event has the id that the browser sent with its write (the header
-`x-torioki-write`), and one of its own drops nothing a second time. A form keeps what is typed if its fields take only their first value from the data
+`x-getby-write`), and one of its own drops nothing a second time. A form keeps what is typed if its fields take only their first value from the data
 (`[attr.value]`), and a new version of the record starts a new form.
 
 ## Deploy
@@ -11007,27 +11007,27 @@ pnpm --filter tracker-angular start
 | --- | --- |
 | Every page is a `400` | The host is not in `allowedHosts` of `AngularAppEngine`. |
 | The build starts the server, or waits for a database | `serve` is not inside `if (isMainModule(import.meta.url))`. |
-| A page stays at "Loading", with the status `200` | The API refused a query on the server. Set `status: true` of `provideTorioki`, and show the `error` of the query. |
-| The server asks itself over the network | `provideTorioki` has no `server.fetch` in the config of the server. |
+| A page stays at "Loading", with the status `200` | The API refused a query on the server. Set `status: true` of `provideGetby`, and show the `error` of the query. |
+| The server asks itself over the network | `provideGetby` has no `server.fetch` in the config of the server. |
 | The browser asks again for what the server rendered | The call has headers other than `accept`, a `scope` or no `staleTime`, or went through `api.fetch`. |
-| Signed out after a week, by a person who came every day | The cookie of a renewed session is lost: torioki is still 0.24, or a `fetch` of your own gives an answer without its headers. |
-| One user sees the data of another | A client shared by all requests adds the cookie. Use only `provideTorioki`'s clients. |
+| Signed out after a week, by a person who came every day | The cookie of a renewed session is lost: a `fetch` of your own gives an answer without its headers. |
+| One user sees the data of another | A client shared by all requests adds the cookie. Use only `provideGetby`'s clients. |
 
 ---
 
-# React, Vue and Angular with re-runes and torioki
+# React, Vue and Angular with re-runes and getby
 
 URL: https://pavlovt.github.io/projects/hino/docs/re-runes.md
 
 A front end that fetches in the browser can have its data written once and shown by React, Vue or Angular. Two
 libraries do it. [re-runes](https://pavlovt.github.io/projects/re-runes/) brings Svelte's runes (`$state`,
 `$derived`, `$effect`) to the three, in files that end in `.rune.ts`.
-[torioki](https://pavlovt.github.io/projects/torioki/) is an HTTP client that keeps answers and drops them after a
+[getby](https://pavlovt.github.io/projects/getby/) is an HTTP client that keeps answers and drops them after a
 write. With Hino, each does one thing:
 
 - Hino's [typed client](https://pavlovt.github.io/projects/hino/docs/client.md) makes the calls: `calls.tasks.get.request(…)` gives the URL, the method and the
   body, typed by the controller, and sends nothing.
-- torioki sends the call and keeps the answer.
+- getby sends the call and keeps the answer.
 - re-runes makes the answer state that a component reads.
 
 The code here is from the task tracker of the repository. Its data is one package of rune files,
@@ -11037,16 +11037,16 @@ name of a framework. The app in React, with all pages, is
 ([`tracker-vue`](https://github.com/pavlovt/hino/tree/main/integrations/tracker-vue)) and Angular
 ([`tracker-angular`](https://github.com/pavlovt/hino/tree/main/integrations/tracker-angular)).
 
-You need torioki 0.31.0 or later and `@re-runes/*` 0.19.0 or later. A rune file then imports from
-`torioki/re-runes`, which the plugin or the builder of re-runes reads as the entry of your app's framework. With
-older versions a rune file names its framework, as in `torioki/re-runes/react`.
+You need getby 0.32.0 or later and `@re-runes/*` 0.19.0 or later. A rune file then imports from
+`getby.js/re-runes`, which the plugin or the builder of re-runes reads as the entry of your app's framework. With
+older versions a rune file names its framework, as in `getby.js/re-runes/react`.
 
 ## The client
 
 ```ts no-check
 // api.ts
-import { createClient, ToriokiError } from 'torioki';
-import { bind } from 'torioki/re-runes';
+import { createClient, GetbyError } from 'getby.js';
+import { bind } from 'getby.js/re-runes';
 import { CHANGING, ClientError, trackerClient } from 'tracker-api/client';
 
 export const api = createClient({
@@ -11055,7 +11055,7 @@ export const api = createClient({
   invalidates: CHANGING, // ['/api/projects', '/api/tasks']
   writeId: true,
   mapError: (error) => {
-    if (!(error instanceof ToriokiError) || !error.response) return error;
+    if (!(error instanceof GetbyError) || !error.response) return error;
     const problem = error.data as { message?: string } | undefined;
     return new ClientError(error.response.status, { detail: problem?.message, ...problem }, error.response);
   },
@@ -11103,7 +11103,7 @@ filter is a new call. A component reads `project.current`, `loading` and `error`
 In a class, keep a query or an action in a `$state.raw` field, as here, and not in a `$state` one.
 
 An answer of this API belongs to one person, is shown on several pages, and is made old by a write or by an event.
-torioki covers all three:
+getby covers all three:
 
 - `session.mine` puts the person into the key of the answer (`cache.scope`).
 - Pages share the cache: the settings and the page of a task ask for the same project, and one request is made.
@@ -11140,13 +11140,13 @@ export const visitor = resourceGroup('visitor', { tabs: 'hino-tracker/visitor' }
 This `resource` is re-runes' own, from `@re-runes/core/runes/reactivity`, with `api.send` as its fetcher. The answer
 about who is here has to leave the screen at once when somebody signs in or out: in this tab, in another one, or
 while Back kept the page. `clear()` of its group does that, and `tabs` carries it to the other tabs. A query shows
-its old answer until the new one is there. `cache: false` keeps torioki from giving the answer of before the
+its old answer until the new one is there. `cache: false` keeps getby from giving the answer of before the
 `clear()` again.
 
 ### The bound resource
 
-`bind(api)` has a third form, a `resource` of re-runes with torioki under it. The tracker does not use it. This is
-[torioki's example](https://pavlovt.github.io/projects/torioki/docs/re-runes/):
+`bind(api)` has a third form, a `resource` of re-runes with getby under it. The tracker does not use it. This is
+[getby's example](https://pavlovt.github.io/projects/getby/docs/re-runes/):
 
 ```ts no-check
 // api.ts
@@ -11189,7 +11189,7 @@ readonly add = async (body: { title: string }) => {
 };
 ```
 
-A form or a button wraps it in a `Submission`, which holds an `action` of torioki and what the API said:
+A form or a button wraps it in a `Submission`, which holds an `action` of getby and what the API said:
 
 ```ts no-check
 // submission.rune.ts, shortened
@@ -11243,14 +11243,14 @@ $effect(() => {
 });
 ```
 
-`followChanges` of `torioki/browser` listens to the [event stream](https://pavlovt.github.io/projects/hino/docs/streaming.md) of the project and drops what
+`followChanges` of `getby.js/browser` listens to the [event stream](https://pavlovt.github.io/projects/hino/docs/streaming.md) of the project and drops what
 changed. `writeId: true` of the client sends an id with each write, the API puts it into the event, and
 `changesOf` reads it back. So a write of your own loads once: after the write, and not again after its event. The
 controller reads the header:
 
 ```ts no-check
 // live.ts of the API
-const writeOf = (c: Context) => c.req.header('x-torioki-write')?.slice(0, 64)
+const writeOf = (c: Context) => c.req.header('x-getby-write')?.slice(0, 64)
 ```
 
 When the stream ends, nobody says any more what changes, so the kept answers of the project go
@@ -11278,7 +11278,7 @@ Nothing of one person may be left for the next one. Each of these does a part of
   });
   ```
 
-- **`cache: 'no-store'` on `fetch`.** torioki keeps the answers, and the browser none. Without it, a page that Back
+- **`cache: 'no-store'` on `fetch`.** getby keeps the answers, and the browser none. Without it, a page that Back
   loads anew could take `/api/me` from the browser's own cache, as it was before a sign-out.
 
 The session can also change where no tab hears of it, for example when it ends. So each page that is opened asks
@@ -11286,7 +11286,7 @@ again who is here, unless one did a second ago, and so does a page that is refus
 
 ## Three frameworks
 
-The package imports the runes from `@re-runes/core/runes` and torioki from `torioki/re-runes`. The plugin or the
+The package imports the runes from `@re-runes/core/runes` and getby from `getby.js/re-runes`. The plugin or the
 builder of re-runes in each app reads them as its own framework. What differs is where the class of a page is made.
 
 React, with `useFactory`:

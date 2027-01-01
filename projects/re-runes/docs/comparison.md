@@ -232,7 +232,7 @@ With every library, state kept in a module on the server is shared by every visi
 | Logging changes | `$inspect` | devtools | devtools | devtools | `spy`, `trace` | devtools | no |
 | Browser devtools | [yes, through Redux DevTools](inspect.md#redux-devtools) | yes, through Redux DevTools | yes | yes | yes | yes, through Redux DevTools | no |
 | Persistence | [`persisted`](reactivity.md#kept-in-the-browser-persisted) | `persist` middleware | `atomWithStorage` | separate libraries | separate libraries | by hand | by hand |
-| Async data and Suspense | [`resource()`](resource.md), or [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](tanstack-query.md) beside it | by hand | async atoms | RTK Query | by hand | promises in state | by hand |
+| Async data and Suspense | [`resource()`](resource.md), or [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) or [TanStack Query](tanstack-query.md) beside it | by hand | async atoms | RTK Query | by hand | promises in state | by hand |
 | Usable without React | no | yes | yes | yes | yes | yes | yes |
 
 ## Size
@@ -241,14 +241,14 @@ The re-runes runtime is about 4 kB gzipped for a component with state and about 
 
 ## Server data
 
-re-runes has `resource()` for the common case: a fetch that follows state, with a cache, and server data that the browser gets without a second request. It does not retry, page, poll or send writes. For retries, polling and writes, use [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/); for pages, use [TanStack Query](tanstack-query.md). [`resource`](resource.md#when-resource-is-not-enough) says which has what.
+re-runes has `resource()` for the common case: a fetch that follows state, with a cache, and server data that the browser gets without a second request. It does not retry, page, poll or send writes. For retries, polling and writes, use [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/); for pages, use [TanStack Query](tanstack-query.md). [`resource`](resource.md#when-resource-is-not-enough) says which has what.
 
 ## When to choose something else
 
 re-runes is young: version 0.1, with one maintainer and no ecosystem around it. Choose another library when you need:
 
 - **Browser devtools, time travel or a log of every action**: Redux Toolkit. Zustand and Valtio connect to the same devtools.
-- **Data fetching and caching built in**: RTK Query, or Jotai's async atoms with Suspense. With re-runes, use [`resource()`](resource.md), or [torioki](https://pavlovt.github.io/projects/torioki/docs/re-runes/) or [TanStack Query](tanstack-query.md) beside it for what `resource()` leaves out.
+- **Data fetching and caching built in**: RTK Query, or Jotai's async atoms with Suspense. With re-runes, use [`resource()`](resource.md), or [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) or [TanStack Query](tanstack-query.md) beside it for what `resource()` leaves out.
 - **No build step**, or state in a package that others install: any of the others. re-runes does not process `node_modules`.
 - **React 18 or earlier**, or class components: re-runes needs React 19.
 - **The same state outside React**, for example in a Vue app or a Node script: Zustand, Jotai, MobX, Valtio or Preact Signals all have a core without React.

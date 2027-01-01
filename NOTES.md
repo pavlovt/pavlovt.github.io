@@ -8,7 +8,7 @@ about April 2027, and recheck the model price then.
 
 - Pages: pavlovt.github.io, brace-auth and novel-review move from the legacy branch build to an Actions
   workflow (Todor agreed, 2026-12-31). The search index is built there, never committed.
-- Generated pages (Hino, re-runes, torioki) are changed in each project's `scripts/website.mjs`, not here.
+- Generated pages (Hino, re-runes, getby) are changed in each project's `scripts/website.mjs`, not here.
 - Every docs page has `<link rel="alternate" type="text/markdown">` to its `.md` copy and
   `<link rel="describedby">` to its project's llms.txt. The copy of `/x/page/` is `/x/page.md`.
 - brace-cms and braceml keep their reference sheet in llms.txt and get the page index appended.
