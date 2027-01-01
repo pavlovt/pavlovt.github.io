@@ -606,32 +606,24 @@ def hino_banner_art(accent):
 GETBY = "#e8b083"
 
 
-# getby: shelves of parcels, a gap where one was taken off, and that one in front, tied and tagged
+# getby: the first call goes past the cache to the network, the later ones are answered at the cache
 def getby_art(accent):
-    p = []
-    rows = ((250, .5, ((60, 190, 130), (270, 150, 170), (440, 230, 110), (760, 170, 150), (950, 210, 120), (1180, 140, 180), (1340, 220, 130))),
-            (560, .75, ((30, 220, 150), (270, 150, 190), (1150, 180, 170), (1350, 200, 130))))
-    for base, op, boxes in rows:
-        for x, w, h in boxes:
-            p.append(f'<g opacity="{op}"><rect x="{x}" y="{base - h}" width="{w}" height="{h}" rx="6" fill="#1d1e26" stroke="{accent}" stroke-opacity=".45" stroke-width="3"/>'
-                     f'<line x1="{x + w / 2}" y1="{base - h}" x2="{x + w / 2}" y2="{base}" stroke="{accent}" stroke-opacity=".3" stroke-width="10"/></g>')
-        p.append(f'<rect x="0" y="{base}" width="1600" height="14" fill="{accent}" opacity="{op * .6:.2f}"/>')
-    # where the parcel stood
-    p.append(f'<rect x="480" y="350" width="610" height="207" rx="10" fill="none" stroke="{accent}" stroke-width="4" stroke-dasharray="16 16" opacity=".55"/>')
-    p.append(f'<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d3b3"/><stop offset="1" stop-color="{accent}"/></linearGradient>')
-    x, y, w, h = 440, 760, 720, 520
-    cx, cy = x + w / 2, y + h / 2
-    p.append(f'<ellipse cx="{cx}" cy="{y + h + 6}" rx="430" ry="34" fill="#000" opacity=".5"/>')
-    p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="url(#paper)"/>')
-    p.append(f'<path d="M{x} {y + 92} H{x + w}" stroke="#8a5a34" stroke-width="3" opacity=".45"/>')
-    p.append(f'<path d="M{cx} {y} V{y + h} M{x} {cy} H{x + w}" stroke="#b8323a" stroke-width="20"/>')
-    p.append(f'<path d="M{cx} {cy} C{cx - 190} {cy - 170} {cx - 230} {cy + 20} {cx} {cy} C{cx + 190} {cy - 170} {cx + 230} {cy + 20} {cx} {cy}" fill="none" stroke="#d8434c" stroke-width="20" stroke-linejoin="round"/>')
-    p.append(f'<circle cx="{cx}" cy="{cy}" r="26" fill="#d8434c"/>')
-    # the tag that says it is held
-    p.append(f'<path d="M{cx + 14} {cy + 16} L{cx + 118} {cy + 62}" stroke="#d8434c" stroke-width="6"/>')
-    p.append(f'<g transform="translate({cx + 118} {cy + 40}) rotate(7)"><path d="M26 0 H230 V170 H26 L0 144 V26Z" fill="#fffaf3"/><circle cx="26" cy="32" r="9" fill="#b8323a"/>'
-             f'<text x="130" y="110" text-anchor="middle" font-family="S3" font-weight="700" font-size="72" fill="#3a2a20">held</text></g>')
-    return "".join(p), (800, 960)
+    cream, wall = "#fffaf3", 1010
+    p = ['<radialGradient id="orb" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fffaf3"/><stop offset=".45" stop-color="#f9d3ac"/><stop offset="1" stop-color="#d98f55"/></radialGradient>',
+         f'<radialGradient id="halo"><stop offset="0" stop-color="#ffd9b0" stop-opacity=".75"/><stop offset=".4" stop-color="{accent}" stop-opacity=".28"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>']
+
+    def trip(y, turn, colour, op):
+        """A call from the dot on the left to `turn` and back, with an arrow at its end."""
+        p.append(f'<g opacity="{op}" fill="none" stroke="{colour}" stroke-width="24" stroke-linecap="round"><path d="M230 {y} H{turn} a46 46 0 0 1 0 92 H300"/>'
+                 f'<path d="M340 {y + 50} L298 {y + 92} L340 {y + 134}" stroke-linejoin="round"/></g><circle cx="230" cy="{y}" r="36" fill="{colour}" opacity="{op}"/>')
+
+    for i, op in enumerate((1, .74, .5)):
+        trip(555 + i * 255, wall - 84, accent, op)
+    p.append(f'<rect x="{wall - 17}" y="190" width="34" height="1130" rx="17" fill="#f3c79f"/>')
+    trip(270, 1380, cream, 1)
+    # the network
+    p.append('<circle cx="1430" cy="316" r="168" fill="url(#halo)"/><circle cx="1430" cy="316" r="84" fill="url(#orb)"/>')
+    return "".join(p), (wall, 700)
 
 
 def getby_banner_art(accent):
