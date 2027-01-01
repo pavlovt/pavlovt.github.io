@@ -57,6 +57,7 @@ const PROJECTS = {
   'brace-cms': 'brace-cms',
   braceml: 'braceml',
   'ccdv-f-handbook': 'CCDV-F Handbook',
+  'claude-plugins': 'claude-plugins',
   'compiled-books': 'Compiled Books',
   hino: 'Hino',
   kvesto: 'Kvesto',

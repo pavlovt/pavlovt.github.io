@@ -19,8 +19,8 @@ const ORIGIN = 'https://pavlovt.github.io'
 const repo = fileURLToPath(new URL('../', import.meta.url))
 const local = process.argv.includes('--local')
 
-// The projects that have no documentation of their own: a page about the books.
-const NO_DOCS = new Set(['compiled-books'])
+// The projects that have one page here and no documentation of their own.
+const NO_DOCS = new Set(['claude-plugins', 'compiled-books'])
 
 /** The file of this repository that the site serves at a URL, if there is one. */
 function fileOf(url) {

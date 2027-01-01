@@ -728,6 +728,42 @@ def covers_fan_art(names, height, span, cx=1760, cy=400):
     return "".join(svg for _, svg in items)
 
 
+CLAUDE_PLUGINS = "#3fd0e8"
+
+
+# claude-plugins: a chat with the block of the Usage plugin over it
+def claude_plugins_window(accent):
+    """A 1040x608 window: a conversation, the message box with the usage line under it, and the block."""
+    mono = "Cascadia Code, Consolas, monospace"
+    p = [f'<g filter="url(#lift)"><rect width="1040" height="608" rx="24" fill="#17181e" stroke="{accent}" stroke-opacity=".5" stroke-width="3"/></g>']
+    for i, (w, op) in enumerate([(430, .34), (360, .3), (400, .26), (250, .22), (0, 0), (410, .3), (300, .26), (370, .22)]):
+        if w:
+            p.append(f'<rect x="50" y="{56 + i * 46}" width="{w}" height="16" rx="8" fill="#9aa0ad" opacity="{op}"/>')
+    p.append(f'<rect x="40" y="466" width="960" height="76" rx="24" fill="#24262e" stroke="#4a4e5c" stroke-width="2"/>'
+             f'<path d="M74 504h28M88 490v28" stroke="#c4c7d0" stroke-width="4" stroke-linecap="round"/><rect x="126" y="486" width="3" height="36" fill="{accent}"/>'
+             f'<text x="996" y="580" text-anchor="end" font-family="{mono}" font-size="23" fill="#9aa0ad">Usage 5h 35% · 7d 90% · Fable 55%</text>')
+    x, y, w = 530, 50, 470
+    p.append(f'<g filter="url(#lift)"><rect x="{x}" y="{y}" width="{w}" height="390" rx="22" fill="{BG}" stroke="{accent}" stroke-width="4"/></g>'
+             f'<path d="M{x} {y + 66}V{y + 22}a22 22 0 0 1 22-22H{x + w - 22}a22 22 0 0 1 22 22V{y + 66}z" fill="{accent}"/>')
+    p += [f'<circle cx="{x + 30 + i % 2 * 14}" cy="{y + 22 + i // 2 * 13}" r="4" fill="{BG}"/>' for i in range(6)]
+    p.append(f'<text x="{x + 68}" y="{y + 45}" font-family="{mono}" font-size="32" font-weight="700" fill="{BG}">Usage</text>'
+             f'<path d="M{x + 372} {y + 28}l10 12 10-12zM{x + 424} {y + 26}l16 16m0-16l-16 16" stroke="{BG}" stroke-width="4" fill="{BG}" stroke-linecap="round"/>')
+    for i, (name, percent, colour) in enumerate([("5-hour", 35, "#4fd06a"), ("Weekly", 90, "#ff8a86"), ("Fable", 55, "#4fd06a")]):
+        ty = y + 124 + i * 96
+        p.append(f'<g font-family="{mono}" font-size="29" fill="#e6e7ea"><text x="{x + 30}" y="{ty}">{name}</text><text x="{x + w - 30}" y="{ty}" text-anchor="end">{percent}%</text></g>'
+                 f'<rect x="{x + 30}" y="{ty + 18}" width="{w - 60}" height="14" rx="7" fill="{DIM}"/><rect x="{x + 30}" y="{ty + 18}" width="{(w - 60) * percent / 100:.0f}" height="14" rx="7" fill="{colour}"/>')
+    return "".join(p)
+
+
+def claude_plugins_art(accent):
+    lift = '<filter id="lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".6"/></filter>'
+    return f'{lift}<g transform="translate(140 380) scale(1.27)">{claude_plugins_window(accent)}</g>', (800, 760)
+
+
+def claude_plugins_banner_art(accent):
+    return f'<g transform="translate(1290 96)">{claude_plugins_window(accent)}</g>'
+
+
 def banner(accent, art, label, title, line2, title_size=250, note="", glow_x=1720):
     """A 2400x800 README banner in the cover style: text on the left, art on the right."""
     w, h = 2400, 800
@@ -779,6 +815,8 @@ def banners():
                               "CONTROLLERS · DI · JOBS", "Hino", "Structure for Hono", glow_x=2010),
         "torioki-banner": banner(TORIOKI, torioki_banner_art(TORIOKI),
                                  "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", glow_x=1810),
+        "claude-plugins-banner": banner(CLAUDE_PLUGINS, claude_plugins_banner_art(CLAUDE_PLUGINS),
+                                        "PLUGINS FOR CLAUDE CODE", "claude-plugins", "Small, where you work", title_size=168, glow_x=1810),
         "compiled-books-banner": banner("#ff6a3d", covers_fan_art(books, 400, 940, cx=1870),
                                         "TECHNICAL BOOKS · EPUB", "Compiled Books", "Svelte, Astro, Python", title_size=165, glow_x=1860),
         "ccdv-f-handbook-banner": banner(CCDV, covers_fan_art(["ccdv-f-vol1", "ccdv-f-vol2", "ccdv-f-vol3"], 600, 640),
@@ -814,6 +852,7 @@ def build(only=()):
         ("novel-review", novel_review_art, NOVEL_REVIEW, "FIND, REVIEW, DOWNLOAD", "novel-review", "Reviewed before it is read", "Web novels as EPUB, checked by AI first", {"size1": 168, "size2": 130}),
         ("hino", hino_art, HINO, "AN APPLICATION LAYER FOR HONO", "Hino", "Structure for Hono", "Controllers, dependency injection and jobs", {"size2": 150}),
         ("torioki", torioki_art, TORIOKI, "FETCH WITH A CACHE INSIDE", "torioki", "Taken once, then held", "Parsed answers, no keys, reactive in Svelte", {"size2": 150}),
+        ("claude-plugins", claude_plugins_art, CLAUDE_PLUGINS, "PLUGINS FOR CLAUDE CODE", "claude-plugins", "Small, where you work", "Plan usage above the message box", {"size1": 190, "size2": 130}),
         ("re-runes", re_runes_art, "#a3e635", "SVELTE 5 RUNES FOR REACT", "re-runes", "State is a variable", "$state, $derived and $effect in React", {"size2": 150}),
     ]
     full = HERE / "full"
