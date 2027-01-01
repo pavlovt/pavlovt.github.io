@@ -327,6 +327,7 @@ Own use: `batch`, `getAbortSignal`, `untrack`
 
 What a server build imports.
 
+- `listSource`
 - `ref`
 - `shallowRef`
 - `reactive`

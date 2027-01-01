@@ -53,7 +53,7 @@ export function Basket() {
 }
 ```
 
-`$state` makes its own copy of the object you give it. Changing the original afterwards changes nothing on screen.
+`$state` makes its own copy of the object you give it. Changing the original afterwards changes nothing on screen. A nested object or array is copied when it is first read, so do not change the object after you have given it: what was not read yet would take the change, and nothing would be told.
 
 An object that is held in two places of what you give it stays one object in the state: after `$state({ a: shared, b: shared })`, `state.a === state.b`, and a change through one shows through the other. A cycle, an object that holds itself, works the same way.
 

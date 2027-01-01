@@ -122,7 +122,7 @@ import { fetchTodos } from './api';
 export const everything = resource((context) => fetchTodos('all', context.signal));
 ```
 
-The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It aborts when the source changes or the last reader goes. A fetcher that ignores it is still safe: only the answer of the newest request is kept.
+The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It aborts when the source changes or the last reader goes, unless a `load()` waits for it. A fetcher that ignores it is still safe: only the answer of the newest request is kept.
 
 ## Reading the result
 
@@ -152,6 +152,7 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 | `when` | | A function: ask only while it gives `true`. See [Only on its page](#only-on-its-page-when). |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
 | `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
+| `refetchOnReconnect` | as `refetchOnFocus` | Fetch again, if stale, when the network returns. |
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
 | `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](#several-resources-at-once). |
@@ -167,6 +168,7 @@ The answers are kept in a `Map`, by the source value as JSON with the keys in or
 - **`max`** limits the kept values. The least recently used go first. The default `50` is enough for a filter or a page number; lower it for large answers.
 - **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again if something reads the resource, and the others when their value is read. `loading` is `true` at once, and the request is sent in a microtask, just after the code that called it: several calls make one request, a `set()` that follows makes none, and nothing is sent if the last reader has gone by then, as with [`clear()`](#data-that-belongs-to-a-user).
 - **`refetchOnFocus`** fetches again, if the answer is stale, when the tab becomes visible and when the browser comes back online. It listens only while something reads the resource.
+- **`refetchOnReconnect`** does the second of these alone: `{ refetchOnReconnect: true }` fetches when the browser comes back online and not when the tab is shown. `refetchOnFocus: true` turns it on too, unless you give `refetchOnReconnect: false`.
 - **One request per value.** A start that finds a request running for the same value joins it, instead of making another.
 - **StrictMode and swaps.** When the last reader goes, the request is aborted only after a microtask. A reader that comes in the same commit keeps it, so StrictMode mounting twice, or one component replacing another that shows the same resource, makes one request.
 
@@ -244,7 +246,7 @@ export async function leave() {
 
 A write is a plain async function. Send it, and then tell the resource. `invalidate()` fetches the lists again, `refetch()` the current one, and `set()` shows what you already know. Nothing else is needed: there is no mutation object.
 
-An **optimistic update** is `set()` before the request. The rollback is yours: keep what was there, and put it back if the request fails. Do both with the `set()` that [`begin()`](#answers-that-come-late-begin) gives: it does not put back the list of a user who has signed out meanwhile, or undo a newer write.
+An **optimistic update** is `set()` before the request. The rollback is yours: keep what was there, and put it back if the request fails. Do both with the `set()` that [`begin()`](#answers-that-come-late-begin) gives: it does not put back the list of a user who has signed out meanwhile, or undo a newer write that began with `begin()` too. It does undo an `update()` or a plain `set()` that came meanwhile, such as an item that the server pushed: the `invalidate()` at the end below brings that back. Without one, take back only your own change: `if (!write.cleared) todos.update((now) => now.map((item) => (item.id === todo.id ? todo : item)), list)`.
 
 ```ts file=toggle.ts
 import { updateTodo, type Todo } from './api';
@@ -378,7 +380,7 @@ What counts, and what does not:
 - **Resources and groups share one order.** A write that began with `basket.begin()` and one that began with `visitor.begin()` are compared by when they began. What is compared is what each has written: in a group, each resource on its own.
 - **Each source value has its own order.** An answer for one product never refuses that of another. A resource with a source needs `for` here, and TypeScript asks for it: the source may have moved while the request ran. `for` with a value that means "do not fetch" writes nothing and gives `false`.
 - **`clear()` refuses every write that began before it**, of the resource, and of the group when the group was cleared. A write of the group can go to a resource that is not a member: it is refused with the rest after `clear()` of the group. `cleared` says that this happened, for what is not in a resource: a message, a change of page, an `update()`. `clear()` of one member does not set it for a write of the group; only that member refuses.
-- **`set()` and `update()` of the resource itself have no place in the order.** They are written as ever, and refuse nothing. For an optimistic update, call `set()` of the write before the request and again with the answer: the late answer of an older write then does not undo what is shown.
+- **`set()` and `update()` of the resource itself have no place in the order.** They are written as ever, and refuse nothing: a `set()` of an older write, also one that puts back what was there before, replaces what they wrote. For an optimistic update, call `set()` of the write before the request and again with the answer: the late answer of an older write then does not undo what is shown.
 - **`invalidate()` refuses nothing.** `set()` after it stands, and no request is made.
 
 It is the order in which you sent them, not the order in which the server did the work. If the server can do two writes that overlap in the other order, send the second after the first has answered, or call `invalidate()` after the last.
@@ -706,11 +708,12 @@ export function useUserName(id: string | undefined) {
 - **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys.
 - **The key is plain data**, as a source value is: `of({ space, page })` needs no joined string, and the order of the properties does not matter.
 - **What the function makes is any resource**: `resource`, `pages`, or one of an [HTTP client](#with-an-http-client). The options are the same for every key. What differs between two reads belongs in the key.
-- **`max`** (the second argument, `keyed(make, { max: 200 })`, default `50`) is how many resources that nothing uses are kept. The least recently asked for goes first. One that is read, that has a request running, or that was asked for within the last second is in use: it is never dropped and does not count, so a page can show more than `max` and pushes out nothing by that.
+- **`max`** (the second argument, `keyed(make, { max: 200 })`, default `50`) is how many resources that nothing uses are kept. The least recently asked for goes first. One that is read, that has a request running, or that was asked for within the last second is in use: it is never dropped and does not count, so a page can show more than `max` and pushes out nothing by that. One that was dropped in a render that took longer is back once the component reads it.
+- **`max: 0`** keeps none that nothing reads. One goes as soon as its last reader has gone, so a list of [`pages`](#a-list-that-grows-pages) starts at its first page, and as `loading`, each time it is opened. A component that takes the place of another in the same render keeps the resource. One that was never read, such as one that you loaded ahead with `load()`, waits for its reader until a new key is asked for more than a second later.
 - **To ask for several at once** use `load()`: `await Promise.all(ids.map((id) => userOf.of(id).load()))` gives each its own answer. One shared resource whose source you move from id to id gives the last answer to every caller.
 - **At sign-out**, give each resource a [group](#data-that-belongs-to-a-user) in the function. `group.clear()` then reaches all of them.
 - **On a server nothing is kept.** `of(key)` makes a new resource at each call there, so that no visitor sees the data of another, and a component shows its fallback until the browser asks.
-- **In Vue and Angular** the resources belong to no component, and nothing says when the last reader of one has gone. So one that was read is never dropped, and development warns when there are more than `max` of them. There, a component often needs no family: make the resource in the component, with the prop in its source.
+- **In Vue and Angular** the resources belong to no component, and nothing says when the last reader of one has gone. So one that was read is never dropped, also with `max: 0`, and development warns when there are more than `max` of them. There, a component often needs no family: make the resource in the component, with the prop in its source.
 
 ## Errors and retries
 
@@ -977,11 +980,28 @@ export const prices = resource(({ signal }) => fetch('/api/prices', { signal }).
 });
 ```
 
-- **It starts with the first reader and ends just after the last**, as the request does. In React's `StrictMode`, and when one component replaces another that shows the same resource, it runs once. In Vue and Angular a resource made at module level is followed for ever from its first read, and so is this.
+- **It starts with the first reader and ends just after the last**, as the request does. It runs during a `load()` in the browser too, so that a reader that comes meanwhile joins the request, also when `follow` said at its start that the kept answer is old. In React's `StrictMode`, and when one component replaces another that shows the same resource, it runs once. In Vue and Angular a resource made at module level is followed for ever from its first read, and so is this.
 - **It runs while [`when`](#only-on-its-page-when) gives `false` too.** What it marks old then is asked for when `when` holds again.
 - **It never runs on a server.**
 - **What it throws is written to the console**, and the resource goes on with what it has.
 - A client of `bindResource` or `bindPages` may have a `follow(old, shown)` of its own: `old()` marks the answers of a resource old, and `shown()` gives the call that it shows now (for a list of pages, the call of the first). That is all a client with a cache needs to implement.
+- **An answer that was dropped while nothing read it** is known to such a client, and `follow` only runs once the first component shows it. So that component's first render has the old answer with `loading: false`, and `true` right after. With `isOld(call, at)` beside `follow` the client says it in time: whether the answer of `call`, which was asked for (or written) at `at`, is old. `at` is a time as `Date.now()` gives it.
+
+```ts file=client.ts
+import type { ResourceClient } from '@re-runes/react/reactivity';
+
+const dropped = new Map<string, number>();
+
+/** Call it after a write to `url`. */
+export const drop = (url: string) => void dropped.set(url, Date.now());
+
+export const client: ResourceClient<string> = {
+  send: (url, { signal }) => fetch(url, { signal }).then((response) => response.json()),
+  isOld: (url, at) => (dropped.get(url) ?? 0) >= at,
+};
+```
+
+`isOld` is asked while a component renders, so it only answers: it changes nothing and opens nothing. It is asked again when the source comes back to a call whose answer is kept, and never on a server or while hydrating. It does not replace `follow`: nobody is told of a drop by it, so an answer that is on the screen is asked for again only when `old()` is called. For a list of pages `call` is that of the first page.
 
 ## Lifetime and the frameworks
 
