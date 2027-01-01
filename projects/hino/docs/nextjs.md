@@ -7,7 +7,7 @@ actions call it in the same process, and client components call it over HTTP, al
 Read [Web frameworks](web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/nextjs), which was made with Next.js 16
-and the App Router and getby (when it was torioki 0.31.1). Its `README` one folder up says how to start it.
+and the App Router and getby 0.32.0. Its `README` one folder up says how to start it.
 
 ## Set up
 

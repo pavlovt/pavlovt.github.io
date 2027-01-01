@@ -8,7 +8,7 @@ cache, makes them in both places.
 Read [Web frameworks](web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
 [example app](https://github.com/pavlovt/hino/tree/main/integrations/angular), which was made with Angular 22,
-`@angular/ssr` and getby (when it was torioki 0.31.1). The `README` one folder up says how to start it.
+`@angular/ssr` and getby 0.32.0. The `README` one folder up says how to start it.
 
 ## Set up
 

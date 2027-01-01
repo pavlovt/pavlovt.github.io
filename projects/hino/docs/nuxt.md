@@ -6,7 +6,7 @@ same process. In the browser, the same typed client sends requests over HTTP.
 
 Read [Web frameworks](web-frameworks.md) first: it explains the parts and why the API is a package of its own.
 The code here is from the
-[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and getby (when it was torioki 0.31.1).
+[example app](https://github.com/pavlovt/hino/tree/main/integrations/nuxt), which was made with Nuxt 4 and getby 0.32.0.
 The `README` one folder up says how to start it.
 
 ## Set up

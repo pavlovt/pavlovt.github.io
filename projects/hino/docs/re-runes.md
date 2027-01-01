@@ -18,7 +18,7 @@ name of a framework. The app in React, with all pages, is
 ([`tracker-vue`](https://github.com/pavlovt/hino/tree/main/integrations/tracker-vue)) and Angular
 ([`tracker-angular`](https://github.com/pavlovt/hino/tree/main/integrations/tracker-angular)).
 
-You need getby 0.32.0 or later and `@re-runes/*` 0.19.0 or later. A rune file then imports from
+You need getby.js 0.32.0 or later and `@re-runes/*` 0.20.0 or later. A rune file then imports from
 `getby.js/re-runes`, which the plugin or the builder of re-runes reads as the entry of your app's framework. With
 older versions a rune file names its framework, as in `getby.js/re-runes/react`.
 
