@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/eslint/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../style.css?v=8">
 <link rel="stylesheet" href="../../../../docs.css">
 <script src="../../../../theme.js" defer></script>
 </head>
@@ -248,6 +248,19 @@
 <h2 id="what-the-rules-do-not-see">What the rules do not see</h2>
 <p>They go by names within one file: state passed in as a prop, taken from a barrel file that is not named <code>*.rune</code>, or returned by your own hooks is not recognized.</p>
 <p><code>no-factory-in-render</code> also does not see an anonymous default export, a component written <code>as React.FC</code>, a default import from a rune file, or <code>React.useMemo</code>. Development still throws there.</p>
+<h2 id="with-eslint-plugin-react-hooks">With eslint-plugin-react-hooks</h2>
+<p>Its rules about where hooks may be called fit code with runes: <code>$state</code> and the others are no hooks to it, and <code>useFactory</code> and <code>useKeepPrevious</code> are. Two others need a word:</p>
+<ul>
+<li><strong><code>react-hooks/immutability</code></strong>, in its recommended rules since version 7, reports ordinary rune code. It reads the source before runes are compiled, so <code>count++</code> or <code>todo.done = true</code> in a handler is to it a write to a local variable (&quot;Cannot modify local variables after render completes&quot;). Turn it off for files with runes. React Compiler itself is not affected: it gets the compiled code.</li>
+<li><strong><code>react-hooks/exhaustive-deps</code></strong> asks for a <code>$state</code> variable in the list of <code>useEffect</code> and <code>useMemo</code>, as it does for one of <code>useState</code>, and is right to. <code>$effect</code> and <code>$derived</code> have no list. It checks the list of <a href="../use-factory/#the-function-runs-once-or-once-for-some-values"><code>useFactory</code></a> when told to.</li>
+</ul>
+<p>An entry of <code>eslint.config.js</code>, after the one of the plugin:</p>
+<figure class="sample"><figcaption>with-hooks.config.js</figcaption><pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">export</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> const</span><span style="color:light-dark(#005CC5, #79B8FF);--shiki-light:#005CC5;--shiki-dark:#79B8FF"> withRunes</span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  rules: {</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">    'react-hooks/immutability'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'off'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">    'react-hooks/exhaustive-deps'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">: [</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'warn'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">, { additionalHooks: </span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF">'^useFactory$'</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }],</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  },</span></span>
+<span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">};</span></span></code></pre></figure>
 <nav class="turns"><a href="../recipes/">← Recipes: undo and redo, reaction</a><a href="../vue-ai-rules/">Next: Rules for AI coding assistants (Vue)</a></nav>
 </main>
 </div>

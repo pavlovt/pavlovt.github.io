@@ -30,8 +30,8 @@ The server is a small fake in the page (`src/mock-server.ts`, the same file in a
 - A cart that is kept in `localStorage`, and survives a reload. It works out the total from the prices of the catalog.
 - Sign in and sign out.
 - Checkout: an address, then an order. Placing it empties the cart and fetches the order history again.
-- The order history, which is not asked for before the customer has signed in, and which the server filters (`all` or `open`). Each filter keeps its own list.
-- A loading state, an error with a way to try again, and an error for a failed order.
+- The order history, which is not asked for before the customer has signed in, and which the server filters (`all` or `open`). Each filter keeps its own list, and the list before is dimmed while the next one loads.
+- A loading state, an error with a way to try again, and an error for a failed order. Every failed request also shows in one banner, with one handler and no code in the components.
 
 Both apps pass the same file of 7 browser tests (`tests/shop.spec.ts`), in the dev server and in a production build, with the same expectations of how many requests are sent.
 
@@ -42,13 +42,13 @@ Lines of source, without the fake server and without tests, counted with `wc -l`
 | | `shop-resource` | `shop-tanstack` |
 |---|---:|---:|
 | Server calls (`shop/api.ts`) | 22 | 22 |
-| Classes (`cart`, `catalog`, `checkout`, `orders`, `session`, `shop`, `instance`) | 225 | 103 |
-| Queries and mutations (`shop/queries.ts`) | 0 | 46 |
-| Components, `App` and `main` | 160 | 199 |
-| **Total** | **407** | **370** |
-| Production build, JavaScript | 274.9 kB, 85.6 kB gzipped | 304.3 kB, 94.8 kB gzipped |
+| Classes (`cart`, `catalog`, `checkout`, `orders`, `session`, `shop`, `instance`, `failures`) | 261 | 117 |
+| Queries and mutations (`shop/queries.ts`) | 0 | 66 |
+| Components, `App` and `main` | 170 | 211 |
+| **Total** | **453** | **416** |
+| Production build, JavaScript | 294.6 kB, 91.3 kB gzipped | 315.6 kB, 97.3 kB gzipped |
 
-The TanStack shop has fewer lines, about 9% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 39 lines more of them. The bundle of the `resource` shop is 29 kB smaller (9 kB gzipped): both have `@re-runes/react` for the state, and the TanStack shop adds TanStack Query on top of it.
+The TanStack shop has fewer lines, about 8% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 41 lines more of them. The bundle of the `resource` shop is 21 kB smaller (6 kB gzipped): both have `@re-runes/react` for the state, and the TanStack shop adds TanStack Query on top of it.
 
 Same lines, file by file: `api.ts` is identical. `cart.rune.ts` loses its reference to the catalog (and with it the total); `session.rune.ts` disappears, because who is signed in is a query; `orders.rune.ts` shrinks to the filter.
 
@@ -61,13 +61,13 @@ With `resource`, the class that owns the list owns the request. Its source and t
 ```text
 // shop-resource: shop/catalog.rune.ts
 this.products = $state.raw(
-  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products' }),
+  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products', groups: [requests] }),
 );
 this.details = $state.raw(
   resource(
     () => this.selected,
     (id, { signal }) => api.product(id, signal),
-    { staleTime: 60_000, name: 'product details' },
+    { staleTime: 60_000, name: 'product details', groups: [requests] },
   ),
 );
 ```
@@ -161,8 +161,32 @@ const history = useQuery({ ...ordersQuery(user?.id ?? '', orders.filter), enable
 resource(
   () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),
   ({ filter }, { signal }) => api.orders(filter, signal),
-  { staleTime: 30_000, name: 'orders' },
+  { staleTime: 30_000, keepPrevious: true, name: 'orders', groups: [requests] },
 );
+```
+
+### The list before, and one place for errors
+
+While another filter loads, both keep the list before on screen and dim it: `keepPrevious` and `history.previous` in the `resource` shop, `placeholderData` and `isPlaceholderData` in the other. With TanStack, `placeholderData` is a function here that looks at the user's id in the key, since the data before may be another user's. In the `resource` shop, `clear()` at the sign-out drops it.
+
+A failed request is heard once for the whole app. The `resource` shop has a group with an `onError`, and each resource names the group. The TanStack shop gives one to its `QueryCache`, which hears every query with nothing to name:
+
+```text
+// shop-resource: shop/failures.rune.ts
+export const requests = resourceGroup('requests', {
+  onError: (_error, name) => {
+    failures.message = `Could not load: ${name}`;
+  },
+});
+```
+
+```text
+// shop-tanstack: shop/queries.ts
+queryCache: new QueryCache({
+  onError: (_error, query) => {
+    failures.message = `Could not load: ${query.queryKey[0]}`;
+  },
+}),
 ```
 
 ## What is easier with which
@@ -197,7 +221,7 @@ For this shop, either works, and the tests of the two apps are the same. Pick `r
 
 The shop with `resource` is built for Vue and Angular too, as [`examples/shop-resource-vue`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [`examples/shop-resource-angular`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular). They have the same fake server, the same pages and the same `tests/shop.spec.ts` as the React one, with the same number of requests expected in each test. There is no TanStack variant of them.
 
-The classes are the same files. The seven files of `shop/` (`api.ts`, `cart.rune.ts`, `catalog.rune.ts`, `checkout.rune.ts`, `orders.rune.ts`, `session.rune.ts`, `shop.rune.ts`) and `instance.rune.ts` differ from the React ones only in the two import lines (`@re-runes/react` becomes `@re-runes/vue` or `@re-runes/angular`, with `/reactivity` for `resource` and `persisted`), and in two details:
+The classes are the same files. The eight files of `shop/` (`api.ts`, `cart.rune.ts`, `catalog.rune.ts`, `checkout.rune.ts`, `failures.rune.ts`, `orders.rune.ts`, `session.rune.ts`, `shop.rune.ts`) and `instance.rune.ts` differ from the React ones only in the two import lines (`@re-runes/react` becomes `@re-runes/vue` or `@re-runes/angular`, with `/reactivity` for `resource` and `persisted`), and in two details:
 
 - In Angular, `$state<string | undefined>()` with no argument does not type-check, so `selected` is `$state<string | undefined>(undefined)`.
 - In Angular, `@angular/core` has a `resource()` of its own, so the classes import it from `@re-runes/angular/reactivity` by name, with a comment.
@@ -206,8 +230,8 @@ Only the views and the wiring are different:
 
 | | React | Vue | Angular |
 |---|---|---|---|
-| Classes in `shop/` | 247 lines in 8 files | the same | the same |
-| Views | `components/*.tsx` (6 files), `App.tsx`, `main.tsx` (160 lines) | `components/*.vue` (6 files) and `App.vue`, `main.ts` (142 lines) | `components/*.ts` with inline templates (6 files), `app.ts` (196 lines) |
+| Classes in `shop/` | 283 lines in 9 files | the same | the same |
+| Views | `components/*.tsx` (7 files), `App.tsx`, `main.tsx` (170 lines) | `components/*.vue` (7 files) and `App.vue`, `main.ts` (151 lines) | `components/*.ts` with inline templates (7 files), `app.ts` (214 lines) |
 | Wiring | `vite.config.ts` with `reRunes()` and React Compiler | `vite.config.ts` with `reRunes()` and the Vue plugin | `angular.json` with the `@re-runes/angular` builder, `app.config.ts`, a server for the production build |
 | Checked by | `tsc` | `vue-tsc` | `ng build` |
 | Browser tests | `tests/shop.spec.ts`, dev and prod | the same file | the same file |

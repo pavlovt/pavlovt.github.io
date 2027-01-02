@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../style.css?v=8">
 <link rel="stylesheet" href="../../../../docs.css">
 <script src="../../../../theme.js" defer></script>
 </head>
@@ -224,7 +224,7 @@
 <p>The guard is a check on the objects that re-runes makes. A write that does not pass through them is not seen:</p>
 <ul>
 <li><code>toRaw(state)</code> and <code>markRaw(...)</code> give the object that Vue wraps, and a write to it is not checked. The same for a <code>shallowRef</code> that is put inside state, and for a <code>reactive</code> that is imported from <code>vue</code>, not made by a rune: Vue&#39;s own objects are not guarded.</li>
-<li>A render function that gives the items of an array of module state out with Vue&#39;s <code>renderList</code> (<code>h()</code> and <code>renderList</code>): Vue reads the array without its proxy, so a child that gets an item as a prop and writes it is not refused. A <code>v-for</code> in a template of a <code>.vue</code> file, built for the server by the plugin, is checked. A component that a package ships already compiled is not, with Vue 3.5.49 or later: its <code>v-for</code> reads the array without the proxy too. Copy what a request needs to change.</li>
+<li>A list that a package gives out, when the package stays outside the server bundle: Vue&#39;s loops (<code>v-for</code>, <code>renderList</code>) read an array without its proxy, so a child that gets an item of module state as a prop and writes it is not refused. In your own files, and in a package that is in the bundle (Vite&#39;s <code>ssr.noExternal</code>), the plugin guards both loops, also in components that were shipped compiled. A package that ships CommonJS is not reached. Copy what a request needs to change.</li>
 <li>A <code>.vue</code> file with only a plain <code>&lt;script&gt;</code> block is compiled, and the state that it makes at its top level is module state and guarded. But a <code>.vue</code> file is not marked as module code (a <code>&lt;script setup&gt;</code> makes its state per request), so a plain <code>&lt;script&gt;</code> that makes state and first loads while a request renders is not covered. Put such state in a <code>*.rune.ts</code> file.</li>
 <li>A module that makes state only through functions of another file, and imports no rune and nothing from <code>@re-runes/vue/reactivity</code>, is not marked. If it is first loaded while a request renders, what it makes is taken for the state of that request. Make the state in a file that imports a rune, or load such a module at start-up.</li>
 <li>State that is made after an <code>await</code> inside an async function that the module body calls is not marked as module state (the waiting time of that function is not module time). It is shared, and guarded, when the module loads at start-up. It is not when the module first loads while a request renders: there it counts as that request&#39;s state. Make it in the body.</li>

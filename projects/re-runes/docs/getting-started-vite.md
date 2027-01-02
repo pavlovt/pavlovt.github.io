@@ -30,6 +30,8 @@ export default defineConfig({
 });
 ```
 
+`reRunes({ exclude: 'src/legacy' })` leaves files as they are, and `include` compiles only the ones that it names. Each takes a path from the folder that you run the bundler in (a folder stands for all that is in it, and `*`, `**` and `{a,b}` work), a regular expression, or a list. Runes do not work in a file that is left out, and its components do not follow shared state: in development a warning names the keys of shared state that such a component reads. The plugins for the [other bundlers](#other-bundlers) take the same options.
+
 To use React Compiler too, see [React Compiler](react-compiler.md#vite).
 
 ## 4. Write a component with state
@@ -100,6 +102,18 @@ npm run dev
 ## Other bundlers
 
 The same plugin is the default export of `@re-runes/react/rollup`, `@re-runes/react/esbuild`, `@re-runes/react/webpack` and `@re-runes/react/rspack`. Add it to `plugins`. These four are tested only by building a small app, not in a browser or in watch mode.
+
+## Node.js without a bundler
+
+`node --test`, a script or a server that runs rune files as they are needs a loader (Node.js 22.15 or later):
+
+```powershell
+node --import @re-runes/react/node --test
+```
+
+It compiles `.rune.ts` and `.rune.js` files, and the components that read their state, as Node loads them. Packages in `node_modules` are left alone, and line numbers stay as you wrote them. The rest is as in Node: an import names its file with the extension (`./cart.rune.ts`), and there is no JSX. For `.tsx` files, and imports as bundlers take them, add [tsx](https://tsx.is) after it: `node --import @re-runes/react/node --import tsx app.tsx`. The loader takes no options, so `include` and `exclude` are for bundlers alone.
+
+What runs in Node is the server to the package. For a test that acts as a browser, see [Tests without a DOM](resource.md#tests-without-a-dom).
 
 ## For AI coding assistants
 

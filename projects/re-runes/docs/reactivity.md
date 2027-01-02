@@ -195,7 +195,7 @@ Use `createSubscriber` when a getter of your own reads the value, and `ReactiveV
 
 ## Kept in the browser: `persisted`
 
-`persisted(key, initial, options?)` is `$state` that is kept in `localStorage`. Read and change it through `current`, deeply, as with `$state`. Each change is written once, after the code that made it has finished. When another tab writes the same key, this one updates.
+`persisted(key, initial, options?)` is `$state` that is kept in `localStorage`. Read and change it through `current`, deeply, as with `$state`. Each change is written once, after the code that made it has finished: read the storage yourself in the same turn, or leave the page there, and call `prefs.flush()` first, which writes it now. When another tab writes the same key, this one updates.
 
 ```ts file=prefs.rune.ts
 import { persisted } from '@re-runes/react/reactivity';
@@ -224,13 +224,40 @@ In a component, wrap it as with the other classes: `$state(persisted('draft', ''
 
 | Option | Default | |
 | --- | --- | --- |
-| `storage` | `'local'` | `'session'` keeps it for the tab only. |
+| `storage` | `'local'` | `'session'` keeps it for the tab only. An object with `getItem`, `setItem` and `removeItem` is [a storage of your own](#a-storage-of-your-own). |
+| `tabs` | `true` | With `false`, what another tab writes is not taken over: this page keeps its own value until it is loaded again. The tab that writes last is the one whose value is stored. Two in the same page still hear each other. |
 | `serialize`, `deserialize` | `JSON.stringify`, `JSON.parse` | For values that JSON cannot hold, such as a `Date`. |
 | `version`, `migrate` | none | With a `version`, the value is stored as `{ version, value }`. Data stored with another version goes through `migrate(value, storedVersion)` (`0` for data stored before versions were used). Without `migrate` it is ignored. |
 
 - **Bad data does not break the page.** Text that cannot be read, a version without `migrate`, a full or blocked storage: you get a warning that names the key, and the value starts from `initial`. What is already stored is left alone until the value changes.
 - Keep `initial` and what you store plain: objects, arrays and primitives. Do not put secrets in it; anything in the page's script can read web storage.
+- **A value that equals `initial` is not stored while the key has nothing stored,** also when you set it, and `flush()` does not store it either. So a default that you change in a later version of the app reaches those who never chose another. A value that was changed and then set back to `initial` is stored. To store what the user chose whatever it is, give an `initial` that says "nothing chosen", such as `null`.
 - A value of `undefined`, or one that `serialize` turns into nothing, removes the key from storage instead of storing text.
+
+### A storage of your own
+
+`storage` also takes an object that answers at once (not with a promise), such as one over a cookie:
+
+```ts file=cookie.rune.ts
+import { persisted, type PersistedStorage } from '@re-runes/react/reactivity';
+
+const cookies: PersistedStorage = {
+  getItem(key) {
+    const found = document.cookie.split('; ').find((one) => one.startsWith(`${key}=`));
+    return found === undefined ? null : decodeURIComponent(found.slice(key.length + 1));
+  },
+  setItem: (key, text) => {
+    document.cookie = `${key}=${encodeURIComponent(text)}; path=/; max-age=31536000; samesite=lax`;
+  },
+  removeItem: (key) => {
+    document.cookie = `${key}=; path=/; max-age=0`;
+  },
+};
+
+export const theme = persisted('theme', 'light', { storage: cookies });
+```
+
+Make the object once, at module level: two `persisted` with the same key hear each other when they are given the same one. Nothing tells of a change in another tab, so that is read when the first reader comes. On a server `current` is `initial` here too, also for a cookie that the request has: read that one in the page's loader.
 
 ## State in the URL: `searchParam`
 

@@ -35,6 +35,8 @@ export default withReRunes(nextConfig);
 
 `withReRunes` takes a config object, or a config function, sync or async, whose result it wraps. It sets Turbopack's rules where your Next.js version reads them: `turbopack` from 15.3, `experimental.turbo` for 15.0 to 15.2.
 
+`withReRunes(nextConfig, { exclude: 'src/legacy' })` leaves files out, as [the options of the Vite plugin](getting-started-vite.md#3-add-the-plugin) do.
+
 ## 4. Write a component with state
 
 Create `app/counter.tsx`. A component that handles events is a Client Component, so it starts with `'use client'`, as any React component would.

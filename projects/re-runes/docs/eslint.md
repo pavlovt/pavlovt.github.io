@@ -84,3 +84,21 @@ A copy made from a snapshot (`const copy = todo`, or the part `const tags = todo
 They go by names within one file: state passed in as a prop, taken from a barrel file that is not named `*.rune`, or returned by your own hooks is not recognized.
 
 `no-factory-in-render` also does not see an anonymous default export, a component written `as React.FC`, a default import from a rune file, or `React.useMemo`. Development still throws there.
+
+## With eslint-plugin-react-hooks
+
+Its rules about where hooks may be called fit code with runes: `$state` and the others are no hooks to it, and `useFactory` and `useKeepPrevious` are. Two others need a word:
+
+- **`react-hooks/immutability`**, in its recommended rules since version 7, reports ordinary rune code. It reads the source before runes are compiled, so `count++` or `todo.done = true` in a handler is to it a write to a local variable ("Cannot modify local variables after render completes"). Turn it off for files with runes. React Compiler itself is not affected: it gets the compiled code.
+- **`react-hooks/exhaustive-deps`** asks for a `$state` variable in the list of `useEffect` and `useMemo`, as it does for one of `useState`, and is right to. `$effect` and `$derived` have no list. It checks the list of [`useFactory`](use-factory.md#the-function-runs-once-or-once-for-some-values) when told to.
+
+An entry of `eslint.config.js`, after the one of the plugin:
+
+```js file=with-hooks.config.js
+export const withRunes = {
+  rules: {
+    'react-hooks/immutability': 'off',
+    'react-hooks/exhaustive-deps': ['warn', { additionalHooks: '^useFactory$' }],
+  },
+};
+```

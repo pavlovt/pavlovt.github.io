@@ -75,7 +75,7 @@ export function Counter() {
 
 ## What re-renders
 
-A component renders again when state it declares or reads changes. For shared state the unit is a top-level key of the exported object or class instance: a component that reads only `cart.owner` does not render again when `cart.items` changes. It follows all of the object when it passes it on, spreads or iterates it, reads a key that is not written out (`cart[key]`), or reads a getter, a method or a `$derived` field, which may use any key. Arrays and reactive built-ins are followed whole. Reads in `on…` handlers do not count. A `memo` child that gets a part of it which did not change is skipped, because an unchanged part keeps its identity.
+A component renders again when state it declares or reads changes. For shared state the unit is a top-level key of the exported object or class instance: a component that reads only `cart.owner` does not render again when `cart.items` changes. It follows all of the object when it passes it on, spreads or iterates it, reads a key that is not written out (`cart[key]`), or reads a getter, a method or a `$derived` field, which may use any key. Arrays and reactive built-ins are followed whole. Reads in `on…` handlers do not count, and an import that only they use is not read in the render at all. The name decides: a prop called `onFormat` whose function the child calls while it renders is taken for an event handler too, so give such a prop another name (or one that starts with `onRender`). A `memo` child that gets a part of it which did not change is skipped, because an unchanged part keeps its identity.
 
 ```tsx file=rows.tsx
 import { memo } from 'react';

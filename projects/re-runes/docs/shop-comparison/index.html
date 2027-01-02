@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pavlovt.github.io/projects/re-runes/docs/shop-comparison/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/re-runes.png?v=1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../style.css?v=8">
 <link rel="stylesheet" href="../../../../docs.css">
 <script src="../../../../theme.js" defer></script>
 </head>
@@ -212,8 +212,8 @@
 <li>A cart that is kept in <code>localStorage</code>, and survives a reload. It works out the total from the prices of the catalog.</li>
 <li>Sign in and sign out.</li>
 <li>Checkout: an address, then an order. Placing it empties the cart and fetches the order history again.</li>
-<li>The order history, which is not asked for before the customer has signed in, and which the server filters (<code>all</code> or <code>open</code>). Each filter keeps its own list.</li>
-<li>A loading state, an error with a way to try again, and an error for a failed order.</li>
+<li>The order history, which is not asked for before the customer has signed in, and which the server filters (<code>all</code> or <code>open</code>). Each filter keeps its own list, and the list before is dimmed while the next one loads.</li>
+<li>A loading state, an error with a way to try again, and an error for a failed order. Every failed request also shows in one banner, with one handler and no code in the components.</li>
 </ul>
 <p>Both apps pass the same file of 7 browser tests (<code>tests/shop.spec.ts</code>), in the dev server and in a production build, with the same expectations of how many requests are sent.</p>
 <h2 id="how-big-they-are">How big they are</h2>
@@ -232,45 +232,45 @@
 <td align="right">22</td>
 </tr>
 <tr>
-<td>Classes (<code>cart</code>, <code>catalog</code>, <code>checkout</code>, <code>orders</code>, <code>session</code>, <code>shop</code>, <code>instance</code>)</td>
-<td align="right">225</td>
-<td align="right">103</td>
+<td>Classes (<code>cart</code>, <code>catalog</code>, <code>checkout</code>, <code>orders</code>, <code>session</code>, <code>shop</code>, <code>instance</code>, <code>failures</code>)</td>
+<td align="right">261</td>
+<td align="right">117</td>
 </tr>
 <tr>
 <td>Queries and mutations (<code>shop/queries.ts</code>)</td>
 <td align="right">0</td>
-<td align="right">46</td>
+<td align="right">66</td>
 </tr>
 <tr>
 <td>Components, <code>App</code> and <code>main</code></td>
-<td align="right">160</td>
-<td align="right">199</td>
+<td align="right">170</td>
+<td align="right">211</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
-<td align="right"><strong>407</strong></td>
-<td align="right"><strong>370</strong></td>
+<td align="right"><strong>453</strong></td>
+<td align="right"><strong>416</strong></td>
 </tr>
 <tr>
 <td>Production build, JavaScript</td>
-<td align="right">274.9 kB, 85.6 kB gzipped</td>
-<td align="right">304.3 kB, 94.8 kB gzipped</td>
+<td align="right">294.6 kB, 91.3 kB gzipped</td>
+<td align="right">315.6 kB, 97.3 kB gzipped</td>
 </tr>
 </tbody></table></div>
-<p>The TanStack shop has fewer lines, about 9% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 39 lines more of them. The bundle of the <code>resource</code> shop is 29 kB smaller (9 kB gzipped): both have <code>@re-runes/react</code> for the state, and the TanStack shop adds TanStack Query on top of it.</p>
+<p>The TanStack shop has fewer lines, about 8% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 41 lines more of them. The bundle of the <code>resource</code> shop is 21 kB smaller (6 kB gzipped): both have <code>@re-runes/react</code> for the state, and the TanStack shop adds TanStack Query on top of it.</p>
 <p>Same lines, file by file: <code>api.ts</code> is identical. <code>cart.rune.ts</code> loses its reference to the catalog (and with it the total); <code>session.rune.ts</code> disappears, because who is signed in is a query; <code>orders.rune.ts</code> shrinks to the filter.</p>
 <h2 id="the-same-feature-in-both">The same feature in both</h2>
 <h3 id="reading-the-products">Reading the products</h3>
 <p>With <code>resource</code>, the class that owns the list owns the request. Its source and the <code>staleTime</code> are in one place, and the components read <code>current</code>, <code>loading</code> and <code>error</code>:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-resource: shop/catalog.rune.ts</span></span>
 <span class="line"><span>this.products = $state.raw(</span></span>
-<span class="line"><span>  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products' }),</span></span>
+<span class="line"><span>  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products', groups: [requests] }),</span></span>
 <span class="line"><span>);</span></span>
 <span class="line"><span>this.details = $state.raw(</span></span>
 <span class="line"><span>  resource(</span></span>
 <span class="line"><span>    () => this.selected,</span></span>
 <span class="line"><span>    (id, { signal }) => api.product(id, signal),</span></span>
-<span class="line"><span>    { staleTime: 60_000, name: 'product details' },</span></span>
+<span class="line"><span>    { staleTime: 60_000, name: 'product details', groups: [requests] },</span></span>
 <span class="line"><span>  ),</span></span>
 <span class="line"><span>);</span></span></code></pre>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-resource: components/ProductList.tsx</span></span>
@@ -333,8 +333,23 @@
 <span class="line"><span>resource(</span></span>
 <span class="line"><span>  () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),</span></span>
 <span class="line"><span>  ({ filter }, { signal }) => api.orders(filter, signal),</span></span>
-<span class="line"><span>  { staleTime: 30_000, name: 'orders' },</span></span>
+<span class="line"><span>  { staleTime: 30_000, keepPrevious: true, name: 'orders', groups: [requests] },</span></span>
 <span class="line"><span>);</span></span></code></pre>
+<h3 id="the-list-before-and-one-place-for-errors">The list before, and one place for errors</h3>
+<p>While another filter loads, both keep the list before on screen and dim it: <code>keepPrevious</code> and <code>history.previous</code> in the <code>resource</code> shop, <code>placeholderData</code> and <code>isPlaceholderData</code> in the other. With TanStack, <code>placeholderData</code> is a function here that looks at the user&#39;s id in the key, since the data before may be another user&#39;s. In the <code>resource</code> shop, <code>clear()</code> at the sign-out drops it.</p>
+<p>A failed request is heard once for the whole app. The <code>resource</code> shop has a group with an <code>onError</code>, and each resource names the group. The TanStack shop gives one to its <code>QueryCache</code>, which hears every query with nothing to name:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-resource: shop/failures.rune.ts</span></span>
+<span class="line"><span>export const requests = resourceGroup('requests', {</span></span>
+<span class="line"><span>  onError: (_error, name) => {</span></span>
+<span class="line"><span>    failures.message = `Could not load: ${name}`;</span></span>
+<span class="line"><span>  },</span></span>
+<span class="line"><span>});</span></span></code></pre>
+<pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span>// shop-tanstack: shop/queries.ts</span></span>
+<span class="line"><span>queryCache: new QueryCache({</span></span>
+<span class="line"><span>  onError: (_error, query) => {</span></span>
+<span class="line"><span>    failures.message = `Could not load: ${query.queryKey[0]}`;</span></span>
+<span class="line"><span>  },</span></span>
+<span class="line"><span>}),</span></span></code></pre>
 <h2 id="what-is-easier-with-which">What is easier with which</h2>
 <p><strong>With <code>resource</code>:</strong></p>
 <ul>
@@ -361,7 +376,7 @@
 <p>For this shop, either works, and the tests of the two apps are the same. Pick <code>resource</code> when the server data is read by classes and by derived state, when the same code has to run in React, Vue and Angular, or when what you read is a handful of lists that follow state. Pick TanStack Query when the app has many writes that need a state of their own, needs the paging or the optimistic updates, or when a global cache that any component can reach is what you want. The two also work in one app, each for what it does well. <a href="../resource/#when-resource-is-not-enough">When <code>resource</code> is not enough</a> has the longer list, and <a href="../tanstack-query/">TanStack Query</a> has the way to read a query as state.</p>
 <h2 id="other-frameworks">Other frameworks</h2>
 <p>The shop with <code>resource</code> is built for Vue and Angular too, as <a href="https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue"><code>examples/shop-resource-vue</code></a> and <a href="https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular"><code>examples/shop-resource-angular</code></a>. They have the same fake server, the same pages and the same <code>tests/shop.spec.ts</code> as the React one, with the same number of requests expected in each test. There is no TanStack variant of them.</p>
-<p>The classes are the same files. The seven files of <code>shop/</code> (<code>api.ts</code>, <code>cart.rune.ts</code>, <code>catalog.rune.ts</code>, <code>checkout.rune.ts</code>, <code>orders.rune.ts</code>, <code>session.rune.ts</code>, <code>shop.rune.ts</code>) and <code>instance.rune.ts</code> differ from the React ones only in the two import lines (<code>@re-runes/react</code> becomes <code>@re-runes/vue</code> or <code>@re-runes/angular</code>, with <code>/reactivity</code> for <code>resource</code> and <code>persisted</code>), and in two details:</p>
+<p>The classes are the same files. The eight files of <code>shop/</code> (<code>api.ts</code>, <code>cart.rune.ts</code>, <code>catalog.rune.ts</code>, <code>checkout.rune.ts</code>, <code>failures.rune.ts</code>, <code>orders.rune.ts</code>, <code>session.rune.ts</code>, <code>shop.rune.ts</code>) and <code>instance.rune.ts</code> differ from the React ones only in the two import lines (<code>@re-runes/react</code> becomes <code>@re-runes/vue</code> or <code>@re-runes/angular</code>, with <code>/reactivity</code> for <code>resource</code> and <code>persisted</code>), and in two details:</p>
 <ul>
 <li>In Angular, <code>$state&lt;string | undefined&gt;()</code> with no argument does not type-check, so <code>selected</code> is <code>$state&lt;string | undefined&gt;(undefined)</code>.</li>
 <li>In Angular, <code>@angular/core</code> has a <code>resource()</code> of its own, so the classes import it from <code>@re-runes/angular/reactivity</code> by name, with a comment.</li>
@@ -378,15 +393,15 @@
 </thead>
 <tbody><tr>
 <td>Classes in <code>shop/</code></td>
-<td>247 lines in 8 files</td>
+<td>283 lines in 9 files</td>
 <td>the same</td>
 <td>the same</td>
 </tr>
 <tr>
 <td>Views</td>
-<td><code>components/*.tsx</code> (6 files), <code>App.tsx</code>, <code>main.tsx</code> (160 lines)</td>
-<td><code>components/*.vue</code> (6 files) and <code>App.vue</code>, <code>main.ts</code> (142 lines)</td>
-<td><code>components/*.ts</code> with inline templates (6 files), <code>app.ts</code> (196 lines)</td>
+<td><code>components/*.tsx</code> (7 files), <code>App.tsx</code>, <code>main.tsx</code> (170 lines)</td>
+<td><code>components/*.vue</code> (7 files) and <code>App.vue</code>, <code>main.ts</code> (151 lines)</td>
+<td><code>components/*.ts</code> with inline templates (7 files), <code>app.ts</code> (214 lines)</td>
 </tr>
 <tr>
 <td>Wiring</td>

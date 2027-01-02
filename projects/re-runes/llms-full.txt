@@ -599,6 +599,8 @@ export default withReRunes(nextConfig);
 
 `withReRunes` takes a config object, or a config function, sync or async, whose result it wraps. It sets Turbopack's rules where your Next.js version reads them: `turbopack` from 15.3, `experimental.turbo` for 15.0 to 15.2.
 
+`withReRunes(nextConfig, { exclude: 'src/legacy' })` leaves files out, as [the options of the Vite plugin](https://pavlovt.github.io/projects/re-runes/docs/getting-started-vite/#3-add-the-plugin) do.
+
 ## 4. Write a component with state
 
 Create `app/counter.tsx`. A component that handles events is a Client Component, so it starts with `'use client'`, as any React component would.
@@ -741,6 +743,8 @@ export default defineConfig({
 });
 ```
 
+`reRunes({ exclude: 'src/legacy' })` leaves files as they are, and `include` compiles only the ones that it names. Each takes a path from the folder that you run the bundler in (a folder stands for all that is in it, and `*`, `**` and `{a,b}` work), a regular expression, or a list. Runes do not work in a file that is left out, and its components do not follow shared state: in development a warning names the keys of shared state that such a component reads. The plugins for the [other bundlers](https://pavlovt.github.io/projects/re-runes/docs/getting-started-vite/#other-bundlers) take the same options.
+
 To use React Compiler too, see [React Compiler](https://pavlovt.github.io/projects/re-runes/docs/react-compiler/#vite).
 
 ## 4. Write a component with state
@@ -811,6 +815,18 @@ npm run dev
 ## Other bundlers
 
 The same plugin is the default export of `@re-runes/react/rollup`, `@re-runes/react/esbuild`, `@re-runes/react/webpack` and `@re-runes/react/rspack`. Add it to `plugins`. These four are tested only by building a small app, not in a browser or in watch mode.
+
+## Node.js without a bundler
+
+`node --test`, a script or a server that runs rune files as they are needs a loader (Node.js 22.15 or later):
+
+```powershell
+node --import @re-runes/react/node --test
+```
+
+It compiles `.rune.ts` and `.rune.js` files, and the components that read their state, as Node loads them. Packages in `node_modules` are left alone, and line numbers stay as you wrote them. The rest is as in Node: an import names its file with the extension (`./cart.rune.ts`), and there is no JSX. For `.tsx` files, and imports as bundlers take them, add [tsx](https://tsx.is) after it: `node --import @re-runes/react/node --import tsx app.tsx`. The loader takes no options, so `include` and `exclude` are for bundlers alone.
+
+What runs in Node is the server to the package. For a test that acts as a browser, see [Tests without a DOM](https://pavlovt.github.io/projects/re-runes/docs/resource/#tests-without-a-dom).
 
 ## For AI coding assistants
 
@@ -989,6 +1005,24 @@ export function Basket() {
 
 An object that is held in two places of what you give it stays one object in the state: after `$state({ a: shared, b: shared })`, `state.a === state.b`, and a change through one shows through the other. A cycle, an object that holds itself, works the same way.
 
+### The copy is another object
+
+So `===` between what you put in and what the state holds is false, and `includes` and `indexOf` do not find the original:
+
+```ts file=copies.rune.ts
+import { $state } from '@re-runes/react';
+
+export const list = $state({ items: [] as { id: number }[] });
+
+export function addAndFind() {
+  const item = { id: 1 };
+  list.items.push(item);
+  return [list.items[0] === item, list.items.includes(item), list.items[0] === list.items[0]]; // false, false, true
+}
+```
+
+Compare by an `id`, or take the object from the state first (`const item = list.items[0]`) and go on with that one. What a component reads while it renders is a snapshot, which is another object again: compare it by `id` too. Who comes from Zustand or Redux, where the object you put in is the one you get out, meets this first. `$state.raw` keeps the object itself.
+
 Only plain objects and arrays are deep. These are kept as they are, and changing them inside notifies nobody:
 
 - instances of classes without runes (see [Classes](https://pavlovt.github.io/projects/re-runes/docs/state/#classes));
@@ -1033,6 +1067,12 @@ export function Table() {
   return <button onClick={() => (rows = [...rows, rows.length])}>{rows.length} rows</button>;
 }
 ```
+
+### When the data is large
+
+Deep state has a price at the first read: each object that is read gets a proxy, and a snapshot for the render. Later reads of what has not changed use these again. In an app that was moved to re-runes, the first render of a tree of 5,000 nodes took 91 ms from `$state` and 7 ms from `$state.raw`. In another, a list of 10,000 rows mounted in 208 ms and 15 ms.
+
+What deep state gives in return is small updates: one changed row renders the components that read that row. So use `$state` for what is edited in place, up to a few thousand objects on the screen at once, and `$state.raw` for what arrives whole and is replaced whole, such as an answer of a server or the rows of a report.
 
 ## `$state.snapshot`
 
@@ -1983,7 +2023,7 @@ Use `createSubscriber` when a getter of your own reads the value, and `ReactiveV
 
 ## Kept in the browser: `persisted`
 
-`persisted(key, initial, options?)` is `$state` that is kept in `localStorage`. Read and change it through `current`, deeply, as with `$state`. Each change is written once, after the code that made it has finished. When another tab writes the same key, this one updates.
+`persisted(key, initial, options?)` is `$state` that is kept in `localStorage`. Read and change it through `current`, deeply, as with `$state`. Each change is written once, after the code that made it has finished: read the storage yourself in the same turn, or leave the page there, and call `prefs.flush()` first, which writes it now. When another tab writes the same key, this one updates.
 
 ```ts file=prefs.rune.ts
 import { persisted } from '@re-runes/react/reactivity';
@@ -2012,13 +2052,40 @@ In a component, wrap it as with the other classes: `$state(persisted('draft', ''
 
 | Option | Default | |
 | --- | --- | --- |
-| `storage` | `'local'` | `'session'` keeps it for the tab only. |
+| `storage` | `'local'` | `'session'` keeps it for the tab only. An object with `getItem`, `setItem` and `removeItem` is [a storage of your own](https://pavlovt.github.io/projects/re-runes/docs/reactivity/#a-storage-of-your-own). |
+| `tabs` | `true` | With `false`, what another tab writes is not taken over: this page keeps its own value until it is loaded again. The tab that writes last is the one whose value is stored. Two in the same page still hear each other. |
 | `serialize`, `deserialize` | `JSON.stringify`, `JSON.parse` | For values that JSON cannot hold, such as a `Date`. |
 | `version`, `migrate` | none | With a `version`, the value is stored as `{ version, value }`. Data stored with another version goes through `migrate(value, storedVersion)` (`0` for data stored before versions were used). Without `migrate` it is ignored. |
 
 - **Bad data does not break the page.** Text that cannot be read, a version without `migrate`, a full or blocked storage: you get a warning that names the key, and the value starts from `initial`. What is already stored is left alone until the value changes.
 - Keep `initial` and what you store plain: objects, arrays and primitives. Do not put secrets in it; anything in the page's script can read web storage.
+- **A value that equals `initial` is not stored while the key has nothing stored,** also when you set it, and `flush()` does not store it either. So a default that you change in a later version of the app reaches those who never chose another. A value that was changed and then set back to `initial` is stored. To store what the user chose whatever it is, give an `initial` that says "nothing chosen", such as `null`.
 - A value of `undefined`, or one that `serialize` turns into nothing, removes the key from storage instead of storing text.
+
+### A storage of your own
+
+`storage` also takes an object that answers at once (not with a promise), such as one over a cookie:
+
+```ts file=cookie.rune.ts
+import { persisted, type PersistedStorage } from '@re-runes/react/reactivity';
+
+const cookies: PersistedStorage = {
+  getItem(key) {
+    const found = document.cookie.split('; ').find((one) => one.startsWith(`${key}=`));
+    return found === undefined ? null : decodeURIComponent(found.slice(key.length + 1));
+  },
+  setItem: (key, text) => {
+    document.cookie = `${key}=${encodeURIComponent(text)}; path=/; max-age=31536000; samesite=lax`;
+  },
+  removeItem: (key) => {
+    document.cookie = `${key}=; path=/; max-age=0`;
+  },
+};
+
+export const theme = persisted('theme', 'light', { storage: cookies });
+```
+
+Make the object once, at module level: two `persisted` with the same key hear each other when they are given the same one. Nothing tells of a change in another tab, so that is read when the first reader comes. On a server `current` is `initial` here too, also for a cookie that the request has: read that one in the page's loader.
 
 ## State in the URL: `searchParam`
 
@@ -2384,6 +2451,17 @@ export function Counters() {
 
 Fields are read directly, with no getters needed. Pass methods as `() => clicks.increment()`, not `clicks.increment`, which would lose `this`. [Classes](https://pavlovt.github.io/projects/re-runes/docs/classes.md) has the rest of the rules, and how to build an app's state from several classes.
 
+## In a package that you publish
+
+A library can use runes inside. Build it with the plugin, as an app, so that what you publish is compiled: nothing in `node_modules` is compiled by the app that installs it, and a rune there throws.
+
+- **Leave the runtime out of the build.** Everything from `@re-runes/react` is external, as `react` is. Compiled code imports `@re-runes/react/internal`, and a copy of it in your bundle would be a second runtime.
+- **Name it as a peer.** Compiled code needs the version it was compiled with, or a later one: `"@re-runes/react": ">=0.22.0"` in `peerDependencies`, beside `"react": "^19"`.
+- **Components and hooks** of the library then work in any app, also one that has no plugin.
+- **State that the app reads itself** needs the sign that [the compiler looks for](https://pavlovt.github.io/projects/re-runes/docs/shared-modules/#how-a-component-learns-that-state-is-shared), since packages are not looked into. Give it an entry whose path ends in `.rune`, such as `"./cart.rune"` in `exports`, and the app writes `import { cart } from 'my-library/cart.rune'`.
+
+A package that is used from source in one repository is compiled by the app, and needs none of this.
+
 ## On the server
 
 Module state on a server is shared by every request. Read [Server Components](https://pavlovt.github.io/projects/re-runes/docs/server-components.md) before keeping anything about a user in it.
@@ -2443,7 +2521,7 @@ export function Counters() {
 
 ## What it does
 
-- **Makes the instance once.** The function you give it runs on the first render only. Later renders get the same instance.
+- **Makes the instance once.** The function you give it runs on the first render only. Later renders get the same instance, until a value of [the list that you may give](https://pavlovt.github.io/projects/re-runes/docs/use-factory/#the-function-runs-once-or-once-for-some-values) changes.
 - **Follows it.** The component renders again when a field it read changes, as it does for shared state, and only then. Methods work in handlers: `own.increment()`.
 - **Owns its effects.** An `$effect` that the constructor or factory creates starts when the component mounts and stops when it unmounts. See [Effects](https://pavlovt.github.io/projects/re-runes/docs/use-factory/#effects).
 - **Works in StrictMode.** The instance is made once. Its effects start, stop and start again with the extra mount that StrictMode does in development, and are running once at the end.
@@ -2550,9 +2628,38 @@ export function Wrong() {
 
 `useFactory` follows the rules of hooks: call it at the top level of a component or of a custom hook, not in a condition, a loop or a handler. When one of those needs an instance that only sometimes exists, make a child component that has it.
 
-## The function runs once
+## The function runs once, or once for some values
 
-The function you give `useFactory` runs on the first render. What it read from the props then is what the instance gets, and a later change to the props does not make a new instance.
+Without a list, the function you give `useFactory` runs on the first render. What it read from the props then is what the instance gets, and a later change to the props does not make a new instance.
+
+With a list of values as the second argument, a new instance is made in the render in which one of them changes, as with `useMemo`. The component shows the new one in that same render, and the effects and requests of the one before end. So a resource can follow a prop, state or the value of a hook:
+
+```ts file=report.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+
+export const createReport = (url: string) =>
+  resource(
+    () => url,
+    (url, { signal }) => fetch(url, { signal }).then((answer) => answer.json() as Promise<{ title: string }>),
+  );
+```
+
+```tsx file=report.tsx
+import { useFactory } from '@re-runes/react';
+import { createReport } from './report.rune';
+
+export function Report({ id, year }: { id: string; year: number }) {
+  const url = `/reports/${id}?year=${year}`;
+  const report = useFactory(() => createReport(url), [url]);
+  return <h1>{report.current?.title ?? 'Loading…'}</h1>;
+}
+```
+
+- The values are compared with `Object.is`. An object or array that is written in the render is another one each time, and makes a new instance each time: give what is in it (`[user.id]`), or keep it with `useMemo`. Development warns after 10 such renders.
+- What was in the old instance is gone with it: its state, and the answer of a resource. To keep the answers of values that come back, use [`keyed`](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed), which needs no hook.
+- List all that the function reads from the render. `react-hooks/exhaustive-deps` checks it [when told to](https://pavlovt.github.io/projects/re-runes/docs/eslint/#with-eslint-plugin-react-hooks).
+
+Without a list:
 
 ```tsx file=score.tsx
 import { useFactory } from '@re-runes/react';
@@ -2570,7 +2677,7 @@ export function Level({ level }: { level: number }) {
 }
 ```
 
-To start over when something changes, give the component a `key`, as above. To keep the instance and change it, call a method on it from a handler.
+To start over when something changes, give the component a `key`, as above, or `useFactory` a list. A `key` also starts the component's own `$state` over. To keep the instance and change it, call a method on it from a handler.
 
 ## Effects
 
@@ -3208,7 +3315,7 @@ The session could hold its user in a resource too, as `resource((context) => api
 
 ### The order history
 
-The order history is server data that depends on state: the customer, and a filter that the server applies. Both go into the source. A source that gives `undefined` means "do not fetch yet", so nothing is asked before the customer has signed in, and each filter keeps its own list.
+The order history is server data that depends on state: the customer, and a filter that the server applies. Both go into the source. A source that gives `undefined` means "do not fetch yet", so nothing is asked before the customer has signed in, and each filter keeps its own list. `keepPrevious` leaves the list of the filter before on screen while the next one loads, and `history.previous` says that it is that one, so the component dims it.
 
 ```ts file=orders.rune.ts
 import { $state } from '@re-runes/react';
@@ -3228,7 +3335,8 @@ export class Orders {
         // The user's id is in the source: another user is another key.
         () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),
         ({ filter }, { signal }) => api.orders(filter, signal),
-        { staleTime: 30_000, name: 'orders' },
+        // The list of the filter before stays while the next one loads. `clear()` at the sign-out drops it.
+        { staleTime: 30_000, keepPrevious: true, name: 'orders' },
       ),
     );
   }
@@ -3487,7 +3595,7 @@ export function OrderHistory() {
     <section aria-label="Orders">
       <button onClick={() => orders.show(orders.filter === 'all' ? 'open' : 'all')}>showing {orders.filter}</button>
       {history.loading && !history.current ? <p>Loading…</p> : null}
-      <ul>
+      <ul aria-busy={history.previous} style={{ opacity: history.previous ? 0.5 : 1 }}>
         {history.current?.map((order) => (
           <li key={order.id}>
             {order.id}: {order.total} €
@@ -3880,7 +3988,7 @@ export function Counter() {
 
 ## What re-renders
 
-A component renders again when state it declares or reads changes. For shared state the unit is a top-level key of the exported object or class instance: a component that reads only `cart.owner` does not render again when `cart.items` changes. It follows all of the object when it passes it on, spreads or iterates it, reads a key that is not written out (`cart[key]`), or reads a getter, a method or a `$derived` field, which may use any key. Arrays and reactive built-ins are followed whole. Reads in `on…` handlers do not count. A `memo` child that gets a part of it which did not change is skipped, because an unchanged part keeps its identity.
+A component renders again when state it declares or reads changes. For shared state the unit is a top-level key of the exported object or class instance: a component that reads only `cart.owner` does not render again when `cart.items` changes. It follows all of the object when it passes it on, spreads or iterates it, reads a key that is not written out (`cart[key]`), or reads a getter, a method or a `$derived` field, which may use any key. Arrays and reactive built-ins are followed whole. Reads in `on…` handlers do not count, and an import that only they use is not read in the render at all. The name decides: a prop called `onFormat` whose function the child calls while it renders is taken for an event handler too, so give such a prop another name (or one that starts with `onRender`). A `memo` child that gets a part of it which did not change is skipped, because an unchanged part keeps its identity.
 
 ```tsx file=rows.tsx
 import { memo } from 'react';
@@ -4042,16 +4150,19 @@ The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It a
 | `current` | The data of the current source value. Before the first answer, and for a value that has no answer yet, it is `initial` (`undefined` without it). It is held as it is, not made reactive: an object that the fetcher returned is not a proxy. With `initial`, its type is `T`, not `T` or `undefined`, as long as the `initial` that you give cannot be `undefined`. A field typed `Resource<T>` keeps the `undefined`: write `Resource<T, T>`. |
 | `loading` | A request is running, or one will start because the answer is stale. It can be `true` with `error` set: a request runs again after one failed. With no reader, it is what the first reader will see. |
 | `error` | What the last request threw, until a later one succeeds or the source changes. The data stays when a refetch fails. A request that rejects with `undefined` gives an `Error` that says so, so `error` is set whenever a request failed. |
-| `refetch()` | Fetches again for the source as it is now. The promise ends with the answer, and never rejects. |
+| `previous` | With `keepPrevious`: `current` is the data of another source value than the one of now, which has no answer yet. Dim a list with it while another filter loads. `loading` is `true` for a refetch of the same value too, `previous` is not. It is `false` on the server. |
+| `refetch()` | Fetches again for the source as it is now, and gives the answer. It waits for a later request that replaces it. It gives `undefined` if nothing came (it failed, was given up, or the source is idle), and never rejects. |
+| `ensure()` | Gives a fresh answer as it is, or waits for the request that runs, and sends one only if there is neither. Two parts of an app that need the same data make one request. It takes `{ throw: true }` as `load()` does, which always sends a request and gives up the one that runs. |
 | `invalidate()` | Marks every kept answer stale. If something reads the resource, the current one is fetched again, just after the code that called it. The promise ends with the answer, or at once if another `invalidate()` in the same moment replaced the request, and never rejects. |
 | `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again. Call it on sign-out: see [Data that belongs to a user](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user). |
 | `set(value, { for })` | Writes the answer of the current source value, as fresh as one of the server, and drops a request that is running. With `for`, the answer of that source value: see [Writing data](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data). |
 | `update(fn, { for })` | Changes the answer that is kept, with a function that gets it and returns the next one. The answer keeps its age, and a request that is running goes on and replaces it. Without an answer it does nothing. `for` is as in `set`. |
+| `patch(fn, { for })` | `update()` that also writes before the first answer: `fn` is then given `initial`, or `undefined`. A request that is running goes on and replaces it. See [Writing data](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-part-of-the-answer-update). |
 | `begin()` | Call it before the request of a write: it gives an object whose `set()` refuses an answer that is late. See [Answers that come late](https://pavlovt.github.io/projects/re-runes/docs/resource/#answers-that-come-late-begin). |
 | `load()` | Fetches on the server too: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). It gives the data, or `undefined` if the request failed. `load({ throw: true })` rejects with what the request threw. A `clear()` while it runs gives no answer. |
 | `dehydrate()` | The answer as plain data for the page: see [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/resource/#server-rendering). |
 
-The three reads are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. The three share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it".
+The reads (`current`, `loading`, `error` and `previous`) are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. They share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it". With `staleTime: 0`, `loading` is `true` after a `load()` of a resource that nothing reads: it says what the first reader's start will do.
 
 ## Options
 
@@ -4059,11 +4170,12 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 |---|---|---|
 | `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). `dehydrate()` does not carry it: it is not an answer of the server. |
 | `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
-| `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
+| `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. `previous` is `true` then. |
 | `when` | | A function: ask only while it gives `true`. See [Only on its page](https://pavlovt.github.io/projects/re-runes/docs/resource/#only-on-its-page-when). |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
 | `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
 | `refetchOnReconnect` | as `refetchOnFocus` | Fetch again, if stale, when the network returns. |
+| `refetchInterval` | | Fetch again every so many milliseconds while something reads the resource: see [Caching in practice](https://pavlovt.github.io/projects/re-runes/docs/resource/#caching-in-practice). |
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
 | `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](https://pavlovt.github.io/projects/re-runes/docs/resource/#several-resources-at-once). |
@@ -4074,12 +4186,13 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. So does a value that JSON writes as `{}` whatever it holds: a `RegExp` (give `regex.source`), a `URLSearchParams` (give `params.toString()`), an `Error`, or an object of a plain JS class that has no own data (`#` private fields, or accessors on the prototype only). Do not use an instance of a rune class as a source value as a whole: put the fields that matter into the source, as an object of those values (`() => ({ id: user.id, page: user.page })`). Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
 
 - **A change of source** aborts the request that runs, and shows the answer kept for the new value at once, in the same render. If that answer is stale, it is fetched again behind it, with `loading` true. The `error` of the old value is not shown for the new one.
-- **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
+- **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched, and `previous` is `true` while it is. If the source has the user's id, that data is another user's until you call [`clear()`](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user).
 - **`staleTime`.** With `0` an answer is stale as soon as it comes: it is shown when its value is read again, and fetched again behind it. A number is a time in milliseconds, and `Infinity` never fetches again unless `refetch` or `invalidate` says so. Reading it again with the same value changes nothing, whatever the time is.
 - **`max`** limits the kept values. The least recently used go first. The default `50` is enough for a filter or a page number; lower it for large answers.
 - **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again if something reads the resource, and the others when their value is read. `loading` is `true` at once, and the request is sent in a microtask, just after the code that called it: several calls make one request, a `set()` that follows makes none, and nothing is sent if the last reader has gone by then, as with [`clear()`](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user).
 - **`refetchOnFocus`** fetches again, if the answer is stale, when the tab becomes visible and when the browser comes back online. It listens only while something reads the resource.
 - **`refetchOnReconnect`** does the second of these alone: `{ refetchOnReconnect: true }` fetches when the browser comes back online and not when the tab is shown. `refetchOnFocus: true` turns it on too, unless you give `refetchOnReconnect: false`.
+- **`refetchInterval`** asks again every so many milliseconds, whatever `staleTime` is, with one timer for the resource however many readers it has, and none when it has no reader. It skips a turn while a request still runs, so a slow server is not asked twice. In a hidden tab it asks for nothing, and once when the tab is shown again if a turn was missed. For [`pages`](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-list-that-grows-pages) each turn asks for every page that is shown.
 - **One request per value.** A start that finds a request running for the same value joins it, instead of making another.
 - **StrictMode and swaps.** When the last reader goes, the request is aborted only after a microtask. A reader that comes in the same commit keeps it, so StrictMode mounting twice, or one component replacing another that shows the same resource, makes one request.
 
@@ -4204,6 +4317,8 @@ If the write is a form, keep a `pending` flag in your own `$state`. There is no 
 
 `set()` says "this is the answer": it is fresh, and a request that runs is dropped. Often you know only a part: a price that the server pushed, or a stock count that came back with an order. `update()` changes that part in the answer that is kept. The answer stays as old as it was, so it is fetched again when it would have been, and a request that is running goes on and replaces it. Return a new object, as for `$state.raw`: do not change the one you are given. With no answer for the source value there is nothing to change, and the function is not called.
 
+`patch()` is the same, and also writes before the first answer: `messages.patch((list = []) => [...list, pushed])`. What it wrote then is not an answer: the next reader asks for one, and `dehydrate()` does not give it. Like `update()` it leaves a running request alone, and the answer replaces what you wrote with what the server knew when it was asked. So use it for what that answer has as well, and `set()` for what is newer than every request.
+
 ### The answer of another source value: `for`
 
 A write takes time, and the user may have gone to another page before it answers. `set()` would then write the answer of one product as the data of another. `for` names the source value that the data belongs to. It is what the source gives, and TypeScript checks it. The answer is kept for that value, and shown only if it is the current one. A value that means "do not fetch" (`undefined`, `null` or `false`) writes nothing, but the types leave it out, so check an id that may be missing first. A field whose value is `undefined` makes another key than a missing field: give `for` the same shape as the source.
@@ -4326,6 +4441,7 @@ export async function signOut() {
 ```
 
 - `resourceGroup(name, options)` can also clear its members in other tabs, and when the browser restores the page: see [Another tab, and the Back button](https://pavlovt.github.io/projects/re-runes/docs/resource/#another-tab-and-the-back-button).
+- `resourceGroup(name, { onError })` hears each failed request of its members: see [Errors and retries](https://pavlovt.github.io/projects/re-runes/docs/resource/#errors-and-retries).
 - `invalidate()` and `clear()` call the same method of each member. The promise of `invalidate()` ends when all of the requests have (a request that was replaced meanwhile is not waited for).
 - To keep the answer that a write gave for one member, call `set()` on it after `invalidate()` of the group: no request is made for that one.
 - A group is an object that you import, not a name: `groups: ['visitor']` is a TypeScript error and throws. Two groups with the same name are two groups.
@@ -4403,6 +4519,22 @@ export const page = resource(
 );
 ```
 
+`previous` says that the rows are those of the page before, so they can be dimmed:
+
+```tsx file=paged.tsx
+import { page } from './paged.rune';
+
+export function Page() {
+  return (
+    <ul aria-busy={page.previous} style={{ opacity: page.previous ? 0.5 : 1 }}>
+      {page.current?.items.map((todo) => (
+        <li key={todo.id}>{todo.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
 ### A list that grows: `pages`
 
 For a list that shows more as you scroll, or behind a "more" button, `pages` asks for one page after another and keeps them together. `current` is the pages so far, and `more()` asks for the next one.
@@ -4464,12 +4596,13 @@ It is a resource whose answer is the list of pages, so every option and member o
 | `more()` | Asks for the next page and adds it. A second call while it runs joins the first. It does nothing while `hasMore` is `false`, and never rejects. |
 | `hasMore` | The list has a page after it. |
 | `loadingMore` | A request that `more()` started is running. `loading` is `true` then too, so the first load is `current === undefined && loading`. |
+| `moreError` | What the last `more()` threw, until a request succeeds or the source changes: put "try again" under the last row with it. `error` has it too, and what a failed `refetch()` threw is in `error` alone. |
 
 - **Each source value keeps its own list**, with as many pages as it had. When you go back to an earlier search, its pages show at once.
 - **A refetch asks for every page that is shown**, in order, each with the cursor of the new page before it, and shows them together at the end. So `refetch()`, `invalidate()` and a stale start cost one request for each page. If the list has become shorter, it stops early.
 - **`more()` on a list that was invalidated, or while the list is asked for,** asks for the whole list and one page more, so old and new pages are never mixed. A `refetch()`, an `invalidate()` or a `load()` while `more()` runs does the same, and the promise of `more()` ends with that request.
 - **`update()` and `set()` are given all the pages.** An `update()` made while `more()` runs stays when the page comes. A `set()` drops that page.
-- **When `more()` fails**, `error` is set and the pages stay. The next `more()` asks for the same page.
+- **When `more()` fails**, `error` and `moreError` are set and the pages stay. The next `more()` asks for the same page.
 - **A state that the source gives is copied**, so that a later page is asked for with the values that the first page was asked for with.
 - **On a server** `load()` asks for the first page (or all of them with `all`), `dehydrate()` gives every page that is kept, and in the browser `more()` goes on from the last.
 
@@ -4614,9 +4747,11 @@ export function useUserName(id: string | undefined) {
 | `of(key)` | The resource of a key. It is made the first time, and the same one is given after that. It may be called while a component renders. |
 | `get(key)` | The resource of a key if it was made, or `undefined`. For a write or an event that should make none. |
 | `values()` | Every resource that is kept, for a write that reaches them all. |
+| `keys()` | The key of each of them, in the same order. |
+| `delete(key)` | Forgets what a key has: its answers go, and a running request is aborted. One that is still read stays the resource of its key and asks anew, as with `clear()`, so leave the page of a thing before you delete it here. Any other leaves the family. |
 
 - **Two components with one key share one request.** A list of a hundred comments by ten people asks for ten.
-- **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys.
+- **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys. In React, [`useKeepPrevious`](https://pavlovt.github.io/projects/re-runes/docs/resource/#the-answer-of-the-key-before-react) keeps the answer of the key before on the screen.
 - **The key is plain data**, as a source value is: `of({ space, page })` needs no joined string, and the order of the properties does not matter.
 - **What the function makes is any resource**: `resource`, `pages`, or one of an [HTTP client](https://pavlovt.github.io/projects/re-runes/docs/resource/#with-an-http-client). The options are the same for every key. What differs between two reads belongs in the key.
 - **`max`** (the second argument, `keyed(make, { max: 200 })`, default `50`) is how many resources that nothing uses are kept. The least recently asked for goes first. One that is read, that has a request running, or that was asked for within the last second is in use: it is never dropped and does not count, so a page can show more than `max` and pushes out nothing by that. One that was dropped in a render that took longer is back once the component reads it.
@@ -4625,6 +4760,38 @@ export function useUserName(id: string | undefined) {
 - **At sign-out**, give each resource a [group](https://pavlovt.github.io/projects/re-runes/docs/resource/#data-that-belongs-to-a-user) in the function. `group.clear()` then reaches all of them.
 - **On a server nothing is kept.** `of(key)` makes a new resource at each call there, so that no visitor sees the data of another, and a component shows its fallback until the browser asks.
 - **In Vue and Angular** the resources belong to no component, and nothing says when the last reader of one has gone. So one that was read is never dropped, also with `max: 0`, and development warns when there are more than `max` of them. There, a component often needs no family: make the resource in the component, with the prop in its source.
+
+### The answer of the key before (React)
+
+`useKeepPrevious(family.of(key))` gives the resource of the key. While that has no answer yet, `current` is what the component showed last and `previous` is `true`, as with `keepPrevious` of one resource:
+
+```ts file=projects.rune.ts
+import { keyed, resource } from '@re-runes/react/reactivity';
+
+export const projects = keyed((filter: string) =>
+  resource(
+    () => filter,
+    (filter, { signal }) => fetch(`/projects?filter=${filter}`, { signal }).then((answer) => answer.json() as Promise<string[]>),
+  ),
+);
+```
+
+```tsx file=project-list.tsx
+import { useKeepPrevious } from '@re-runes/react';
+import { projects } from './projects.rune';
+
+export function ProjectList({ filter }: { filter: string }) {
+  const list = useKeepPrevious(projects.of(filter));
+  if (list.error) return <p>Could not load.</p>;
+  return (
+    <ul style={{ opacity: list.previous ? 0.5 : 1 }}>
+      {list.current?.map((name) => <li key={name}>{name}</li>)}
+    </ul>
+  );
+}
+```
+
+It is a hook, so one call is for one place on the screen. Everything else of the resource is that of the new key: `loading`, `error`, `set()`, `refetch()`, and `more()` of a list of pages. A first request that failed shows its `error`, and not the old answer. `undefined` may be given (`on ? projects.of(filter) : undefined`). In Vue and Angular, a source follows a prop: use one `resource` with `keepPrevious: true`.
 
 ## Errors and retries
 
@@ -4652,6 +4819,50 @@ export const reliable = resource((context) => retrying(() => fetchTodos('all', c
 ```
 
 An abort that the resource does not cause, such as a timeout of your own, is an error like any other.
+
+To show a message or write a log in one place, give a group an `onError`, and name the group in each resource:
+
+```ts file=heard.rune.ts
+import { $state } from '@re-runes/react';
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const failed = $state({ message: '' });
+
+export const app = resourceGroup('app', {
+  onError: (error, name) => {
+    failed.message = `Could not load ${name}: ${error instanceof Error ? error.message : error}`;
+  },
+});
+
+export const heard = resource((context) => fetchTodos('all', context.signal), { name: 'the todos', groups: [app] });
+```
+
+It is called with what the request threw and the `name` of the resource, for each request that failed, so a retry that fails again is heard again. `error` is set before. It is not called for a request that was replaced or given up, nor for a write, which your own code sends. On a server it is never called: use `load({ throw: true })` in the loader. What the handler throws is reported with `console.error`, and the resource goes on.
+
+To sign the user out on a 401 there, empty what the sources read first, and only then `clear()` the group. A cleared resource that is still read asks again at once, so without that each refusal leads to the next:
+
+```ts file=signed-out.rune.ts
+import { $state } from '@re-runes/react';
+import { resource, resourceGroup, type ResourceGroup } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const session = $state({ user: undefined as string | undefined });
+
+export const account: ResourceGroup = resourceGroup('account', {
+  onError: (error) => {
+    if ((error as { status?: number }).status !== 401) return;
+    session.user = undefined; // the resources of the group are idle now
+    account.clear();
+  },
+});
+
+export const todosOfUser = resource(
+  () => session.user,
+  (_user, { signal }) => fetchTodos('all', signal),
+  { groups: [account] },
+);
+```
 
 ## Server rendering
 
@@ -4953,6 +5164,20 @@ Use it when:
 - loading, error, a cache for what was seen and a refetch after a write are all you need;
 - you want the same code in React, Vue and Angular.
 
+## Tests without a DOM
+
+Code with no `document` is taken for a server's. There a `resource` shows what its first `load()` got and nothing that comes later: after a `set()`, an `update()` or another `load()`, `current` is `initial`, and no reader makes it fetch. In a test that runs in plain Node, say that it is a browser, in a setup file (`setupFiles` of Vitest) that runs before anything imports re-runes:
+
+```ts file=test-setup.ts
+import { testAsBrowser } from '@re-runes/core/testing';
+
+testAsBrowser();
+```
+
+Each answer and each write then shows, a reader starts the resource, a group and `keyed` have their members, and `persisted` keeps its value (with no storage to write it to). What needs a real browser does not change: `MediaQuery` and the values of `window` show their fallback. `testAsBrowser(false)` takes it back, for a test of the server's side.
+
+It throws when `NODE_ENV` is `production`: on a server it would show what one visitor loaded to the next. `@re-runes/core` is installed with the package of your framework. If your package manager does not let you import it (pnpm), add it to `devDependencies`. getby reads the same switch.
+
 ## When `resource` is not enough
 
 [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](https://pavlovt.github.io/projects/re-runes/docs/resource/#getby), and it then has what the first three points name. getby also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
@@ -4961,7 +5186,6 @@ Use it when:
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
 - **A cache that resources and queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
 - **Writes with rollback**, and the `pending` and `error` of a write: its `query` has `change()`, and its `action` has the two.
-- **Polling** as an option of its `query`. With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 [TanStack Query](https://pavlovt.github.io/projects/re-runes/docs/tanstack-query.md) works beside runes too, and is the one for what neither has:
 
@@ -4984,10 +5208,12 @@ To see both in one place, [the online shop, twice](https://pavlovt.github.io/pro
 | Setup | None | A client and a provider |
 | Cache key | The value of the source, as JSON | An array that you write |
 | Sharing | Share the resource: one in a rune file is shared by every component, and [`keyed`](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed) has one for each key | By key, from anywhere |
-| Loading states | `loading` and `error` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
+| Loading states | `loading`, `error` and `previous` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
 | Mutations | A plain async function with `set`, `update` and `invalidate` | `useMutation` with its own state and rollback helpers |
 | Invalidating several | A group that each resource names | By the start of the key |
 | Server rendering | `load()`, `dehydrate()` and `hydrate`, for a resource made per request | A client for each request, `dehydrate` and `HydrationBoundary` |
+| Polling | `refetchInterval` | `refetchInterval`, also as a function |
+| One place for errors | `onError` of a group | `onError` of the `QueryCache` |
 | Retries | By hand | An option, three retries with exponential backoff |
 | Infinite and paged | [`pages`](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-list-that-grows-pages), or the page in the source | `useInfiniteQuery`, also with a window of pages |
 | Devtools | None of its own | A panel of its own |
@@ -5819,8 +6045,8 @@ The server is a small fake in the page (`src/mock-server.ts`, the same file in a
 - A cart that is kept in `localStorage`, and survives a reload. It works out the total from the prices of the catalog.
 - Sign in and sign out.
 - Checkout: an address, then an order. Placing it empties the cart and fetches the order history again.
-- The order history, which is not asked for before the customer has signed in, and which the server filters (`all` or `open`). Each filter keeps its own list.
-- A loading state, an error with a way to try again, and an error for a failed order.
+- The order history, which is not asked for before the customer has signed in, and which the server filters (`all` or `open`). Each filter keeps its own list, and the list before is dimmed while the next one loads.
+- A loading state, an error with a way to try again, and an error for a failed order. Every failed request also shows in one banner, with one handler and no code in the components.
 
 Both apps pass the same file of 7 browser tests (`tests/shop.spec.ts`), in the dev server and in a production build, with the same expectations of how many requests are sent.
 
@@ -5831,13 +6057,13 @@ Lines of source, without the fake server and without tests, counted with `wc -l`
 | | `shop-resource` | `shop-tanstack` |
 |---|---:|---:|
 | Server calls (`shop/api.ts`) | 22 | 22 |
-| Classes (`cart`, `catalog`, `checkout`, `orders`, `session`, `shop`, `instance`) | 225 | 103 |
-| Queries and mutations (`shop/queries.ts`) | 0 | 46 |
-| Components, `App` and `main` | 160 | 199 |
-| **Total** | **407** | **370** |
-| Production build, JavaScript | 274.9 kB, 85.6 kB gzipped | 304.3 kB, 94.8 kB gzipped |
+| Classes (`cart`, `catalog`, `checkout`, `orders`, `session`, `shop`, `instance`, `failures`) | 261 | 117 |
+| Queries and mutations (`shop/queries.ts`) | 0 | 66 |
+| Components, `App` and `main` | 170 | 211 |
+| **Total** | **453** | **416** |
+| Production build, JavaScript | 294.6 kB, 91.3 kB gzipped | 315.6 kB, 97.3 kB gzipped |
 
-The TanStack shop has fewer lines, about 9% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 39 lines more of them. The bundle of the `resource` shop is 29 kB smaller (9 kB gzipped): both have `@re-runes/react` for the state, and the TanStack shop adds TanStack Query on top of it.
+The TanStack shop has fewer lines, about 8% fewer. The reason is where the code went, not that there is less of it: the rules that were in classes (when an order can be placed, the total of the cart, whether a request is under way) are in components now, 41 lines more of them. The bundle of the `resource` shop is 21 kB smaller (6 kB gzipped): both have `@re-runes/react` for the state, and the TanStack shop adds TanStack Query on top of it.
 
 Same lines, file by file: `api.ts` is identical. `cart.rune.ts` loses its reference to the catalog (and with it the total); `session.rune.ts` disappears, because who is signed in is a query; `orders.rune.ts` shrinks to the filter.
 
@@ -5850,13 +6076,13 @@ With `resource`, the class that owns the list owns the request. Its source and t
 ```text
 // shop-resource: shop/catalog.rune.ts
 this.products = $state.raw(
-  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products' }),
+  resource((context) => api.products(context.signal), { initial: products, staleTime: 60_000, name: 'products', groups: [requests] }),
 );
 this.details = $state.raw(
   resource(
     () => this.selected,
     (id, { signal }) => api.product(id, signal),
-    { staleTime: 60_000, name: 'product details' },
+    { staleTime: 60_000, name: 'product details', groups: [requests] },
   ),
 );
 ```
@@ -5950,8 +6176,32 @@ const history = useQuery({ ...ordersQuery(user?.id ?? '', orders.filter), enable
 resource(
   () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),
   ({ filter }, { signal }) => api.orders(filter, signal),
-  { staleTime: 30_000, name: 'orders' },
+  { staleTime: 30_000, keepPrevious: true, name: 'orders', groups: [requests] },
 );
+```
+
+### The list before, and one place for errors
+
+While another filter loads, both keep the list before on screen and dim it: `keepPrevious` and `history.previous` in the `resource` shop, `placeholderData` and `isPlaceholderData` in the other. With TanStack, `placeholderData` is a function here that looks at the user's id in the key, since the data before may be another user's. In the `resource` shop, `clear()` at the sign-out drops it.
+
+A failed request is heard once for the whole app. The `resource` shop has a group with an `onError`, and each resource names the group. The TanStack shop gives one to its `QueryCache`, which hears every query with nothing to name:
+
+```text
+// shop-resource: shop/failures.rune.ts
+export const requests = resourceGroup('requests', {
+  onError: (_error, name) => {
+    failures.message = `Could not load: ${name}`;
+  },
+});
+```
+
+```text
+// shop-tanstack: shop/queries.ts
+queryCache: new QueryCache({
+  onError: (_error, query) => {
+    failures.message = `Could not load: ${query.queryKey[0]}`;
+  },
+}),
 ```
 
 ## What is easier with which
@@ -5986,7 +6236,7 @@ For this shop, either works, and the tests of the two apps are the same. Pick `r
 
 The shop with `resource` is built for Vue and Angular too, as [`examples/shop-resource-vue`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-vue) and [`examples/shop-resource-angular`](https://github.com/pavlovt/re-runes/tree/main/examples/shop-resource-angular). They have the same fake server, the same pages and the same `tests/shop.spec.ts` as the React one, with the same number of requests expected in each test. There is no TanStack variant of them.
 
-The classes are the same files. The seven files of `shop/` (`api.ts`, `cart.rune.ts`, `catalog.rune.ts`, `checkout.rune.ts`, `orders.rune.ts`, `session.rune.ts`, `shop.rune.ts`) and `instance.rune.ts` differ from the React ones only in the two import lines (`@re-runes/react` becomes `@re-runes/vue` or `@re-runes/angular`, with `/reactivity` for `resource` and `persisted`), and in two details:
+The classes are the same files. The eight files of `shop/` (`api.ts`, `cart.rune.ts`, `catalog.rune.ts`, `checkout.rune.ts`, `failures.rune.ts`, `orders.rune.ts`, `session.rune.ts`, `shop.rune.ts`) and `instance.rune.ts` differ from the React ones only in the two import lines (`@re-runes/react` becomes `@re-runes/vue` or `@re-runes/angular`, with `/reactivity` for `resource` and `persisted`), and in two details:
 
 - In Angular, `$state<string | undefined>()` with no argument does not type-check, so `selected` is `$state<string | undefined>(undefined)`.
 - In Angular, `@angular/core` has a `resource()` of its own, so the classes import it from `@re-runes/angular/reactivity` by name, with a comment.
@@ -5995,8 +6245,8 @@ Only the views and the wiring are different:
 
 | | React | Vue | Angular |
 |---|---|---|---|
-| Classes in `shop/` | 247 lines in 8 files | the same | the same |
-| Views | `components/*.tsx` (6 files), `App.tsx`, `main.tsx` (160 lines) | `components/*.vue` (6 files) and `App.vue`, `main.ts` (142 lines) | `components/*.ts` with inline templates (6 files), `app.ts` (196 lines) |
+| Classes in `shop/` | 283 lines in 9 files | the same | the same |
+| Views | `components/*.tsx` (7 files), `App.tsx`, `main.tsx` (170 lines) | `components/*.vue` (7 files) and `App.vue`, `main.ts` (151 lines) | `components/*.ts` with inline templates (7 files), `app.ts` (214 lines) |
 | Wiring | `vite.config.ts` with `reRunes()` and React Compiler | `vite.config.ts` with `reRunes()` and the Vue plugin | `angular.json` with the `@re-runes/angular` builder, `app.config.ts`, a server for the production build |
 | Checked by | `tsc` | `vue-tsc` | `ng build` |
 | Browser tests | `tests/shop.spec.ts`, dev and prod | the same file | the same file |
@@ -6636,6 +6886,24 @@ A copy made from a snapshot (`const copy = todo`, or the part `const tags = todo
 They go by names within one file: state passed in as a prop, taken from a barrel file that is not named `*.rune`, or returned by your own hooks is not recognized.
 
 `no-factory-in-render` also does not see an anonymous default export, a component written `as React.FC`, a default import from a rune file, or `React.useMemo`. Development still throws there.
+
+## With eslint-plugin-react-hooks
+
+Its rules about where hooks may be called fit code with runes: `$state` and the others are no hooks to it, and `useFactory` and `useKeepPrevious` are. Two others need a word:
+
+- **`react-hooks/immutability`**, in its recommended rules since version 7, reports ordinary rune code. It reads the source before runes are compiled, so `count++` or `todo.done = true` in a handler is to it a write to a local variable ("Cannot modify local variables after render completes"). Turn it off for files with runes. React Compiler itself is not affected: it gets the compiled code.
+- **`react-hooks/exhaustive-deps`** asks for a `$state` variable in the list of `useEffect` and `useMemo`, as it does for one of `useState`, and is right to. `$effect` and `$derived` have no list. It checks the list of [`useFactory`](https://pavlovt.github.io/projects/re-runes/docs/use-factory/#the-function-runs-once-or-once-for-some-values) when told to.
+
+An entry of `eslint.config.js`, after the one of the plugin:
+
+```js file=with-hooks.config.js
+export const withRunes = {
+  rules: {
+    'react-hooks/immutability': 'off',
+    'react-hooks/exhaustive-deps': ['warn', { additionalHooks: '^useFactory$' }],
+  },
+};
+```
 
 ---
 
@@ -7413,7 +7681,7 @@ Keep state that depends on a user in `createContextStore` anyway: the guard find
 The guard is a check on the objects that re-runes makes. A write that does not pass through them is not seen:
 
 - `toRaw(state)` and `markRaw(...)` give the object that Vue wraps, and a write to it is not checked. The same for a `shallowRef` that is put inside state, and for a `reactive` that is imported from `vue`, not made by a rune: Vue's own objects are not guarded.
-- A render function that gives the items of an array of module state out with Vue's `renderList` (`h()` and `renderList`): Vue reads the array without its proxy, so a child that gets an item as a prop and writes it is not refused. A `v-for` in a template of a `.vue` file, built for the server by the plugin, is checked. A component that a package ships already compiled is not, with Vue 3.5.49 or later: its `v-for` reads the array without the proxy too. Copy what a request needs to change.
+- A list that a package gives out, when the package stays outside the server bundle: Vue's loops (`v-for`, `renderList`) read an array without its proxy, so a child that gets an item of module state as a prop and writes it is not refused. In your own files, and in a package that is in the bundle (Vite's `ssr.noExternal`), the plugin guards both loops, also in components that were shipped compiled. A package that ships CommonJS is not reached. Copy what a request needs to change.
 - A `.vue` file with only a plain `<script>` block is compiled, and the state that it makes at its top level is module state and guarded. But a `.vue` file is not marked as module code (a `<script setup>` makes its state per request), so a plain `<script>` that makes state and first loads while a request renders is not covered. Put such state in a `*.rune.ts` file.
 - A module that makes state only through functions of another file, and imports no rune and nothing from `@re-runes/vue/reactivity`, is not marked. If it is first loaded while a request renders, what it makes is taken for the state of that request. Make the state in a file that imports a rune, or load such a module at start-up.
 - State that is made after an `await` inside an async function that the module body calls is not marked as module state (the waiting time of that function is not module time). It is shared, and guarded, when the module loads at start-up. It is not when the module first loads while a request renders: there it counts as that request's state. Make it in the body.
@@ -7482,6 +7750,7 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - A file is changed only if it imports from `@re-runes/vue`.
 - A file imported with a query of your own (`./work.ts?name`) is not compiled, and a rune in it throws. Put the runes in a `*.rune.ts` file that it imports.
 - Source maps are produced and have not been checked in a browser.
+- In the Vite dev server, an edit of a rune file that holds state, or of a file that it imports, reloads the page. The file runs again with its initial state, and an update would leave the page without what it had loaded.
 
 ## In code
 
@@ -7491,13 +7760,13 @@ What `@re-runes/vue` does not do, or does differently from what you might expect
 - **A `$state` field that reads a constructor parameter property is a compile error.** `count = $state(this.svc.start)` with `constructor(private svc: Svc) {}` is refused, because whether it works depends on unrelated plain fields and on `useDefineForClassFields`: it throws a TypeError when the class is made if the setting is `false` and the class has no other field with a value, and the build fails (TS2729) if it is `true`. Set the field in the constructor body, `this.count = $state(this.svc.start)`. A `$derived`, `$derived.by` and a function that read it are fine.
 - **Import the runes by name**: `import { $state } from …`, or renamed with `as`. Runes reached through `import * as` are not compiled, and say so when they run.
 - **A component with both `<script>` and `<script setup>`** has only `<script setup>` compiled. Runes in the plain `<script>` are a compile error: move them into `<script setup>` or a `*.rune.ts` file.
-- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. Or [say that the test is a browser](https://pavlovt.github.io/projects/re-runes/docs/resource/#tests-without-a-dom), for `resource` and `persisted`.
 - **A list of `pages` is asked for again page by page.** A refetch, an `invalidate()` or a stale start costs one request for each page that is shown. There is no window of pages, and no page before the first. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-list-that-grows-pages)
 - **A family of `keyed` keeps every resource that was read.** Nothing tells it here that the last reader of one has gone, so `max`, also `max: 0`, drops only those that were never read, and the others follow their sources for the life of the page. Development warns once when more than `max` were read. For the data of a prop, make the resource in the component, with the prop in its source. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed)
 - **Putting back an old answer undoes an `update()` that came meanwhile** (**silent**). `begin()` orders only the writes that began with it. If an optimistic write is refused and its `set()` puts the old list back, an item that `update()` or a plain `set()` added while the request ran is gone until the next fetch. Call `invalidate()` after it, or take back your own change with `update()`. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
 - **A call of a bound resource is plain data.** With `bindResource`, the call that the source gives is the key of its answer, so a `URL`, a `Headers` object, a `FormData` or a `URLSearchParams` in it throws, naming the resource. Give the URL as a string and the query as an object. `fetchClient` sends a body as JSON or as a string, so it uploads no file: a write is a plain function with `fetch`. It has no retries, no time limit and no cache of its own; [getby](https://pavlovt.github.io/projects/re-runes/docs/resource/#getby) has them.
 - **Values made at module level never stop following.** A browser value (`innerWidth`, `online`, `screenLeft`), a `Persisted` or a `resource` that is made outside a component keeps its listeners and its timers for the life of the page. One that a component makes stops with that component.
-- **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a render function that gives out an array's items with `renderList`, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#what-the-guard-cannot-reach).
+- **The request guard checks the objects that re-runes makes.** `toRaw`, `markRaw`, a `shallowRef` inside state, a `reactive` imported from `vue`, a list that a package outside the server bundle gives out, and state made after an `await` inside an async helper that a module body calls are not reached. A `.vue` file gets no module markers (the `<script setup>` of a component makes its state per request), so state made at the top level of a plain `<script>` is not covered when the file first loads during a request. A module that imports no rune and nothing from `/reactivity` is not marked either. The list is in [Server rendering](https://pavlovt.github.io/projects/re-runes/docs/vue-server-rendering/#what-the-guard-cannot-reach).
 - **Effects** run in the browser only, after the DOM changes. `$effect.pre` runs before.
 - **Where it differs from Svelte** (from the port of Svelte's rune samples): two `$state` of one object are one state, because that is Vue's `reactive`; `$effect.pre` is batched; a class cannot have a public rune field `n` and a private `#n` together.
 - **`devtools()` copies the whole state on each change**, in development only. Leave it off for very large state.
@@ -8431,7 +8700,7 @@ What `@re-runes/angular` does not do, or does differently from what you might ex
 - **A method read from deep state is not bound to it.** `const { push } = list; push(2)`, `[1, 2].forEach(state.inc)`, `setTimeout(state.tick)` and `@Input() onSave = state.save` lose `this`. Call the method on the object, or bind it: `state.inc.bind(state)`.
 - **`list.map(x => x)` follows the list, and follows every item only when the callback reads their fields.** Mapping over a list of 10,000 items that reads fields in a hot path follows every item (about 1 µs each). Use `$state.snapshot(list)` or `$state.raw` there.
 - **`structuredClone` of deep state throws**, as it does for any proxy. Use `structuredClone($state.snapshot(x))` instead of `structuredClone(x)`.
-- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser.
+- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. Or [say that the test is a browser](https://pavlovt.github.io/projects/re-runes/docs/resource/#tests-without-a-dom), for `resource` and `persisted`.
 - **A list of `pages` is asked for again page by page.** A refetch, an `invalidate()` or a stale start costs one request for each page that is shown. There is no window of pages, and no page before the first. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-list-that-grows-pages)
 - **A family of `keyed` keeps every resource that was read.** Nothing tells it here that the last reader of one has gone, so `max`, also `max: 0`, drops only those that were never read, and the others follow their sources for the life of the page. Development warns once when more than `max` were read. For the data of a prop, make the resource in the component, with the prop in its source. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed)
 - **Putting back an old answer undoes an `update()` that came meanwhile** (**silent**). `begin()` orders only the writes that began with it. If an optimistic write is refused and its `set()` puts the old list back, an item that `update()` or a plain `set()` added while the request ran is gone until the next fetch. Call `invalidate()` after it, or take back your own change with `update()`. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#writing-data)
@@ -9344,6 +9613,7 @@ The `react-server` form of this entry has the same names.
 - `batch`
 - `getAbortSignal`
 - `useFactory`
+- `useKeepPrevious`
 - `createContextStore`
 - type `StoreProviderProps`
 
@@ -9403,6 +9673,7 @@ See [reactivity](https://pavlovt.github.io/projects/re-runes/docs/reactivity.md)
 - `entryState`
 - `createSubscriber`
 - type `PersistedOptions`
+- type `PersistedStorage`
 - type `ResourceOptions`
 - type `ResourceClient`
 - type `BoundResource`
@@ -9501,6 +9772,7 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - type `FetchClientOptions`
 - type `Persisted`
 - type `PersistedOptions`
+- type `PersistedStorage`
 - type `Resource`
 - type `Pages`
 - type `ResourceContext`
@@ -9529,9 +9801,15 @@ For a rune file that several frameworks compile: see [One rune file for several 
 - `online`
 - `devicePixelRatio`
 
+### `@re-runes/core/testing`
+
+For tests alone: see [Tests without a DOM](https://pavlovt.github.io/projects/re-runes/docs/resource/#tests-without-a-dom).
+
+- `testAsBrowser`
+
 ## Build tools
 
-Each plugin entry gives a function without options. What it returns goes into the tool's `plugins`; how many plugins that is, and what each does, is not promised. With `require`, the function is `require(…).default`.
+Each plugin entry gives a function. Those of `@re-runes/react` take `include` and `exclude`, as in [Add the plugin](https://pavlovt.github.io/projects/re-runes/docs/getting-started-vite/#3-add-the-plugin). What it returns goes into the tool's `plugins`; how many plugins that is, and what each does, is not promised. With `require`, the function is `require(…).default`.
 
 ### `@re-runes/react/vite`, `@re-runes/react/rollup`, `@re-runes/react/esbuild`, `@re-runes/react/webpack`, `@re-runes/react/rspack`
 
@@ -9544,6 +9822,10 @@ Each plugin entry gives a function without options. What it returns goes into th
 ### `@re-runes/react/next`
 
 - `withReRunes`
+
+### `@re-runes/react/node`
+
+A loader for [Node.js without a bundler](https://pavlovt.github.io/projects/re-runes/docs/getting-started-vite/#nodejs-without-a-bundler): `node --import @re-runes/react/node`. It gives no names.
 
 ### `@re-runes/react/eslint`
 
@@ -9998,6 +10280,8 @@ The runtime is about 4 kB gzipped for a component with state and about 7 kB if y
 
 Yes for components, except that adding or removing a hook starts the component over, as in plain React.
 
+An edit of a rune file that holds state (`export const ui = $state(...)`), or of a file that it imports, reloads the page in Vite. The file runs again with its initial state, so an update would leave the page without what it had loaded. A rune file with only functions, classes and `$derived` is updated as usual, and so is one that uses `import.meta.hot` itself, to carry its state over. State that a plain file makes with a function of a rune file (`export const list = createList()` in `store.ts`) is not seen: give that file the name `*.rune.ts`. Next.js has no such reload: reload the page yourself after such an edit.
+
 ---
 
 # Known limits
@@ -10008,7 +10292,7 @@ What `@re-runes/react` does not do, or does differently from what you might expe
 
 ## Components that do not update (silent)
 
-In development, re-runes warns once for each state and key when a component reads shared state that it does not follow, so it will not update when it changes. It sees this only while a component with runes is rendering: a component from a package, or from a file with no runes, that renders under one and reads shared state; and an instance that reaches a component through props, `useState` or `useRef`. A component with no runes component around it, and the cases below that do not say that development warns, give no warning. There is no check in production.
+In development, re-runes warns once for each state and key when a component reads shared state that it does not follow, so it will not update when it changes. That is a component from a package, from a file that `exclude` leaves out or from a file with no runes; and an instance that reaches a component through props, `useState` or `useRef`. A `let` of a rune file that is read through a getter or a function in such a component, and the cases below that do not say that development warns, give no warning. There is no check in production.
 
 - A call inside a function given to a hook, such as `useMemo(() => getTotal(), [])`: the hook's deps decide, as in React.
 - State reached only through a `.tsx` or `.jsx` file, a package, `import()` or `require()`. Development warns when a component with runes renders around the one that reads it. Re-export state from a `.ts` file, not a `.tsx` one.
@@ -10037,7 +10321,9 @@ In development, re-runes warns once for each state and key when a component read
 ## Rendering
 
 - A component re-renders for state it declares even if it only reads it in handlers.
-- A change anywhere inside a key of a shared object re-renders every component that reads that key; one that passes the object on, spreads it or reads a getter of it re-renders for any change. `memo` children skip unchanged parts.
+- A change anywhere inside a key of a shared object re-renders every component that reads that key; one that passes the object on, spreads it or reads a getter of it re-renders for any change.
+- A computed key (`record[id]`, `map.get(id)`, `map.has(id)`, `set.has(id)`) is followed alone only when the component knows it from the start: a prop or a field of one (`row.id`), a constant, a variable declared in the component's body before its first `return`, or a template of these. For a key from a loop, from other state (`record[ui.id]`), from an import or from `ref.current`, the component re-renders for any change of the object or the map. To narrow it, give the key to a child as a prop.
+- An array is always followed whole. `memo` children skip unchanged parts.
 - A `$derived` in a component that uses a value declared below it is computed again on every render, unless it is assigned somewhere (then that is a compile error).
 
 - A write outside a DOM event and `flushSync` (in a timer, after an `await`, in a `useEffect`, or in a callback of a `WebSocket` or an observer) is rendered in a task of its own, as `setState` is there, and not before the next microtask. If React is rendering a transition (a route change, in most routers), the components on the screen show the write when that transition has rendered. Two such writes with only an `await` between them can come in one render. `flushSync(() => { ... })` renders the writes inside it at once; it leaves one that was made before it, as it leaves a `setState`. So a test that looks at the page right after such a write, or after `flushSync(() => {})`, has to wait: with `act`, or `findBy` and `waitFor` of Testing Library.
@@ -10057,16 +10343,17 @@ In development, re-runes warns once for each state and key when a component read
 
 ## Classes and factories
 
+- **An imported plain object with a method is not the object itself in a component.** With `export const NODES = { a: 'x', make() { … } }`, a component that has runes gets an object that stands for it, with the same properties and its methods bound, so that what a method reads is followed. So `NODES` in the component is not `===` to `NODES` outside, and a test that compares an argument by identity fails: compare by content (`toEqual`), or by a property such as an id. An object of plain values only, an array and a class instance without runes are themselves.
 - A subclass that declares a plain field under the name of a parent's rune field hides it.
 - A factory or class that arrives as a prop, through context or from a package is not checked for being called during render, if the component has no other runes. The state is then new on every render (**silent**).
 - State that holds other state keeps it in memory until it is removed from the holder. The other way round it does not: shared state does not keep alive a local state that wrapped it, so `$state({ shared })` in a component can be collected once the component is gone.
 
 ## Server
 
-- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. A test must define `document` before it imports re-runes.
+- **No `document` means the server.** The runtime tells the server from the browser by `typeof document === 'undefined'`, not by `window`. In a web worker, or a Node unit test without a DOM (no jsdom or happy-dom), a `resource` never fetches and stays `loading`, `persisted` and the browser values (`MediaQuery`, the window values) show their fallback and read no storage, and a search parameter cannot be set. Give the test a DOM, or run the code in the browser. A test must define `document` before it imports re-runes. Or [say that the test is a browser](https://pavlovt.github.io/projects/re-runes/docs/resource/#tests-without-a-dom), for `resource` and `persisted`.
 - **A list of `pages` is asked for again page by page.** A refetch, an `invalidate()` or a stale start costs one request for each page that is shown. There is no window of pages, and no page before the first. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-list-that-grows-pages)
-- **State put into a row of a plain list behind a function can be missed** (**silent**). A component calls `rowsOf()`, which gives a plain list with no state in it, and later code does `rows[0] = user` or `rows[0].user = user` with `user` from `$state`. The list is looked through for state once, and again only when it is another list, has another length, or state that the function read changes. Put state in by making a new list, or have the list in `$state`. With React Compiler this holds for a plain object that a function gives too.
-- **A family of `keyed` is followed in the file that names it.** A component or a hook that calls `family.of(id)` follows that resource if it reaches the family from a rune file: as an export, inside an exported plain object or array, from a function that it calls, or in what `useFactory` made. A family in a field of a class instance, in a `Map` or in `$state` is not followed; development warns. What `keyed` keeps are resources: it takes no other state, and `keepPrevious` does not reach from one key to another. With `max: 0`, a render that began before the last reader of a key left, and one that asks for the key after, may hold two resources of it, which is two requests. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed)
+- **State put into a row of a plain list behind a function can be missed** (**silent**). A component calls `rowsOf()`, which gives a plain list with no state in it, and later code does `rows[0] = user` or `rows[0].user = user` with `user` from `$state`. The list is looked through for state once, and again only when it is another list, has another length, or state that the function read changes. The same holds for a list inside an object that the function gives, and for an object that is the value of a `$state.raw` variable. Put state in by making a new list, or have the list in `$state`. With React Compiler this holds for a plain object that a function gives too.
+- **A family of `keyed` is followed in the file that names it.** A component or a hook that calls `family.of(id)` follows that resource if it reaches the family from a rune file: as an export, inside an exported plain object or array, from a function that it calls, or in what `useFactory` made. A family in a field of a class instance, in a `Map` or in `$state` is not followed; development warns. What `keyed` keeps are resources: it takes no other state, and `keepPrevious` does not reach from one key to another ([`useKeepPrevious`](https://pavlovt.github.io/projects/re-runes/docs/resource/#the-answer-of-the-key-before-react) does). With `max: 0`, a render that began before the last reader of a key left, and one that asks for the key after it left, hold two resources of it, which is two requests: the second one starts anew on purpose. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#a-resource-for-each-key-keyed)
 - **A resource taken in render is another object after each change of it**, also one that `family.of(id)` gives. It has to be: React Compiler and `memo` see a change by the identity. So a `useEffect` with the resource in its deps, also in a helper hook that gets it as an argument, runs again when an answer comes, and one that fetches asks twice. A `WeakMap` with it as the key does not find it again. Put the id in the deps, or use it as the key, and call `family.of(id)` inside the effect: there, as in an `$effect` or a handler, it gives the same object each time.
 - **A reader that takes the place of the last one asks for nothing** (**silent**). If the last reader of a resource goes and another comes in the same commit, or before the next microtask, the resource counts as read all the time, and an answer that it has is not asked for again, even with `staleTime: 0`. StrictMode, which mounts twice, would otherwise ask twice. Call `refetch()` or `invalidate()` if the new reader needs a new answer. [More](https://pavlovt.github.io/projects/re-runes/docs/resource/#caching-in-practice)
 - **An answer that its client dropped while nothing read the resource is shown as settled at first** (**silent**). It is for a bound resource with `staleTime` whose client has a cache of its own: the client can say that the answer is old only once the resource is read, so the first render has the old answer with `loading: false`, and the next one `loading: true`. Call `invalidate()` on the resource with the write to have it loading from the first render.
@@ -10090,7 +10377,7 @@ In development, re-runes warns once for each state and key when a component read
 - In a file that re-exports state, put the `export ... from` lines above any regular expression that contains `/*`.
 - Files in `node_modules` are not processed.
 - `next dev --webpack` and Vite add no Fast Refresh information to `.ts` files, so adding a hook to a custom hook in one breaks the page until a reload. Plain React hooks behave the same.
-- Turbopack drops source maps from loaders for browser code, so production stack traces there show the rewritten code, on the right lines.
+- Turbopack drops source maps from loaders for browser code, so a production stack trace there shows the rewritten code. Our transform keeps each line where it was, so the line is the right one, unless React Compiler is on: it runs after ours and does not keep the lines, so the stack and the source map show its output, on other lines than your file's (Next.js 16.5.3). A webpack build (`next build --webpack`) points at your own line.
 - With `"type": "commonjs"` in an app's `package.json`, Turbopack fails to build.
 - Rollup, esbuild, webpack and Rspack are only tested by building a small app.
 - In development, a warning says when two copies of `@re-runes/core` or `@re-runes/react` that differ in version or in format (ESM and CommonJS) are loaded, which happens when your code and a dependency reach the package through `import` and through `require`. Each copy has its own state, so what one makes is not seen by the other. Two copies of the same version and format are not reported, because Next.js loads one for Server Components and one for the rest on purpose.
@@ -10103,6 +10390,28 @@ In development, re-runes warns once for each state and key when a component read
 URL: https://pavlovt.github.io/projects/re-runes/docs/changelog.md
 
 What changed in each release. The packages share one version, so a release lists what changed in each of them. Generated from the `CHANGELOG.md` of every package.
+
+## 0.22.0
+
+- **`@re-runes/react`, `@re-runes/core`**: A component that reads `record[id]`, `map.get(id)`, `map.has(id)` or `set.has(id)` by a key that it knows from the start (a prop, a field of one, a constant, or a variable of its body) renders for a change of that key alone, and no longer for any change of the object or the map.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `ensure()` of a resource gives a fresh answer as it is, or waits for the request that runs, and sends one only if there is neither. `load()` always sends one, as before. `refetch()` gives the answer, and waits for the newest request if a later one replaced its own. `load()` and `refetch()` no longer wait for a request that was replaced and whose fetcher does not listen to its `signal`.
+- **`@re-runes/react`**: `reRunes({ include, exclude })`, and `withReRunes(config, { include, exclude })` for Next.js: which files are compiled. Each takes a path, a regular expression, or a list of them. An import that only the event handlers of a component use is no longer read while it renders. This also goes for a handler that is a function of its own (`const save = () => …`, `onClick={save}`). A prop whose name starts with `onRender` does not count as an event handler.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: A `keyed` family has `keys()`, and `delete(key)` to forget one resource.
+- **`@re-runes/react`**: `node --import @re-runes/react/node` runs rune files, and the components that read their state, with no bundler: under `node --test`, in a script or on a server. It needs Node.js 22.15 or later.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `persisted`: `tabs: false` keeps the page's own value whatever another tab writes, `storage` also takes an object with `getItem`, `setItem` and `removeItem` (a cookie, for example), and `flush()` writes a waiting change now.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `resource`: `previous` says that `current` is still the data of another source value (with `keepPrevious`), so a list can be dimmed while another filter loads. `patch(fn)` is an `update()` that also writes before the first answer and leaves a running request alone. `refetchInterval` asks again every so many milliseconds while something reads the resource, not in a hidden tab. `resourceGroup(name, { onError })` hears each failed request of its members, for one place for messages. `pages` has `moreError`, what the last `more()` threw.
+- **`@re-runes/react`**: `testAsBrowser()` of `@re-runes/core/testing` lets a test in plain Node, with no `document`, run as in a browser: a `resource` shows each answer and each write, readers start it, and `persisted` keeps its value. It throws when `NODE_ENV` is `production`.
+- **`@re-runes/react`**: `useFactory(create, [values])` makes a new instance in the render in which one of the values changes, so that a resource in it follows a prop or the value of a hook. `useKeepPrevious(family.of(key))` shows the answer of the key before while a new key of `keyed` has none. ### Patch Changes
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `keyed`: a resource that the family let go of while a component still had it is the one of its key again when it is asked for. Before, a second one was made, which sent the request once more.
+- **`@re-runes/react`, `@re-runes/core`**: An object with large plain data in it, which a function gives to a component, is no longer gone through on each render: the lists in it are looked through for state once, and an object that `$state.raw` holds is too.
+- **`@re-runes/react`, `@re-runes/vue`, `@re-runes/core`**: An edit of a rune file that holds state reloads the page in the Vite dev server. It used to empty the state and leave the page as it was. A rune file with only functions and classes is updated as before.
+- **`@re-runes/react`, `@re-runes/core`**: State that is read by a computed key: a component no longer throws when a function declaration that reads the state is called above the line that makes the key, or when a key beside another is a `bigint`. `map['get'](key)` beside `map.get(key)` is followed too, and keys that only thrown-away renders asked for are dropped again.
+- **`@re-runes/react`**: The Vite, Rollup and esbuild plugins resolve and read each file once for a whole build when they look for shared state behind imports, and no longer once for each file that leads there. An app with many barrels starts and runs its tests faster.
+- **`@re-runes/react`**: A library hook that throws a promise it keeps for its client no longer stays on the Suspense fallback. A component that suspends as it mounts, or after state that the client reads has changed, gets the same client again when React retries it.
+- **`@re-runes/react`**: In development the warning about shared state that a component reads and does not follow also comes where no component with runes is on the page, such as one that `exclude` leaves out.
+- **`@re-runes/vue`, `@re-runes/angular`, `@re-runes/core`**: `testAsBrowser()` of `@re-runes/core/testing` lets a test in plain Node, with no `document`, run as in a browser: a `resource` shows each answer and each write, readers start it, and `persisted` keeps its value. It throws when `NODE_ENV` is `production`. ### Patch Changes
+- **`@re-runes/vue`**: On a server, a child that writes an item of module state is refused also when the item came from `renderList`, or from the `v-for` of a component that a package ships compiled, if that package is in the server bundle.
+- **`@re-runes/core`**: `useFactory(create, [values])` makes a new instance in the render in which one of the values changes, so that a resource in it follows a prop or the value of a hook. `useKeepPrevious(family.of(key))` shows the answer of the key before while a new key of `keyed` has none.
 
 ## 0.21.0
 

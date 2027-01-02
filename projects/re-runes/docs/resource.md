@@ -131,16 +131,19 @@ The fetcher gets an `AbortSignal` in its last argument. Pass it to `fetch`. It a
 | `current` | The data of the current source value. Before the first answer, and for a value that has no answer yet, it is `initial` (`undefined` without it). It is held as it is, not made reactive: an object that the fetcher returned is not a proxy. With `initial`, its type is `T`, not `T` or `undefined`, as long as the `initial` that you give cannot be `undefined`. A field typed `Resource<T>` keeps the `undefined`: write `Resource<T, T>`. |
 | `loading` | A request is running, or one will start because the answer is stale. It can be `true` with `error` set: a request runs again after one failed. With no reader, it is what the first reader will see. |
 | `error` | What the last request threw, until a later one succeeds or the source changes. The data stays when a refetch fails. A request that rejects with `undefined` gives an `Error` that says so, so `error` is set whenever a request failed. |
-| `refetch()` | Fetches again for the source as it is now. The promise ends with the answer, and never rejects. |
+| `previous` | With `keepPrevious`: `current` is the data of another source value than the one of now, which has no answer yet. Dim a list with it while another filter loads. `loading` is `true` for a refetch of the same value too, `previous` is not. It is `false` on the server. |
+| `refetch()` | Fetches again for the source as it is now, and gives the answer. It waits for a later request that replaces it. It gives `undefined` if nothing came (it failed, was given up, or the source is idle), and never rejects. |
+| `ensure()` | Gives a fresh answer as it is, or waits for the request that runs, and sends one only if there is neither. Two parts of an app that need the same data make one request. It takes `{ throw: true }` as `load()` does, which always sends a request and gives up the one that runs. |
 | `invalidate()` | Marks every kept answer stale. If something reads the resource, the current one is fetched again, just after the code that called it. The promise ends with the answer, or at once if another `invalidate()` in the same moment replaced the request, and never rejects. |
 | `clear()` | Drops every kept answer and the request that is running, and shows `initial` (`undefined` without it). If something reads the resource, the current source value is fetched again. Call it on sign-out: see [Data that belongs to a user](#data-that-belongs-to-a-user). |
 | `set(value, { for })` | Writes the answer of the current source value, as fresh as one of the server, and drops a request that is running. With `for`, the answer of that source value: see [Writing data](#writing-data). |
 | `update(fn, { for })` | Changes the answer that is kept, with a function that gets it and returns the next one. The answer keeps its age, and a request that is running goes on and replaces it. Without an answer it does nothing. `for` is as in `set`. |
+| `patch(fn, { for })` | `update()` that also writes before the first answer: `fn` is then given `initial`, or `undefined`. A request that is running goes on and replaces it. See [Writing data](#a-part-of-the-answer-update). |
 | `begin()` | Call it before the request of a write: it gives an object whose `set()` refuses an answer that is late. See [Answers that come late](#answers-that-come-late-begin). |
 | `load()` | Fetches on the server too: see [Server rendering](#server-rendering). It gives the data, or `undefined` if the request failed. `load({ throw: true })` rejects with what the request threw. A `clear()` while it runs gives no answer. |
 | `dehydrate()` | The answer as plain data for the page: see [Server rendering](#server-rendering). |
 
-The three reads are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. The three share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it".
+The reads (`current`, `loading`, `error` and `previous`) are state like any other: a component, a `$derived` and an `$effect` that read them update when they change. They share one version: what reads only `current` runs again when `loading` or `error` changes, so a refetch runs it twice even when the data is the same. A `$derived` of `current` changes only when `current` does, so what reads that `$derived` does not run again. A common check is `loading && !current`: the first load, with nothing to show yet. Once there is data, `loading` means "fetching again behind it". With `staleTime: 0`, `loading` is `true` after a `load()` of a resource that nothing reads: it says what the first reader's start will do.
 
 ## Options
 
@@ -148,11 +151,12 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 |---|---|---|
 | `initial` | `undefined` | `current` before the first answer, for a source value with no answer, and on the server. It counts as data: it is also the answer for the first source value, so with a `staleTime` above `0`, `initial: []` means that the first fetch is not made. Use it for data that you have, not as a placeholder (TanStack Query's `initialData` and `placeholderData` are the two). `dehydrate()` does not carry it: it is not an answer of the server. |
 | `staleTime` | `0` | For how long, in milliseconds, an answer is shown without fetching again. |
-| `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. |
+| `keepPrevious` | `false` | While a new source value has no answer, show the data of the previous one. `previous` is `true` then. |
 | `when` | | A function: ask only while it gives `true`. See [Only on its page](#only-on-its-page-when). |
 | `max` | `50` | How many source values are kept. The least recently used go first. |
 | `refetchOnFocus` | `false` | Fetch again, if stale, when the tab is shown again or the network returns. |
 | `refetchOnReconnect` | as `refetchOnFocus` | Fetch again, if stale, when the network returns. |
+| `refetchInterval` | | Fetch again every so many milliseconds while something reads the resource: see [Caching in practice](#caching-in-practice). |
 | `hydrate` | | What `dehydrate()` gave on the server. |
 | `name` | the name of the source function | Names the resource in a message. |
 | `groups` | `[]` | What it is invalidated and cleared with: see [Several resources at once](#several-resources-at-once). |
@@ -163,12 +167,13 @@ The three reads are state like any other: a component, a `$derived` and an `$eff
 The answers are kept in a `Map`, by the source value as JSON with the keys in order. `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` are the same key. A source value must be plain JSON data, in production as in development: a function, a `Map`, a `Set`, a symbol, a cycle or a `BigInt` throws, naming the resource. So does a value that JSON writes as `{}` whatever it holds: a `RegExp` (give `regex.source`), a `URLSearchParams` (give `params.toString()`), an `Error`, or an object of a plain JS class that has no own data (`#` private fields, or accessors on the prototype only). Do not use an instance of a rune class as a source value as a whole: put the fields that matter into the source, as an object of those values (`() => ({ id: user.id, page: user.page })`). Give ids and strings, and let the fetcher look up the rest. A source value that cannot be keyed throws from the write that changed it, in production too. Values that JSON writes the same still have keys of their own: `NaN`, `Infinity` and `null` are three keys, and so are `{ a: undefined }` and `{}` (`-0` and `0` are one).
 
 - **A change of source** aborts the request that runs, and shows the answer kept for the new value at once, in the same render. If that answer is stale, it is fetched again behind it, with `loading` true. The `error` of the old value is not shown for the new one.
-- **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched.
+- **No kept answer.** `current` is `initial`, so that data of one filter is never shown under another. With `keepPrevious: true` it is the data of the previous value instead, which avoids a flash of the loading state in a list that is paged or searched, and `previous` is `true` while it is. If the source has the user's id, that data is another user's until you call [`clear()`](#data-that-belongs-to-a-user).
 - **`staleTime`.** With `0` an answer is stale as soon as it comes: it is shown when its value is read again, and fetched again behind it. A number is a time in milliseconds, and `Infinity` never fetches again unless `refetch` or `invalidate` says so. Reading it again with the same value changes nothing, whatever the time is.
 - **`max`** limits the kept values. The least recently used go first. The default `50` is enough for a filter or a page number; lower it for large answers.
 - **`invalidate()`** marks all of the kept answers stale. Use it after a write. The current one is fetched again if something reads the resource, and the others when their value is read. `loading` is `true` at once, and the request is sent in a microtask, just after the code that called it: several calls make one request, a `set()` that follows makes none, and nothing is sent if the last reader has gone by then, as with [`clear()`](#data-that-belongs-to-a-user).
 - **`refetchOnFocus`** fetches again, if the answer is stale, when the tab becomes visible and when the browser comes back online. It listens only while something reads the resource.
 - **`refetchOnReconnect`** does the second of these alone: `{ refetchOnReconnect: true }` fetches when the browser comes back online and not when the tab is shown. `refetchOnFocus: true` turns it on too, unless you give `refetchOnReconnect: false`.
+- **`refetchInterval`** asks again every so many milliseconds, whatever `staleTime` is, with one timer for the resource however many readers it has, and none when it has no reader. It skips a turn while a request still runs, so a slow server is not asked twice. In a hidden tab it asks for nothing, and once when the tab is shown again if a turn was missed. For [`pages`](#a-list-that-grows-pages) each turn asks for every page that is shown.
 - **One request per value.** A start that finds a request running for the same value joins it, instead of making another.
 - **StrictMode and swaps.** When the last reader goes, the request is aborted only after a microtask. A reader that comes in the same commit keeps it, so StrictMode mounting twice, or one component replacing another that shows the same resource, makes one request.
 
@@ -293,6 +298,8 @@ If the write is a form, keep a `pending` flag in your own `$state`. There is no 
 
 `set()` says "this is the answer": it is fresh, and a request that runs is dropped. Often you know only a part: a price that the server pushed, or a stock count that came back with an order. `update()` changes that part in the answer that is kept. The answer stays as old as it was, so it is fetched again when it would have been, and a request that is running goes on and replaces it. Return a new object, as for `$state.raw`: do not change the one you are given. With no answer for the source value there is nothing to change, and the function is not called.
 
+`patch()` is the same, and also writes before the first answer: `messages.patch((list = []) => [...list, pushed])`. What it wrote then is not an answer: the next reader asks for one, and `dehydrate()` does not give it. Like `update()` it leaves a running request alone, and the answer replaces what you wrote with what the server knew when it was asked. So use it for what that answer has as well, and `set()` for what is newer than every request.
+
 ### The answer of another source value: `for`
 
 A write takes time, and the user may have gone to another page before it answers. `set()` would then write the answer of one product as the data of another. `for` names the source value that the data belongs to. It is what the source gives, and TypeScript checks it. The answer is kept for that value, and shown only if it is the current one. A value that means "do not fetch" (`undefined`, `null` or `false`) writes nothing, but the types leave it out, so check an id that may be missing first. A field whose value is `undefined` makes another key than a missing field: give `for` the same shape as the source.
@@ -415,6 +422,7 @@ export async function signOut() {
 ```
 
 - `resourceGroup(name, options)` can also clear its members in other tabs, and when the browser restores the page: see [Another tab, and the Back button](#another-tab-and-the-back-button).
+- `resourceGroup(name, { onError })` hears each failed request of its members: see [Errors and retries](#errors-and-retries).
 - `invalidate()` and `clear()` call the same method of each member. The promise of `invalidate()` ends when all of the requests have (a request that was replaced meanwhile is not waited for).
 - To keep the answer that a write gave for one member, call `set()` on it after `invalidate()` of the group: no request is made for that one.
 - A group is an object that you import, not a name: `groups: ['visitor']` is a TypeScript error and throws. Two groups with the same name are two groups.
@@ -492,6 +500,22 @@ export const page = resource(
 );
 ```
 
+`previous` says that the rows are those of the page before, so they can be dimmed:
+
+```tsx file=paged.tsx
+import { page } from './paged.rune';
+
+export function Page() {
+  return (
+    <ul aria-busy={page.previous} style={{ opacity: page.previous ? 0.5 : 1 }}>
+      {page.current?.items.map((todo) => (
+        <li key={todo.id}>{todo.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
 ### A list that grows: `pages`
 
 For a list that shows more as you scroll, or behind a "more" button, `pages` asks for one page after another and keeps them together. `current` is the pages so far, and `more()` asks for the next one.
@@ -553,12 +577,13 @@ It is a resource whose answer is the list of pages, so every option and member o
 | `more()` | Asks for the next page and adds it. A second call while it runs joins the first. It does nothing while `hasMore` is `false`, and never rejects. |
 | `hasMore` | The list has a page after it. |
 | `loadingMore` | A request that `more()` started is running. `loading` is `true` then too, so the first load is `current === undefined && loading`. |
+| `moreError` | What the last `more()` threw, until a request succeeds or the source changes: put "try again" under the last row with it. `error` has it too, and what a failed `refetch()` threw is in `error` alone. |
 
 - **Each source value keeps its own list**, with as many pages as it had. When you go back to an earlier search, its pages show at once.
 - **A refetch asks for every page that is shown**, in order, each with the cursor of the new page before it, and shows them together at the end. So `refetch()`, `invalidate()` and a stale start cost one request for each page. If the list has become shorter, it stops early.
 - **`more()` on a list that was invalidated, or while the list is asked for,** asks for the whole list and one page more, so old and new pages are never mixed. A `refetch()`, an `invalidate()` or a `load()` while `more()` runs does the same, and the promise of `more()` ends with that request.
 - **`update()` and `set()` are given all the pages.** An `update()` made while `more()` runs stays when the page comes. A `set()` drops that page.
-- **When `more()` fails**, `error` is set and the pages stay. The next `more()` asks for the same page.
+- **When `more()` fails**, `error` and `moreError` are set and the pages stay. The next `more()` asks for the same page.
 - **A state that the source gives is copied**, so that a later page is asked for with the values that the first page was asked for with.
 - **On a server** `load()` asks for the first page (or all of them with `all`), `dehydrate()` gives every page that is kept, and in the browser `more()` goes on from the last.
 
@@ -703,9 +728,11 @@ export function useUserName(id: string | undefined) {
 | `of(key)` | The resource of a key. It is made the first time, and the same one is given after that. It may be called while a component renders. |
 | `get(key)` | The resource of a key if it was made, or `undefined`. For a write or an event that should make none. |
 | `values()` | Every resource that is kept, for a write that reaches them all. |
+| `keys()` | The key of each of them, in the same order. |
+| `delete(key)` | Forgets what a key has: its answers go, and a running request is aborted. One that is still read stays the resource of its key and asks anew, as with `clear()`, so leave the page of a thing before you delete it here. Any other leaves the family. |
 
 - **Two components with one key share one request.** A list of a hundred comments by ten people asks for ten.
-- **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys.
+- **A new key never shows the data of the key before.** It is `loading` from its first render, and a key that was read before shows its answer at once. So `keepPrevious` does nothing across keys. In React, [`useKeepPrevious`](#the-answer-of-the-key-before-react) keeps the answer of the key before on the screen.
 - **The key is plain data**, as a source value is: `of({ space, page })` needs no joined string, and the order of the properties does not matter.
 - **What the function makes is any resource**: `resource`, `pages`, or one of an [HTTP client](#with-an-http-client). The options are the same for every key. What differs between two reads belongs in the key.
 - **`max`** (the second argument, `keyed(make, { max: 200 })`, default `50`) is how many resources that nothing uses are kept. The least recently asked for goes first. One that is read, that has a request running, or that was asked for within the last second is in use: it is never dropped and does not count, so a page can show more than `max` and pushes out nothing by that. One that was dropped in a render that took longer is back once the component reads it.
@@ -714,6 +741,38 @@ export function useUserName(id: string | undefined) {
 - **At sign-out**, give each resource a [group](#data-that-belongs-to-a-user) in the function. `group.clear()` then reaches all of them.
 - **On a server nothing is kept.** `of(key)` makes a new resource at each call there, so that no visitor sees the data of another, and a component shows its fallback until the browser asks.
 - **In Vue and Angular** the resources belong to no component, and nothing says when the last reader of one has gone. So one that was read is never dropped, also with `max: 0`, and development warns when there are more than `max` of them. There, a component often needs no family: make the resource in the component, with the prop in its source.
+
+### The answer of the key before (React)
+
+`useKeepPrevious(family.of(key))` gives the resource of the key. While that has no answer yet, `current` is what the component showed last and `previous` is `true`, as with `keepPrevious` of one resource:
+
+```ts file=projects.rune.ts
+import { keyed, resource } from '@re-runes/react/reactivity';
+
+export const projects = keyed((filter: string) =>
+  resource(
+    () => filter,
+    (filter, { signal }) => fetch(`/projects?filter=${filter}`, { signal }).then((answer) => answer.json() as Promise<string[]>),
+  ),
+);
+```
+
+```tsx file=project-list.tsx
+import { useKeepPrevious } from '@re-runes/react';
+import { projects } from './projects.rune';
+
+export function ProjectList({ filter }: { filter: string }) {
+  const list = useKeepPrevious(projects.of(filter));
+  if (list.error) return <p>Could not load.</p>;
+  return (
+    <ul style={{ opacity: list.previous ? 0.5 : 1 }}>
+      {list.current?.map((name) => <li key={name}>{name}</li>)}
+    </ul>
+  );
+}
+```
+
+It is a hook, so one call is for one place on the screen. Everything else of the resource is that of the new key: `loading`, `error`, `set()`, `refetch()`, and `more()` of a list of pages. A first request that failed shows its `error`, and not the old answer. `undefined` may be given (`on ? projects.of(filter) : undefined`). In Vue and Angular, a source follows a prop: use one `resource` with `keepPrevious: true`.
 
 ## Errors and retries
 
@@ -741,6 +800,50 @@ export const reliable = resource((context) => retrying(() => fetchTodos('all', c
 ```
 
 An abort that the resource does not cause, such as a timeout of your own, is an error like any other.
+
+To show a message or write a log in one place, give a group an `onError`, and name the group in each resource:
+
+```ts file=heard.rune.ts
+import { $state } from '@re-runes/react';
+import { resource, resourceGroup } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const failed = $state({ message: '' });
+
+export const app = resourceGroup('app', {
+  onError: (error, name) => {
+    failed.message = `Could not load ${name}: ${error instanceof Error ? error.message : error}`;
+  },
+});
+
+export const heard = resource((context) => fetchTodos('all', context.signal), { name: 'the todos', groups: [app] });
+```
+
+It is called with what the request threw and the `name` of the resource, for each request that failed, so a retry that fails again is heard again. `error` is set before. It is not called for a request that was replaced or given up, nor for a write, which your own code sends. On a server it is never called: use `load({ throw: true })` in the loader. What the handler throws is reported with `console.error`, and the resource goes on.
+
+To sign the user out on a 401 there, empty what the sources read first, and only then `clear()` the group. A cleared resource that is still read asks again at once, so without that each refusal leads to the next:
+
+```ts file=signed-out.rune.ts
+import { $state } from '@re-runes/react';
+import { resource, resourceGroup, type ResourceGroup } from '@re-runes/react/reactivity';
+import { fetchTodos } from './api';
+
+export const session = $state({ user: undefined as string | undefined });
+
+export const account: ResourceGroup = resourceGroup('account', {
+  onError: (error) => {
+    if ((error as { status?: number }).status !== 401) return;
+    session.user = undefined; // the resources of the group are idle now
+    account.clear();
+  },
+});
+
+export const todosOfUser = resource(
+  () => session.user,
+  (_user, { signal }) => fetchTodos('all', signal),
+  { groups: [account] },
+);
+```
 
 ## Server rendering
 
@@ -1042,6 +1145,20 @@ Use it when:
 - loading, error, a cache for what was seen and a refetch after a write are all you need;
 - you want the same code in React, Vue and Angular.
 
+## Tests without a DOM
+
+Code with no `document` is taken for a server's. There a `resource` shows what its first `load()` got and nothing that comes later: after a `set()`, an `update()` or another `load()`, `current` is `initial`, and no reader makes it fetch. In a test that runs in plain Node, say that it is a browser, in a setup file (`setupFiles` of Vitest) that runs before anything imports re-runes:
+
+```ts file=test-setup.ts
+import { testAsBrowser } from '@re-runes/core/testing';
+
+testAsBrowser();
+```
+
+Each answer and each write then shows, a reader starts the resource, a group and `keyed` have their members, and `persisted` keeps its value (with no storage to write it to). What needs a real browser does not change: `MediaQuery` and the values of `window` show their fallback. `testAsBrowser(false)` takes it back, for a test of the server's side.
+
+It throws when `NODE_ENV` is `production`: on a server it would show what one visitor loaded to the next. `@re-runes/core` is installed with the package of your framework. If your package manager does not let you import it (pnpm), add it to `devDependencies`. getby reads the same switch.
+
 ## When `resource` is not enough
 
 [getby](https://pavlovt.github.io/projects/getby/docs/re-runes/) is an HTTP client with a cache. A resource can be [bound to it](#getby), and it then has what the first three points name. getby also has a `query` and an `action` of its own for rune files in React, Vue and Angular. Use it when you need:
@@ -1050,7 +1167,6 @@ Use it when:
 - **A persisted cache** that survives a reload, with drops that reach the other tabs.
 - **A cache that resources and queries share**, with no key to write: the URL says what an answer is, and a write drops what it made old.
 - **Writes with rollback**, and the `pending` and `error` of a write: its `query` has `change()`, and its `action` has the two.
-- **Polling** as an option of its `query`. With `resource` it is a timer in an `$effect` that calls `refetch()`.
 
 [TanStack Query](tanstack-query.md) works beside runes too, and is the one for what neither has:
 
@@ -1073,10 +1189,12 @@ To see both in one place, [the online shop, twice](shop-comparison.md) is the sa
 | Setup | None | A client and a provider |
 | Cache key | The value of the source, as JSON | An array that you write |
 | Sharing | Share the resource: one in a rune file is shared by every component, and [`keyed`](#a-resource-for-each-key-keyed) has one for each key | By key, from anywhere |
-| Loading states | `loading` and `error` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
+| Loading states | `loading`, `error` and `previous` beside `current` | `isPending`, `isFetching`, `isError` and more, and Suspense |
 | Mutations | A plain async function with `set`, `update` and `invalidate` | `useMutation` with its own state and rollback helpers |
 | Invalidating several | A group that each resource names | By the start of the key |
 | Server rendering | `load()`, `dehydrate()` and `hydrate`, for a resource made per request | A client for each request, `dehydrate` and `HydrationBoundary` |
+| Polling | `refetchInterval` | `refetchInterval`, also as a function |
+| One place for errors | `onError` of a group | `onError` of the `QueryCache` |
 | Retries | By hand | An option, three retries with exponential backoff |
 | Infinite and paged | [`pages`](#a-list-that-grows-pages), or the page in the source | `useInfiniteQuery`, also with a window of pages |
 | Devtools | None of its own | A panel of its own |

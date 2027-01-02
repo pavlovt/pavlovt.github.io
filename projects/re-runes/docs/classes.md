@@ -582,7 +582,7 @@ The session could hold its user in a resource too, as `resource((context) => api
 
 ### The order history
 
-The order history is server data that depends on state: the customer, and a filter that the server applies. Both go into the source. A source that gives `undefined` means "do not fetch yet", so nothing is asked before the customer has signed in, and each filter keeps its own list.
+The order history is server data that depends on state: the customer, and a filter that the server applies. Both go into the source. A source that gives `undefined` means "do not fetch yet", so nothing is asked before the customer has signed in, and each filter keeps its own list. `keepPrevious` leaves the list of the filter before on screen while the next one loads, and `history.previous` says that it is that one, so the component dims it.
 
 ```ts file=orders.rune.ts
 import { $state } from '@re-runes/react';
@@ -602,7 +602,8 @@ export class Orders {
         // The user's id is in the source: another user is another key.
         () => (this.session.user ? { user: this.session.user.id, filter: this.filter } : undefined),
         ({ filter }, { signal }) => api.orders(filter, signal),
-        { staleTime: 30_000, name: 'orders' },
+        // The list of the filter before stays while the next one loads. `clear()` at the sign-out drops it.
+        { staleTime: 30_000, keepPrevious: true, name: 'orders' },
       ),
     );
   }
@@ -861,7 +862,7 @@ export function OrderHistory() {
     <section aria-label="Orders">
       <button onClick={() => orders.show(orders.filter === 'all' ? 'open' : 'all')}>showing {orders.filter}</button>
       {history.loading && !history.current ? <p>Loading…</p> : null}
-      <ul>
+      <ul aria-busy={history.previous} style={{ opacity: history.previous ? 0.5 : 1 }}>
         {history.current?.map((order) => (
           <li key={order.id}>
             {order.id}: {order.total} €

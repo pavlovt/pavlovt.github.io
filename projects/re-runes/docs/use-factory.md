@@ -43,7 +43,7 @@ export function Counters() {
 
 ## What it does
 
-- **Makes the instance once.** The function you give it runs on the first render only. Later renders get the same instance.
+- **Makes the instance once.** The function you give it runs on the first render only. Later renders get the same instance, until a value of [the list that you may give](#the-function-runs-once-or-once-for-some-values) changes.
 - **Follows it.** The component renders again when a field it read changes, as it does for shared state, and only then. Methods work in handlers: `own.increment()`.
 - **Owns its effects.** An `$effect` that the constructor or factory creates starts when the component mounts and stops when it unmounts. See [Effects](#effects).
 - **Works in StrictMode.** The instance is made once. Its effects start, stop and start again with the extra mount that StrictMode does in development, and are running once at the end.
@@ -150,9 +150,38 @@ export function Wrong() {
 
 `useFactory` follows the rules of hooks: call it at the top level of a component or of a custom hook, not in a condition, a loop or a handler. When one of those needs an instance that only sometimes exists, make a child component that has it.
 
-## The function runs once
+## The function runs once, or once for some values
 
-The function you give `useFactory` runs on the first render. What it read from the props then is what the instance gets, and a later change to the props does not make a new instance.
+Without a list, the function you give `useFactory` runs on the first render. What it read from the props then is what the instance gets, and a later change to the props does not make a new instance.
+
+With a list of values as the second argument, a new instance is made in the render in which one of them changes, as with `useMemo`. The component shows the new one in that same render, and the effects and requests of the one before end. So a resource can follow a prop, state or the value of a hook:
+
+```ts file=report.rune.ts
+import { resource } from '@re-runes/react/reactivity';
+
+export const createReport = (url: string) =>
+  resource(
+    () => url,
+    (url, { signal }) => fetch(url, { signal }).then((answer) => answer.json() as Promise<{ title: string }>),
+  );
+```
+
+```tsx file=report.tsx
+import { useFactory } from '@re-runes/react';
+import { createReport } from './report.rune';
+
+export function Report({ id, year }: { id: string; year: number }) {
+  const url = `/reports/${id}?year=${year}`;
+  const report = useFactory(() => createReport(url), [url]);
+  return <h1>{report.current?.title ?? 'Loading…'}</h1>;
+}
+```
+
+- The values are compared with `Object.is`. An object or array that is written in the render is another one each time, and makes a new instance each time: give what is in it (`[user.id]`), or keep it with `useMemo`. Development warns after 10 such renders.
+- What was in the old instance is gone with it: its state, and the answer of a resource. To keep the answers of values that come back, use [`keyed`](resource.md#a-resource-for-each-key-keyed), which needs no hook.
+- List all that the function reads from the render. `react-hooks/exhaustive-deps` checks it [when told to](eslint.md#with-eslint-plugin-react-hooks).
+
+Without a list:
 
 ```tsx file=score.tsx
 import { useFactory } from '@re-runes/react';
@@ -170,7 +199,7 @@ export function Level({ level }: { level: number }) {
 }
 ```
 
-To start over when something changes, give the component a `key`, as above. To keep the instance and change it, call a method on it from a handler.
+To start over when something changes, give the component a `key`, as above, or `useFactory` a list. A `key` also starts the component's own `$state` over. To keep the instance and change it, call a method on it from a handler.
 
 ## Effects
 

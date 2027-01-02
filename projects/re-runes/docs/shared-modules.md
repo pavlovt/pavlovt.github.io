@@ -216,6 +216,17 @@ export function Counters() {
 
 Fields are read directly, with no getters needed. Pass methods as `() => clicks.increment()`, not `clicks.increment`, which would lose `this`. [Classes](classes.md) has the rest of the rules, and how to build an app's state from several classes.
 
+## In a package that you publish
+
+A library can use runes inside. Build it with the plugin, as an app, so that what you publish is compiled: nothing in `node_modules` is compiled by the app that installs it, and a rune there throws.
+
+- **Leave the runtime out of the build.** Everything from `@re-runes/react` is external, as `react` is. Compiled code imports `@re-runes/react/internal`, and a copy of it in your bundle would be a second runtime.
+- **Name it as a peer.** Compiled code needs the version it was compiled with, or a later one: `"@re-runes/react": ">=0.22.0"` in `peerDependencies`, beside `"react": "^19"`.
+- **Components and hooks** of the library then work in any app, also one that has no plugin.
+- **State that the app reads itself** needs the sign that [the compiler looks for](#how-a-component-learns-that-state-is-shared), since packages are not looked into. Give it an entry whose path ends in `.rune`, such as `"./cart.rune"` in `exports`, and the app writes `import { cart } from 'my-library/cart.rune'`.
+
+A package that is used from source in one repository is compiled by the app, and needs none of this.
+
 ## On the server
 
 Module state on a server is shared by every request. Read [Server Components](server-components.md) before keeping anything about a user in it.
