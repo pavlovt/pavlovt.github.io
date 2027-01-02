@@ -33,7 +33,7 @@ A shared store is read for many users: see [Caching on a server](server.md).
 
 ## When a store fails
 
-A store that throws on a read counts as having no answer, and the request is made. The failure goes to `onError`, once for a call. `api.invalidate` and `api.set` reject: the old answer may still be there.
+A store that throws on a read counts as having no answer, and the request is made. The failure goes to `onError`, once for a call. `api.invalidate` and `api.set` reject: the old answer may still be there. Who listens hears of the drop all the same: the client forgets what it remembers, and the queries ask again.
 
 ## A store of your own
 

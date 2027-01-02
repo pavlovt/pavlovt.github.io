@@ -174,7 +174,7 @@ await api('/news', { headers: { 'accept-language': 'en' } }) // a request: the a
 - **`Accept-Encoding` is not compared:** what is kept is the decoded text.
 - **With a `key` function nothing is compared.** The function stands in place of the headers.
 - **`Vary: *` is not kept at all.**
-- **What `api.set` wrote is given for every value.**
+- **What `api.set` wrote is compared as the answer it took the place of:** it is given to a request with the values of the one that wrote it. Where no answer was kept, nothing says which headers count, and it is given for every value.
 
 What the client remembers for [`api.known`](server-rendering.md#what-the-client-knows) and for the first read of a query is not compared: where a header of the client changes, such as the language, the old answer is shown until the new one has come.
 

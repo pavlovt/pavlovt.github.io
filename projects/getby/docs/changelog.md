@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0
+
+- **Changed:** what `api.set` writes over a kept answer is given only to a request with the same values of the headers that the `Vary` of that answer named, as the answer itself was. It was given for every value, so a value written for one visitor could reach another.
+- **Changed:** a drop that the store fails sends its `invalidate` event all the same. The client forgets what it remembers and the queries ask again. `api.invalidate` still rejects.
+- **Fixed:** `cache: { mode: undefined }` of a call or of `create()` leaves the mode of the client. It turned `no-store` off.
+
 ## 0.33.0
 
 - **Added:** `update` of a write: `api.post('/todos', todo, { update: (made) => list.update((all) => [...all, made]) })`. It runs with the parsed answer before the write drops what it made old, and what it writes by hand, with `api.set` or a bound resource, is not dropped and not asked for again. See [writing the answer of a write](invalidation.md#writing-the-answer-of-a-write).

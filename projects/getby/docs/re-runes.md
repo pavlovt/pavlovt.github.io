@@ -52,7 +52,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.33.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.34.0/examples/re-runes) has all three.
 
 ### One rune file for three frameworks
 
