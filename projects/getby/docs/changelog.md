@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.33.0
+
+- **Added:** `update` of a write: `api.post('/todos', todo, { update: (made) => list.update((all) => [...all, made]) })`. It runs with the parsed answer before the write drops what it made old, and what it writes by hand, with `api.set` or a bound resource, is not dropped and not asked for again. See [writing the answer of a write](invalidation.md#writing-the-answer-of-a-write).
+- **Added:** `writeQuery` of a client or a call writes the `query` as the API reads it, such as `role=admin,editor`. See [the URL](calls.md#the-url).
+- **Added:** `reset()` of an action puts its `error` away.
+- **Added:** `offline: 'wait'` for a call or a client: a call that is made while the browser is offline waits until it is online. The body is the one that was given, and the headers of a write are made when it is sent. `api.cancelWaiting()` ends what waits, such as when the visitor signs out. See [offline](errors.md#calls-that-wait-while-offline).
+- **Added:** `order` for a call: calls with the same one are sent one after another. See [order](errors.md#calls-one-after-another).
+- **Added:** `finish: true` of a query, and of `bind(api, { resource: { finish: true } })`: a request ends and its answer is kept when its last reader has left, and a query's answer is kept for its `gcTime` from then. See [an answer that outlives its reader](cache.md#an-answer-that-outlives-its-reader).
+- **Added:** a fetcher for the `resource` of `bind(api)`, for a read that is made of several calls: `resource(() => id, async (id, { api }) => …, { tags: ['board'] })`. A drop of what the calls inside have read, or of one of its `tags`, has it run again. See [a read that is made of several calls](re-runes.md#a-read-that-is-made-of-several-calls).
+- **Added:** `refetchInterval` of a bound `resource`, which re-runes has from 0.22, asks the server also while the answer is fresh in getby's cache.
+- **Added:** `clear()` of a query, as a `resource` of re-runes has it: it shows `initial` at once, with no `error`, and asks again while it is read. A drop alone goes on showing the data until the new answer comes, and for good when that is refused.
+- **Added:** `testAsBrowser()` of `@re-runes/core/testing` (0.22.0) is heard by getby too: a test in plain Node has clients that are one visitor's, without a `window` and a `document`. Not in production. See [in a test](server.md#in-a-test).
+- **Changed:** a `DELETE` forgets its own path and no longer has it asked for again by who shows it, which gave a `404`. The lists above are asked for as before. For an address that goes on existing, such as `/cart`, name it: `api.delete('/cart', { invalidates: ['/cart'] })`.
+- **Changed:** with `responseType: 'json'`, of the client or of the call, an empty 200 to a `GET` is a failure of the kind `parse`. It was `undefined`, so an answer that was cut off looked like one. A write, a 204, a 205 and a `HEAD` give `undefined` as before, and so does every call without the option.
+- **Changed:** with `keepPrevious`, when the next address fails, the answer of the address before goes: `current` is `initial` beside the `error`. It stayed, and looked like an answer of the address that failed.
+- **Changed:** an answer that cannot be parsed is not kept: the next call asks again, and not only when its `staleTime` has passed.
+- **Changed:** a bound `resource` that has shown several calls asks again, after a drop, only for the one that it shows. The others are asked for when they are read.
+- **Changed:** `retry` works for a `POST` whose call asks for the cache (`cache: true`, or cache options), as for a `GET`: it says that it reads. Name `methods` in `retry` to decide it yourself.
+- **Fixed:** with a `baseURL` of the call, what another host gave for a path was shown at first for the same path of the client: by `api.known`, in the first render of a query, and after `hydrate()`. Call and client now have keys of their own there.
+- **Fixed:** a query whose answer is kept and within its `staleTime` no longer says `loading` for a moment when it is shown again. It says so when it asks.
+- **Fixed:** a function as `baseURL` is refused by `requestClient`, `eventClient`, `provideGetby` and `<GetbyProvider>` too, with the message of `createClient`. Its source text became a part of the path.
+- **Fixed:** `api.set` for a page of a bound `pages` is no longer lost when the list is loading again and that page has been answered. The list ended with the answer from before the write.
+- **Fixed:** a drop right after an `api.set` that is not awaited drops what was written too. It came first, so the written value stayed as fresh and the server was not asked.
+
 ## 0.32.0
 
 - **Breaking:** torioki is now called getby, and its package is `getby.js`. The names that it exports, the command, the option of Nuxt and the header of `writeId` changed with it: `ToriokiError` is `GetbyError`, `ToriokiProvider` is `GetbyProvider`, `createTorioki` is `createGetby`, `provideTorioki` is `provideGetby`, `torioki paths` is `getby paths`, `x-torioki-write` is `x-getby-write`. What is stored has the new name too, so caches and cookies start empty. **What to do:** see [Coming from torioki](coming-from.md#from-torioki). The entries below this version have the old name.
@@ -290,7 +314,7 @@ What an independent read of the server part found.
 - `torioki/react`: `useQuery(api, source, options)` and `useAction(api, write)`, with everything that `query()` and `action()` have. The source is a value given at each render, and equal values are one source. A render changes nothing, so `StrictMode` and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.
 - `<ToriokiProvider client={api}>` gives each render on a server a client of its own, so the client of a module never renders a page there; `useClient()` gives it, and `<Hydrate data={api.dehydrate()}>` gives it the answers of the server, there and in the browser.
 - `torioki/reactive` has `createHookQuery` and `createHookAction`, for a framework that runs a component again as a whole.
-- Docs: [React](https://pavlovt.github.io/projects/torioki/docs/react/). The example is `examples/react`.
+- Docs: [React](https://pavlovt.github.io/projects/getby/docs/react/). The example is `examples/react`.
 
 ## 0.10.0 (2026-12-28)
 
@@ -312,7 +336,7 @@ What an independent read of the server part found.
 - With such a client, `query()` reads the type of its answer from the path that its source gives.
 - The `torioki paths` command writes the paths of an OpenAPI document as one object, a level for each segment, to keep in a configuration: `api.get(apiPaths.todos.$id.$, { params: { id: 7 } })`. With `--check` it writes nothing and fails when the file is behind the document. `torioki/openapi` exports `groupPaths` and `pathsSource`.
 - `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf` and `PathsOf` name the parts of a path of the document.
-- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters) are on the page of the calls.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/getby/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/getby/docs/calls/#path-parameters) are on the page of the calls.
 
 ## 0.7.0 (2026-12-28)
 
@@ -326,13 +350,13 @@ What an independent read of the server part found.
 - `current` stays the same object when a refetch brings the same data.
 - `torioki/reactive` exports `createQuery`, for a framework that has no entry.
 - A client whose cache is shared between visitors remembers nothing, and `dehydrate()` and `hydrate()` throw on it: the client that renders a page on a server is made for the request, with `cache: { shared: false }`.
-- Docs: [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive/).
+- Docs: [Server rendering](https://pavlovt.github.io/projects/getby/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/getby/docs/reactive/).
 
 ## 0.5.1 (2026-12-28)
 
 The code is that of 0.5.0.
 
-- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/), a typed client made from an OpenAPI document over `api.fetch`, with an example of openapi-fetch.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/getby/docs/openapi/), a typed client made from an OpenAPI document over `api.fetch`, with an example of openapi-fetch.
 
 ## 0.5.0 (2026-12-28)
 
@@ -361,7 +385,7 @@ The code is that of 0.5.0.
 
 The code is that of 0.2.0.
 
-- [Documentation](https://pavlovt.github.io/projects/torioki/docs/): guides, a reference and the limits. The README
+- [Documentation](https://pavlovt.github.io/projects/getby/docs/): guides, a reference and the limits. The README
   and the page on npm link to it.
 - Releases are published to npm from GitHub, with provenance.
 

@@ -19,6 +19,15 @@ The same holds for the parsed answers that a client and a query remember, to sho
 
 Only a query that is being read keeps what it shows for longer: nothing is taken from a page that is left open. Use [`refetchInterval` or `refetchOnFocus`](svelte.md#the-options) there.
 
+### An answer that outlives its reader
+
+A query asks for what somebody reads. When the last reader leaves, or the source becomes another one, its request is aborted, and the age of what it showed counts from when it was stored. So a page that is left early and opened again asks twice, and one that was open for ten minutes starts empty when the visitor comes back a second later. With `finish: true` among the options of a query:
+
+- **The request ends, and its answer is kept.** The next reader has it. `refetch()`, `stop()` and `clear()` abort it all the same, and so does your own `signal`.
+- **The keep time counts from the last reader.** What was shown is there for its `gcTime` after the query was left. That is what this client remembers, in the memory of this page: the time in a `store` is not changed, and a reload does not find it for longer.
+
+An answer that a drop came after is not kept, so `api.invalidate()` at sign-out is enough with it too. A call with `cache: false` has nowhere to be kept, and is aborted. For a bound [`resource`](re-runes.md#forgetting-what-was-dropped) `finish` is an option of `bind`, and is about the request alone: a resource remembers its own answers.
+
 ## What you get with the default
 
 `staleTime` is `0` by default, so nothing is given without asking the server. The cache still does two things:
@@ -122,6 +131,15 @@ const plain = createClient({ cache: false }) // for a client
 `cache` also takes the strings of `fetch`: `'reload'` asks the server and stores the answer, `'no-store'` skips the cache, `'no-cache'` always asks whether the kept answer is still right, and `'force-cache'` gives what is kept whatever its age. `'only-if-cached'` does the same and never asks: with nothing kept the answer is a `504`, as HTTP has it, so `api()` throws and `api.fetch()` gives that `Response`.
 
 A client made with `cache: false` stays off, whatever a call says.
+
+**The browser has a cache of its own**, under this one, which goes by the `Cache-Control` of the answer. These strings go to both. So `cache: 'no-cache'` of a client is not the way to keep the browser's cache out: it has each call ask, whatever its `staleTime`. To have getby alone say how long an answer is fresh, give the mode to `fetch` itself:
+
+```ts
+const mine = createClient({
+  cache: { staleTime: 60_000 },
+  fetch: (input, init) => fetch(input, { ...init, cache: 'no-cache' }),
+})
+```
 
 ## What is kept
 

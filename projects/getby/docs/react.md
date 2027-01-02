@@ -52,7 +52,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 |---|---|
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
-| `error` | what the last request threw. The data stays |
+| `error` | what the last request threw. The data of this source stays; one of the source before, shown by `keepPrevious`, goes |
 | `stale` | what is shown was old when it was taken (past its `staleTime`), was dropped since, or is of the source before. It does not turn on by itself when the `staleTime` passes |
 | `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
@@ -61,6 +61,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. It never rejects |
 | `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](invalidation.md#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
+| `clear()` | shows `initial` at once, with no `error`, and asks again while it is read. For the data of a visitor who leaves: after `await api.invalidate()`, which alone goes on showing what is there |
 
 The first five are the values of this render. The functions stay the same ones for as long as the component is shown, and so does the whole object while nothing in it changes, so both can be named in the dependencies of an effect.
 
@@ -105,7 +106,8 @@ const mayAct = () => version.current !== undefined && !version.loading && !versi
 | Option | Default | What it does |
 |---|---|---|
 | `initial` | `undefined` | What `current` is while there is no answer. |
-| `keepPrevious` | `false` | While another page or filter loads, show the one before. |
+| `keepPrevious` | `false` | While another page or filter loads, show the one before. When that load fails, `current` is `initial` beside the `error`. |
+| `finish` | `false` | Let a request end and keep its answer when the last reader left, and keep what was shown for its `gcTime` [from then](cache.md#an-answer-that-outlives-its-reader). |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchOnReconnect` | `false` | Fetch a stale answer again when the network returns, and not when the tab is shown. `refetchOnFocus` does both. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
@@ -213,7 +215,7 @@ export function Add() {
 }
 ```
 
-A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. `run` stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
+A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. `run` stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 

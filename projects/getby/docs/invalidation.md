@@ -33,9 +33,37 @@ const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
 
 A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](#tags), where it asks for too much.
 
+## Writing the answer of a write
+
+The drop comes before the call gives you its answer. So what you write by hand after it, such as the new todo into a list, meets a request for that list which is on its way already. Give the write an `update` instead. It gets the parsed answer before the drop, and the drop leaves what it has written:
+
+```ts
+await api.post<Todo>('/todos', { title: 'Buy milk' }, {
+  update: async (todo) => {
+    const kept = await api.peek<Todo[]>('/todos')
+    if (kept) await api.set('/todos', [...kept.data, todo])
+  },
+})
+```
+
+Nobody asks for `/todos` then, and `/todos?page=2`, which was not written, is dropped as ever. With a [bound resource](re-runes.md) it is `update: (todo) => list.update((all) => [...all, todo])`.
+
+- The call waits for the function. It runs for a write that went well, also with `invalidates: false`, and not for a read.
+- If it throws, the error is in the console, everything is dropped as without it, and the call still gives its answer.
+- While two such functions of one client run at the same time, getby cannot tell which of them wrote what. What was written by hand then is dropped with the rest: one request more, and the data is right. So keep the function short.
+- Another tab, and another server of a shared store, drops all that the write names.
+
 ## A page that deletes what it shows
 
-A write drops what it made old, and what is shown is asked for again. A page that deletes its own subject would ask for what is gone, and show a `404` before it leads elsewhere. Stop its query first:
+After `api.delete('/tasks/7')` the answers at `/tasks/7` and below it are forgotten, and nobody who shows them asks again: the server would answer with a `404`, just before the page leads elsewhere. The lists above it are asked for again. Who reads `/tasks/7` next asks the server.
+
+An address that goes on existing after a `DELETE`, such as `/cart`, is to be asked for. Name it:
+
+```ts
+await api.delete('/cart', { invalidates: ['/cart'] })
+```
+
+With a list of your own in `invalidates`, of the call or of the client, what it names is asked for again, also what was deleted. The same goes for a deletion that the server has only taken (`202`), and for other tabs. There, or where the page deletes its subject with a `POST`, stop its query first:
 
 ```ts no-check
 const task = query(api, () => `/tasks/${id}`)
@@ -43,9 +71,9 @@ const task = query(api, () => `/tasks/${id}`)
 async function remove() {
   task.stop()
   try {
-    await api.delete(`/tasks/${id}`)
+    await api.post(`/tasks/${id}/archive`)
   } catch (error) {
-    task.refetch() // not deleted: the page goes on
+    task.refetch() // not done: the page goes on
     throw error
   }
   goto('/tasks')
@@ -115,6 +143,8 @@ await api.set('/users/7', { id: 7, name: 'Ada' })
 ```
 
 Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key. The `onRequest` hooks run for both, as for a call. `set` takes the value as a call gives it: no `onResponse` hook runs on what it wrote.
+
+A drop waits for the writes by hand that the same client began before it, so a drop right after `set` has the server asked also where `set` was not awaited. It waits for a second at most: a write that takes longer is not kept.
 
 ## Hearing of changes
 

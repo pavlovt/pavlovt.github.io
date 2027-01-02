@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pavlovt.github.io/projects/getby/docs/react/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/getby.png?v=2">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../style.css?v=8">
 <link rel="stylesheet" href="../../../../docs.css">
 <script src="../../../../theme.js" defer></script>
 </head>
@@ -202,7 +202,7 @@
 </tr>
 <tr>
 <td><code>error</code></td>
-<td>what the last request threw. The data stays</td>
+<td>what the last request threw. The data of this source stays; one of the source before, shown by <code>keepPrevious</code>, goes</td>
 </tr>
 <tr>
 <td><code>stale</code></td>
@@ -235,6 +235,10 @@
 <tr>
 <td><code>stop()</code></td>
 <td>from now on it hears no drop, asks for nothing and keeps what it shows. For <a href="../invalidation/#a-page-that-deletes-what-it-shows">a page that deletes what it shows</a>. <code>refetch()</code> or <code>load()</code> starts it again</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>shows <code>initial</code> at once, with no <code>error</code>, and asks again while it is read. For the data of a visitor who leaves: after <code>await api.invalidate()</code>, which alone goes on showing what is there</td>
 </tr>
 </tbody></table></div>
 <p>The first five are the values of this render. The functions stay the same ones for as long as the component is shown, and so does the whole object while nothing in it changes, so both can be named in the dependencies of an effect.</p>
@@ -279,7 +283,12 @@
 <tr>
 <td><code>keepPrevious</code></td>
 <td><code>false</code></td>
-<td>While another page or filter loads, show the one before.</td>
+<td>While another page or filter loads, show the one before. When that load fails, <code>current</code> is <code>initial</code> beside the <code>error</code>.</td>
+</tr>
+<tr>
+<td><code>finish</code></td>
+<td><code>false</code></td>
+<td>Let a request end and keep its answer when the last reader left, and keep what was shown for its <code>gcTime</code> <a href="../cache/#an-answer-that-outlives-its-reader">from then</a>.</td>
 </tr>
 <tr>
 <td><code>refetchOnFocus</code></td>
@@ -373,7 +382,7 @@
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">    &#x3C;/</span><span style="color:light-dark(#22863A, #85E89D);--shiki-light:#22863A;--shiki-dark:#85E89D">form</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">></span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">  )</span></span>
 <span class="line"><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
-<p>A failure of <code>run</code> is in <code>error</code>, and it gives <code>undefined</code>: it does not reject. <code>run(input, { throw: true })</code> rejects with what this very run threw: use it where the caller must know how its own run ended, since <code>error</code> is of the run that was started last. <code>run</code> stays the same function, and runs the <code>write</code> of the last render. A run does not stop the one before it, and <code>pending</code> is true while any of them runs. The second argument of <code>write</code> is the client.</p>
+<p>A failure of <code>run</code> is in <code>error</code>, and it gives <code>undefined</code>: it does not reject. <code>run(input, { throw: true })</code> rejects with what this very run threw: use it where the caller must know how its own run ended, since <code>error</code> is of the run that was started last. <code>run</code> stays the same function, and runs the <code>write</code> of the last render. A run does not stop the one before it, and <code>pending</code> is true while any of them runs. The second argument of <code>write</code> is the client. <code>reset()</code> puts the <code>error</code> away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.</p>
 <h2 id="an-answer-that-comes-in-parts">An answer that comes in parts</h2>
 <p><code>useStream(api, open, options)</code> is an action whose answer grows, such as the text of a model. <code>open</code> gets the input of <code>run</code> and a signal, and gives the parts: what <a href="../streams/"><code>readEvents</code> or <code>readLines</code></a> make of a call. <code>reduce</code> says what <code>current</code> becomes with each part:</p>
 <pre class="shiki shiki-themes github-light github-dark" style="background-color:light-dark(#fff, #24292e);--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;color:light-dark(#24292e, #e1e4e8);--shiki-light:#24292e;--shiki-dark:#e1e4e8" tabindex="0"><code><span class="line"><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="color:light-dark(#24292E, #E1E4E8);--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { useState } </span><span style="color:light-dark(#D73A49, #F97583);--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="color:light-dark(#032F62, #9ECBFF);--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'react'</span></span>

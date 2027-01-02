@@ -37,7 +37,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 
 ## What a query has
 
-The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options).
+The same as in [Svelte](svelte.md#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()`, `stop()` and `clear()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](cache.md#the-options).
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a `ref`, and `reactive()` leaves it as it is.
 
@@ -70,7 +70,7 @@ const add = action(api, async (text: string) => {
 })
 ```
 
-`add.run(title.value)` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client.
+`add.run(title.value)` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 

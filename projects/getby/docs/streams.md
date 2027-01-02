@@ -112,7 +112,7 @@ const stop = followChanges(api, `/projects/${id}/changes`, {
 - **A page that comes while the stream is lost** makes it open at once, not at the end of the wait. The wait and the failures are the same for all.
 - **When everything is dropped**, with `api.invalidate()` and no path as at [signing in or out](invalidation.md), the stream is opened again, as whoever is signed in then, without the `Last-Event-ID` of the one before. Pages that were leaving are forgotten.
 
-[`examples/live`](https://github.com/pavlovt/getby/tree/v0.32.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/getby/tree/v0.33.0/examples/live) is such a page.
 
 ## A write of your own
 

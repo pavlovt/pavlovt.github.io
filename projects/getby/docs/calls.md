@@ -42,6 +42,8 @@ Every option that is not getby's own goes to `fetch`: `signal`, `credentials`, `
 
 A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://host/api/users`. `//other/x` is a path as any other: a URL of another host is written with its scheme.
 
+`baseURL` may be given with a call too, where one path is on another host or under another prefix: `api('/rates', { baseURL: 'https://rates.example.com' })`. The key of the answer and the paths that a drop names are those of the whole URL, so `api.invalidate('https://rates.example.com/rates')` drops it, and `api.invalidate('/rates')` does not.
+
 A full URL, one with a scheme, is used as it is, and it gets the headers of the client too. A client that has a credential in its headers is therefore for one API.
 
 `query` is added to the URL. `undefined` and `null` are left out, an array repeats the name, a date is its ISO text and a plain object is JSON:
@@ -50,6 +52,22 @@ A full URL, one with a scheme, is used as it is, and it gets the headers of the 
 await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undefined } })
 // /users?page=2&role=admin&role=editor
 ```
+
+Where an API reads a query in another way, `writeQuery` of the client or of a call writes it. It gets the `query` without what is left out, and gives the text after the `?`:
+
+```ts
+const commas = createClient({
+  baseURL: 'https://api.example.com',
+  writeQuery: (query) =>
+    Object.entries(query)
+      .map(([name, value]) => `${name}=${[value].flat().map((one) => encodeURIComponent(String(one))).join(',')}`)
+      .join('&'),
+})
+await commas('/users', { query: { role: ['admin', 'editor'] } })
+// /users?role=admin,editor
+```
+
+The URL is what says which answer is kept, so a server that hands its answers to a browser has to write them in the same way: make both clients with the same function.
 
 ### Path parameters
 
@@ -100,7 +118,7 @@ An answer is parsed by its content type:
 | `text/*` and XML | a string |
 | `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end. See [Streams](streams.md) |
 | anything else | a `Blob` |
-| no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
+| no body (204, 205, `HEAD`, an empty JSON body) | `undefined`. With `responseType: 'json'` an empty body of a `GET` is a [failure](errors.md) of the kind `parse`, as one that was cut off |
 
 `responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it.
 

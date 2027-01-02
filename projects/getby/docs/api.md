@@ -31,6 +31,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`,
 | `api.send(call, options?)` | The parsed body of a call that another typed client made, such as `request()` of [Hino's](hino.md#typed-calls-in-a-query), typed by it. The options are over those of the call, with the headers and the query joined. |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?, { writeId }?)` | Drops a path and everything below it, `{ under }`, `{ exact }`, `{ tags }`, a list of them, or everything. `{ under: '/todos' }` is the same as `'/todos'`. With the `writeId` of an event, less what [that write of the client](streams.md#a-write-of-your-own) dropped itself. |
+| `api.cancelWaiting()` | Ends each call that is not sent yet because it waits for the network or for its turn. It rejects with an `AbortError`. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
 | `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
@@ -54,6 +55,7 @@ Of a client and of a call.
 | `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
 | `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
 | `query` | none | Added to the URL. |
+| `writeQuery` | `a=1&a=2` | Writes the `query` of a call as text, for an API that reads it in another way. See [the URL](calls.md#the-url). |
 | `params` | none | The values of `{id}` and the like in the URL. See [path parameters](calls.md#path-parameters). |
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
@@ -67,6 +69,8 @@ Of a client and of a call.
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](cache.md#the-options), or one of `fetch`'s own strings. |
 | `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
+| `offline` | `'fail'` | `'wait'`: a call made while the browser is offline is sent when it is online. See [offline](errors.md#calls-that-wait-while-offline). |
+| `order` | | For a call only: the name of a line whose calls are sent one after another. See [order](errors.md#calls-one-after-another). |
 | `writeId` | `false` | `true` gives each write to the client's own origin an id in the header `x-getby-write`, and a string names another header. See [a write of your own](streams.md#a-write-of-your-own). |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](hooks.md): a function or a list. |
 
@@ -77,7 +81,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](svelte.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](svelte.md#the-state-of-a-write). |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [Svelte](svelte.md#the-state-of-a-write). |
 | `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. `options` are `initial` and `reduce`. `run()` gives a `StreamResult`: `{ end: 'done' \| 'stopped', value }` or `{ end: 'failed', value, error }`. See [Svelte](svelte.md#an-answer-that-comes-in-parts). |
 
 ## getby.js/re-runes/react, /vue and /angular
@@ -85,7 +89,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | The query of `getby.js/svelte` for the rune files of that framework. See [re-runes](re-runes.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. |
 | `stream(api, open, options?)` | An answer that comes in parts. See [re-runes](re-runes.md#an-answer-that-comes-in-parts). |
 | `bind(api)` | `query`, `action` and `stream` of one client, called without it: `export const { query, action, stream, resource } = bind(api)`. Its second argument has [the options of its `resource` and `pages`](re-runes.md#forgetting-what-was-dropped). See [re-runes](re-runes.md#query-action-and-stream). |
 | `resource(source, options?)` of `bind(api)` | The `resource` of re-runes with no fetcher: the source gives the call, and a write through the client is shown. See [re-runes](re-runes.md#resource-bound-to-the-client). |
@@ -101,7 +105,7 @@ The same exports, for a rune file that is written once for React, Vue and Angula
 | Export | What it is |
 |---|---|
 | `useQuery(api, source, options?)` | A query in a component. The source is a value. See [React](react.md). |
-| `useAction(api, write)` | The state of a write: `run`, `pending` and `error`. See [React](react.md#the-state-of-a-write). |
+| `useAction(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [React](react.md#the-state-of-a-write). |
 | `useStream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [React](react.md#an-answer-that-comes-in-parts). |
 | `<GetbyProvider client baseURL?>` | Gives the components below it their client: `client` in a browser, one of the render's own on a server. See [React](react.md#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the nearest provider, or the one that a provider gives for `api`. |
@@ -139,7 +143,7 @@ The type `LoadEvent` is exported too: what `eventClient` needs of the event.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](vue.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](vue.md#the-state-of-a-write). |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [Vue](vue.md#the-state-of-a-write). |
 | `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [Vue](vue.md#an-answer-that-comes-in-parts). |
 | `createGetby({ client, server?, onServer? })` | The plugin: on a server, a client of its own for the app. `onServer` says where it runs, for a server that defines `window` and `document`. See [Vue](vue.md#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
@@ -169,7 +173,7 @@ The type `ModuleOptions` is exported too.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
-| `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
+| `action(api, write, options?)` | The state of a write: `run`, `pending`, `error` and `reset`. |
 | `stream(api, open, options?)` | An answer that comes in parts. `options` are `initial`, `reduce` and `injector`. See [Angular](angular.md#an-answer-that-comes-in-parts). |
 | `provideGetby({ client, server?, status?, cookies? })` | The providers that give the app its client, and on a server one for each request. `status: true` gives the page the status of a query that was refused, and `cookies: false` keeps a cookie that the API sets while a page is rendered off the answer of the page. See [Angular](angular.md#on-a-server). |
 | `injectClient(api?)` | The client of the providers, in an injection context. |

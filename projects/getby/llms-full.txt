@@ -303,6 +303,8 @@ Every option that is not getby's own goes to `fetch`: `signal`, `credentials`, `
 
 A path is joined to `baseURL`, so `/users` on `https://host/api` is `https://host/api/users`. `//other/x` is a path as any other: a URL of another host is written with its scheme.
 
+`baseURL` may be given with a call too, where one path is on another host or under another prefix: `api('/rates', { baseURL: 'https://rates.example.com' })`. The key of the answer and the paths that a drop names are those of the whole URL, so `api.invalidate('https://rates.example.com/rates')` drops it, and `api.invalidate('/rates')` does not.
+
 A full URL, one with a scheme, is used as it is, and it gets the headers of the client too. A client that has a credential in its headers is therefore for one API.
 
 `query` is added to the URL. `undefined` and `null` are left out, an array repeats the name, a date is its ISO text and a plain object is JSON:
@@ -311,6 +313,22 @@ A full URL, one with a scheme, is used as it is, and it gets the headers of the 
 await api('/users', { query: { page: 2, role: ['admin', 'editor'], search: undefined } })
 // /users?page=2&role=admin&role=editor
 ```
+
+Where an API reads a query in another way, `writeQuery` of the client or of a call writes it. It gets the `query` without what is left out, and gives the text after the `?`:
+
+```ts
+const commas = createClient({
+  baseURL: 'https://api.example.com',
+  writeQuery: (query) =>
+    Object.entries(query)
+      .map(([name, value]) => `${name}=${[value].flat().map((one) => encodeURIComponent(String(one))).join(',')}`)
+      .join('&'),
+})
+await commas('/users', { query: { role: ['admin', 'editor'] } })
+// /users?role=admin,editor
+```
+
+The URL is what says which answer is kept, so a server that hands its answers to a browser has to write them in the same way: make both clients with the same function.
 
 ### Path parameters
 
@@ -361,7 +379,7 @@ An answer is parsed by its content type:
 | `text/*` and XML | a string |
 | `text/event-stream`, `application/x-ndjson`, `application/jsonl` | the stream, because it may have no end. See [Streams](https://pavlovt.github.io/projects/getby/docs/streams.md) |
 | anything else | a `Blob` |
-| no body (204, 205, `HEAD`, an empty JSON body) | `undefined` |
+| no body (204, 205, `HEAD`, an empty JSON body) | `undefined`. With `responseType: 'json'` an empty body of a `GET` is a [failure](https://pavlovt.github.io/projects/getby/docs/errors.md) of the kind `parse`, as one that was cut off |
 
 `responseType` says it by hand: `'json'`, `'text'`, `'blob'`, `'arrayBuffer'` or `'stream'`, and the type of what you get follows it.
 
@@ -573,7 +591,7 @@ const stop = followChanges(api, `/projects/${id}/changes`, {
 - **A page that comes while the stream is lost** makes it open at once, not at the end of the wait. The wait and the failures are the same for all.
 - **When everything is dropped**, with `api.invalidate()` and no path as at [signing in or out](https://pavlovt.github.io/projects/getby/docs/invalidation.md), the stream is opened again, as whoever is signed in then, without the `Last-Event-ID` of the one before. Pages that were leaving are forgotten.
 
-[`examples/live`](https://github.com/pavlovt/getby/tree/v0.32.0/examples/live) is such a page.
+[`examples/live`](https://github.com/pavlovt/getby/tree/v0.33.0/examples/live) is such a page.
 
 ## A write of your own
 
@@ -715,7 +733,7 @@ There are no retries unless you set them:
 const api = createClient({ retry: 2 }) // up to two more attempts
 ```
 
-A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice (see [idempotency keys](https://pavlovt.github.io/projects/getby/docs/errors/#posts-that-may-be-sent-twice)). A body that can be read only once, such as a stream, is not sent again.
+A call is made again after a network error, a time limit, or a status of 408, 425, 429, 500, 502, 503 or 504. Only `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` are, because a `POST` sent twice may do its work twice (see [idempotency keys](https://pavlovt.github.io/projects/getby/docs/errors/#posts-that-may-be-sent-twice)). A `POST` whose call asks for the cache, such as a search with `cache: true`, says that it reads and is made again as a `GET` is, unless you name `methods`. A body that can be read only once, such as a stream, is not sent again.
 
 The wait is one second, then two, then four, up to 30 seconds. Each time it is between half of that and the whole, by chance, so that clients that failed together do not all try again at the same moment. A `delay` of your own is taken as it is. All of it can be changed:
 
@@ -756,6 +774,43 @@ await api.post('/payments', { amount: 10 }, { retry: { attempts: 3, idempotencyK
 ```
 
 A key that the call gives itself, in its `headers`, is kept. Do not turn it on for a server that ignores the header: it would do the work twice.
+
+## Calls that wait while offline
+
+A call that is made while the browser is offline fails at once. With `offline: 'wait'` it waits until the browser is online, and is sent then. It is for a call, or for the client:
+
+```ts
+await api.post('/todos', { text: 'Buy milk' }, { offline: 'wait' })
+```
+
+- **The body is the one that was given,** also when the object changes while it waits. The headers of a write are made when it is sent, so that a token is not an old one. A read, and a later attempt of `retry`, go with the headers from before the wait; one that is refused then can [sign in again](https://pavlovt.github.io/projects/getby/docs/errors/#signing-in-again).
+- **A read gives what is kept.** It waits only when there is nothing fresh, and with [`staleIfError`](https://pavlovt.github.io/projects/getby/docs/errors/#an-old-answer-in-place-of-an-error) only when there is nothing at all.
+- **`timeout` does not count the wait,** since it is for one attempt. To wait for a minute at most: `signal: AbortSignal.timeout(60_000)`.
+- **It goes by what the browser says,** `navigator.onLine`, which can say online where there is no network behind the Wi-Fi. Such a call fails as any other. With `retry`, each attempt waits until the browser is online; for a `POST` see [posts that may be sent twice](https://pavlovt.github.io/projects/getby/docs/errors/#posts-that-may-be-sent-twice). Node does not say, so nothing waits on a server.
+- **A page that is closed loses what waits.** Nothing is stored.
+
+**End what waits when the visitor signs out,** or it is sent as who comes next. `api.cancelWaiting()` rejects each call that was not sent yet with an `AbortError`:
+
+```ts
+api.cancelWaiting()
+await api.post('/sign-out')
+```
+
+With a [`scope`](https://pavlovt.github.io/projects/getby/docs/cache.md) that is a text, or a function that gives one at once, a call that waited is not sent when the scope has changed meanwhile, also when there was none before: it rejects with an `AbortError`. On a server, where one client is for all visitors, `cancelWaiting()` ends the calls of all of them.
+
+## Calls one after another
+
+Two writes that save the same thing may arrive in the other order, and the older one wins. `order` is the name of a line: calls with the same one are sent one after another, each when the one before it has ended: when its answer was read and its `update` has run. With `api.fetch` that is when its `Response` is there.
+
+```ts
+await api.put(`/notes/${id}`, { text: 'Buy milk' }, { order: `note ${id}`, offline: 'wait' })
+```
+
+- **One that fails does not stop those behind it.** Each call has its own error. Where the next one makes no sense after a failure, give them a `signal` and abort it.
+- **A line has no time limit.** A call that hangs holds those behind it, so give a `timeout`.
+- **A call that is aborted while it is sent frees the line at once,** and the server may still be working on it.
+- **It is an option of a call, not of a client,** and the line is one of this page: other tabs have their own. Do not wait for a call of the same line inside a hook or the `update` of one.
+- **What a write drops is asked for while the next one waits.** To show what the user typed until the last one has ended, show your own state and not the answer.
 
 ## Signing in again
 
@@ -852,31 +907,31 @@ Gets `{ request, error, options }`, and only looks: the error is thrown whatever
 
 URL: https://pavlovt.github.io/projects/getby/docs/examples.md
 
-Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/getby/tree/v0.32.0/examples) is there.
+Apps and scripts in the repository, each with what it shows. They run without an account, a key or the network; [how to run them](https://github.com/pavlovt/getby/tree/v0.33.0/examples) is there.
 
 | To see | Example |
 |---|---|
-| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/getby/tree/v0.32.0/examples/node) |
-| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/getby/tree/v0.32.0/examples/node/server-cache.ts) |
-| queries with no framework | [vanilla](https://github.com/pavlovt/getby/tree/v0.32.0/examples/vanilla) |
-| React, in `StrictMode` | [react](https://github.com/pavlovt/getby/tree/v0.32.0/examples/react) |
-| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/getby/tree/v0.32.0/examples/next) |
-| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/getby/tree/v0.32.0/examples/vue) |
-| Nuxt with server rendering, with the `getby.js/nuxt` module | [nuxt](https://github.com/pavlovt/getby/tree/v0.32.0/examples/nuxt) |
-| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/getby/tree/v0.32.0/examples/angular) |
-| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/getby/tree/v0.32.0/examples/re-runes) |
-| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/getby/tree/v0.32.0/examples/offline) |
-| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/getby/tree/v0.32.0/examples/live) |
-| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/getby/tree/v0.32.0/examples/sveltekit), [react](https://github.com/pavlovt/getby/tree/v0.32.0/examples/react), [next](https://github.com/pavlovt/getby/tree/v0.32.0/examples/next), [vue](https://github.com/pavlovt/getby/tree/v0.32.0/examples/vue), [nuxt](https://github.com/pavlovt/getby/tree/v0.32.0/examples/nuxt), [angular](https://github.com/pavlovt/getby/tree/v0.32.0/examples/angular) and [vanilla](https://github.com/pavlovt/getby/tree/v0.32.0/examples/vanilla) |
-| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/getby/tree/v0.32.0/examples/ai/server) |
-| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/getby/tree/v0.32.0/examples/sveltekit) |
-| Hino's typed client over getby, and a typed call in a query | [hino](https://github.com/pavlovt/getby/tree/v0.32.0/examples/hino) |
-| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over getby | [openapi](https://github.com/pavlovt/getby/tree/v0.32.0/examples/openapi) |
-| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/getby/tree/v0.32.0/examples/workers) |
-| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/getby/tree/v0.32.0/examples/ai/node) |
-| the SDKs of OpenAI, Anthropic and the AI SDK over getby | [ai/sdk](https://github.com/pavlovt/getby/tree/v0.32.0/examples/ai/sdk) |
-| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/getby/tree/v0.32.0/examples/ai/tools) |
-| the API that the apps call | [api](https://github.com/pavlovt/getby/tree/v0.32.0/examples/api) |
+| calls, errors, the cache, dropping, hooks, retries, stores | [node](https://github.com/pavlovt/getby/tree/v0.33.0/examples/node) |
+| a cache on a server that many visitors share | [node/server-cache.ts](https://github.com/pavlovt/getby/tree/v0.33.0/examples/node/server-cache.ts) |
+| queries with no framework | [vanilla](https://github.com/pavlovt/getby/tree/v0.33.0/examples/vanilla) |
+| React, in `StrictMode` | [react](https://github.com/pavlovt/getby/tree/v0.33.0/examples/react) |
+| Next.js with server rendering, Server Components and Client Components | [next](https://github.com/pavlovt/getby/tree/v0.33.0/examples/next) |
+| Vue, with components in `.vue` files | [vue](https://github.com/pavlovt/getby/tree/v0.33.0/examples/vue) |
+| Nuxt with server rendering, with the `getby.js/nuxt` module | [nuxt](https://github.com/pavlovt/getby/tree/v0.33.0/examples/nuxt) |
+| Angular with server rendering, the API in the same process | [angular](https://github.com/pavlovt/getby/tree/v0.33.0/examples/angular) |
+| rune files in React, Vue and Angular, through re-runes | [re-runes](https://github.com/pavlovt/getby/tree/v0.33.0/examples/re-runes) |
+| the store that survives a reload, and events between tabs | [offline](https://github.com/pavlovt/getby/tree/v0.33.0/examples/offline) |
+| event streams read as they come, and a list that follows changes | [live](https://github.com/pavlovt/getby/tree/v0.33.0/examples/live) |
+| a chat page with `stream`, in each framework | the `/chat` page of [sveltekit](https://github.com/pavlovt/getby/tree/v0.33.0/examples/sveltekit), [react](https://github.com/pavlovt/getby/tree/v0.33.0/examples/react), [next](https://github.com/pavlovt/getby/tree/v0.33.0/examples/next), [vue](https://github.com/pavlovt/getby/tree/v0.33.0/examples/vue), [nuxt](https://github.com/pavlovt/getby/tree/v0.33.0/examples/nuxt), [angular](https://github.com/pavlovt/getby/tree/v0.33.0/examples/angular) and [vanilla](https://github.com/pavlovt/getby/tree/v0.33.0/examples/vanilla) |
+| routes of a server that call a model: streamed, kept for all, kept for each user | [ai/server](https://github.com/pavlovt/getby/tree/v0.33.0/examples/ai/server) |
+| SvelteKit with server rendering | [sveltekit](https://github.com/pavlovt/getby/tree/v0.33.0/examples/sveltekit) |
+| Hino's typed client over getby, and a typed call in a query | [hino](https://github.com/pavlovt/getby/tree/v0.33.0/examples/hino) |
+| a client that knows its API from an OpenAPI document, its paths in one object, and openapi-fetch over getby | [openapi](https://github.com/pavlovt/getby/tree/v0.33.0/examples/openapi) |
+| a client shared between requests on Cloudflare Workers | [workers](https://github.com/pavlovt/getby/tree/v0.33.0/examples/workers) |
+| a model call kept by its body, rate limits, counting tokens | [ai/node](https://github.com/pavlovt/getby/tree/v0.33.0/examples/ai/node) |
+| the SDKs of OpenAI, Anthropic and the AI SDK over getby | [ai/sdk](https://github.com/pavlovt/getby/tree/v0.33.0/examples/ai/sdk) |
+| the tools of an agent, and an MCP client | [ai/tools](https://github.com/pavlovt/getby/tree/v0.33.0/examples/ai/tools) |
+| the API that the apps call | [api](https://github.com/pavlovt/getby/tree/v0.33.0/examples/api) |
 
 ## Larger apps
 
@@ -917,6 +972,15 @@ An answer is removed `gcTime` milliseconds after it was stored, five minutes by 
 The same holds for the parsed answers that a client and a query remember, to show at once: one that is older is not shown, and the call asks first. The time counts from when the answer was stored, or last confirmed by the server with a `304`. `api.known` gives nothing for a call whose own `gcTime` is shorter than the age of the answer. An answer that came with [`hydrate()`](https://pavlovt.github.io/projects/getby/docs/server-rendering.md) counts from the hand-over.
 
 Only a query that is being read keeps what it shows for longer: nothing is taken from a page that is left open. Use [`refetchInterval` or `refetchOnFocus`](https://pavlovt.github.io/projects/getby/docs/svelte/#the-options) there.
+
+### An answer that outlives its reader
+
+A query asks for what somebody reads. When the last reader leaves, or the source becomes another one, its request is aborted, and the age of what it showed counts from when it was stored. So a page that is left early and opened again asks twice, and one that was open for ten minutes starts empty when the visitor comes back a second later. With `finish: true` among the options of a query:
+
+- **The request ends, and its answer is kept.** The next reader has it. `refetch()`, `stop()` and `clear()` abort it all the same, and so does your own `signal`.
+- **The keep time counts from the last reader.** What was shown is there for its `gcTime` after the query was left. That is what this client remembers, in the memory of this page: the time in a `store` is not changed, and a reload does not find it for longer.
+
+An answer that a drop came after is not kept, so `api.invalidate()` at sign-out is enough with it too. A call with `cache: false` has nowhere to be kept, and is aborted. For a bound [`resource`](https://pavlovt.github.io/projects/getby/docs/re-runes/#forgetting-what-was-dropped) `finish` is an option of `bind`, and is about the request alone: a resource remembers its own answers.
 
 ## What you get with the default
 
@@ -1021,6 +1085,15 @@ const plain = createClient({ cache: false }) // for a client
 `cache` also takes the strings of `fetch`: `'reload'` asks the server and stores the answer, `'no-store'` skips the cache, `'no-cache'` always asks whether the kept answer is still right, and `'force-cache'` gives what is kept whatever its age. `'only-if-cached'` does the same and never asks: with nothing kept the answer is a `504`, as HTTP has it, so `api()` throws and `api.fetch()` gives that `Response`.
 
 A client made with `cache: false` stays off, whatever a call says.
+
+**The browser has a cache of its own**, under this one, which goes by the `Cache-Control` of the answer. These strings go to both. So `cache: 'no-cache'` of a client is not the way to keep the browser's cache out: it has each call ask, whatever its `staleTime`. To have getby alone say how long an answer is fresh, give the mode to `fetch` itself:
+
+```ts
+const mine = createClient({
+  cache: { staleTime: 60_000 },
+  fetch: (input, init) => fetch(input, { ...init, cache: 'no-cache' }),
+})
+```
 
 ## What is kept
 
@@ -1131,9 +1204,37 @@ const dashboard = createClient({ baseURL: '/api', invalidates: ['/'] })
 
 A path in the list is joined to the `baseURL`, so `'/'` is everything at and below `/api`: every write drops every answer of that API, and what is shown is asked for again. That is right for an app with few writes and many answers that depend on each other. Name the paths, or [tags](https://pavlovt.github.io/projects/getby/docs/invalidation/#tags), where it asks for too much.
 
+## Writing the answer of a write
+
+The drop comes before the call gives you its answer. So what you write by hand after it, such as the new todo into a list, meets a request for that list which is on its way already. Give the write an `update` instead. It gets the parsed answer before the drop, and the drop leaves what it has written:
+
+```ts
+await api.post<Todo>('/todos', { title: 'Buy milk' }, {
+  update: async (todo) => {
+    const kept = await api.peek<Todo[]>('/todos')
+    if (kept) await api.set('/todos', [...kept.data, todo])
+  },
+})
+```
+
+Nobody asks for `/todos` then, and `/todos?page=2`, which was not written, is dropped as ever. With a [bound resource](https://pavlovt.github.io/projects/getby/docs/re-runes.md) it is `update: (todo) => list.update((all) => [...all, todo])`.
+
+- The call waits for the function. It runs for a write that went well, also with `invalidates: false`, and not for a read.
+- If it throws, the error is in the console, everything is dropped as without it, and the call still gives its answer.
+- While two such functions of one client run at the same time, getby cannot tell which of them wrote what. What was written by hand then is dropped with the rest: one request more, and the data is right. So keep the function short.
+- Another tab, and another server of a shared store, drops all that the write names.
+
 ## A page that deletes what it shows
 
-A write drops what it made old, and what is shown is asked for again. A page that deletes its own subject would ask for what is gone, and show a `404` before it leads elsewhere. Stop its query first:
+After `api.delete('/tasks/7')` the answers at `/tasks/7` and below it are forgotten, and nobody who shows them asks again: the server would answer with a `404`, just before the page leads elsewhere. The lists above it are asked for again. Who reads `/tasks/7` next asks the server.
+
+An address that goes on existing after a `DELETE`, such as `/cart`, is to be asked for. Name it:
+
+```ts
+await api.delete('/cart', { invalidates: ['/cart'] })
+```
+
+With a list of your own in `invalidates`, of the call or of the client, what it names is asked for again, also what was deleted. The same goes for a deletion that the server has only taken (`202`), and for other tabs. There, or where the page deletes its subject with a `POST`, stop its query first:
 
 ```ts no-check
 const task = query(api, () => `/tasks/${id}`)
@@ -1141,9 +1242,9 @@ const task = query(api, () => `/tasks/${id}`)
 async function remove() {
   task.stop()
   try {
-    await api.delete(`/tasks/${id}`)
+    await api.post(`/tasks/${id}/archive`)
   } catch (error) {
-    task.refetch() // not deleted: the page goes on
+    task.refetch() // not done: the page goes on
     throw error
   }
   goto('/tasks')
@@ -1213,6 +1314,8 @@ await api.set('/users/7', { id: 7, name: 'Ada' })
 ```
 
 Give `peek` and `set` the options that the call has, such as its `query` or `scope`: they are part of the key. The `onRequest` hooks run for both, as for a call. `set` takes the value as a call gives it: no `onResponse` hook runs on what it wrote.
+
+A drop waits for the writes by hand that the same client began before it, so a drop right after `set` has the server asked also where `set` was not awaited. It waits for a second at most: a write that takes longer is not kept.
 
 ## Hearing of changes
 
@@ -1360,7 +1463,11 @@ const forRequest = createClient({
 
 ## In a test
 
-A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`. Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
+A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`.
+
+Where the test should stay in plain Node, without such an environment, say that it is a browser with `testAsBrowser()` of [`@re-runes/core/testing`](https://pavlovt.github.io/projects/re-runes/docs/resource/), in a setup file that runs before the modules of the app. It is one switch for re-runes and for getby: the client of the app is then one visitor's, and a query, an action or a resource keeps its `error` as in a page. It does nothing in production: re-runes throws there, and getby does not listen to it.
+
+Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
 
 ## What the server's answer says
 
@@ -1480,7 +1587,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 |---|---|
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
-| `error` | what the last request threw. The data stays |
+| `error` | what the last request threw. The data of this source stays; one of the source before, shown by `keepPrevious`, goes |
 | `stale` | what is shown was old when it was taken (past its `staleTime`), was dropped since, or is of the source before. It does not turn on by itself when the `staleTime` passes |
 | `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
@@ -1489,6 +1596,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](https://pavlovt.github.io/projects/getby/docs/svelte/#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. Also on a server, where a query of a module [keeps nothing](https://pavlovt.github.io/projects/getby/docs/server-rendering/#one-visitors-data) of it. It never rejects |
 | `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](https://pavlovt.github.io/projects/getby/docs/invalidation/#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
+| `clear()` | shows `initial` at once, with no `error`, and asks again while it is read. For the data of a visitor who leaves: after `await api.invalidate()`, which alone goes on showing what is there |
 
 ## When it fetches
 
@@ -1531,7 +1639,8 @@ const mayAct = () => version.current !== undefined && !version.loading && !versi
 | Option | Default | What it does |
 |---|---|---|
 | `initial` | `undefined` | What `current` is while there is no answer. |
-| `keepPrevious` | `false` | While another page or filter loads, show the one before. |
+| `keepPrevious` | `false` | While another page or filter loads, show the one before. When that load fails, `current` is `initial` beside the `error`. |
+| `finish` | `false` | Let a request end and keep its answer when the last reader left, and keep what was shown for its `gcTime` [from then](https://pavlovt.github.io/projects/getby/docs/cache/#an-answer-that-outlives-its-reader). |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchOnReconnect` | `false` | Fetch a stale answer again when the network returns, and not when the tab is shown. `refetchOnFocus` does both. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
@@ -1609,7 +1718,7 @@ await todos.change(
 </form>
 ```
 
-A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
+A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 
@@ -1740,7 +1849,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 |---|---|
 | `current` | the data, or `initial` |
 | `loading` | a request runs or is about to |
-| `error` | what the last request threw. The data stays |
+| `error` | what the last request threw. The data of this source stays; one of the source before, shown by `keepPrevious`, goes |
 | `stale` | what is shown was old when it was taken (past its `staleTime`), was dropped since, or is of the source before. It does not turn on by itself when the `staleTime` passes |
 | `storedAt` | when the answer that is shown was stored, in milliseconds since 1970 |
 | `refetch()` | makes a request now. It never rejects: a failure is in `error` |
@@ -1749,6 +1858,7 @@ The cache options beside the source are a part of it: with another `scope` it is
 | `change(value, write)` | shows the value now and runs the write. See [Show a write before it is done](https://pavlovt.github.io/projects/getby/docs/react/#show-a-write-before-it-is-done) |
 | `load()` | fetches now unless a fresh answer is kept, and gives the data. It never rejects |
 | `stop()` | from now on it hears no drop, asks for nothing and keeps what it shows. For [a page that deletes what it shows](https://pavlovt.github.io/projects/getby/docs/invalidation/#a-page-that-deletes-what-it-shows). `refetch()` or `load()` starts it again |
+| `clear()` | shows `initial` at once, with no `error`, and asks again while it is read. For the data of a visitor who leaves: after `await api.invalidate()`, which alone goes on showing what is there |
 
 The first five are the values of this render. The functions stay the same ones for as long as the component is shown, and so does the whole object while nothing in it changes, so both can be named in the dependencies of an effect.
 
@@ -1793,7 +1903,8 @@ const mayAct = () => version.current !== undefined && !version.loading && !versi
 | Option | Default | What it does |
 |---|---|---|
 | `initial` | `undefined` | What `current` is while there is no answer. |
-| `keepPrevious` | `false` | While another page or filter loads, show the one before. |
+| `keepPrevious` | `false` | While another page or filter loads, show the one before. When that load fails, `current` is `initial` beside the `error`. |
+| `finish` | `false` | Let a request end and keep its answer when the last reader left, and keep what was shown for its `gcTime` [from then](https://pavlovt.github.io/projects/getby/docs/cache/#an-answer-that-outlives-its-reader). |
 | `refetchOnFocus` | `false` | Fetch a stale answer again when the tab is shown or the network returns. |
 | `refetchOnReconnect` | `false` | Fetch a stale answer again when the network returns, and not when the tab is shown. `refetchOnFocus` does both. |
 | `refetchInterval` | none | Ask again this many milliseconds after the last answer. |
@@ -1901,7 +2012,7 @@ export function Add() {
 }
 ```
 
-A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. `run` stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client.
+A failure of `run` is in `error`, and it gives `undefined`: it does not reject. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `error` is of the run that was started last. `run` stays the same function, and runs the `write` of the last render. A run does not stop the one before it, and `pending` is true while any of them runs. The second argument of `write` is the client. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 
@@ -2428,7 +2539,7 @@ It gives a URL, an object with `url` and the options of a call, or `null`, `unde
 
 ## What a query has
 
-The same as in [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/getby/docs/cache/#the-options).
+The same as in [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()`, `stop()` and `clear()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/getby/docs/cache/#the-options).
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a `ref`, and `reactive()` leaves it as it is.
 
@@ -2461,7 +2572,7 @@ const add = action(api, async (text: string) => {
 })
 ```
 
-`add.run(title.value)` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client.
+`add.run(title.value)` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 
@@ -2714,7 +2825,7 @@ A part of the address of a page is the visitor's. Put it in a path with [`params
 
 ## What a query has
 
-The same as in [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()` and `stop()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/getby/docs/cache/#the-options). There is one more, `injector`.
+The same as in [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#what-a-query-has): `current`, `loading`, `error`, `stale`, `storedAt`, `refetch()`, `invalidate()`, `set(value)`, `change(value, write)`, `load()`, `stop()` and `clear()`. The options are the same too: `initial`, `keepPrevious`, `refetchOnFocus`, `refetchInterval`, `select`, `max` and the [cache options](https://pavlovt.github.io/projects/getby/docs/cache/#the-options). There is one more, `injector`.
 
 **Read the properties where you use them**, such as `todos.current` in the template or in a `computed`. `const { current } = todos` copies the value of that moment, and it does not change. A query is not a signal: you read `todos.current`, not `todos()`.
 
@@ -2762,7 +2873,7 @@ class NewTodo {
 }
 ```
 
-`add.run(title())` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client. An action is made where a query is, and takes `{ injector }` as its third argument.
+`add.run(title())` does not reject: a failure is in `add.error`, and `add.pending` is true while a run has not ended. `run(input, { throw: true })` rejects with what this very run threw: use it where the caller must know how its own run ended, since `add.error` is of the run that was started last. The second argument of `write` is the client. An action is made where a query is, and takes `{ injector }` as its third argument. `reset()` puts the `error` away, as for a message that is closed: a run that has not ended goes on, and its failure is not shown.
 
 ## An answer that comes in parts
 
@@ -3443,7 +3554,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.32.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.33.0/examples/re-runes) has all three.
 
 ### One rune file for three frameworks
 
@@ -3592,6 +3703,8 @@ export const { query, action, stream, resource, pages } = bind(api, {
 
 These are options of `bind`, for every `resource` and `pages` that it gives.
 
+`refetchInterval` is an option of each resource, from re-runes 0.22: `resource(() => '/jobs', { refetchInterval: 5000 })`. It asks the server whatever the `staleTime` of the call is, once for all who read it, not while the tab is hidden, and not while a request still runs.
+
 `forgetDropped`:
 
 - While something reads the resource, a drop changes nothing of what is shown: the old answer stays until the new one is here. When the last reader leaves before that, the old one is forgotten then.
@@ -3602,6 +3715,8 @@ These are options of `bind`, for every `resource` and `pages` that it gives.
 - In Vue and Angular a resource of a module is read for ever from its first read, so it forgets only before that.
 
 `refetchOnReconnect` asks again when the network returns and the answer is stale or the last request failed, and not when the tab is shown. The resource's own `refetchOnFocus` does both.
+
+`finish` lets a request end, and getby's cache keep its answer, also when nothing waits for it any more: the last reader left, or the source gives another call. Without it the request is aborted, and a page that was left early and is opened again asks twice. `refetch()`, `clear()` and a drop end the request all the same, and a call with `cache: false` is always aborted. A fetcher goes on as a whole, so there the calls that are not cached end too.
 
 ### A list that grows: pages
 
@@ -3636,6 +3751,19 @@ export const feed = pages<TodoPage>(() => ({ url: '/todos/feed', query: { limit:
 
 For one resource or list for each id, wrap it in `keyed` of re-runes: `keyed((id: string) => resource<User>(() => `/users/${id}`))`.
 
+**A list for what a component is given**, such as a filter in its props, is a member of `keyed` too, and in React `useKeepPrevious` of re-runes keeps the list of the filter before on the screen while the next one loads:
+
+```tsx no-check
+// feed.rune.ts
+export const feeds = keyed((status: string) => pages<TodoPage>(() => ({ url: '/todos/feed', query: { status } }), { next }))
+
+// Feed.tsx
+export function Feed({ status }: { status: string }) {
+  const feed = useKeepPrevious(feeds.of(status))
+  return <List items={feed.current} faded={feed.previous} onEnd={() => feed.more()} />
+}
+```
+
 **A write to all members of a `keyed`**, `for (const one of users.values()) one.update(…)`, reaches the members that it has now. One that was given up before (more than `max`) is not among them, and getby may still have its answer: while the `staleTime` of the call holds, the member that is made anew begins with that one, from before the write. Drop the calls instead, once the server has the change: `api.invalidate('/users')`, or a tag that they share. The members that are shown ask again, and so does one that is made anew. Or write with `api.set` where the calls are known.
 
 ### resource or query
@@ -3646,7 +3774,7 @@ For one resource or list for each id, wrap it in `keyed` of re-runes: `keyed((id
 | A write of your own | `set()`, `update()`, `begin()` with `for`, groups | `set()`, and `change()` with a rollback |
 | Only on its page | `when` | `stop()`, and `refetch()` or `load()` to go on |
 | On a server | `load()`, `dehydrate()` and `hydrate` | the framework's own entry |
-| Also has | `keepPrevious`, `max`, `refetchOnFocus` | `stale`, `storedAt`, `select`, `refetchInterval` |
+| Also has | `keepPrevious`, `max`, `refetchOnFocus`, `refetchInterval` (a number) | `stale`, `storedAt`, `select`, `refetchInterval` (also a function) |
 | A client that knows its API | the type is named, or carried by the call | typed by the path |
 | Two accounts in one tab | kept apart by you: `clear()` at sign-out | kept apart by the key of the cache, where it says whose the answer is: with a [`scope`](https://pavlovt.github.io/projects/getby/docs/server/#say-whose-it-is), `vary`, or the credential in the call |
 
@@ -3666,9 +3794,46 @@ With the client of a module, which visitors share, a bound resource keeps nothin
 
 With a client of one visitor (`cache: { shared: false }`), made for the request with its resource, it is the resource of re-runes: `load()` keeps the answer, `dehydrate()` gives it to the page, and `hydrate` takes it in the browser. A resource with `hydrate` asks for nothing at its first read, and hears a write and `api.set` as any other.
 
-### With a fetcher of your own
+### A read that is made of several calls
 
-`resource` of re-runes, not bound, takes getby as its fetcher too:
+Give the bound `resource` a fetcher, where one answer is made of several calls. The source then gives any plain value, and the fetcher gets it, with `api` to ask with:
+
+```ts file=board.rune.ts
+import { bind } from 'getby.js/re-runes/react'
+import { api } from './api.ts'
+
+const { resource } = bind(api)
+
+interface Card {
+  id: number
+  title: string
+}
+
+export const boardOf = (id: () => number) =>
+  resource(
+    () => id(),
+    async (board, { api }) => {
+      const [cards, members] = await Promise.all([
+        api<Card[]>(`/boards/${board}/cards`),
+        api<{ name: string }[]>(`/boards/${board}/members`),
+      ])
+      return { cards, members }
+    },
+    { tags: ['board'] },
+  )
+```
+
+- **It hears what the calls inside hear.** What they read through the `api` that the fetcher gets is what the answer depends on, so `api.post('/boards/1/cards', …)` has the fetcher run again. The calls that were not dropped come from getby's cache while their `staleTime` holds. A call of another client, or of `fetch`, is not heard of.
+- **`tags`** are more names to listen for, or a function of the value that gives them: `api.invalidate({ tags: ['board'] })` reaches the fetcher, and the calls inside, which are kept with these tags too. It is needed where a write names no path that was read.
+- **The calls end with it.** `api` has the `signal` of the fetcher already. `{ signal }` is there for what does not go through `api`.
+- **`refetch()`** and [`refetchInterval`](https://pavlovt.github.io/projects/getby/docs/re-runes/#resource-or-query) have every call inside ask the server.
+- An answer that `api.set` stores for a call inside is not put in the place of its part: the fetcher is what makes the whole. Call `update()` of the resource, or `refetch()`.
+- With a client that knows its API, name it: `async (board, { api }: FetcherContext<typeof client>) => …`.
+
+### With the resource of re-runes
+
+
+`resource` of re-runes, not bound, takes getby as its fetcher:
 
 ```ts no-check
 export const todos = resource(
@@ -3994,6 +4159,7 @@ The types `Client`, `ClientOptions`, `CacheOptions`, `RawResponse`, `ReadyCall`,
 | `api.send(call, options?)` | The parsed body of a call that another typed client made, such as `request()` of [Hino's](https://pavlovt.github.io/projects/getby/docs/hino/#typed-calls-in-a-query), typed by it. The options are over those of the call, with the headers and the query joined. |
 | `api.fetch(input, init?)` | A `Response`, as `fetch` gives. |
 | `api.invalidate(target?, { writeId }?)` | Drops a path and everything below it, `{ under }`, `{ exact }`, `{ tags }`, a list of them, or everything. `{ under: '/todos' }` is the same as `'/todos'`. With the `writeId` of an event, less what [that write of the client](https://pavlovt.github.io/projects/getby/docs/streams/#a-write-of-your-own) dropped itself. |
+| `api.cancelWaiting()` | Ends each call that is not sent yet because it waits for the network or for its turn. It rejects with an `AbortError`. |
 | `api.peek(url, options?)` | `{ data, stale, storedAt }` or `undefined`. Never a request. The `onRequest` hooks run. |
 | `api.set(url, value, options?)` | Writes an answer, as a call is to give it: no `onResponse` hook runs on it. `false` when the call is not one that is cached. |
 | `api.subscribe(listener)` | Hears of `set` and `invalidate`. Gives the function that stops it. |
@@ -4017,6 +4183,7 @@ Of a client and of a call.
 | `baseURL` | none | Relative URLs are joined to it. In a browser, the page's origin otherwise. |
 | `headers` | none | An object, a `Headers`, pairs, or a function that gives one. |
 | `query` | none | Added to the URL. |
+| `writeQuery` | `a=1&a=2` | Writes the `query` of a call as text, for an API that reads it in another way. See [the URL](https://pavlovt.github.io/projects/getby/docs/calls/#the-url). |
 | `params` | none | The values of `{id}` and the like in the URL. See [path parameters](https://pavlovt.github.io/projects/getby/docs/calls/#path-parameters). |
 | `body` | none | A plain object or an array is sent as JSON. |
 | `fetch` | the global one | The function that makes the request. |
@@ -4030,6 +4197,8 @@ Of a client and of a call.
 | `parseJson` | `JSON.parse` | How JSON text is read. |
 | `cache` | on | `false`, `true`, [cache options](https://pavlovt.github.io/projects/getby/docs/cache/#the-options), or one of `fetch`'s own strings. |
 | `invalidates` | `'auto'`; `false` for a `POST` that asks for the cache | What a write drops: `'auto'`, `false`, or a list. |
+| `offline` | `'fail'` | `'wait'`: a call made while the browser is offline is sent when it is online. See [offline](https://pavlovt.github.io/projects/getby/docs/errors/#calls-that-wait-while-offline). |
+| `order` | | For a call only: the name of a line whose calls are sent one after another. See [order](https://pavlovt.github.io/projects/getby/docs/errors/#calls-one-after-another). |
 | `writeId` | `false` | `true` gives each write to the client's own origin an id in the header `x-getby-write`, and a string names another header. See [a write of your own](https://pavlovt.github.io/projects/getby/docs/streams/#a-write-of-your-own). |
 | `onRequest`, `onResponse`, `onError` | none | [Hooks](https://pavlovt.github.io/projects/getby/docs/hooks.md): a function or a list. |
 
@@ -4040,7 +4209,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. See [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#the-state-of-a-write). |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#the-state-of-a-write). |
 | `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. `options` are `initial` and `reduce`. `run()` gives a `StreamResult`: `{ end: 'done' \| 'stopped', value }` or `{ end: 'failed', value, error }`. See [Svelte](https://pavlovt.github.io/projects/getby/docs/svelte/#an-answer-that-comes-in-parts). |
 
 ## getby.js/re-runes/react, /vue and /angular
@@ -4048,7 +4217,7 @@ Every other option goes to `fetch`.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | The query of `getby.js/svelte` for the rune files of that framework. See [re-runes](https://pavlovt.github.io/projects/getby/docs/re-runes.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. |
 | `stream(api, open, options?)` | An answer that comes in parts. See [re-runes](https://pavlovt.github.io/projects/getby/docs/re-runes/#an-answer-that-comes-in-parts). |
 | `bind(api)` | `query`, `action` and `stream` of one client, called without it: `export const { query, action, stream, resource } = bind(api)`. Its second argument has [the options of its `resource` and `pages`](https://pavlovt.github.io/projects/getby/docs/re-runes/#forgetting-what-was-dropped). See [re-runes](https://pavlovt.github.io/projects/getby/docs/re-runes/#query-action-and-stream). |
 | `resource(source, options?)` of `bind(api)` | The `resource` of re-runes with no fetcher: the source gives the call, and a write through the client is shown. See [re-runes](https://pavlovt.github.io/projects/getby/docs/re-runes/#resource-bound-to-the-client). |
@@ -4064,7 +4233,7 @@ The same exports, for a rune file that is written once for React, Vue and Angula
 | Export | What it is |
 |---|---|
 | `useQuery(api, source, options?)` | A query in a component. The source is a value. See [React](https://pavlovt.github.io/projects/getby/docs/react.md). |
-| `useAction(api, write)` | The state of a write: `run`, `pending` and `error`. See [React](https://pavlovt.github.io/projects/getby/docs/react/#the-state-of-a-write). |
+| `useAction(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [React](https://pavlovt.github.io/projects/getby/docs/react/#the-state-of-a-write). |
 | `useStream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [React](https://pavlovt.github.io/projects/getby/docs/react/#an-answer-that-comes-in-parts). |
 | `<GetbyProvider client baseURL?>` | Gives the components below it their client: `client` in a browser, one of the render's own on a server. See [React](https://pavlovt.github.io/projects/getby/docs/react/#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the nearest provider, or the one that a provider gives for `api`. |
@@ -4102,7 +4271,7 @@ The type `LoadEvent` is exported too: what `eventClient` needs of the event.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A reactive query. The source is a function that reads refs. See [Vue](https://pavlovt.github.io/projects/getby/docs/vue.md). |
-| `action(api, write)` | The state of a write: `run`, `pending` and `error`. See [Vue](https://pavlovt.github.io/projects/getby/docs/vue/#the-state-of-a-write). |
+| `action(api, write)` | The state of a write: `run`, `pending`, `error` and `reset`. See [Vue](https://pavlovt.github.io/projects/getby/docs/vue/#the-state-of-a-write). |
 | `stream(api, open, options?)` | An answer that comes in parts: `current`, `pending`, `error`, `run`, `stop` and `reset`. See [Vue](https://pavlovt.github.io/projects/getby/docs/vue/#an-answer-that-comes-in-parts). |
 | `createGetby({ client, server?, onServer? })` | The plugin: on a server, a client of its own for the app. `onServer` says where it runs, for a server that defines `window` and `document`. See [Vue](https://pavlovt.github.io/projects/getby/docs/vue/#on-a-server). |
 | `useClient()`, `useClient(api)` | The client of the plugin, or the one that the plugin gives for `api`, in a `setup`. |
@@ -4132,7 +4301,7 @@ The type `ModuleOptions` is exported too.
 | Export | What it is |
 |---|---|
 | `query(api, source, options?)` | A query on signals, which lives as long as what made it. Made in an injection context, or with the option `injector`. |
-| `action(api, write, options?)` | The state of a write: `run`, `pending` and `error`. |
+| `action(api, write, options?)` | The state of a write: `run`, `pending`, `error` and `reset`. |
 | `stream(api, open, options?)` | An answer that comes in parts. `options` are `initial`, `reduce` and `injector`. See [Angular](https://pavlovt.github.io/projects/getby/docs/angular/#an-answer-that-comes-in-parts). |
 | `provideGetby({ client, server?, status?, cookies? })` | The providers that give the app its client, and on a server one for each request. `status: true` gives the page the status of a query that was refused, and `cookies: false` keeps a cookie that the API sets while a page is rendered off the answer of the page. See [Angular](https://pavlovt.github.io/projects/getby/docs/angular/#on-a-server). |
 | `injectClient(api?)` | The client of the providers, in an injection context. |
@@ -4310,7 +4479,7 @@ A minor version may break something. Its line in the changelog begins with **Bre
 A patch version does not. So pin the minor version, which is what `npm install` writes:
 
 ```json
-{ "dependencies": { "getby.js": "~0.32.0" } }
+{ "dependencies": { "getby.js": "~0.33.0" } }
 ```
 
 A fix is made for the last version only.
@@ -4352,6 +4521,30 @@ Another is `vary`, since 0.30.0: the headers that [the `Vary` of the answer](htt
 # Changelog
 
 URL: https://pavlovt.github.io/projects/getby/docs/changelog.md
+
+## 0.33.0
+
+- **Added:** `update` of a write: `api.post('/todos', todo, { update: (made) => list.update((all) => [...all, made]) })`. It runs with the parsed answer before the write drops what it made old, and what it writes by hand, with `api.set` or a bound resource, is not dropped and not asked for again. See [writing the answer of a write](https://pavlovt.github.io/projects/getby/docs/invalidation/#writing-the-answer-of-a-write).
+- **Added:** `writeQuery` of a client or a call writes the `query` as the API reads it, such as `role=admin,editor`. See [the URL](https://pavlovt.github.io/projects/getby/docs/calls/#the-url).
+- **Added:** `reset()` of an action puts its `error` away.
+- **Added:** `offline: 'wait'` for a call or a client: a call that is made while the browser is offline waits until it is online. The body is the one that was given, and the headers of a write are made when it is sent. `api.cancelWaiting()` ends what waits, such as when the visitor signs out. See [offline](https://pavlovt.github.io/projects/getby/docs/errors/#calls-that-wait-while-offline).
+- **Added:** `order` for a call: calls with the same one are sent one after another. See [order](https://pavlovt.github.io/projects/getby/docs/errors/#calls-one-after-another).
+- **Added:** `finish: true` of a query, and of `bind(api, { resource: { finish: true } })`: a request ends and its answer is kept when its last reader has left, and a query's answer is kept for its `gcTime` from then. See [an answer that outlives its reader](https://pavlovt.github.io/projects/getby/docs/cache/#an-answer-that-outlives-its-reader).
+- **Added:** a fetcher for the `resource` of `bind(api)`, for a read that is made of several calls: `resource(() => id, async (id, { api }) => …, { tags: ['board'] })`. A drop of what the calls inside have read, or of one of its `tags`, has it run again. See [a read that is made of several calls](https://pavlovt.github.io/projects/getby/docs/re-runes/#a-read-that-is-made-of-several-calls).
+- **Added:** `refetchInterval` of a bound `resource`, which re-runes has from 0.22, asks the server also while the answer is fresh in getby's cache.
+- **Added:** `clear()` of a query, as a `resource` of re-runes has it: it shows `initial` at once, with no `error`, and asks again while it is read. A drop alone goes on showing the data until the new answer comes, and for good when that is refused.
+- **Added:** `testAsBrowser()` of `@re-runes/core/testing` (0.22.0) is heard by getby too: a test in plain Node has clients that are one visitor's, without a `window` and a `document`. Not in production. See [in a test](https://pavlovt.github.io/projects/getby/docs/server/#in-a-test).
+- **Changed:** a `DELETE` forgets its own path and no longer has it asked for again by who shows it, which gave a `404`. The lists above are asked for as before. For an address that goes on existing, such as `/cart`, name it: `api.delete('/cart', { invalidates: ['/cart'] })`.
+- **Changed:** with `responseType: 'json'`, of the client or of the call, an empty 200 to a `GET` is a failure of the kind `parse`. It was `undefined`, so an answer that was cut off looked like one. A write, a 204, a 205 and a `HEAD` give `undefined` as before, and so does every call without the option.
+- **Changed:** with `keepPrevious`, when the next address fails, the answer of the address before goes: `current` is `initial` beside the `error`. It stayed, and looked like an answer of the address that failed.
+- **Changed:** an answer that cannot be parsed is not kept: the next call asks again, and not only when its `staleTime` has passed.
+- **Changed:** a bound `resource` that has shown several calls asks again, after a drop, only for the one that it shows. The others are asked for when they are read.
+- **Changed:** `retry` works for a `POST` whose call asks for the cache (`cache: true`, or cache options), as for a `GET`: it says that it reads. Name `methods` in `retry` to decide it yourself.
+- **Fixed:** with a `baseURL` of the call, what another host gave for a path was shown at first for the same path of the client: by `api.known`, in the first render of a query, and after `hydrate()`. Call and client now have keys of their own there.
+- **Fixed:** a query whose answer is kept and within its `staleTime` no longer says `loading` for a moment when it is shown again. It says so when it asks.
+- **Fixed:** a function as `baseURL` is refused by `requestClient`, `eventClient`, `provideGetby` and `<GetbyProvider>` too, with the message of `createClient`. Its source text became a part of the path.
+- **Fixed:** `api.set` for a page of a bound `pages` is no longer lost when the list is loading again and that page has been answered. The list ended with the answer from before the write.
+- **Fixed:** a drop right after an `api.set` that is not awaited drops what was written too. It came first, so the written value stayed as fresh and the server was not asked.
 
 ## 0.32.0
 
@@ -4643,7 +4836,7 @@ What an independent read of the server part found.
 - `torioki/react`: `useQuery(api, source, options)` and `useAction(api, write)`, with everything that `query()` and `action()` have. The source is a value given at each render, and equal values are one source. A render changes nothing, so `StrictMode` and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.
 - `<ToriokiProvider client={api}>` gives each render on a server a client of its own, so the client of a module never renders a page there; `useClient()` gives it, and `<Hydrate data={api.dehydrate()}>` gives it the answers of the server, there and in the browser.
 - `torioki/reactive` has `createHookQuery` and `createHookAction`, for a framework that runs a component again as a whole.
-- Docs: [React](https://pavlovt.github.io/projects/torioki/docs/react/). The example is `examples/react`.
+- Docs: [React](https://pavlovt.github.io/projects/getby/docs/react/). The example is `examples/react`.
 
 ## 0.10.0 (2026-12-28)
 
@@ -4665,7 +4858,7 @@ What an independent read of the server part found.
 - With such a client, `query()` reads the type of its answer from the path that its source gives.
 - The `torioki paths` command writes the paths of an OpenAPI document as one object, a level for each segment, to keep in a configuration: `api.get(apiPaths.todos.$id.$, { params: { id: 7 } })`. With `--check` it writes nothing and fails when the file is behind the document. `torioki/openapi` exports `groupPaths` and `pathsSource`.
 - `DataOf`, `BodyOf`, `QueryOf`, `ParamsOf` and `PathsOf` name the parts of a path of the document.
-- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters) are on the page of the calls.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/getby/docs/openapi/) is about the client that knows its API, the paths, and how to keep both files up to date; [path parameters](https://pavlovt.github.io/projects/getby/docs/calls/#path-parameters) are on the page of the calls.
 
 ## 0.7.0 (2026-12-28)
 
@@ -4679,13 +4872,13 @@ What an independent read of the server part found.
 - `current` stays the same object when a refetch brings the same data.
 - `torioki/reactive` exports `createQuery`, for a framework that has no entry.
 - A client whose cache is shared between visitors remembers nothing, and `dehydrate()` and `hydrate()` throw on it: the client that renders a page on a server is made for the request, with `cache: { shared: false }`.
-- Docs: [Server rendering](https://pavlovt.github.io/projects/torioki/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/torioki/docs/reactive/).
+- Docs: [Server rendering](https://pavlovt.github.io/projects/getby/docs/server-rendering/) and [Another framework](https://pavlovt.github.io/projects/getby/docs/reactive/).
 
 ## 0.5.1 (2026-12-28)
 
 The code is that of 0.5.0.
 
-- Docs: [OpenAPI](https://pavlovt.github.io/projects/torioki/docs/openapi/), a typed client made from an OpenAPI document over `api.fetch`, with an example of openapi-fetch.
+- Docs: [OpenAPI](https://pavlovt.github.io/projects/getby/docs/openapi/), a typed client made from an OpenAPI document over `api.fetch`, with an example of openapi-fetch.
 
 ## 0.5.0 (2026-12-28)
 
@@ -4714,7 +4907,7 @@ The code is that of 0.5.0.
 
 The code is that of 0.2.0.
 
-- [Documentation](https://pavlovt.github.io/projects/torioki/docs/): guides, a reference and the limits. The README
+- [Documentation](https://pavlovt.github.io/projects/getby/docs/): guides, a reference and the limits. The README
   and the page on npm link to it.
 - Releases are published to npm from GitHub, with provenance.
 

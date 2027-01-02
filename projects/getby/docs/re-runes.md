@@ -52,7 +52,7 @@ export function Todos() {
 }
 ```
 
-In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.32.0/examples/re-runes) has all three.
+In Vue and Angular the rune file is the same, with `@re-runes/vue` and `getby.js/re-runes/vue`, or `@re-runes/angular` and `getby.js/re-runes/angular`. [`examples/re-runes`](https://github.com/pavlovt/getby/tree/v0.33.0/examples/re-runes) has all three.
 
 ### One rune file for three frameworks
 
@@ -201,6 +201,8 @@ export const { query, action, stream, resource, pages } = bind(api, {
 
 These are options of `bind`, for every `resource` and `pages` that it gives.
 
+`refetchInterval` is an option of each resource, from re-runes 0.22: `resource(() => '/jobs', { refetchInterval: 5000 })`. It asks the server whatever the `staleTime` of the call is, once for all who read it, not while the tab is hidden, and not while a request still runs.
+
 `forgetDropped`:
 
 - While something reads the resource, a drop changes nothing of what is shown: the old answer stays until the new one is here. When the last reader leaves before that, the old one is forgotten then.
@@ -211,6 +213,8 @@ These are options of `bind`, for every `resource` and `pages` that it gives.
 - In Vue and Angular a resource of a module is read for ever from its first read, so it forgets only before that.
 
 `refetchOnReconnect` asks again when the network returns and the answer is stale or the last request failed, and not when the tab is shown. The resource's own `refetchOnFocus` does both.
+
+`finish` lets a request end, and getby's cache keep its answer, also when nothing waits for it any more: the last reader left, or the source gives another call. Without it the request is aborted, and a page that was left early and is opened again asks twice. `refetch()`, `clear()` and a drop end the request all the same, and a call with `cache: false` is always aborted. A fetcher goes on as a whole, so there the calls that are not cached end too.
 
 ### A list that grows: pages
 
@@ -245,6 +249,19 @@ export const feed = pages<TodoPage>(() => ({ url: '/todos/feed', query: { limit:
 
 For one resource or list for each id, wrap it in `keyed` of re-runes: `keyed((id: string) => resource<User>(() => `/users/${id}`))`.
 
+**A list for what a component is given**, such as a filter in its props, is a member of `keyed` too, and in React `useKeepPrevious` of re-runes keeps the list of the filter before on the screen while the next one loads:
+
+```tsx no-check
+// feed.rune.ts
+export const feeds = keyed((status: string) => pages<TodoPage>(() => ({ url: '/todos/feed', query: { status } }), { next }))
+
+// Feed.tsx
+export function Feed({ status }: { status: string }) {
+  const feed = useKeepPrevious(feeds.of(status))
+  return <List items={feed.current} faded={feed.previous} onEnd={() => feed.more()} />
+}
+```
+
 **A write to all members of a `keyed`**, `for (const one of users.values()) one.update(…)`, reaches the members that it has now. One that was given up before (more than `max`) is not among them, and getby may still have its answer: while the `staleTime` of the call holds, the member that is made anew begins with that one, from before the write. Drop the calls instead, once the server has the change: `api.invalidate('/users')`, or a tag that they share. The members that are shown ask again, and so does one that is made anew. Or write with `api.set` where the calls are known.
 
 ### resource or query
@@ -255,7 +272,7 @@ For one resource or list for each id, wrap it in `keyed` of re-runes: `keyed((id
 | A write of your own | `set()`, `update()`, `begin()` with `for`, groups | `set()`, and `change()` with a rollback |
 | Only on its page | `when` | `stop()`, and `refetch()` or `load()` to go on |
 | On a server | `load()`, `dehydrate()` and `hydrate` | the framework's own entry |
-| Also has | `keepPrevious`, `max`, `refetchOnFocus` | `stale`, `storedAt`, `select`, `refetchInterval` |
+| Also has | `keepPrevious`, `max`, `refetchOnFocus`, `refetchInterval` (a number) | `stale`, `storedAt`, `select`, `refetchInterval` (also a function) |
 | A client that knows its API | the type is named, or carried by the call | typed by the path |
 | Two accounts in one tab | kept apart by you: `clear()` at sign-out | kept apart by the key of the cache, where it says whose the answer is: with a [`scope`](server.md#say-whose-it-is), `vary`, or the credential in the call |
 
@@ -275,9 +292,46 @@ With the client of a module, which visitors share, a bound resource keeps nothin
 
 With a client of one visitor (`cache: { shared: false }`), made for the request with its resource, it is the resource of re-runes: `load()` keeps the answer, `dehydrate()` gives it to the page, and `hydrate` takes it in the browser. A resource with `hydrate` asks for nothing at its first read, and hears a write and `api.set` as any other.
 
-### With a fetcher of your own
+### A read that is made of several calls
 
-`resource` of re-runes, not bound, takes getby as its fetcher too:
+Give the bound `resource` a fetcher, where one answer is made of several calls. The source then gives any plain value, and the fetcher gets it, with `api` to ask with:
+
+```ts file=board.rune.ts
+import { bind } from 'getby.js/re-runes/react'
+import { api } from './api.ts'
+
+const { resource } = bind(api)
+
+interface Card {
+  id: number
+  title: string
+}
+
+export const boardOf = (id: () => number) =>
+  resource(
+    () => id(),
+    async (board, { api }) => {
+      const [cards, members] = await Promise.all([
+        api<Card[]>(`/boards/${board}/cards`),
+        api<{ name: string }[]>(`/boards/${board}/members`),
+      ])
+      return { cards, members }
+    },
+    { tags: ['board'] },
+  )
+```
+
+- **It hears what the calls inside hear.** What they read through the `api` that the fetcher gets is what the answer depends on, so `api.post('/boards/1/cards', …)` has the fetcher run again. The calls that were not dropped come from getby's cache while their `staleTime` holds. A call of another client, or of `fetch`, is not heard of.
+- **`tags`** are more names to listen for, or a function of the value that gives them: `api.invalidate({ tags: ['board'] })` reaches the fetcher, and the calls inside, which are kept with these tags too. It is needed where a write names no path that was read.
+- **The calls end with it.** `api` has the `signal` of the fetcher already. `{ signal }` is there for what does not go through `api`.
+- **`refetch()`** and [`refetchInterval`](#resource-or-query) have every call inside ask the server.
+- An answer that `api.set` stores for a call inside is not put in the place of its part: the fetcher is what makes the whole. Call `update()` of the resource, or `refetch()`.
+- With a client that knows its API, name it: `async (board, { api }: FetcherContext<typeof client>) => …`.
+
+### With the resource of re-runes
+
+
+`resource` of re-runes, not bound, takes getby as its fetcher:
 
 ```ts no-check
 export const todos = resource(

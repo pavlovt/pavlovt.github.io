@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://pavlovt.github.io/projects/getby/docs/changelog/">
 <meta property="og:image" content="https://pavlovt.github.io/covers/getby.png?v=2">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="../../../../style.css?v=7">
+<link rel="stylesheet" href="../../../../style.css?v=8">
 <link rel="stylesheet" href="../../../../docs.css">
 <script src="../../../../theme.js" defer></script>
 </head>
@@ -152,6 +152,30 @@
 </nav>
 <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="0330">0.33.0</h2>
+<ul>
+<li><strong>Added:</strong> <code>update</code> of a write: <code>api.post(&#39;/todos&#39;, todo, { update: (made) =&gt; list.update((all) =&gt; [...all, made]) })</code>. It runs with the parsed answer before the write drops what it made old, and what it writes by hand, with <code>api.set</code> or a bound resource, is not dropped and not asked for again. See <a href="../invalidation/#writing-the-answer-of-a-write">writing the answer of a write</a>.</li>
+<li><strong>Added:</strong> <code>writeQuery</code> of a client or a call writes the <code>query</code> as the API reads it, such as <code>role=admin,editor</code>. See <a href="../calls/#the-url">the URL</a>.</li>
+<li><strong>Added:</strong> <code>reset()</code> of an action puts its <code>error</code> away.</li>
+<li><strong>Added:</strong> <code>offline: &#39;wait&#39;</code> for a call or a client: a call that is made while the browser is offline waits until it is online. The body is the one that was given, and the headers of a write are made when it is sent. <code>api.cancelWaiting()</code> ends what waits, such as when the visitor signs out. See <a href="../errors/#calls-that-wait-while-offline">offline</a>.</li>
+<li><strong>Added:</strong> <code>order</code> for a call: calls with the same one are sent one after another. See <a href="../errors/#calls-one-after-another">order</a>.</li>
+<li><strong>Added:</strong> <code>finish: true</code> of a query, and of <code>bind(api, { resource: { finish: true } })</code>: a request ends and its answer is kept when its last reader has left, and a query&#39;s answer is kept for its <code>gcTime</code> from then. See <a href="../cache/#an-answer-that-outlives-its-reader">an answer that outlives its reader</a>.</li>
+<li><strong>Added:</strong> a fetcher for the <code>resource</code> of <code>bind(api)</code>, for a read that is made of several calls: <code>resource(() =&gt; id, async (id, { api }) =&gt; …, { tags: [&#39;board&#39;] })</code>. A drop of what the calls inside have read, or of one of its <code>tags</code>, has it run again. See <a href="../re-runes/#a-read-that-is-made-of-several-calls">a read that is made of several calls</a>.</li>
+<li><strong>Added:</strong> <code>refetchInterval</code> of a bound <code>resource</code>, which re-runes has from 0.22, asks the server also while the answer is fresh in getby&#39;s cache.</li>
+<li><strong>Added:</strong> <code>clear()</code> of a query, as a <code>resource</code> of re-runes has it: it shows <code>initial</code> at once, with no <code>error</code>, and asks again while it is read. A drop alone goes on showing the data until the new answer comes, and for good when that is refused.</li>
+<li><strong>Added:</strong> <code>testAsBrowser()</code> of <code>@re-runes/core/testing</code> (0.22.0) is heard by getby too: a test in plain Node has clients that are one visitor&#39;s, without a <code>window</code> and a <code>document</code>. Not in production. See <a href="../server/#in-a-test">in a test</a>.</li>
+<li><strong>Changed:</strong> a <code>DELETE</code> forgets its own path and no longer has it asked for again by who shows it, which gave a <code>404</code>. The lists above are asked for as before. For an address that goes on existing, such as <code>/cart</code>, name it: <code>api.delete(&#39;/cart&#39;, { invalidates: [&#39;/cart&#39;] })</code>.</li>
+<li><strong>Changed:</strong> with <code>responseType: &#39;json&#39;</code>, of the client or of the call, an empty 200 to a <code>GET</code> is a failure of the kind <code>parse</code>. It was <code>undefined</code>, so an answer that was cut off looked like one. A write, a 204, a 205 and a <code>HEAD</code> give <code>undefined</code> as before, and so does every call without the option.</li>
+<li><strong>Changed:</strong> with <code>keepPrevious</code>, when the next address fails, the answer of the address before goes: <code>current</code> is <code>initial</code> beside the <code>error</code>. It stayed, and looked like an answer of the address that failed.</li>
+<li><strong>Changed:</strong> an answer that cannot be parsed is not kept: the next call asks again, and not only when its <code>staleTime</code> has passed.</li>
+<li><strong>Changed:</strong> a bound <code>resource</code> that has shown several calls asks again, after a drop, only for the one that it shows. The others are asked for when they are read.</li>
+<li><strong>Changed:</strong> <code>retry</code> works for a <code>POST</code> whose call asks for the cache (<code>cache: true</code>, or cache options), as for a <code>GET</code>: it says that it reads. Name <code>methods</code> in <code>retry</code> to decide it yourself.</li>
+<li><strong>Fixed:</strong> with a <code>baseURL</code> of the call, what another host gave for a path was shown at first for the same path of the client: by <code>api.known</code>, in the first render of a query, and after <code>hydrate()</code>. Call and client now have keys of their own there.</li>
+<li><strong>Fixed:</strong> a query whose answer is kept and within its <code>staleTime</code> no longer says <code>loading</code> for a moment when it is shown again. It says so when it asks.</li>
+<li><strong>Fixed:</strong> a function as <code>baseURL</code> is refused by <code>requestClient</code>, <code>eventClient</code>, <code>provideGetby</code> and <code>&lt;GetbyProvider&gt;</code> too, with the message of <code>createClient</code>. Its source text became a part of the path.</li>
+<li><strong>Fixed:</strong> <code>api.set</code> for a page of a bound <code>pages</code> is no longer lost when the list is loading again and that page has been answered. The list ended with the answer from before the write.</li>
+<li><strong>Fixed:</strong> a drop right after an <code>api.set</code> that is not awaited drops what was written too. It came first, so the written value stayed as fresh and the server was not asked.</li>
+</ul>
 <h2 id="0320">0.32.0</h2>
 <ul>
 <li><strong>Breaking:</strong> torioki is now called getby, and its package is <code>getby.js</code>. The names that it exports, the command, the option of Nuxt and the header of <code>writeId</code> changed with it: <code>ToriokiError</code> is <code>GetbyError</code>, <code>ToriokiProvider</code> is <code>GetbyProvider</code>, <code>createTorioki</code> is <code>createGetby</code>, <code>provideTorioki</code> is <code>provideGetby</code>, <code>torioki paths</code> is <code>getby paths</code>, <code>x-torioki-write</code> is <code>x-getby-write</code>. What is stored has the new name too, so caches and cookies start empty. <strong>What to do:</strong> see <a href="../coming-from/#from-torioki">Coming from torioki</a>. The entries below this version have the old name.</li>
@@ -441,7 +465,7 @@
 <li><code>torioki/react</code>: <code>useQuery(api, source, options)</code> and <code>useAction(api, write)</code>, with everything that <code>query()</code> and <code>action()</code> have. The source is a value given at each render, and equal values are one source. A render changes nothing, so <code>StrictMode</code> and a render that React throws away start and stop no request. React 18 or later is an optional peer dependency.</li>
 <li><code>&lt;ToriokiProvider client={api}&gt;</code> gives each render on a server a client of its own, so the client of a module never renders a page there; <code>useClient()</code> gives it, and <code>&lt;Hydrate data={api.dehydrate()}&gt;</code> gives it the answers of the server, there and in the browser.</li>
 <li><code>torioki/reactive</code> has <code>createHookQuery</code> and <code>createHookAction</code>, for a framework that runs a component again as a whole.</li>
-<li>Docs: <a href="https://pavlovt.github.io/projects/torioki/docs/react/">React</a>. The example is <code>examples/react</code>.</li>
+<li>Docs: <a href="https://pavlovt.github.io/projects/getby/docs/react/">React</a>. The example is <code>examples/react</code>.</li>
 </ul>
 <h2 id="0100-2026-12-28">0.10.0 (2026-12-28)</h2>
 <ul>
@@ -463,7 +487,7 @@
 <li>With such a client, <code>query()</code> reads the type of its answer from the path that its source gives.</li>
 <li>The <code>torioki paths</code> command writes the paths of an OpenAPI document as one object, a level for each segment, to keep in a configuration: <code>api.get(apiPaths.todos.$id.$, { params: { id: 7 } })</code>. With <code>--check</code> it writes nothing and fails when the file is behind the document. <code>torioki/openapi</code> exports <code>groupPaths</code> and <code>pathsSource</code>.</li>
 <li><code>DataOf</code>, <code>BodyOf</code>, <code>QueryOf</code>, <code>ParamsOf</code> and <code>PathsOf</code> name the parts of a path of the document.</li>
-<li>Docs: <a href="https://pavlovt.github.io/projects/torioki/docs/openapi/">OpenAPI</a> is about the client that knows its API, the paths, and how to keep both files up to date; <a href="https://pavlovt.github.io/projects/torioki/docs/calls/#path-parameters">path parameters</a> are on the page of the calls.</li>
+<li>Docs: <a href="https://pavlovt.github.io/projects/getby/docs/openapi/">OpenAPI</a> is about the client that knows its API, the paths, and how to keep both files up to date; <a href="https://pavlovt.github.io/projects/getby/docs/calls/#path-parameters">path parameters</a> are on the page of the calls.</li>
 </ul>
 <h2 id="070-2026-12-28">0.7.0 (2026-12-28)</h2>
 <ul>
@@ -477,12 +501,12 @@
 <li><code>current</code> stays the same object when a refetch brings the same data.</li>
 <li><code>torioki/reactive</code> exports <code>createQuery</code>, for a framework that has no entry.</li>
 <li>A client whose cache is shared between visitors remembers nothing, and <code>dehydrate()</code> and <code>hydrate()</code> throw on it: the client that renders a page on a server is made for the request, with <code>cache: { shared: false }</code>.</li>
-<li>Docs: <a href="https://pavlovt.github.io/projects/torioki/docs/server-rendering/">Server rendering</a> and <a href="https://pavlovt.github.io/projects/torioki/docs/reactive/">Another framework</a>.</li>
+<li>Docs: <a href="https://pavlovt.github.io/projects/getby/docs/server-rendering/">Server rendering</a> and <a href="https://pavlovt.github.io/projects/getby/docs/reactive/">Another framework</a>.</li>
 </ul>
 <h2 id="051-2026-12-28">0.5.1 (2026-12-28)</h2>
 <p>The code is that of 0.5.0.</p>
 <ul>
-<li>Docs: <a href="https://pavlovt.github.io/projects/torioki/docs/openapi/">OpenAPI</a>, a typed client made from an OpenAPI document over <code>api.fetch</code>, with an example of openapi-fetch.</li>
+<li>Docs: <a href="https://pavlovt.github.io/projects/getby/docs/openapi/">OpenAPI</a>, a typed client made from an OpenAPI document over <code>api.fetch</code>, with an example of openapi-fetch.</li>
 </ul>
 <h2 id="050-2026-12-28">0.5.0 (2026-12-28)</h2>
 <ul>
@@ -510,7 +534,7 @@
 <h2 id="021-2026-12-28">0.2.1 (2026-12-28)</h2>
 <p>The code is that of 0.2.0.</p>
 <ul>
-<li><a href="https://pavlovt.github.io/projects/torioki/docs/">Documentation</a>: guides, a reference and the limits. The README
+<li><a href="https://pavlovt.github.io/projects/getby/docs/">Documentation</a>: guides, a reference and the limits. The README
 and the page on npm link to it.</li>
 <li>Releases are published to npm from GitHub, with provenance.</li>
 </ul>

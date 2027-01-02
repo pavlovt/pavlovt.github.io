@@ -114,7 +114,11 @@ const forRequest = createClient({
 
 ## In a test
 
-A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`. Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
+A test that runs in Node is outside a browser, so the client of a browser app is a shared one there, and the rule holds: a call with a `fetch` of its own, or with a credential, is not cached, and `known()` gives nothing. Whether a client is in a browser is decided when it is made, by whether there is a `window` and a `document`. So run such a test in an environment that has both (jsdom, happy-dom or a real browser), set up before the module that makes the client is loaded. Or test a client that the test makes itself, with `cache: { shared: false }`.
+
+Where the test should stay in plain Node, without such an environment, say that it is a browser with `testAsBrowser()` of [`@re-runes/core/testing`](https://pavlovt.github.io/projects/re-runes/docs/resource/), in a setup file that runs before the modules of the app. It is one switch for re-runes and for getby: the client of the app is then one visitor's, and a query, an action or a resource keeps its `error` as in a page. It does nothing in production: re-runes throws there, and getby does not listen to it.
+
+Do not add `shared: false` to the app's client to make a test pass: the same module on a server would then be without the rule.
 
 ## What the server's answer says
 
